@@ -1,6 +1,6 @@
 # Deck: design brief
 
-Chosen by the owner on 2026-12-22. It replaces the Queue and Timeline ideas. This is a design brief. No app code follows from it until the mockups are approved.
+Chosen and approved by the owner on 2026-12-22, for all 123 mockup screens. It replaces the Queue and Timeline ideas. Colours, type and shapes are in `DESIGN.md`.
 
 ## Job
 
