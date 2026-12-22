@@ -1,12 +1,61 @@
-## Kotatsu contribution guidelines
+# Contributing to Engawa
 
-+ If you want to **fix bugs** or **implement new features** that **already have an [issue card](https://github.com/KotatsuApp/Kotatsu/issues):** please assign this issue to you and/or comment about it.
-+ If you want to **implement a new feature:** open an issue or discussion regarding it to ensure it will be accepted.
-+ **Translations** have to be managed using the [Weblate](https://hosted.weblate.org/engage/kotatsu/) platform.
-+ In case you want to **add a new manga source,** refer to the [parsers repository](https://github.com/KotatsuApp/kotatsu-parsers).
+Agree on new features before you write them. Fixes can go straight to a pull request against this repository, never
+against Kotatsu.
 
-**Refactoring** or some **dev-faces improvements** might also be accepted. However, please stick to the following principles:
+## How the fork is handled
 
-+ **Performance matters.** In the case of choosing between source code beauty and performance, performance should be a priority. 
-+ Please, **do not modify readme and other information files** (except for typos).
-+ **Avoid adding new dependencies** unless required. APK size is important.
+- `upstream` is the archived [Kotatsu](https://github.com/KotatsuApp/Kotatsu) repository. It receives no more changes, so
+  there is nothing to merge from it.
+- `devel` is Kotatsu as it was archived, at commit `34f6e5232`. Compare against it to see everything Engawa changed:
+  `git diff devel`.
+- Work happens on topic branches.
+- Keep the `org.koitharu.kotatsu` package names. File history and patches from other Kotatsu forks depend on them.
+- Anything the user or a server sees uses the Engawa name and the `io.github.sanketdebnath.engawa` application ID.
+- Keep `LICENSE` and existing copyright notices. When you take code from another fork, check that its license is
+  compatible with GPLv3 and name the source in the commit message.
+
+## Code
+
+- Performance matters more than elegance when the two conflict.
+- Use the Kotlin official style. `.editorconfig` holds the formatting rules.
+- Keep shared logic free of Android classes where you can, because desktop versions are planned.
+- Comments explain why, not what.
+- Commit messages say what changed and why.
+
+## Dependencies
+
+All versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
+
+- Prefer stable releases. Add a new library only when a few lines of code cannot do the job.
+- Libraries from JitPack are pinned to a tag or commit, never to a branch.
+- Source parsers come from [kotatsu-parsers-redo](https://github.com/Kotatsu-Redo/kotatsu-parsers-redo). To update them,
+  read the changes since the pinned commit, then change `parsers` to the new commit. Report broken sources there. Its
+  feature for downloading parser code at runtime must stay unused.
+- Kotlin, KSP, Hilt and the Android Gradle plugin depend on each other. Update them together, and stay within the
+  [versions Kotlin supports](https://kotlinlang.org/docs/gradle-configure-project.html#apply-the-plugin).
+- R8 changes only show up in minified builds. After an update, run a nightly build as well as a debug build.
+
+## Tests
+
+```shell
+./gradlew :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:connectedDebugAndroidTest
+```
+
+The second command needs a device or emulator. When you change the database, add a migration and commit the new schema
+from `app/schemas`.
+
+## Signing
+
+Release and nightly builds are signed with the key named in `.engawa/keystore.properties` in your home directory:
+
+```properties
+storeFile=/absolute/path/to/key.p12
+storePassword=
+keyAlias=
+keyPassword=
+```
+
+Without that file the build succeeds but the APK is unsigned. Never commit a key or its password. Installed copies can
+only be updated by a build signed with the same key.
