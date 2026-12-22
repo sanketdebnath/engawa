@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.preference.PreferenceManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -18,6 +19,12 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 class SecretStorageTest {
 
 	private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+	// Without this the test password locks the installed app
+	@After
+	fun clearSettings() {
+		PreferenceManager.getDefaultSharedPreferences(context).edit().clear().commit()
+	}
 
 	@Test
 	fun trackerTokenIsEncryptedOnDisk() {

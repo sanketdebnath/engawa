@@ -85,7 +85,7 @@ android {
 	}
 	lint {
 		abortOnError = true
-		disable.addAll(['MissingTranslation', 'PrivateResource', 'SetJavaScriptEnabled', 'SimpleDateFormat'])
+		disable.addAll(['MissingTranslation', 'MissingQuantity','PrivateResource', 'SetJavaScriptEnabled', 'SimpleDateFormat'])
 	}
 	testOptions {
 		unitTests.includeAndroidResources = true

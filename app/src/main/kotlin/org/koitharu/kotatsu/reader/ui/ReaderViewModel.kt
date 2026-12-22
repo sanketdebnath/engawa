@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.reader.ui
 
+import android.annotation.SuppressLint
 import android.net.Uri
 import androidx.annotation.AnyThread
 import androidx.annotation.MainThread
@@ -404,6 +405,8 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
+    // Lint does not see that the whole body runs on Dispatchers.Default
+    @SuppressLint("ThreadConstraint")
     private fun loadImpl() {
         loadingJob = launchLoadingJob(Dispatchers.Default + EventExceptionHandler(onLoadingError)) {
             var exception: Exception? = null

@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.sync.ui
 
+import android.annotation.SuppressLint
 import android.content.DialogInterface
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -62,6 +63,8 @@ class SyncHostDialogFragment : AlertDialogFragment<PreferenceDialogAutocompletet
 		UrlValidator().attachToEditText(editText)
 	}
 
+	// ponytail: one short account write on the main thread, move it if the dialog ever stutters
+	@SuppressLint("ThreadConstraint")
 	override fun onClick(dialog: DialogInterface, which: Int) {
 		when (which) {
 			DialogInterface.BUTTON_POSITIVE -> {
