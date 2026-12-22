@@ -82,7 +82,7 @@ class SyncController @Inject constructor(
 		requestSyncImpl(favourites = favourites, history = history)
 	}
 
-	private suspend fun requestSyncImpl(favourites: Boolean, history: Boolean) = mutex.withLock {
+	private suspend fun requestSyncImpl(favourites: Boolean, history: Boolean): Unit = mutex.withLock {
 		if (!favourites && !history) {
 			return
 		}

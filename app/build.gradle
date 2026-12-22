@@ -2,7 +2,6 @@ import java.time.LocalDateTime
 
 plugins {
 	id 'com.android.application'
-	id 'kotlin-android'
 	id 'com.google.devtools.ksp'
 	id 'kotlin-parcelize'
 	id 'dagger.hilt.android.plugin'
@@ -13,25 +12,16 @@ plugins {
 }
 
 android {
-	compileSdk = 36
-	buildToolsVersion = '35.0.0'
+	compileSdk = 37
 	namespace = 'org.koitharu.kotatsu'
 
 	defaultConfig {
-		applicationId 'io.github.sanketdebnath.engawa'
-		minSdk = 23
+		applicationId = 'io.github.sanketdebnath.engawa'
+		minSdk = 24
 		targetSdk = 36
 		versionCode = 1
 		versionName = '0.1.0'
-		generatedDensities = []
-		testInstrumentationRunner 'org.koitharu.kotatsu.HiltTestRunner'
-		ksp {
-			arg('room.generateKotlin', 'true')
-		}
-		androidResources {
-			// https://issuetracker.google.com/issues/408030127
-			generateLocaleConfig false
-		}
+		testInstrumentationRunner = 'org.koitharu.kotatsu.HiltTestRunner'
 		def localProperties = new Properties()
 		def localPropertiesFile = rootProject.file('local.properties')
 		if (localPropertiesFile.exists()) {
@@ -59,8 +49,8 @@ android {
 		}
 		release {
 			signingConfig = signingConfigs.findByName('release')
-			minifyEnabled true
-			shrinkResources true
+			minifyEnabled = true
+			shrinkResources = true
 			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
 		}
 		nightly {
@@ -69,10 +59,13 @@ android {
 		}
 	}
 	buildFeatures {
-		viewBinding true
-		buildConfig true
+		viewBinding = true
+		buildConfig = true
+		resValues = true
 	}
-	packagingOptions {
+	packaging {
+		// Compresses native libraries, which keeps the APK small
+		jniLibs.useLegacyPackaging = true
 		resources {
 			excludes += [
 				'META-INF/README.md',
@@ -81,55 +74,66 @@ android {
 		}
 	}
 	sourceSets {
-		androidTest.assets.srcDirs += files("$projectDir/schemas".toString())
-		main.java.srcDirs += 'src/main/kotlin/'
+		androidTest.assets.directories.add("$projectDir/schemas".toString())
 	}
 	compileOptions {
-		coreLibraryDesugaringEnabled true
-		sourceCompatibility JavaVersion.VERSION_17
-		targetCompatibility JavaVersion.VERSION_17
-	}
-	kotlinOptions {
-		jvmTarget = JavaVersion.VERSION_17.toString()
-		freeCompilerArgs += [
-			'-opt-in=kotlin.ExperimentalStdlibApi',
-			'-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi',
-			'-opt-in=kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi',
-			'-opt-in=kotlinx.coroutines.InternalForInheritanceCoroutinesApi',
-			'-opt-in=kotlinx.coroutines.FlowPreview',
-			'-opt-in=kotlin.contracts.ExperimentalContracts',
-			'-opt-in=coil3.annotation.ExperimentalCoilApi',
-			'-opt-in=coil3.annotation.InternalCoilApi',
-			'-opt-in=kotlinx.serialization.ExperimentalSerializationApi',
-			'-Xjspecify-annotations=strict',
-			'-Xannotation-default-target=first-only',
-			'-Xtype-enhancement-improvements-strict-mode'
-		]
-	}
-	room {
-		schemaDirectory "$projectDir/schemas"
+		coreLibraryDesugaringEnabled = true
+		sourceCompatibility = JavaVersion.VERSION_17
+		targetCompatibility = JavaVersion.VERSION_17
 	}
 	lint {
-		abortOnError true
-		disable 'MissingTranslation', 'PrivateResource', 'SetJavaScriptEnabled', 'SimpleDateFormat'
+		abortOnError = true
+		disable.addAll(['MissingTranslation', 'PrivateResource', 'SetJavaScriptEnabled', 'SimpleDateFormat'])
 	}
 	testOptions {
-		unitTests.includeAndroidResources true
-		unitTests.returnDefaultValues false
-		kotlinOptions {
-			freeCompilerArgs += ['-opt-in=org.koitharu.kotatsu.parsers.InternalParsersApi']
-		}
+		unitTests.includeAndroidResources = true
+		unitTests.returnDefaultValues = false
 	}
-	applicationVariants.configureEach { variant ->
-		if (variant.name == 'nightly') {
-			variant.outputs.each { output ->
-				def now = LocalDateTime.now()
-				output.versionCodeOverride = now.format("yyMMdd").toInteger()
-				output.versionNameOverride = 'N' + now.format("yyyyMMdd")
-			}
+}
+
+kotlin {
+	compilerOptions {
+		optIn.addAll(
+			'kotlin.ExperimentalStdlibApi',
+			'kotlinx.coroutines.ExperimentalCoroutinesApi',
+			'kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi',
+			'kotlinx.coroutines.InternalForInheritanceCoroutinesApi',
+			'kotlinx.coroutines.FlowPreview',
+			'kotlin.contracts.ExperimentalContracts',
+			'coil3.annotation.ExperimentalCoilApi',
+			'coil3.annotation.InternalCoilApi',
+			'kotlinx.serialization.ExperimentalSerializationApi',
+			'org.koitharu.kotatsu.parsers.InternalParsersApi',
+		)
+		freeCompilerArgs.add('-Xjspecify-annotations=strict')
+	}
+}
+
+ksp {
+	arg('room.generateKotlin', 'true')
+}
+
+room {
+	schemaDirectory "$projectDir/schemas"
+}
+
+configurations.configureEach {
+	// Unused by the view binding delegates, and duplicates classes from kotlin-parcelize-runtime
+	exclude group: 'org.jetbrains.kotlin', module: 'kotlin-android-extensions-runtime'
+	// Hilt ships a version that cannot read classes compiled by the current Kotlin
+	resolutionStrategy.force libs.kotlin.metadata.jvm
+}
+
+androidComponents {
+	onVariants(selector().withBuildType('nightly')) { variant ->
+		def now = LocalDateTime.now()
+		variant.outputs.each { output ->
+			output.versionCode.set(now.format('yyMMdd').toInteger())
+			output.versionName.set('N' + now.format('yyyyMMdd'))
 		}
 	}
 }
+
 dependencies {
 	implementation(libs.manga.parsers) {
 		exclude group: 'org.json', module: 'json'
