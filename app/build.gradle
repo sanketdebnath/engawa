@@ -12,7 +12,9 @@ plugins {
 }
 
 android {
-	compileSdk = 37
+	compileSdk {
+		version = release(37) { minorApiLevel = 1 }
+	}
 	namespace = 'org.koitharu.kotatsu'
 
 	defaultConfig {
@@ -137,6 +139,11 @@ androidComponents {
 dependencies {
 	implementation(libs.manga.parsers) {
 		exclude group: 'org.json', module: 'json'
+	}
+	constraints {
+		implementation(libs.jsoup) {
+			because 'The version the parsers ask for has known vulnerabilities, and it reads untrusted pages'
+		}
 	}
 
 	coreLibraryDesugaring libs.desugar.jdk.libs
