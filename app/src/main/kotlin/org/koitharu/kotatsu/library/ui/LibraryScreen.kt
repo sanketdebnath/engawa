@@ -1,0 +1,254 @@
+package org.koitharu.kotatsu.library.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import org.koitharu.kotatsu.core.model.isLocal
+import org.koitharu.kotatsu.core.ui.compose.glassSource
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
+
+private const val LOAD_MORE_DISTANCE = 6
+
+/** The bottom inset includes the main bar, and the selection bar takes that bar's place. */
+private val SelectionBarHeight = 64.dp
+
+/**
+ * @param scrollToStart emits when the open section is tapped again
+ * @param firstCoverAction what an empty library offers, or null to show the list's own message
+ */
+@Composable
+fun LibraryScreen(
+	title: String,
+	menu: List<LibraryMenuItem>,
+	state: LibraryState,
+	isGrid: Boolean,
+	gridScale: Float,
+	actions: List<LibraryAction>,
+	progress: DeckProgress?,
+	back: DeckBack,
+	scrollToStart: Flow<Unit>,
+	firstCoverAction: (() -> Unit)?,
+	onCardChange: (MangaListModel?, Boolean) -> Unit,
+	onRetryBack: () -> Unit,
+	listener: LibraryListener,
+) {
+	val covers = state.content as? LibraryContent.Covers
+	val manga = covers?.manga.orEmpty()
+	val currentManga by rememberUpdatedState(manga)
+	val pagerState = rememberPagerState { currentManga.size }
+	val gridState = rememberLazyGridState()
+	var isTurned by rememberSaveable { mutableStateOf(false) }
+	var selection by rememberSaveable { mutableStateOf(emptyList<Long>()) }
+	val selected = remember(manga, selection) { manga.filter { it.id in selection } }
+	val isSelecting = selected.isNotEmpty()
+	val showsGrid = isGrid || isSelecting
+
+	LaunchedEffect(isSelecting) { listener.onSelectionModeChanged(isSelecting) }
+	LaunchedEffect(scrollToStart) {
+		scrollToStart.collect {
+			pagerState.animateScrollToPage(0)
+			gridState.animateScrollToItem(0)
+		}
+	}
+	LoadMoreEffect(pagerState, gridState, manga.size, listener)
+	val current = manga.getOrNull(pagerState.settledPage)
+	LaunchedEffect(current?.id, isTurned, showsGrid) {
+		onCardChange(current.takeUnless { showsGrid }, isTurned)
+	}
+	BackHandler(enabled = isTurned && !showsGrid) { isTurned = false }
+	BackHandler(enabled = isSelecting) { selection = emptyList() }
+
+	val insets = WindowInsets.systemBars.asPaddingValues()
+	val direction = LocalLayoutDirection.current
+	val sidePadding = PaddingValues(
+		start = insets.calculateStartPadding(direction),
+		end = insets.calculateEndPadding(direction),
+	)
+	val toggle = { item: MangaListModel ->
+		selection = if (item.id in selection) selection - item.id else selection + item.id
+	}
+	Surface(
+		Modifier
+			.fillMaxSize()
+			.glassSource(),
+		color = MaterialTheme.colorScheme.surface,
+	) {
+		if (!showsGrid) {
+			CoverBackdrop(
+				item = manga.getOrNull(pagerState.currentPage),
+				modifier = Modifier
+					.fillMaxWidth()
+					.fillMaxHeight(0.8f),
+			)
+		}
+		Column(
+			Modifier
+				.padding(sidePadding)
+				.padding(top = insets.calculateTopPadding()),
+		) {
+			if (isSelecting) {
+				SelectionHeader(
+					count = selected.size,
+					overflow = actions.availableFor(selected).filterNot { it.isInBar }.map { action ->
+						LibraryMenuItem(stringResource(action.title), action.icon) {
+							listener.onSelectionAction(action, selected)
+							selection = emptyList()
+						}
+					},
+					onClose = { selection = emptyList() },
+					onSelectAll = { selection = manga.map { it.id } },
+				)
+			} else {
+				LibraryHeader(title, menu, isGrid, listener)
+			}
+			if (covers != null && showsGrid) {
+				CoverGrid(
+					rows = covers.rows,
+					gridState = gridState,
+					gridScale = gridScale,
+					selectedIds = selection.toSet(),
+					contentPadding = PaddingValues(
+						start = 16.dp,
+						end = 16.dp,
+						top = 4.dp,
+						bottom = insets.calculateBottomPadding() + 16.dp,
+					),
+					onClick = { if (isSelecting) toggle(it) else listener.onOpenDetails(it) },
+					onLongClick = toggle,
+					header = { ListExtras(state, showFilters = true, listener) },
+				)
+			} else {
+				Column(Modifier.padding(bottom = insets.calculateBottomPadding())) {
+					Box(Modifier.padding(horizontal = 16.dp)) {
+						ListExtras(state, showFilters = state.hasActiveFilter, listener)
+					}
+					when (val content = state.content) {
+						is LibraryContent.Covers -> Deck(
+							items = manga,
+							latestItems = { currentManga },
+							pagerState = pagerState,
+							isTurned = isTurned,
+							progress = progress,
+							back = back,
+							onTurnedChange = { isTurned = it },
+							onLongClick = toggle,
+							onRetryBack = onRetryBack,
+							listener = listener,
+						)
+
+						is LibraryContent.Empty -> EmptyDeck(
+							state = content.state,
+							firstCoverAction = firstCoverAction.takeUnless { state.hasActiveFilter },
+							onAction = { listener.onEmptyActionClick(content.state) },
+						)
+
+						is LibraryContent.Failed -> FailedDeck(
+							state = content.state,
+							onRetry = { listener.onRetryClick(content.state.exception) },
+						)
+
+						LibraryContent.Loading -> LoadingMark(Modifier.fillMaxSize())
+					}
+				}
+			}
+		}
+	}
+	if (isSelecting) {
+		Box(
+			modifier = Modifier
+				.fillMaxSize()
+				.padding(sidePadding)
+				.padding(horizontal = 24.dp)
+				.padding(bottom = (insets.calculateBottomPadding() - SelectionBarHeight).coerceAtLeast(12.dp)),
+			contentAlignment = Alignment.BottomCenter,
+		) {
+			SelectionBar(
+				actions = actions.availableFor(selected).filter { it.isInBar },
+				onAction = { action ->
+					listener.onSelectionAction(action, selected)
+					selection = emptyList()
+				},
+			)
+		}
+	}
+}
+
+@Composable
+private fun ListExtras(state: LibraryState, showFilters: Boolean, listener: LibraryListener) {
+	Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+		for (notice in state.notices) {
+			Notice(notice, listener)
+		}
+		if (showFilters && state.filters.isNotEmpty()) {
+			FilterChips(state.filters, listener::onFilterClick, Modifier.padding(bottom = 4.dp))
+		}
+	}
+}
+
+@Composable
+private fun LoadMoreEffect(
+	pagerState: PagerState,
+	gridState: LazyGridState,
+	count: Int,
+	listener: LibraryListener,
+) {
+	LaunchedEffect(pagerState, gridState, count) {
+		snapshotFlow {
+			val lastVisible = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+			count > 0 && maxOf(pagerState.currentPage, lastVisible) >= count - LOAD_MORE_DISTANCE
+		}.distinctUntilChanged().collect { isNearEnd ->
+			if (isNearEnd) {
+				listener.onLoadMore()
+			}
+		}
+	}
+}
+
+private fun List<LibraryAction>.availableFor(selected: List<MangaListModel>): List<LibraryAction> {
+	val hasLocal = selected.any { it.manga.isLocal }
+	return filter { action ->
+		when (action) {
+			LibraryAction.DOWNLOAD, LibraryAction.FIX -> !hasLocal
+			LibraryAction.EDIT -> selected.size == 1
+			LibraryAction.FAVOURITE,
+			LibraryAction.MARK_READ,
+			LibraryAction.SHARE,
+			LibraryAction.REMOVE -> true
+		}
+	}
+}

@@ -11,8 +11,13 @@ import android.view.View
 import android.view.ViewGroup.MarginLayoutParams
 import androidx.activity.viewModels
 import androidx.appcompat.view.ActionMode
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.Insets
 import androidx.core.view.MenuProvider
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
@@ -27,6 +32,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import androidx.recyclerview.widget.ItemTouchHelper
+import coil3.ImageLoader
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS
 import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
@@ -34,6 +40,7 @@ import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_
 import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_SNAP
 import com.google.android.material.search.SearchView
 import dagger.hilt.android.AndroidEntryPoint
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
@@ -52,10 +59,11 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.os.VoiceInputContract
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.NavItem
+import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.core.ui.util.FadingAppbarMediator
+import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
+import org.koitharu.kotatsu.core.ui.compose.isGlassSupported
 import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
-import org.koitharu.kotatsu.core.ui.widgets.SlidingBottomNavigationView
 import org.koitharu.kotatsu.core.util.ext.consume
 import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.observe
@@ -64,12 +72,12 @@ import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.start
 import org.koitharu.kotatsu.databinding.ActivityMainBinding
 import org.koitharu.kotatsu.details.service.MangaPrefetchService
-import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment
-import org.koitharu.kotatsu.history.ui.HistoryListFragment
+import org.koitharu.kotatsu.library.ui.SectionFragment
 import org.koitharu.kotatsu.local.ui.LocalIndexUpdateService
 import org.koitharu.kotatsu.local.ui.LocalStorageCleanupWorker
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.main.ui.owners.BottomNavOwner
+import org.koitharu.kotatsu.main.ui.owners.LibraryHost
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.remotelist.ui.MangaSearchMenuProvider
 import org.koitharu.kotatsu.search.ui.suggestion.SearchSuggestionItemCallback
@@ -85,11 +93,14 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	View.OnClickListener,
 	SearchSuggestionItemCallback.SuggestionItemListener,
 	MainNavigationDelegate.OnFragmentChangedListener,
-	View.OnLayoutChangeListener,
+	LibraryHost,
 	SearchView.TransitionListener {
 
 	@Inject
 	lateinit var settings: AppSettings
+
+	@Inject
+	lateinit var imageLoader: ImageLoader
 
 	private val viewModel by viewModels<MainViewModel>()
 	private val searchSuggestionViewModel by viewModels<SearchSuggestionViewModel>()
@@ -99,31 +110,33 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 	}
 	private lateinit var navigationDelegate: MainNavigationDelegate
-	private lateinit var fadingAppbarMediator: FadingAppbarMediator
 
 	override val appBar: AppBarLayout
 		get() = viewBinding.appbar
 
-	override val bottomNav: SlidingBottomNavigationView?
-		get() = viewBinding.bottomNav
+	override val bottomNav: View?
+		get() = viewBinding.mainBar
+
+	private var mainBarState by mutableStateOf(MainBarState())
+
+	override var glassState by mutableStateOf<HazeState?>(null)
+		private set
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(ActivityMainBinding.inflate(layoutInflater))
 		setSupportActionBar(viewBinding.searchBar)
 
-		viewBinding.fab?.setOnClickListener(this)
 		viewBinding.navRail?.headerView?.findViewById<View>(R.id.railFab)?.setOnClickListener(this)
-		fadingAppbarMediator =
-			FadingAppbarMediator(viewBinding.appbar, viewBinding.layoutSearch ?: viewBinding.searchBar)
 
 		navigationDelegate = MainNavigationDelegate(
-			navBar = checkNotNull(bottomNav ?: viewBinding.navRail),
+			navBar = checkNotNull(viewBinding.bottomNav ?: viewBinding.navRail),
 			fragmentManager = supportFragmentManager,
 			settings = settings,
 		)
 		navigationDelegate.addOnFragmentChangedListener(this)
 		navigationDelegate.onCreate(this, savedInstanceState)
+		initMainBar()
 		viewBinding.textViewTitle?.let { tv ->
 			navigationDelegate.observeTitle().observe(this) { tv.text = it }
 		}
@@ -153,7 +166,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		viewModel.onFirstStart.observeEvent(this) { router.showWelcomeSheet() }
 		viewModel.isBottomNavPinned.observe(this, ::setNavbarPinned)
 		searchSuggestionViewModel.isIncognitoModeEnabled.observe(this, this::onIncognitoModeChanged)
-		viewBinding.bottomNav?.addOnLayoutChangeListener(this)
 		viewBinding.searchView.addTransitionListener(this)
 		viewBinding.searchView.addTransitionListener(exitCallback)
 		initSearch()
@@ -166,8 +178,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	override fun onFragmentChanged(fragment: Fragment, fromUser: Boolean) {
-		adjustFabVisibility(topFragment = fragment)
 		adjustAppbar(topFragment = fragment)
+		mainBarState = mainBarState.copy(selected = navigationDelegate.itemOf(fragment))
 		if (fromUser) {
 			actionModeDelegate.finishActionMode()
 			viewBinding.appbar.setExpanded(true)
@@ -182,7 +194,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 	override fun onClick(v: View) {
 		when (v.id) {
-			R.id.fab, R.id.railFab -> viewModel.openLastReader()
+			R.id.railFab -> viewModel.openLastReader()
 		}
 	}
 
@@ -198,36 +210,38 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				searchBarDefaultMargin + barsInsets.start(v)
 			}
 		}
-		viewBinding.bottomNav?.updatePadding(
+		viewBinding.mainBar?.updatePadding(
 			left = barsInsets.left,
 			right = barsInsets.right,
-			bottom = barsInsets.bottom,
+			bottom = barsInsets.bottom + resources.getDimensionPixelOffset(R.dimen.main_bar_margin),
 		)
 		viewBinding.navRail?.updateLayoutParams<MarginLayoutParams> {
 			marginStart = barsInsets.start(v)
 			topMargin = barsInsets.top
 			bottomMargin = barsInsets.bottom
 		}
-		updateContainerBottomMargin()
-		return insets.consume(v, typeMask, start = viewBinding.navRail != null).also {
-			handleSearchSuggestionsInsets(it)
+		handleSearchSuggestionsInsets(insets)
+		val remaining = insets.consume(v, typeMask, start = viewBinding.navRail != null)
+		if (viewBinding.mainBar == null) {
+			return remaining
+		}
+		// The bar floats over the sections, so each of them has to leave room for it
+		val barSpace = resources.getDimensionPixelOffset(R.dimen.main_bar_space)
+		return WindowInsetsCompat.Builder(remaining)
+			.setInsets(typeMask, Insets.add(remaining.getInsets(typeMask), Insets.of(0, 0, 0, barSpace)))
+			.build()
+	}
+
+	override fun openSearch() = viewBinding.searchView.show()
+
+	override fun openExplore() {
+		if (!navigationDelegate.open(NavItem.EXPLORE)) {
+			router.openSourcesCatalog()
 		}
 	}
 
-	override fun onLayoutChange(
-		v: View?,
-		left: Int,
-		top: Int,
-		right: Int,
-		bottom: Int,
-		oldLeft: Int,
-		oldTop: Int,
-		oldRight: Int,
-		oldBottom: Int
-	) {
-		if (top != oldTop || bottom != oldBottom) {
-			updateContainerBottomMargin()
-		}
+	override fun setMainBarVisible(isVisible: Boolean) {
+		mainBarState = mainBarState.copy(isVisible = isVisible)
 	}
 
 	override fun onStateChanged(
@@ -248,27 +262,23 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 	override fun onSupportActionModeStarted(mode: ActionMode) {
 		super.onSupportActionModeStarted(mode)
-		adjustFabVisibility()
-		bottomNav?.hide()
+		setMainBarVisible(false)
 		(viewBinding.layoutSearch ?: viewBinding.searchBar).isInvisible = true
-		updateContainerBottomMargin()
 	}
 
 	override fun onSupportActionModeFinished(mode: ActionMode) {
 		super.onSupportActionModeFinished(mode)
-		adjustFabVisibility()
-		bottomNav?.show()
+		setMainBarVisible(true)
 		(viewBinding.layoutSearch ?: viewBinding.searchBar).isInvisible = false
-		updateContainerBottomMargin()
 	}
 
 	private fun onOpenReader(manga: Manga) {
-		val fab = viewBinding.fab ?: viewBinding.navRail?.headerView
-		router.openReader(manga, fab)
+		router.openReader(manga, viewBinding.navRail?.headerView)
 	}
 
 	private fun onFeedCounterChanged(counter: Int) {
 		navigationDelegate.setCounter(NavItem.FEED, counter)
+		mainBarState = mainBarState.copy(feedCount = counter)
 	}
 
 	private fun onIncognitoModeChanged(isIncognito: Boolean) {
@@ -283,12 +293,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun onLoadingStateChanged(isLoading: Boolean) {
-		val fab = viewBinding.fab ?: viewBinding.navRail?.headerView ?: return
-		fab.isEnabled = !isLoading
+		viewBinding.navRail?.headerView?.isEnabled = !isLoading
 	}
 
 	private fun onResumeEnabledChanged(isEnabled: Boolean) {
-		adjustFabVisibility(isResumeEnabled = isEnabled)
+		navigationDelegate.navRailHeader?.railFab?.isVisible = isEnabled
 	}
 
 	private fun onFirstStart() = try {
@@ -311,29 +320,25 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun adjustAppbar(topFragment: Fragment) {
-		if (topFragment is FavouritesContainerFragment) {
-			viewBinding.appbar.fitsSystemWindows = true
-			fadingAppbarMediator.bind()
-		} else {
-			viewBinding.appbar.fitsSystemWindows = false
-			fadingAppbarMediator.unbind()
+		// The Deck draws its own header. The bar stays laid out, because the search view opens from it.
+		val hasOwnHeader = topFragment is SectionFragment
+		viewBinding.appbar.isInvisible = hasOwnHeader
+		viewBinding.container.updateLayoutParams<CoordinatorLayout.LayoutParams> {
+			behavior = if (hasOwnHeader) null else AppBarLayout.ScrollingViewBehavior()
 		}
 	}
 
-	private fun adjustFabVisibility(
-		isResumeEnabled: Boolean = viewModel.isResumeEnabled.value,
-		topFragment: Fragment? = navigationDelegate.primaryFragment,
-		isSearchOpened: Boolean = viewBinding.searchView.isShowing,
-	) {
-		navigationDelegate.navRailHeader?.railFab?.isVisible = isResumeEnabled
-		val fab = viewBinding.fab ?: return
-		if (isResumeEnabled && !actionModeDelegate.isActionModeStarted && !isSearchOpened && topFragment is HistoryListFragment) {
-			if (!fab.isVisible) {
-				fab.show()
-			}
-		} else {
-			if (fab.isVisible) {
-				fab.hide()
+	private fun initMainBar() {
+		settings.observeAsFlow(AppSettings.KEY_GLASS) { isGlassEnabled }
+			.observe(this) { isEnabled -> glassState = if (isEnabled && isGlassSupported) HazeState() else null }
+		val mainBar = viewBinding.mainBar ?: return
+		settings.observe(AppSettings.KEY_TRACKER_ENABLED, AppSettings.KEY_SUGGESTIONS)
+			.observe(this) { mainBarState = mainBarState.copy(items = navigationDelegate.visibleItems()) }
+		mainBar.setContent {
+			// Bookmarks is still built from views, which cannot be blurred, so the bar is solid over it
+			val isOverCompose = mainBarState.selected != NavItem.BOOKMARKS
+			EngawaTheme(imageLoader, glassState.takeIf { isOverCompose }) {
+				MainBar(mainBarState) { navigationDelegate.open(it) }
 			}
 		}
 	}
@@ -347,9 +352,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		viewBinding.insetsHolder.updateLayoutParams<AppBarLayout.LayoutParams> {
 			scrollFlags = appBarScrollFlags
 		}
-		adjustFabVisibility(isSearchOpened = isOpened)
-		bottomNav?.showOrHide(!isOpened)
-		updateContainerBottomMargin()
+		setMainBarVisible(!isOpened)
 	}
 
 	private fun requestNotificationsPermission() {
@@ -401,8 +404,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun setNavbarPinned(isPinned: Boolean) {
-		val bottomNavBar = viewBinding.bottomNav
-		bottomNavBar?.isPinned = isPinned
 		for (view in viewBinding.appbar.children) {
 			val lp = view.layoutParams as? AppBarLayout.LayoutParams ?: continue
 			val scrollFlags = if (isPinned) {
@@ -413,19 +414,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			if (scrollFlags != lp.scrollFlags) {
 				lp.scrollFlags = scrollFlags
 				view.layoutParams = lp
-			}
-		}
-		updateContainerBottomMargin()
-	}
-
-	private fun updateContainerBottomMargin() {
-		val bottomNavBar = viewBinding.bottomNav ?: return
-		val newMargin = if (bottomNavBar.isPinned && bottomNavBar.isShownOrShowing) bottomNavBar.height else 0
-		with(viewBinding.container) {
-			val params = layoutParams as MarginLayoutParams
-			if (params.bottomMargin != newMargin) {
-				params.bottomMargin = newMargin
-				layoutParams = params
 			}
 		}
 	}

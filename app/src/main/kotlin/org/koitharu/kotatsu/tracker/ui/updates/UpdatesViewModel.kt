@@ -61,8 +61,8 @@ class UpdatesViewModel @Inject constructor(
 				quickFilter.filterItem(filters),
 				EmptyState(
 					icon = R.drawable.ic_empty_history,
-					textPrimary = R.string.text_history_holder_primary,
-					textSecondary = R.string.text_history_holder_secondary,
+					textPrimary = R.string.updated_empty,
+					textSecondary = R.string.updated_empty_hint,
 					actionStringRes = 0,
 				),
 			)

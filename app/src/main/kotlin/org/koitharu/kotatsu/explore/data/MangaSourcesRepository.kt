@@ -21,6 +21,7 @@ import org.koitharu.kotatsu.core.LocalizedAppContext
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.db.dao.MangaSourcesDao
 import org.koitharu.kotatsu.core.db.entity.MangaSourceEntity
+import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.MangaSourceInfo
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.isNsfw
@@ -31,6 +32,7 @@ import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.util.ReversibleHandle
 import org.koitharu.kotatsu.core.util.ext.flattenLatest
 import org.koitharu.kotatsu.parsers.model.ContentType
+import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.network.CloudFlareHelper
@@ -49,6 +51,7 @@ class MangaSourcesRepository @Inject constructor(
 ) {
 
 	private val isNewSourcesAssimilated = AtomicBoolean(false)
+	private val coversStore by lazy { SourceCoversStore(context) }
 	private val dao: MangaSourcesDao
 		get() = db.getSourcesDao()
 
@@ -291,6 +294,31 @@ class MangaSourcesRepository @Inject constructor(
 			dao.setLastUsed(source.name, System.currentTimeMillis())
 		}
 	}
+
+	/** Remembers what a source looked like, under the same privacy rule as [trackUsage]. */
+	fun trackCovers(source: MangaSource, manga: List<Manga>) {
+		if (source != LocalMangaSource && !settings.isIncognitoModeEnabled(source.isNsfw())) {
+			coversStore.save(source, manga)
+		}
+	}
+
+	fun observeCards(): Flow<List<SourceCard>> = combine(
+		observeEnabledSources(),
+		dao.observeAll().map { list -> list.associateBy { it.source } },
+		dao.observeLibraryCounts().map { list -> list.associate { it.source to it.count } },
+		coversStore.observe(),
+	) { sources, entities, counts, covers ->
+		sources.map { info ->
+			val entity = entities[info.name]
+			SourceCard(
+				source = info,
+				covers = covers[info.name].orEmpty(),
+				libraryCount = counts[info.name] ?: 0,
+				lastUsedAt = entity?.lastUsedAt ?: 0L,
+				needsCheck = entity?.cfState == CloudFlareHelper.PROTECTION_CAPTCHA,
+			)
+		}
+	}.distinctUntilChanged()
 
 	private suspend fun setSourcesEnabledImpl(sources: Collection<MangaSource>, isEnabled: Boolean) {
 		if (sources.size == 1) { // fast path

@@ -6,6 +6,9 @@
 	<exclude
 		domain="sharedpref"
 		path="_local_index.xml" />
+	<exclude
+		domain="sharedpref"
+		path="_source_covers.xml" />
 
 	<!-- Settings hold secrets. AppBackupAgent backs them up without those. -->
 	<exclude

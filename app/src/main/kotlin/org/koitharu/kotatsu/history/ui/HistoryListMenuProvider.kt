@@ -45,7 +45,7 @@ class HistoryListMenuProvider(
 		}
 	}
 
-	private fun showClearHistoryDialog() {
+	fun showClearHistoryDialog() {
 		val selectionListener = RememberSelectionDialogListener(1)
 		buildAlertDialog(context, isCentered = true) {
 			setTitle(R.string.clear_history)

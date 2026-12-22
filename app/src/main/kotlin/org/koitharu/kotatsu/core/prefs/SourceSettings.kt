@@ -28,11 +28,13 @@ class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig 
 		get() = prefs.getEnumValue(KEY_SORT_ORDER, SortOrder::class.java)
 		set(value) = prefs.edit { putEnumValue(KEY_SORT_ORDER, value) }
 
-	val isSlowdownEnabled: Boolean
+	var isSlowdownEnabled: Boolean
 		get() = prefs.getBoolean(KEY_SLOWDOWN, false)
+		set(value) = prefs.edit { putBoolean(KEY_SLOWDOWN, value) }
 
-	val isCaptchaNotificationsDisabled: Boolean
+	var isCaptchaNotificationsDisabled: Boolean
 		get() = prefs.getBoolean(KEY_NO_CAPTCHA, false)
+		set(value) = prefs.edit { putBoolean(KEY_NO_CAPTCHA, value) }
 
 	@Suppress("UNCHECKED_CAST")
 	override fun <T> get(key: ConfigKey<T>): T {

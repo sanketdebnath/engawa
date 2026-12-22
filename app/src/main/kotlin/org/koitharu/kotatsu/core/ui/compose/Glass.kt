@@ -1,0 +1,77 @@
+package org.koitharu.kotatsu.core.ui.compose
+
+import android.os.Build
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
+
+private const val GLASS_FILL = 0.62f
+private const val GLASS_EDGE = 0.14f
+
+/** What glass surfaces blur. Null means that they are solid. */
+val LocalGlassState = compositionLocalOf<HazeState?> { null }
+
+/** Older versions cannot blur in real time, so they always get solid surfaces. */
+val isGlassSupported: Boolean
+	get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** Marks the content that glass surfaces above it blur. */
+@Composable
+fun Modifier.glassSource(): Modifier {
+	val state = LocalGlassState.current ?: return this
+	return hazeSource(state)
+}
+
+/** A floating bar: glass when it is on and supported, otherwise the same bar in a solid colour. */
+@Composable
+fun GlassSurface(
+	shape: Shape,
+	modifier: Modifier = Modifier,
+	content: @Composable () -> Unit,
+) {
+	val colors = MaterialTheme.colorScheme
+	val state = LocalGlassState.current
+	if (state == null) {
+		Surface(
+			modifier = modifier,
+			shape = shape,
+			color = colors.surfaceContainerHigh,
+			contentColor = colors.onSurface,
+			shadowElevation = 6.dp,
+			content = content,
+		)
+		return
+	}
+	val style = remember(colors.surface, colors.surfaceContainerHigh) {
+		HazeBlurStyle {
+			blurRadius(22.dp)
+			noiseFactor(0f)
+			backgroundColor(colors.surface)
+			colorEffects(listOf(HazeColorEffect.tint(colors.surfaceContainerHigh.copy(alpha = GLASS_FILL))))
+		}
+	}
+	Surface(
+		modifier = modifier
+			.clip(shape)
+			.hazeBlur(input = HazeInput.Sources(state), style = style),
+		shape = shape,
+		color = Color.Transparent,
+		contentColor = colors.onSurface,
+		border = BorderStroke(1.dp, colors.onSurface.copy(alpha = GLASS_EDGE)),
+		content = content,
+	)
+}

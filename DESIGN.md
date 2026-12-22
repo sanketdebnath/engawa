@@ -139,7 +139,7 @@ Behaviour is specified in `docs/deck-brief.md`.
 - Source and genre tiles have their own fixed colours, with white text.
 - A source that is not working loses its colour.
 
-The wallpaper scheme replaces these colours with Android's dynamic colours. The roles stay the same.
+This is the only palette, in light and dark. AMOLED is the dark palette on a pure black ground. There are no other colour themes and no wallpaper colours.
 
 ## Typography
 

@@ -1,0 +1,357 @@
+package org.koitharu.kotatsu.library.ui
+
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.isLocal
+import org.koitharu.kotatsu.core.model.titleResId
+import org.koitharu.kotatsu.core.ui.compose.CardTab
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.DeckCardShape
+import org.koitharu.kotatsu.core.ui.compose.FlipCard
+import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.details.ui.model.ChapterListItem
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
+
+@Composable
+fun DeckCard(
+	item: MangaListModel,
+	isTurned: Boolean,
+	back: DeckBack,
+	clickLabel: String,
+	onClick: () -> Unit,
+	onLongClick: () -> Unit,
+	onRetry: () -> Unit,
+	listener: LibraryListener,
+	modifier: Modifier = Modifier,
+) {
+	FlipCard(
+		isTurned = isTurned,
+		modifier = modifier,
+		front = { CardFront(item, clickLabel, onClick, onLongClick) },
+		back = { CardBack(item, back, onRetry, listener) },
+	)
+}
+
+@Composable
+private fun CardFront(
+	item: MangaListModel,
+	clickLabel: String,
+	onClick: () -> Unit,
+	onLongClick: () -> Unit,
+) {
+	Box(
+		Modifier
+			.fillMaxSize()
+			.clip(DeckCardShape)
+			.combinedClickable(
+				onClickLabel = clickLabel,
+				role = Role.Button,
+				onLongClickLabel = stringResource(R.string.deck_select),
+				onLongClick = onLongClick,
+				onClick = onClick,
+			),
+	) {
+		Cover(item, Modifier.fillMaxSize())
+		if (item.counter > 0) {
+			Surface(
+				modifier = Modifier
+					.align(Alignment.BottomEnd)
+					.padding(16.dp),
+				shape = CircleShape,
+				color = MaterialTheme.colorScheme.onSurface,
+				contentColor = MaterialTheme.colorScheme.surface,
+			) {
+				Text(
+					text = stringResource(R.string.deck_new_count, item.counter),
+					modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+					style = MaterialTheme.typography.labelLarge,
+				)
+			}
+		}
+	}
+}
+
+@Composable
+private fun CardBack(
+	item: MangaListModel,
+	back: DeckBack,
+	onRetry: () -> Unit,
+	listener: LibraryListener,
+) {
+	var isAbout by rememberSaveable { mutableStateOf(false) }
+	Column(Modifier.fillMaxSize()) {
+		Row(
+			modifier = Modifier.padding(10.dp),
+			horizontalArrangement = Arrangement.spacedBy(3.dp),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			CardTab(stringResource(R.string.chapters), 0, !isAbout, Modifier.weight(1f)) { isAbout = false }
+			CardTab(stringResource(R.string.about), 1, isAbout, Modifier.weight(1f)) { isAbout = true }
+			IconButton(onClick = { listener.onOpenDetails(item) }, modifier = Modifier.size(48.dp)) {
+				Icon(painterResource(R.drawable.ic_open_in_full), stringResource(R.string.deck_open_full))
+			}
+		}
+		when (back) {
+			is DeckBack.Ready if back.mangaId == item.id -> if (isAbout) {
+				AboutSide(item, back, listener)
+			} else {
+				ChaptersSide(item, back, listener)
+			}
+
+			is DeckBack.Failed -> BackMessage(stringResource(R.string.deck_load_failed), onRetry)
+			else -> LoadingMark(Modifier.fillMaxSize())
+		}
+	}
+}
+
+@Composable
+private fun ChaptersSide(item: MangaListModel, back: DeckBack.Ready, listener: LibraryListener) {
+	var isReadShown by rememberSaveable { mutableStateOf(false) }
+	val (unread, read) = remember(back.chapters, back.isFinished) {
+		back.chapters.partition { it.isUnread && !back.isFinished }
+	}
+	// A finished manga has nothing left to read, so its chapters are never folded away
+	val isFolded = !isReadShown && unread.isNotEmpty()
+	val shown = remember(unread, read, isFolded) { if (isFolded) unread else unread + read.asReversed() }
+	if (back.chapters.isEmpty()) {
+		BackMessage(stringResource(R.string.deck_no_chapters), onRetry = null)
+		return
+	}
+	LazyColumn(
+		contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 14.dp),
+		verticalArrangement = Arrangement.spacedBy(3.dp),
+	) {
+		itemsIndexed(shown, key = { _, it -> it.chapter.id }) { index, chapter ->
+			ChapterRow(chapter, back, Corners.column(index, shown.size, 24.dp)) {
+				listener.onChapterClick(item, chapter.chapter.id)
+			}
+		}
+		if (read.isNotEmpty() && unread.isNotEmpty()) {
+			item(key = "read") {
+				PressableSurface(
+					onClick = { isReadShown = !isReadShown },
+					corners = Corners(26.dp),
+					color = MaterialTheme.colorScheme.secondaryContainer,
+					modifier = Modifier
+						.padding(top = 4.dp)
+						.fillMaxWidth()
+						.heightIn(min = 52.dp),
+				) {
+					Box(Modifier.padding(horizontal = 18.dp), contentAlignment = Alignment.CenterStart) {
+						Text(
+							text = pluralStringResource(
+								if (isReadShown) R.plurals.deck_hide_read else R.plurals.deck_show_read,
+								read.size,
+								read.size,
+							),
+							style = MaterialTheme.typography.labelLarge,
+						)
+					}
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun ChapterRow(item: ChapterListItem, back: DeckBack.Ready, corners: Corners, onClick: () -> Unit) {
+	val colors = MaterialTheme.colorScheme
+	val number = item.chapter.numberString()
+	val isInProgress = item.isCurrent && !back.isFinished
+	val textColor = if (item.isUnread && !back.isFinished) colors.onSurface else colors.onSurfaceVariant
+	val support = if (isInProgress && back.history != null) {
+		stringResource(R.string.deck_page,back.history.page + 1)
+	} else {
+		item.uploadDate?.toString() ?: item.chapter.scanlator
+	}
+	PressableSurface(
+		onClick = onClick,
+		corners = corners,
+		color = if (isInProgress) colors.secondaryContainer else colors.surfaceContainerHigh,
+		contentColor = textColor,
+		modifier = Modifier
+			.fillMaxWidth()
+			.heightIn(min = 60.dp),
+	) {
+		Row(
+			modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(12.dp),
+		) {
+			if (number != null) {
+				Text(
+					text = number,
+					modifier = Modifier.width(44.dp),
+					style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+					maxLines = 1,
+				)
+			}
+			Column(Modifier.weight(1f)) {
+				Text(
+					text = item.getTitle(LocalResources.current),
+					style = MaterialTheme.typography.labelLarge,
+					maxLines = 2,
+					overflow = TextOverflow.Ellipsis,
+				)
+				if (!support.isNullOrBlank()) {
+					Text(
+						text = support,
+						style = MaterialTheme.typography.bodySmall,
+						color = colors.onSurfaceVariant,
+						maxLines = 1,
+						overflow = TextOverflow.Ellipsis,
+					)
+				}
+			}
+			if (item.isDownloaded) {
+				Icon(
+					painter = painterResource(R.drawable.ic_save_ok),
+					contentDescription = stringResource(R.string.on_device),
+					modifier = Modifier.size(20.dp),
+					tint = colors.onSurfaceVariant,
+				)
+			}
+		}
+	}
+}
+
+@Composable
+private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: LibraryListener) {
+	val manga = back.details.toManga()
+	Column(
+		modifier = Modifier
+			.fillMaxSize()
+			.verticalScroll(rememberScrollState())
+			.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 18.dp),
+		verticalArrangement = Arrangement.spacedBy(14.dp),
+	) {
+		back.details.description?.let {
+			Text(it.toString(), style = MaterialTheme.typography.bodyLarge)
+		}
+		Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+			val chapterCount = pluralStringResource(R.plurals.chapters, back.chapters.size, back.chapters.size)
+			val state = manga.state?.let { stringResource(it.titleResId) }
+			Fact(stringResource(R.string.author), manga.authors.joinToString())
+			Fact(stringResource(R.string.genres), manga.tags.joinToString { it.title })
+			Fact(stringResource(R.string.deck_status), listOfNotNull(state, chapterCount).joinToString())
+			for (info in back.tracking) {
+				Fact(
+					stringResource(R.string.deck_tracking),
+					stringResource(R.string.deck_tracking_value, stringResource(info.scrobbler.titleResId), info.chapter),
+				)
+			}
+		}
+		Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+			BackAction(
+				icon = if (back.isFavourite) R.drawable.ic_heart else R.drawable.ic_heart_outline,
+				title = stringResource(R.string.favourites),
+				corners = Corners.row(0, if (item.manga.isLocal) 1 else 2, 26.dp),
+				modifier = Modifier.weight(1f),
+			) { listener.onFavouriteClick(item) }
+			if (!item.manga.isLocal) {
+				BackAction(
+					icon = R.drawable.ic_download,
+					title = stringResource(R.string.download),
+					corners = Corners.row(1, 2, 26.dp),
+					modifier = Modifier.weight(1f),
+				) { listener.onDownloadClick(item) }
+			}
+		}
+	}
+}
+
+@Composable
+private fun Fact(name: String, value: String) {
+	if (value.isBlank()) {
+		return
+	}
+	Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+		Text(
+			text = name,
+			modifier = Modifier.width(66.dp),
+			style = MaterialTheme.typography.bodyMedium,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
+		Text(value, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+	}
+}
+
+@Composable
+private fun BackAction(icon: Int, title: String, corners: Corners, modifier: Modifier, onClick: () -> Unit) {
+	PressableSurface(
+		onClick = onClick,
+		corners = corners,
+		color = MaterialTheme.colorScheme.secondaryContainer,
+		modifier = modifier.height(52.dp),
+	) {
+		Row(
+			modifier = Modifier.padding(horizontal = 8.dp),
+			horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
+			Text(title, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+		}
+	}
+}
+
+@Composable
+private fun BackMessage(text: String, onRetry: (() -> Unit)?) {
+	Column(
+		modifier = Modifier
+			.fillMaxSize()
+			.padding(24.dp),
+		horizontalAlignment = Alignment.CenterHorizontally,
+		verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+	) {
+		Text(text, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+		if (onRetry != null) {
+			PressableSurface(onRetry, Corners(24.dp), MaterialTheme.colorScheme.secondaryContainer) {
+				Text(
+					text = stringResource(R.string.try_again),
+					modifier = Modifier.padding(horizontal = 22.dp, vertical = 14.dp),
+					style = MaterialTheme.typography.labelLarge,
+				)
+			}
+		}
+	}
+}

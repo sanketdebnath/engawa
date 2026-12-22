@@ -7,6 +7,7 @@ plugins {
 	id 'dagger.hilt.android.plugin'
 	id 'androidx.room'
 	id 'org.jetbrains.kotlin.plugin.serialization'
+	id 'org.jetbrains.kotlin.plugin.compose'
 	// enable if needed
 	// id 'dev.reformator.stacktracedecoroutinator'
 }
@@ -62,6 +63,7 @@ android {
 	}
 	buildFeatures {
 		viewBinding = true
+		compose = true
 		buildConfig = true
 		resValues = true
 	}
@@ -151,6 +153,18 @@ dependencies {
 	implementation libs.kotlinx.coroutines.android
 	implementation libs.kotlinx.coroutines.guava
 
+	implementation platform(libs.compose.bom)
+	implementation libs.compose.foundation
+	implementation libs.compose.material3
+	implementation libs.compose.ui.tooling.preview
+	debugImplementation libs.compose.ui.tooling
+	debugImplementation libs.compose.ui.test.manifest
+	implementation libs.androidx.activity.compose
+	implementation libs.lifecycle.runtime.compose
+	implementation libs.coil.compose
+	implementation libs.haze.core
+	implementation libs.haze.blur
+
 	implementation libs.androidx.appcompat
 	implementation libs.androidx.core
 	implementation libs.androidx.activity
@@ -215,6 +229,8 @@ dependencies {
 	testImplementation libs.json
 	testImplementation libs.kotlinx.coroutines.test
 
+	androidTestImplementation platform(libs.compose.bom)
+	androidTestImplementation libs.compose.ui.test.junit4
 	androidTestImplementation libs.androidx.runner
 	androidTestImplementation libs.androidx.rules
 	androidTestImplementation libs.androidx.test.core
