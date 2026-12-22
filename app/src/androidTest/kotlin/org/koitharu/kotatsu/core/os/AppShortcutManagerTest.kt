@@ -4,11 +4,16 @@ import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.os.Build
 import androidx.core.content.getSystemService
+import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -20,6 +25,8 @@ import org.koitharu.kotatsu.awaitForIdle
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.history.data.HistoryRepository
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -41,6 +48,7 @@ class AppShortcutManagerTest {
 	fun setUp() {
 		hiltRule.inject()
 		database.clearAllTables()
+		ShortcutManagerCompat.removeAllDynamicShortcuts(InstrumentationRegistry.getInstrumentation().targetContext)
 	}
 
 	@Test
@@ -52,14 +60,21 @@ class AppShortcutManagerTest {
 		awaitUpdate()
 		assertTrue(getShortcuts().isEmpty())
 		historyRepository.addOrUpdate(
-			manga = SampleData.manga,
+			manga = SampleData.mangaDetails,
 			chapterId = SampleData.chapter.id,
 			page = 4,
 			scroll = 2,
 			percent = 0.3f,
 			force = false,
 		)
-		awaitUpdate()
+		// The shortcut icon is downloaded first, which takes until the timeout if the site is down
+		withContext(Dispatchers.Default) {
+			withTimeoutOrNull(45.seconds) {
+				while (getShortcuts().isEmpty()) {
+					delay(100.milliseconds)
+				}
+			}
+		}
 
 		val shortcuts = getShortcuts()
 		assertEquals(1, shortcuts.size)

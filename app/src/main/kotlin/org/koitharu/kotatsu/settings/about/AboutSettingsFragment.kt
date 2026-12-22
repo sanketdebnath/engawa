@@ -55,25 +55,8 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 				true
 			}
 
-			AppSettings.KEY_LINK_WEBLATE -> {
-				openLink(R.string.url_weblate, preference.title)
-				true
-			}
-
 			AppSettings.KEY_LINK_GITHUB -> {
 				openLink(R.string.url_github, preference.title)
-				true
-			}
-
-			AppSettings.KEY_LINK_MANUAL -> {
-				openLink(R.string.url_user_manual, preference.title)
-				true
-			}
-
-			AppSettings.KEY_LINK_TELEGRAM -> {
-				if (!openLink(R.string.url_telegram, null)) {
-					openLink(R.string.url_telegram_web, preference.title)
-				}
 				true
 			}
 
@@ -92,10 +75,9 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 	private fun openLink(
 		@StringRes url: Int,
 		title: CharSequence?
-	): Boolean = if (router.openExternalBrowser(getString(url), title)) {
-		true
-	} else {
-		Snackbar.make(listView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
-		false
+	) {
+		if (!router.openExternalBrowser(getString(url), title)) {
+			Snackbar.make(listView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+		}
 	}
 }

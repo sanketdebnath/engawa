@@ -43,7 +43,7 @@ class SyncSettings(
 		private fun String.withHttpSchema(): String = if (isHttpUrl()) {
 			this
 		} else {
-			"http://$this"
+			"https://$this"
 		}
 
 		const val KEY_SYNC_URL = "host"

@@ -456,10 +456,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val dnsOverHttps: DoHProvider
 		get() = prefs.getEnumValue(KEY_DOH, DoHProvider.NONE)
 
-	var isSSLBypassEnabled: Boolean
-		get() = prefs.getBoolean(KEY_SSL_BYPASS, false)
-		set(value) = prefs.edit { putBoolean(KEY_SSL_BYPASS, value) }
-
 	val proxyType: Proxy.Type
 		get() {
 			val raw = prefs.getString(KEY_PROXY_TYPE, null) ?: return Proxy.Type.DIRECT
@@ -643,11 +639,16 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		.onStart { emit(null) }
 		.flowOn(Dispatchers.IO)
 
-	fun getAllValues(): Map<String, *> = prefs.all
+	fun getBackupValues(): Map<String, *> = prefs.all - DEVICE_ONLY_KEYS
 
-	fun upsertAll(m: Map<String, *>) = prefs.edit {
-		clear()
-		putAll(m)
+	fun restoreBackupValues(values: Map<String, *>) {
+		// A backup file must neither replace this device's secrets nor drop the app lock
+		val deviceOnlyValues = prefs.all.filterKeys { it in DEVICE_ONLY_KEYS }
+		prefs.edit {
+			clear()
+			putAll(values - DEVICE_ONLY_KEYS)
+			putAll(deviceOnlyValues)
+		}
 	}
 
 	private fun isBackgroundNetworkRestricted(): Boolean {
@@ -773,7 +774,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_SOURCES_GRID = "sources_grid"
 		const val KEY_UPDATES_UNSTABLE = "updates_unstable"
 		const val KEY_TIPS_CLOSED = "tips_closed"
-		const val KEY_SSL_BYPASS = "ssl_bypass"
 		const val KEY_READER_AUTOSCROLL_SPEED = "as_speed"
 		const val KEY_READER_AUTOSCROLL_FAB = "as_fab"
 		const val KEY_MIRROR_SWITCHING = "mirror_switching"
@@ -825,10 +825,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_APP_VERSION = "app_version"
 		const val KEY_IGNORE_DOZE = "ignore_dose"
 		const val KEY_TRACKER_DEBUG = "tracker_debug"
-		const val KEY_LINK_WEBLATE = "about_app_translation"
-		const val KEY_LINK_TELEGRAM = "about_telegram"
 		const val KEY_LINK_GITHUB = "about_github"
-		const val KEY_LINK_MANUAL = "about_help"
 		const val KEY_PROXY_TEST = "proxy_test"
 		const val KEY_OPEN_BROWSER = "open_browser"
 		const val KEY_HANDLE_LINKS = "handle_links"
@@ -838,6 +835,17 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_CLEAR_MANGA_DATA = "manga_data_clear"
 		const val KEY_STORAGE_USAGE = "storage_usage"
 		const val KEY_WEBVIEW_CLEAR = "webview_clear"
+
+		private val DEVICE_ONLY_KEYS = setOf(
+			KEY_APP_PASSWORD,
+			KEY_APP_PASSWORD_NUMERIC,
+			KEY_PROTECT_APP,
+			KEY_PROTECT_APP_BIOMETRIC,
+			KEY_PROXY_LOGIN,
+			KEY_PROXY_PASSWORD,
+			KEY_DISCORD_TOKEN,
+			KEY_INCOGNITO_MODE,
+		)
 
 		// old keys are for migration only
 		private const val KEY_IMAGES_PROXY_OLD = "images_proxy"

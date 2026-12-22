@@ -109,7 +109,6 @@ class AppBackupAgent : BackupAgent() {
 		ZipInputStream(ByteStreams.limit(FileInputStream(fd), size)).use { input ->
 			val sections = EnumSet.allOf(BackupSection::class.java)
 			// managed externally
-			sections.remove(BackupSection.SETTINGS)
 			sections.remove(BackupSection.SETTINGS_READER_GRID)
 			runBlocking {
 				repository.restoreBackup(input, sections, null)

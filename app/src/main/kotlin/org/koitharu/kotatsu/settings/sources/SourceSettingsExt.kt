@@ -101,6 +101,10 @@ private fun PreferenceFragmentCompat.addPreferencesFromParserRepository(reposito
 					summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
 				}
 			}
+
+			// Engawa does not act on these yet, so a switch would do nothing
+			is ConfigKey.DisableUpdateChecking,
+			is ConfigKey.InterceptCloudflare -> continue
 		}
 		preference.isIconSpaceReserved = false
 		preference.key = key.key

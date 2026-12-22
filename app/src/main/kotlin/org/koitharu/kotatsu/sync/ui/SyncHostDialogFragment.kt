@@ -68,7 +68,7 @@ class SyncHostDialogFragment : AlertDialogFragment<PreferenceDialogAutocompletet
 				val result = requireViewBinding().edit.text?.toString().orEmpty()
 				var scheme = ""
 				if (!result.isHttpUrl()) {
-					scheme = "http://"
+					scheme = "https://"
 				}
 				syncSettings.syncUrl = "$scheme$result"
 				parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(KEY_SYNC_URL to "$scheme$result"))

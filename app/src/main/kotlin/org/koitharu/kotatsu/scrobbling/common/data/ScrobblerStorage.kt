@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.scrobbling.common.data
 import android.content.Context
 import androidx.core.content.edit
 import org.jsoup.internal.StringUtil.StringJoiner
+import org.koitharu.kotatsu.core.security.KeystoreCipher
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
@@ -16,12 +17,12 @@ class ScrobblerStorage(context: Context, service: ScrobblerService) {
 	private val prefs = context.getSharedPreferences(service.name, Context.MODE_PRIVATE)
 
 	var accessToken: String?
-		get() = prefs.getString(KEY_ACCESS_TOKEN, null)
-		set(value) = prefs.edit { putString(KEY_ACCESS_TOKEN, value) }
+		get() = prefs.getString(KEY_ACCESS_TOKEN, null)?.let(KeystoreCipher::decrypt)
+		set(value) = prefs.edit { putString(KEY_ACCESS_TOKEN, value?.let(KeystoreCipher::encrypt)) }
 
 	var refreshToken: String?
-		get() = prefs.getString(KEY_REFRESH_TOKEN, null)
-		set(value) = prefs.edit { putString(KEY_REFRESH_TOKEN, value) }
+		get() = prefs.getString(KEY_REFRESH_TOKEN, null)?.let(KeystoreCipher::decrypt)
+		set(value) = prefs.edit { putString(KEY_REFRESH_TOKEN, value?.let(KeystoreCipher::encrypt)) }
 
 	var user: ScrobblerUser?
 		get() = prefs.getString(KEY_USER, null)?.let {

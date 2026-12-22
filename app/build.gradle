@@ -18,11 +18,11 @@ android {
 	namespace = 'org.koitharu.kotatsu'
 
 	defaultConfig {
-		applicationId 'org.koitharu.kotatsu'
+		applicationId 'io.github.sanketdebnath.engawa'
 		minSdk = 23
 		targetSdk = 36
-		versionCode = 1033
-		versionName = '9.4.1'
+		versionCode = 1
+		versionName = '0.1.0'
 		generatedDensities = []
 		testInstrumentationRunner 'org.koitharu.kotatsu.HiltTestRunner'
 		ksp {
@@ -39,11 +39,26 @@ android {
 		}
 		resValue 'string', 'tg_backup_bot_token', localProperties.getProperty('tg_backup_bot_token', '')
 	}
+	// The key lives outside the repository. Without it release builds are left unsigned.
+	def keystorePropertiesFile = new File(System.getProperty('user.home'), '.engawa/keystore.properties')
+	if (keystorePropertiesFile.exists()) {
+		def keystoreProperties = new Properties()
+		keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+		signingConfigs {
+			release {
+				storeFile = file(keystoreProperties['storeFile'])
+				storePassword = keystoreProperties['storePassword']
+				keyAlias = keystoreProperties['keyAlias']
+				keyPassword = keystoreProperties['keyPassword']
+			}
+		}
+	}
 	buildTypes {
 		debug {
 			applicationIdSuffix = '.debug'
 		}
 		release {
+			signingConfig = signingConfigs.findByName('release')
 			minifyEnabled true
 			shrinkResources true
 			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -71,11 +86,11 @@ android {
 	}
 	compileOptions {
 		coreLibraryDesugaringEnabled true
-		sourceCompatibility JavaVersion.VERSION_11
-		targetCompatibility JavaVersion.VERSION_11
+		sourceCompatibility JavaVersion.VERSION_17
+		targetCompatibility JavaVersion.VERSION_17
 	}
 	kotlinOptions {
-		jvmTarget = JavaVersion.VERSION_11.toString()
+		jvmTarget = JavaVersion.VERSION_17.toString()
 		freeCompilerArgs += [
 			'-opt-in=kotlin.ExperimentalStdlibApi',
 			'-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi',
@@ -116,14 +131,7 @@ android {
 	}
 }
 dependencies {
-	def parsersVersion = libs.versions.parsers.get()
-	if (System.properties.containsKey('parsersVersionOverride')) {
-		// usage:
-		// -DparsersVersionOverride=$(curl -s https://api.github.com/repos/kotatsuapp/kotatsu-parsers/commits/master -H "Accept: application/vnd.github.sha" | cut -c -10)
-		parsersVersion = System.getProperty('parsersVersionOverride')
-	}
-	//noinspection UseTomlInstead
-	implementation("com.github.KotatsuApp:kotatsu-parsers:$parsersVersion") {
+	implementation(libs.manga.parsers) {
 		exclude group: 'org.json', module: 'json'
 	}
 
@@ -185,9 +193,6 @@ dependencies {
 	implementation libs.disk.lru.cache
 	implementation libs.markwon
 	implementation libs.kizzyrpc
-
-	implementation libs.acra.http
-	implementation libs.acra.dialog
 
 	implementation libs.conscrypt.android
 

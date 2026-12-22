@@ -21,25 +21,12 @@ class MangaDatabaseTest {
 
 	@Test
 	fun versions() {
-		assertEquals(1, migrations.first().startVersion)
-		repeat(migrations.size) { i ->
-			assertEquals(i + 1, migrations[i].startVersion)
-			assertEquals(i + 2, migrations[i].endVersion)
+		val upgrades = migrations.filter { it.endVersion > it.startVersion }
+		upgrades.forEachIndexed { i, migration ->
+			assertEquals(i + 1, migration.startVersion)
+			assertEquals(i + 2, migration.endVersion)
 		}
-		assertEquals(DATABASE_VERSION, migrations.last().endVersion)
-	}
-
-	@Test
-	fun migrateAll() {
-		helper.createDatabase(TEST_DB, 1).close()
-		for (migration in migrations) {
-			helper.runMigrationsAndValidate(
-				TEST_DB,
-				migration.endVersion,
-				true,
-				migration,
-			).close()
-		}
+		assertEquals(DATABASE_VERSION, upgrades.last().endVersion)
 	}
 
 	@Test

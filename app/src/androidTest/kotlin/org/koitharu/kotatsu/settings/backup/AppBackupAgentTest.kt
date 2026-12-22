@@ -84,7 +84,9 @@ class AppBackupAgentTest {
 
 		assertEquals(category, favouritesRepository.getCategory(category.id))
 		assertEquals(history, historyRepository.getOne(SampleData.manga))
-		assertEquals(listOf(SampleData.manga), favouritesRepository.getManga(category.id))
+		val restoredManga = favouritesRepository.getManga(category.id).single()
+		assertEquals(SampleData.manga.tags.toSet(), restoredManga.tags.toSet())
+		assertEquals(SampleData.manga, restoredManga.copy(tags = SampleData.manga.tags))
 
 		val allTags = database.getTagsDao().findTags(SampleData.tag.source.name).toMangaTags()
 		assertTrue(SampleData.tag in allTags)

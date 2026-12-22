@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.core.prefs
 import android.content.Context
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import androidx.core.content.edit
+import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.core.util.ext.getEnumValue
 import org.koitharu.kotatsu.core.util.ext.putEnumValue
 import org.koitharu.kotatsu.core.util.ext.sanitizeHeaderValue
@@ -10,6 +11,7 @@ import org.koitharu.kotatsu.parsers.config.ConfigKey
 import org.koitharu.kotatsu.parsers.config.MangaSourceConfig
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
+import org.koitharu.kotatsu.parsers.network.UserAgents
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.settings.utils.validation.DomainValidator
@@ -35,8 +37,8 @@ class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig 
 	@Suppress("UNCHECKED_CAST")
 	override fun <T> get(key: ConfigKey<T>): T {
 		return when (key) {
-			is ConfigKey.UserAgent -> prefs.getString(key.key, key.defaultValue)
-				.ifNullOrEmpty { key.defaultValue }
+			is ConfigKey.UserAgent -> prefs.getString(key.key, null)
+				.ifNullOrEmpty { if (key.defaultValue == UserAgents.KOTATSU) APP_USER_AGENT else key.defaultValue }
 				.sanitizeHeaderValue()
 
 			is ConfigKey.Domain -> prefs.getString(key.key, key.defaultValue)
@@ -47,6 +49,8 @@ class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig 
 			is ConfigKey.ShowSuspiciousContent -> prefs.getBoolean(key.key, key.defaultValue)
 			is ConfigKey.SplitByTranslations -> prefs.getBoolean(key.key, key.defaultValue)
 			is ConfigKey.PreferredImageServer -> prefs.getString(key.key, key.defaultValue)?.nullIfEmpty()
+			is ConfigKey.DisableUpdateChecking -> prefs.getBoolean(key.key, key.defaultValue)
+			is ConfigKey.InterceptCloudflare -> prefs.getBoolean(key.key, key.defaultValue)
 		} as T
 	}
 
@@ -57,6 +61,8 @@ class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig 
 			is ConfigKey.UserAgent -> putString(key.key, (value as String?)?.sanitizeHeaderValue())
 			is ConfigKey.SplitByTranslations -> putBoolean(key.key, value as Boolean)
 			is ConfigKey.PreferredImageServer -> putString(key.key, value as String? ?: "")
+			is ConfigKey.DisableUpdateChecking -> putBoolean(key.key, value as Boolean)
+			is ConfigKey.InterceptCloudflare -> putBoolean(key.key, value as Boolean)
 		}
 	}
 
@@ -69,6 +75,9 @@ class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig 
 	}
 
 	companion object {
+
+		// Some sites block clients that pose as a browser, so the app says what it is
+		private const val APP_USER_AGENT = "Engawa/${BuildConfig.VERSION_NAME} (Android)"
 
 		const val KEY_DOMAIN = "domain"
 		const val KEY_NO_CAPTCHA = "no_captcha"

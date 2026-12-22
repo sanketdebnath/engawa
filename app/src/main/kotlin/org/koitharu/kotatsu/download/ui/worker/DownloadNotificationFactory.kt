@@ -214,7 +214,7 @@ class DownloadNotificationFactory @AssistedInject constructor(
 						builder.addAction(
 							NotificationCompat.Action(
 								0,
-								context.getString(R.string.report),
+								context.getString(androidx.preference.R.string.copy),
 								reportIntent,
 							),
 						)

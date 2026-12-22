@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.sync.data
 
 import dagger.Reusable
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -19,11 +20,13 @@ class SyncAuthApi @Inject constructor(
 ) {
 
 	suspend fun authenticate(syncURL: String, email: String, password: String): String {
+		val url = "$syncURL/auth".toHttpUrl()
+		require(url.isHttps) { "Sync server must use https" }
 		val body = JSONObject(
 			mapOf("email" to email, "password" to password),
 		).toRequestBody()
 		val request = Request.Builder()
-			.url("$syncURL/auth")
+			.url(url)
 			.post(body)
 			.build()
 		val response = okHttpClient.newCall(request).await()

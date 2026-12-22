@@ -7,6 +7,34 @@
 		<exclude
 			domain="sharedpref"
 			path="_local_index.xml" />
+
+		<!-- Settings hold secrets. AppBackupAgent backs them up without those. -->
+		<exclude
+			domain="sharedpref"
+			path="io.github.sanketdebnath.engawa_preferences.xml" />
+		<exclude
+			domain="sharedpref"
+			path="io.github.sanketdebnath.engawa.debug_preferences.xml" />
+		<exclude
+			domain="sharedpref"
+			path="io.github.sanketdebnath.engawa.nightly_preferences.xml" />
+
+		<!-- Sign-in sessions -->
+		<exclude
+			domain="sharedpref"
+			path="cookies.xml" />
+		<exclude
+			domain="sharedpref"
+			path="SHIKIMORI.xml" />
+		<exclude
+			domain="sharedpref"
+			path="ANILIST.xml" />
+		<exclude
+			domain="sharedpref"
+			path="MAL.xml" />
+		<exclude
+			domain="sharedpref"
+			path="KITSU.xml" />
 		<exclude domain="database" />
 		<exclude domain="device_database" />
 		<exclude domain="external" />
@@ -18,6 +46,34 @@
 		<exclude
 			domain="sharedpref"
 			path="_local_index.xml" />
+
+		<!-- Settings hold secrets. AppBackupAgent backs them up without those. -->
+		<exclude
+			domain="sharedpref"
+			path="io.github.sanketdebnath.engawa_preferences.xml" />
+		<exclude
+			domain="sharedpref"
+			path="io.github.sanketdebnath.engawa.debug_preferences.xml" />
+		<exclude
+			domain="sharedpref"
+			path="io.github.sanketdebnath.engawa.nightly_preferences.xml" />
+
+		<!-- Sign-in sessions -->
+		<exclude
+			domain="sharedpref"
+			path="cookies.xml" />
+		<exclude
+			domain="sharedpref"
+			path="SHIKIMORI.xml" />
+		<exclude
+			domain="sharedpref"
+			path="ANILIST.xml" />
+		<exclude
+			domain="sharedpref"
+			path="MAL.xml" />
+		<exclude
+			domain="sharedpref"
+			path="KITSU.xml" />
 		<exclude domain="database" />
 		<exclude domain="device_database" />
 	</device-transfer>

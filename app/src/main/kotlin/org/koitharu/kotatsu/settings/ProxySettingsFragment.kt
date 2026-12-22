@@ -120,7 +120,7 @@ class ProxySettingsFragment : BasePreferenceFragment(R.string.proxy),
 				withContext(Dispatchers.Default) {
 					val request = Request.Builder()
 						.get()
-						.url("http://neverssl.com")
+						.url("https://example.com")
 						.build()
 					okHttpClient.newCall(request).await().use { response ->
 						check(response.isSuccessful) { response.message }

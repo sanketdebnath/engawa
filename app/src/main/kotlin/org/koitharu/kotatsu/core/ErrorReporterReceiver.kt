@@ -11,9 +11,9 @@ import androidx.core.net.toUri
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.util.ext.copyToClipboard
 import org.koitharu.kotatsu.core.util.ext.getSerializableExtraCompat
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
-import org.koitharu.kotatsu.core.util.ext.report
 
 class ErrorReporterReceiver : BroadcastReceiver() {
 
@@ -24,7 +24,7 @@ class ErrorReporterReceiver : BroadcastReceiver() {
 			val notificationTag = intent.getStringExtra(EXTRA_NOTIFICATION_TAG)
 			NotificationManagerCompat.from(context).cancel(notificationTag, notificationId)
 		}
-		e.report()
+		context?.copyToClipboard(context.getString(R.string.error), e.stackTraceToString())
 	}
 
 	companion object {
@@ -54,7 +54,7 @@ class ErrorReporterReceiver : BroadcastReceiver() {
 			) ?: return null
 			return NotificationCompat.Action(
 				R.drawable.ic_alert_outline,
-				context.getString(R.string.report),
+				context.getString(androidx.preference.R.string.copy),
 				intent,
 			)
 		}

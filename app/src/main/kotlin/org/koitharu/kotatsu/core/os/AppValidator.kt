@@ -21,6 +21,6 @@ class AppValidator @Inject constructor(
 	}
 
 	private companion object {
-		private const val CERT_SHA256 = "67e15100bb809301783edcb6348fa3bbf83034d91e62868a91053dbd70db3f18"
+		private const val CERT_SHA256 = "091511276b48d384e37bf5b50bb6b17f0e5ff0307cc6e71984b76161a8b637de"
 	}
 }

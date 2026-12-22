@@ -176,7 +176,7 @@ class BackupRepository @Inject constructor(
                     }
 
                     BackupSection.SETTINGS -> input.readMap().let {
-                        settings.upsertAll(it)
+                        settings.restoreBackupValues(it)
                         CompositeResult.success()
                     }
 
@@ -276,12 +276,7 @@ class BackupRepository @Inject constructor(
     private fun InputStream.readString(): String = readBytes().decodeToString()
 
     private fun dumpSettings(): String {
-        val map = settings.getAllValues().toMutableMap()
-        map.remove(AppSettings.KEY_APP_PASSWORD)
-        map.remove(AppSettings.KEY_PROXY_PASSWORD)
-        map.remove(AppSettings.KEY_PROXY_LOGIN)
-        map.remove(AppSettings.KEY_INCOGNITO_MODE)
-        return JSONObject(map).toString()
+        return JSONObject(settings.getBackupValues()).toString()
     }
 
     private fun dumpReaderGridSettings(): String {
