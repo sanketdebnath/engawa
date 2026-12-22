@@ -32,8 +32,13 @@ All versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 - Source parsers come from [kotatsu-parsers-redo](https://github.com/Kotatsu-Redo/kotatsu-parsers-redo). To update them,
   read the changes since the pinned commit, then change `parsers` to the new commit. Report broken sources there. Its
   feature for downloading parser code at runtime must stay unused.
-- Kotlin, KSP, Hilt and the Android Gradle plugin depend on each other. Update them together, and stay within the
-  [versions Kotlin supports](https://kotlinlang.org/docs/gradle-configure-project.html#apply-the-plugin).
+- Kotlin, KSP, Hilt, Gradle and the Android Gradle plugin depend on each other. Update them together, and check the
+  [versions Kotlin supports](https://kotlinlang.org/docs/gradle-configure-project.html#apply-the-plugin). Two exceptions
+  are in place: the Android Gradle plugin is 9.5.3 although Kotlin 2.5.0 is only fully tested up to 9.4.1, and
+  `app/build.gradle` forces `kotlin-metadata-jvm` because Hilt 2.61 cannot read Kotlin 2.5 classes without it. Remove
+  each one when the next release makes it unnecessary.
+- `app/build.gradle` also raises jsoup above the version the parsers ask for, to fix known vulnerabilities. Drop that
+  once the parsers catch up.
 - R8 changes only show up in minified builds. After an update, run a nightly build as well as a debug build.
 
 ## Tests

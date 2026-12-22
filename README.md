@@ -20,7 +20,7 @@ Engawa needs Android 7.0 or newer.
 ## What changed from Kotatsu
 
 Engawa starts from Kotatsu commit
-[`34f6e5232`](https://github.com/KotatsuApp/Kotatsu/commit/34f6e5232), the last one before the archive. Since then:
+[`34f6e5232`](https://github.com/KotatsuApp/Kotatsu/commit/34f6e5232), the last one before the archive. It has been modified since December 2026:
 
 - **Identity:** Engawa has its own name, application ID and signing key. It installs next to Kotatsu and cannot update an
   existing Kotatsu installation.
@@ -37,7 +37,7 @@ The Git history lists every change. How the fork is maintained is described in [
 - Links that start with `kotatsu://` or `https://kotatsu.app` still open in the app.
 - The tracker and Discord integrations still use the client IDs registered for Kotatsu.
 - The default sync server is Kotatsu's. It may be offline, so do not rely on sync as a backup.
-- Some translated text still says Kotatsu.
+- Some text in the app still says Kotatsu, in English and in the translations.
 
 ## Security
 
