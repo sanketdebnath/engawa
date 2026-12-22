@@ -7,9 +7,9 @@ against Kotatsu.
 
 - `upstream` is the archived [Kotatsu](https://github.com/KotatsuApp/Kotatsu) repository. It receives no more changes, so
   there is nothing to merge from it.
-- `devel` is Kotatsu as it was archived, at commit `34f6e5232`. Compare against it to see everything Engawa changed:
-  `git diff devel`.
-- Work happens on topic branches.
+- `main` is Engawa. Start topic branches from it and merge them back into it.
+- `devel` is Kotatsu as it was archived, at commit `34f6e5232`, and never changes. Compare against it to see everything
+  Engawa changed: `git diff devel main`.
 - Keep the `org.koitharu.kotatsu` package names. File history and patches from other Kotatsu forks depend on them.
 - Anything the user or a server sees uses the Engawa name and the `io.github.sanketdebnath.engawa` application ID.
 - Keep `LICENSE` and existing copyright notices. When you take code from another fork, check that its license is
