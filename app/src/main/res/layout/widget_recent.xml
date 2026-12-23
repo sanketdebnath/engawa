@@ -12,10 +12,12 @@
 	tools:background="@drawable/bg_appwidget_root"
 	tools:ignore="UnusedAttribute">
 
-	<StackView
-		android:id="@+id/stackView"
+	<ListView
+		android:id="@+id/list_recent"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
+		android:divider="@null"
+		android:scrollbars="none"
 		tools:listitem="@layout/item_recent" />
 
 	<TextView

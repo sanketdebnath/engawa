@@ -22,7 +22,7 @@ class RecentWidgetProvider : BaseAppWidgetProvider() {
 		appWidgetIds: IntArray
 	) {
 		super.onUpdate(context, appWidgetManager, appWidgetIds)
-		appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.stackView)
+		appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.list_recent)
 	}
 
 	override fun onUpdateWidget(context: Context, config: AppWidgetConfig): RemoteViews {
@@ -35,11 +35,11 @@ class RecentWidgetProvider : BaseAppWidgetProvider() {
 		val adapter = Intent(context, RecentWidgetService::class.java)
 		adapter.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, config.widgetId)
 		adapter.data = adapter.toUri(Intent.URI_INTENT_SCHEME).toUri()
-		views.setRemoteAdapter(R.id.stackView, adapter)
+		views.setRemoteAdapter(R.id.list_recent, adapter)
 		val intent = Intent(context, ReaderActivity::class.java)
 		intent.action = ReaderIntent.ACTION_MANGA_READ
 		views.setPendingIntentTemplate(
-			R.id.stackView,
+			R.id.list_recent,
 			PendingIntentCompat.getActivity(
 				context,
 				0,
@@ -48,7 +48,7 @@ class RecentWidgetProvider : BaseAppWidgetProvider() {
 				true,
 			),
 		)
-		views.setEmptyView(R.id.stackView, R.id.textView_holder)
+		views.setEmptyView(R.id.list_recent, R.id.textView_holder)
 		return views
 	}
 }
