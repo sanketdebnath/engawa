@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.sheetScroll
 import org.koitharu.kotatsu.details.ui.model.ChapterListItem
 import org.koitharu.kotatsu.library.ui.LoadingMark
@@ -55,38 +56,47 @@ fun ChaptersTab(
 			gridState.scrollToItem((current - 1).coerceAtLeast(0))
 		}
 	}
-	LazyVerticalGrid(
-		columns = if (isGrid) GridCells.Adaptive(MinCellWidth) else GridCells.Fixed(1),
-		modifier = modifier
-			.fillMaxSize()
-			.sheetScroll(),
-		state = gridState,
-		horizontalArrangement = Arrangement.spacedBy(if (isGrid) 6.dp else 0.dp),
-		verticalArrangement = Arrangement.spacedBy(if (isGrid) 6.dp else 3.dp),
-	) {
-		items(
-			items = rows,
-			key = { it.key },
-			span = { row ->
+	Box(modifier.fillMaxSize()) {
+		LazyVerticalGrid(
+			columns = if (isGrid) GridCells.Adaptive(MinCellWidth) else GridCells.Fixed(1),
+			modifier = Modifier
+				.fillMaxSize()
+				.sheetScroll(),
+			state = gridState,
+			horizontalArrangement = Arrangement.spacedBy(if (isGrid) 6.dp else 0.dp),
+			verticalArrangement = Arrangement.spacedBy(if (isGrid) 6.dp else 3.dp),
+		) {
+			items(
+				items = rows,
+				key = { it.key },
+				span = { row ->
+					when (row) {
+						is ChapterSheetRow.Header -> GridItemSpan(maxLineSpan)
+						is ChapterSheetRow.Chapter -> GridItemSpan(1)
+					}
+				},
+				contentType = { it is ChapterSheetRow.Chapter },
+			) { row ->
 				when (row) {
-					is ChapterSheetRow.Header -> GridItemSpan(maxLineSpan)
-					is ChapterSheetRow.Chapter -> GridItemSpan(1)
-				}
-			},
-			contentType = { it is ChapterSheetRow.Chapter },
-		) { row ->
-			when (row) {
-				is ChapterSheetRow.Header -> TabHeader(row.header.getText(LocalContext.current))
-				is ChapterSheetRow.Chapter -> {
-					val item = row.item
-					val isSelected = item.chapter.id in selectedIds
-					if (isGrid) {
-						SelectableChapterCell(item, isSelected, { onClick(item) }, { onLongClick(item) })
-					} else {
-						SelectableChapterRow(row, isSelected, { onClick(item) }, { onLongClick(item) })
+					is ChapterSheetRow.Header -> TabHeader(row.header.getText(LocalContext.current))
+					is ChapterSheetRow.Chapter -> {
+						val item = row.item
+						val isSelected = item.chapter.id in selectedIds
+						if (isGrid) {
+							SelectableChapterCell(item, isSelected, { onClick(item) }, { onLongClick(item) })
+						} else {
+							SelectableChapterRow(row, isSelected, { onClick(item) }, { onLongClick(item) })
+						}
 					}
 				}
 			}
+		}
+		val context = LocalContext.current
+		FastScroller(gridState) { index, _ ->
+			// Chapter numbers start again in each volume, so with volumes their name says more
+			val volume = rows.take(index + 1).lastOrNull { it is ChapterSheetRow.Header } as? ChapterSheetRow.Header
+			volume?.header?.getText(context)?.toString()
+				?: (rows.getOrNull(index) as? ChapterSheetRow.Chapter)?.item?.chapter?.numberString()
 		}
 	}
 }

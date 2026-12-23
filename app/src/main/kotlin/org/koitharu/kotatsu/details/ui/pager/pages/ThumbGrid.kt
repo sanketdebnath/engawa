@@ -49,6 +49,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
 import org.koitharu.kotatsu.core.ui.compose.sheetScroll
 import org.koitharu.kotatsu.core.util.ext.bookmarkExtra
@@ -115,6 +116,11 @@ fun ThumbGrid(
 					)
 				}
 			}
+		}
+		val context = LocalContext.current
+		FastScroller(gridState) { index, _ ->
+			val header = rows.take(index + 1).lastOrNull { it is ThumbRow.Header } as? ThumbRow.Header
+			header?.header?.getText(context)?.toString()
 		}
 		// They lie over the grid, because a row of their own would move the pages under the finger
 		if (isLoadingBefore) {

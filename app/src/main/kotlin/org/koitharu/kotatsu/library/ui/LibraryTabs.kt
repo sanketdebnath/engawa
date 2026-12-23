@@ -145,6 +145,7 @@ class LocalDeckFragment : FilterableLibraryFragment() {
 	}
 
 	override val viewModel by viewModels<LocalListViewModel>()
+	override val isRefreshable = true
 	override val actions = listOf(LibraryAction.SHARE, LibraryAction.REMOVE, LibraryAction.EDIT)
 	override val listConfigSection = ListConfigSection.General
 

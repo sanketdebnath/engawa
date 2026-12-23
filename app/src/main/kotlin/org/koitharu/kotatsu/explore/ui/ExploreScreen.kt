@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -56,7 +59,6 @@ import kotlinx.coroutines.flow.Flow
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.model.getTitle
-import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.DeckActionRow
 import org.koitharu.kotatsu.core.ui.compose.DeckCaption
 import org.koitharu.kotatsu.core.ui.compose.DeckCardShape
@@ -64,12 +66,13 @@ import org.koitharu.kotatsu.core.ui.compose.DeckFrame
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailHeight
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailWidth
 import org.koitharu.kotatsu.core.ui.compose.FlipCard
-import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.glassSource
+import org.koitharu.kotatsu.core.ui.compose.hidesMainBar
 import org.koitharu.kotatsu.core.util.ext.getDisplayName
 import org.koitharu.kotatsu.explore.data.SourceCard
 import org.koitharu.kotatsu.library.ui.HeaderListener
 import org.koitharu.kotatsu.library.ui.LibraryHeader
+import org.koitharu.kotatsu.library.ui.LibraryMenu
 import org.koitharu.kotatsu.library.ui.LibraryMenuItem
 import org.koitharu.kotatsu.library.ui.LoadingMark
 
@@ -128,6 +131,7 @@ fun ExploreScreen(
 				items == null -> LoadingMark(Modifier.fillMaxSize())
 				isGrid -> LazyVerticalGrid(
 					columns = GridCells.Adaptive(160.dp),
+					modifier = Modifier.hidesMainBar(),
 					state = gridState,
 					contentPadding = PaddingValues(
 						start = 16.dp,
@@ -355,19 +359,55 @@ private fun SourceThumbnail(item: SourceDeckItem, isCurrent: Boolean, onClick: (
 }
 
 @Composable
-private fun SourceTile(item: SourceDeckItem, listener: ExploreListener) {
-	PressableSurface(
-		onClick = {
-			when (item) {
-				is SourceDeckItem.Source -> listener.onOpenSource(item.card)
-				is SourceDeckItem.Add -> listener.onOpenCatalogue()
-			}
+private fun sourceMenu(card: SourceCard, listener: ExploreListener): List<LibraryMenuItem> {
+	val isPinned = card.source.isPinned
+	return listOfNotNull(
+		LibraryMenuItem(
+			title = stringResource(if (isPinned) R.string.source_unpin else R.string.source_pin),
+			icon = if (isPinned) R.drawable.ic_unpin else R.drawable.ic_pin,
+		) { listener.onPinClick(card) },
+		LibraryMenuItem(stringResource(R.string.source_random), R.drawable.ic_dice) { listener.onRandomClick(card) },
+		LibraryMenuItem(stringResource(R.string.create_shortcut), R.drawable.ic_shortcut) {
+			listener.onShortcutClick(card)
 		},
-		corners = Corners(32.dp),
+		LibraryMenuItem(stringResource(R.string.settings), R.drawable.ic_settings) {
+			listener.onMoreSettingsClick(card)
+		},
+		if (card.canRemove) {
+			LibraryMenuItem(stringResource(R.string.source_remove), R.drawable.ic_delete) { listener.onRemoveClick(card) }
+		} else {
+			null
+		},
+	)
+}
+
+@Composable
+private fun SourceTile(item: SourceDeckItem, listener: ExploreListener) {
+	var isMenuOpen by remember { mutableStateOf(false) }
+	val shape = RoundedCornerShape(32.dp)
+	Surface(
+		modifier = Modifier
+			.height(204.dp)
+			.clip(shape)
+			.combinedClickable(
+				role = Role.Button,
+				onLongClickLabel = stringResource(R.string.options),
+				// The tile has no back to turn to, so its actions are in a menu
+				onLongClick = { isMenuOpen = item is SourceDeckItem.Source },
+				onClick = {
+					when (item) {
+						is SourceDeckItem.Source -> listener.onOpenSource(item.card)
+						is SourceDeckItem.Add -> listener.onOpenCatalogue()
+					}
+				},
+			),
+		shape = shape,
 		color = item.color(),
 		contentColor = Color.White,
-		modifier = Modifier.height(204.dp),
 	) {
+		if (item is SourceDeckItem.Source) {
+			LibraryMenu(sourceMenu(item.card, listener), isMenuOpen) { isMenuOpen = false }
+		}
 		Box {
 			when (item) {
 				is SourceDeckItem.Source -> if (item.card.covers.isEmpty()) {

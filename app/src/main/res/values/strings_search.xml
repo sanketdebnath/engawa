@@ -2,6 +2,7 @@
 <resources>
 	<string name="search_close">Close search</string>
 	<string name="search_clear_recent">Clear all</string>
+	<string name="search_edit_query">Put %1$s in the search field</string>
 	<string name="search_forget_query">Remove %1$s from recent searches</string>
 	<string name="search_none_here">No “%1$s” here</string>
 	<string name="search_none_here_hint">It may be on one of your sources</string>

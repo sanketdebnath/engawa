@@ -54,7 +54,7 @@ private val GenreColors = listOf(
 fun SearchStart(
 	content: SearchContent,
 	bottomPadding: Dp,
-	onQueryClick: (String) -> Unit,
+	onQueryFill: (String) -> Unit,
 	onQueryRemove: (String) -> Unit,
 	onClearRecent: () -> Unit,
 	navigator: SearchNavigator,
@@ -66,7 +66,13 @@ fun SearchStart(
 			contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding + 16.dp),
 			verticalArrangement = Arrangement.spacedBy(3.dp),
 		) {
-			recentQueryRows(content.recentQueries, onQueryClick, onQueryRemove, onClearRecent)
+			recentQueryRows(
+				queries = content.recentQueries,
+				onClick = { navigator.submit(it) },
+				onFill = onQueryFill,
+				onRemove = onQueryRemove,
+				onClear = onClearRecent,
+			)
 			if (content.genres.isNotEmpty()) {
 				item(key = "genreTitle") { ListSectionTitle(stringResource(R.string.genres)) }
 				items(content.genres.chunked(columns), key = { row -> "genre/${row.first().tag.title}" }) { row ->

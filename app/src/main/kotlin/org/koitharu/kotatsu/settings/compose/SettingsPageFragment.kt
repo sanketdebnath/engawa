@@ -1,0 +1,151 @@
+package org.koitharu.kotatsu.settings.compose
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.preference.PreferenceManager
+import coil3.ImageLoader
+import dagger.hilt.android.EntryPointAccessors
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.observeAsFlow
+import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
+import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
+import org.koitharu.kotatsu.library.ui.HeaderButton
+import org.koitharu.kotatsu.settings.SettingsActivity
+import javax.inject.Inject
+
+/** A page of settings drawn in Compose, with its own header. [SettingsActivity] hides its bar for it. */
+abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragment() {
+
+	@Inject
+	lateinit var settings: AppSettings
+
+	@Inject
+	lateinit var imageLoader: ImageLoader
+
+	protected lateinit var exceptionResolver: ExceptionResolver
+		private set
+
+	/** For writing settings that [AppSettings] can only read. */
+	protected val prefs: SharedPreferences by lazy {
+		PreferenceManager.getDefaultSharedPreferences(requireContext())
+	}
+
+	protected val snackbarHost: View
+		get() = requireView()
+
+	@Composable
+	protected abstract fun ColumnScope.Page()
+
+	@Composable
+	protected open fun title(): String = stringResource(titleId)
+
+	/** Buttons at the end of the header. */
+	@Composable
+	protected open fun Actions() = Unit
+
+	override fun onAttach(context: Context) {
+		super.onAttach(context)
+		exceptionResolver = EntryPointAccessors.fromApplication<BaseActivityEntryPoint>(context)
+			.exceptionResolverFactory
+			.create(this)
+	}
+
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+		val focusedKey = arguments?.getString(SettingsActivity.ARG_PREF_KEY)
+		return ComposeView(inflater.context).apply {
+			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+			setContent {
+				EngawaTheme(imageLoader) {
+					CompositionLocalProvider(LocalFocusedSetting provides focusedKey) { PageFrame() }
+				}
+			}
+		}
+	}
+
+	/** Follows one setting, also when something else changes it. */
+	@Composable
+	protected fun <T> settingOf(key: String, read: AppSettings.() -> T): T {
+		val value by remember(key) { settings.observeAsFlow(key, read) }
+			.collectAsStateWithLifecycle(remember(key) { settings.read() })
+		return value
+	}
+
+	@Composable
+	private fun PageFrame() {
+		Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+			Column(
+				Modifier.windowInsetsPadding(
+					WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+				),
+			) {
+				Row(
+					modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+					horizontalArrangement = Arrangement.spacedBy(4.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back)) {
+						requireActivity().onBackPressedDispatcher.onBackPressed()
+					}
+					Text(
+						text = title(),
+						modifier = Modifier
+							.weight(1f)
+							.semantics { heading() },
+						style = MaterialTheme.typography.titleLarge,
+					)
+					Actions()
+				}
+				Column(
+					modifier = Modifier
+						.fillMaxSize()
+						.imePadding()
+						.verticalScroll(rememberScrollState())
+						.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
+						.navigationBarsPadding(),
+					verticalArrangement = Arrangement.spacedBy(22.dp),
+				) {
+					Page()
+				}
+			}
+		}
+	}
+}

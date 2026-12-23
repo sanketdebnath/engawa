@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.library.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,8 +19,10 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.coerceAtLeast
@@ -38,8 +42,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koitharu.kotatsu.core.model.isLocal
+import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.glassSource
+import org.koitharu.kotatsu.core.ui.compose.hidesMainBar
 import org.koitharu.kotatsu.list.ui.model.ErrorState
+import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 
 private const val LOAD_MORE_DISTANCE = 6
@@ -54,6 +61,7 @@ private val SelectionBarHeight = 64.dp
  * @param captionOf the line under the title of a card, or null for how far the reader is
  * @param header replaces the usual header, for example with a search field
  * @param failure replaces the usual message when the list did not load
+ * @param onRefresh loads the list again when the grid is pulled down, or null if there is nothing to load
  */
 @Composable
 fun LibraryScreen(
@@ -74,6 +82,8 @@ fun LibraryScreen(
 	captionOf: (@Composable (MangaListModel) -> String?)? = null,
 	header: (@Composable () -> Unit)? = null,
 	failure: (@Composable (ErrorState) -> Unit)? = null,
+	isRefreshing: Boolean = false,
+	onRefresh: (() -> Unit)? = null,
 ) {
 	val covers = state.content as? LibraryContent.Covers
 	val manga = covers?.manga.orEmpty()
@@ -147,24 +157,34 @@ fun LibraryScreen(
 				LibraryHeader(title, menu, isGrid, listener, place = place)
 			}
 			if (covers != null && showsGrid) {
-				CoverGrid(
-					rows = covers.rows,
-					gridState = gridState,
-					gridScale = gridScale,
-					selectedIds = selection.toSet(),
-					contentPadding = PaddingValues(
-						start = 16.dp,
-						end = 16.dp,
-						top = 4.dp,
-						bottom = insets.calculateBottomPadding() + 16.dp +
-							if (isSelecting && place != null) SelectionBarHeight else 0.dp,
-					),
-					onClick = { if (isSelecting) toggle(it) else listener.onOpenDetails(it) },
-					onLongClick = toggle,
-					header = { ListExtras(state, showFilters = true, listener) },
-					footer = state.footer,
-					onFooterClick = listener::onFooterClick,
+				val context = LocalContext.current
+				val gridPadding = PaddingValues(
+					start = 16.dp,
+					end = 16.dp,
+					top = 4.dp,
+					bottom = insets.calculateBottomPadding() + 16.dp +
+						if (isSelecting && place != null) SelectionBarHeight else 0.dp,
 				)
+				RefreshBox(isRefreshing, onRefresh) {
+					CoverGrid(
+						rows = covers.rows,
+						gridState = gridState,
+						gridScale = gridScale,
+						selectedIds = selection.toSet(),
+						contentPadding = gridPadding,
+						onClick = { if (isSelecting) toggle(it) else listener.onOpenDetails(it) },
+						onLongClick = toggle,
+						header = { ListExtras(state, showFilters = true, listener) },
+						modifier = Modifier.hidesMainBar(),
+						footer = state.footer,
+						onFooterClick = listener::onFooterClick,
+					)
+					FastScroller(gridState, gridPadding) { index, _ ->
+						// The first item of the grid is its header, so rows are one behind
+						val header = covers.rows.take(index).lastOrNull { it is ListHeader } as? ListHeader
+						header?.getText(context)?.toString()
+					}
+				}
 			} else {
 				Column(Modifier.padding(bottom = insets.calculateBottomPadding())) {
 					Box(Modifier.padding(horizontal = 16.dp)) {
@@ -230,6 +250,16 @@ fun LibraryScreen(
 				},
 			)
 		}
+	}
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RefreshBox(isRefreshing: Boolean, onRefresh: (() -> Unit)?, content: @Composable BoxScope.() -> Unit) {
+	if (onRefresh == null) {
+		Box(content = content)
+	} else {
+		PullToRefreshBox(isRefreshing, onRefresh, content = content)
 	}
 }
 

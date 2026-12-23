@@ -49,6 +49,7 @@ internal fun ListSectionTitle(text: String, modifier: Modifier = Modifier) {
 internal fun LazyListScope.recentQueryRows(
 	queries: List<String>,
 	onClick: (String) -> Unit,
+	onFill: (String) -> Unit,
 	onRemove: (String) -> Unit,
 	onClear: () -> Unit,
 ) {
@@ -76,7 +77,10 @@ internal fun LazyListScope.recentQueryRows(
 	}
 	itemsIndexed(queries, key = { _, query -> "recent/$query" }) { index, query ->
 		QueryRow(query, R.drawable.ic_history, Corners.column(index, queries.size, GroupCorner), onClick) {
-			HeaderButton(R.drawable.ic_close, stringResource(R.string.search_forget_query, query)) { onRemove(query) }
+			Row {
+				HeaderButton(R.drawable.ic_north_west, stringResource(R.string.search_edit_query, query)) { onFill(query) }
+				HeaderButton(R.drawable.ic_close, stringResource(R.string.search_forget_query, query)) { onRemove(query) }
+			}
 		}
 	}
 }

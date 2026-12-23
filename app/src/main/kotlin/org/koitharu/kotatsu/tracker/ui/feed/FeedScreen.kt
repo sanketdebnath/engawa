@@ -49,8 +49,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.glassSource
+import org.koitharu.kotatsu.core.ui.compose.hidesMainBar
 import org.koitharu.kotatsu.library.ui.Cover
 import org.koitharu.kotatsu.library.ui.EmptyDeck
 import org.koitharu.kotatsu.library.ui.FailedDeck
@@ -115,10 +117,14 @@ fun FeedScreen(
 		) {
 			LibraryHeader(stringResource(R.string.feed), menu, isGrid = null, listener)
 			PullToRefreshBox(isRefreshing, listener::onRefresh, Modifier.fillMaxSize()) {
+				val context = LocalContext.current
+				val contentPadding = PaddingValues(top = 4.dp, bottom = insets.calculateBottomPadding() + 16.dp)
 				LazyColumn(
-					modifier = Modifier.fillMaxSize(),
+					modifier = Modifier
+						.fillMaxSize()
+						.hidesMainBar(),
 					state = listState,
-					contentPadding = PaddingValues(top = 4.dp, bottom = insets.calculateBottomPadding() + 16.dp),
+					contentPadding = contentPadding,
 				) {
 					if (state.filters.isNotEmpty()) {
 						item(key = "filters") {
@@ -167,6 +173,9 @@ fun FeedScreen(
 							}
 						}
 					}
+				}
+				FastScroller(listState, contentPadding) { _, key ->
+					state.groups.find { group -> group.items.any { it.id == key } }?.header?.getText(context)?.toString()
 				}
 			}
 		}

@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
 import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
+import org.koitharu.kotatsu.core.ui.compose.LocalMainBarHider
 import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.EventFlow
@@ -69,10 +71,21 @@ abstract class SectionFragment : Fragment(), HeaderListener {
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
 		ComposeView(inflater.context).apply {
 			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+			val hideMainBar = libraryHost?.let { host ->
+				{ isHidden: Boolean -> host.setMainBarScrolledAway(isHidden && !settings.isNavBarPinned) }
+			}
 			setContent {
-				EngawaTheme(imageLoader, libraryHost?.glassState) { Section() }
+				CompositionLocalProvider(LocalMainBarHider provides hideMainBar) {
+					EngawaTheme(imageLoader, libraryHost?.glassState) { Section() }
+				}
 			}
 		}
+
+	override fun onResume() {
+		super.onResume()
+		// The bar can have been pinned in settings since
+		libraryHost?.setMainBarScrolledAway(false)
+	}
 
 	override fun onDestroyView() {
 		libraryHost?.setMainBarVisible(true)

@@ -58,7 +58,9 @@ import org.koitharu.kotatsu.core.ui.compose.DeckCardShape
 import org.koitharu.kotatsu.core.ui.compose.DeckFrame
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailHeight
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailWidth
+import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
+import org.koitharu.kotatsu.core.ui.compose.hidesMainBar
 import org.koitharu.kotatsu.core.util.ext.bookmarkExtra
 import org.koitharu.kotatsu.core.util.ext.calculateTimeAgo
 import org.koitharu.kotatsu.core.util.ext.decodeRegion
@@ -199,12 +201,19 @@ internal fun BookmarksGrid(
 		val minColumns = if (gridScale > 1f) 1 else MIN_COLUMNS
 		val columns = (maxWidth / (PageWidth * gridScale)).toInt().coerceAtLeast(minColumns)
 		val lines = remember(groups, columns) { groups.toLines(columns) }
-		LazyColumn(state = listState, contentPadding = contentPadding) {
+		LazyColumn(Modifier.hidesMainBar(), listState, contentPadding = contentPadding) {
 			items(lines, key = { it.key }, contentType = { it::class }) { line ->
 				when (line) {
 					is BookmarkLine.Title -> PanelTitle(line.group, onMangaClick)
 					is BookmarkLine.Pages -> PanelPages(line, columns, selectedKeys, onPageClick, onPageLongClick)
 				}
+			}
+		}
+		FastScroller(listState, contentPadding) { index, _ ->
+			when (val line = lines.getOrNull(index)) {
+				is BookmarkLine.Title -> line.group.manga.title
+				is BookmarkLine.Pages -> line.bookmarks.first().manga.title
+				null -> null
 			}
 		}
 	}

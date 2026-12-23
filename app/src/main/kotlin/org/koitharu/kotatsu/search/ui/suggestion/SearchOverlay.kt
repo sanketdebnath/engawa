@@ -159,7 +159,7 @@ fun SearchOverlay(
 							query.isEmpty() -> SearchStart(
 								content = shown,
 								bottomPadding = bottomPadding,
-								onQueryClick = setText,
+								onQueryFill = setText,
 								onQueryRemove = viewModel::deleteQuery,
 								onClearRecent = { confirmClearHistory(context, viewModel) },
 								navigator = navigator,
@@ -169,7 +169,7 @@ fun SearchOverlay(
 								content = shown,
 								bottomPadding = bottomPadding,
 								onSearchAll = { navigator.submit(query) },
-								onQueryClick = setText,
+								onQueryFill = setText,
 								onQueryRemove = viewModel::deleteQuery,
 								onClearRecent = { confirmClearHistory(context, viewModel) },
 								onSourceToggle = viewModel::onSourceToggle,

@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.settings.sources.catalog
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
@@ -86,38 +89,44 @@ fun CatalogScreen(
 			return@SourceScreen
 		}
 		val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-		LazyVerticalGrid(
-			columns = GridCells.Adaptive(160.dp),
-			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 24.dp),
-			horizontalArrangement = Arrangement.spacedBy(8.dp),
-			verticalArrangement = Arrangement.spacedBy(8.dp),
-		) {
-			wideItem("count") { Headline(state.workingCount, filter.locale, listener::onFilterClick) }
-			wideItem("search") {
-				SourceSearchField(
-					text = query,
-					label = stringResource(R.string.catalogue_find),
-					isIncognito = isIncognito,
-					onChange = { query = it },
-				)
-			}
-			if (state.workingCount == 0) {
-				wideItem("empty") { NothingFound(isSearch = query.isNotBlank()) }
-			}
-			for (section in state.sections) {
-				if (section.kind != CatalogSectionKind.BROKEN) {
-					siteSection(section, state.canChange, filter.locale, listener)
+		val gridState = rememberLazyGridState()
+		val gridPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 24.dp)
+		Box {
+			LazyVerticalGrid(
+				columns = GridCells.Adaptive(160.dp),
+				modifier = Modifier.fillMaxSize(),
+				state = gridState,
+				contentPadding = gridPadding,
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+				verticalArrangement = Arrangement.spacedBy(8.dp),
+			) {
+				wideItem("count") { Headline(state.workingCount, filter.locale, listener::onFilterClick) }
+				wideItem("search") {
+					SourceSearchField(
+						text = query,
+						label = stringResource(R.string.catalogue_find),
+						isIncognito = isIncognito,
+						onChange = { query = it },
+					)
+				}
+				if (state.workingCount == 0) {
+					wideItem("empty") { NothingFound(isSearch = query.isNotBlank()) }
+				}
+				for (section in state.sections) {
+					if (section.kind != CatalogSectionKind.BROKEN) {
+						siteSection(section, state.canChange, filter.locale, listener)
+					}
+				}
+				if (state.brokenCount > 0) {
+					wideItem("broken") {
+						BrokenSwitch(state.brokenCount, filter.isBrokenShown, listener::onBrokenShownChange)
+					}
+					state.sections.find { it.kind == CatalogSectionKind.BROKEN }?.let {
+						siteSection(it, canChange = false, filter.locale, listener)
+					}
 				}
 			}
-			if (state.brokenCount > 0) {
-				wideItem("broken") {
-					BrokenSwitch(state.brokenCount, filter.isBrokenShown, listener::onBrokenShownChange)
-				}
-				state.sections.find { it.kind == CatalogSectionKind.BROKEN }?.let {
-					siteSection(it, canChange = false, filter.locale, listener)
-				}
-			}
+			FastScroller(gridState, gridPadding)
 		}
 	}
 }

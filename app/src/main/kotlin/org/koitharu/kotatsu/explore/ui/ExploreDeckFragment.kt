@@ -6,11 +6,13 @@ import android.os.Bundle
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.core.os.bundleOf
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dagger.hilt.android.AndroidEntryPoint
@@ -18,11 +20,14 @@ import kotlinx.coroutines.launch
 import okhttp3.Headers
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
+import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.parser.ParserMangaRepository
 import org.koitharu.kotatsu.core.parser.external.ExternalMangaSource
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.explore.data.SourceCard
@@ -43,11 +48,17 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 	@Composable
 	override fun Section() {
 		val items by viewModel.items.collectAsStateWithLifecycle()
-		val isGrid by isGridState()
+		val isGrid by remember {
+			settings.observeAsFlow(AppSettings.KEY_SOURCES_GRID) { isSourcesGridMode }
+		}.collectAsStateWithLifecycle(settings.isSourcesGridMode)
 		EventEffects(viewModel.onError, viewModel.onActionDone)
 		ExploreScreen(
 			items = items,
 			menu = listOf(
+				LibraryMenuItem(stringResource(R.string.random), R.drawable.ic_dice) { viewModel.openRandom(null) },
+				LibraryMenuItem(stringResource(R.string.on_device), R.drawable.ic_storage) {
+					router.openList(LocalMangaSource, null, null)
+				},
 				LibraryMenuItem(stringResource(R.string.suggestions), R.drawable.ic_suggestion) {
 					router.openSuggestions()
 				},
@@ -69,6 +80,12 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 	private fun accountOf(card: SourceCard): SourceAccount {
 		val sourceViewModel = sourceViewModel(card)
 		val username by sourceViewModel.username.collectAsStateWithLifecycle()
+		EventEffects(sourceViewModel.onError, sourceViewModel.onActionDone)
+		LifecycleResumeEffect(sourceViewModel) {
+			// The reader can come back from signing in
+			sourceViewModel.onResume()
+			onPauseOrDispose { }
+		}
 		return SourceAccount(
 			canSignIn = (sourceViewModel.repository as? ParserMangaRepository)?.getAuthProvider() != null,
 			username = username,
@@ -95,6 +112,10 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 	}
 
 	override fun onOpenCatalogue() = router.openSourcesCatalog()
+
+	override fun onGridToggle() {
+		settings.isSourcesGridMode = !settings.isSourcesGridMode
+	}
 
 	override fun onPinClick(card: SourceCard) = viewModel.setPinned(card.source, !card.source.isPinned)
 

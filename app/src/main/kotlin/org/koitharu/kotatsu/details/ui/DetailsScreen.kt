@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.DeckActionRow
+import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.ui.compose.glassSource
@@ -199,6 +200,9 @@ private fun DetailsContent(
 			listener = listener,
 		)
 	}
+	val chapterNumbers = remember(state.chapters) {
+		state.chapters.associate { it.chapter.id to it.chapter.numberString() }
+	}
 	BoxWithConstraints(Modifier.fillMaxSize()) {
 		val aboutListState = rememberLazyListState()
 		if (maxWidth < WideScreen) {
@@ -207,6 +211,7 @@ private fun DetailsContent(
 				chapters()
 				related()
 			}
+			FastScroller(aboutListState, padding) { _, key -> chapterNumbers[key] }
 		} else {
 			val direction = LocalLayoutDirection.current
 			Row(Modifier.fillMaxSize()) {
@@ -236,15 +241,17 @@ private fun DetailsContent(
 					shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
 					color = MaterialTheme.colorScheme.surfaceContainerLow,
 				) {
-					LazyColumn(
-						contentPadding = PaddingValues(
-							start = 16.dp,
-							end = 16.dp,
-							top = 16.dp,
-							bottom = padding.calculateBottomPadding(),
-						),
-						content = chapters,
+					val chapterListState = rememberLazyListState()
+					val chapterPadding = PaddingValues(
+						start = 16.dp,
+						end = 16.dp,
+						top = 16.dp,
+						bottom = padding.calculateBottomPadding(),
 					)
+					Box {
+						LazyColumn(state = chapterListState, contentPadding = chapterPadding, content = chapters)
+						FastScroller(chapterListState, chapterPadding) { _, key -> chapterNumbers[key] }
+					}
 				}
 			}
 		}
