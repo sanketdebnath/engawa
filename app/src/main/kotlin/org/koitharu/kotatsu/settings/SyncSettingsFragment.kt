@@ -11,7 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentResultListener
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.settings.compose.LinkRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
@@ -30,7 +34,7 @@ class SyncSettingsFragment : SettingsPageFragment(R.string.sync_settings), Fragm
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
-		serverAddress = syncSettings.syncUrl
+		loadServerAddress()
 		childFragmentManager.setFragmentResultListener(SyncHostDialogFragment.REQUEST_KEY, viewLifecycleOwner, this)
 	}
 
@@ -50,6 +54,12 @@ class SyncSettingsFragment : SettingsPageFragment(R.string.sync_settings), Fragm
 	}
 
 	override fun onFragmentResult(requestKey: String, result: Bundle) {
-		serverAddress = syncSettings.syncUrl
+		loadServerAddress()
+	}
+
+	private fun loadServerAddress() {
+		viewLifecycleScope.launch {
+			serverAddress = withContext(Dispatchers.Default) { syncSettings.syncUrl }
+		}
 	}
 }

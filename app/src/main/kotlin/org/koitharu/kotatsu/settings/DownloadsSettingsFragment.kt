@@ -184,10 +184,10 @@ class DownloadsSettingsFragment : SettingsPageFragment(R.string.downloads) {
 	@Composable
 	private fun PagesGroup() {
 		val context = LocalContext.current
+		val notSet = stringResource(androidx.preference.R.string.not_set)
 		val directory = summaryOf(AppSettings.KEY_PAGES_SAVE_DIR) {
 			val file = withContext(Dispatchers.IO) { settings.getPagesSaveDir(context) }
-			file?.let { it.uri.resolveFile(context)?.path ?: it.uri.toString() }
-				?: context.getString(androidx.preference.R.string.not_set)
+			file?.let { it.uri.resolveFile(context)?.path ?: it.uri.toString() } ?: notSet
 		}
 		val isAskEnabled = settingOf(AppSettings.KEY_PAGES_SAVE_ASK) { isPagesSavingAskEnabled }
 		SettingsGroup(stringResource(R.string.pages_saving)) {
