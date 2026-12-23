@@ -18,6 +18,7 @@ import org.koitharu.kotatsu.core.ui.CoroutineIntentService
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getParcelableExtraCompat
 import org.koitharu.kotatsu.core.util.ext.powerManager
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import org.koitharu.kotatsu.core.util.ext.withPartialWakeLock
 import org.koitharu.kotatsu.local.data.LocalMangaRepository
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
@@ -58,12 +59,13 @@ class LocalChaptersRemoveService : CoroutineIntentService() {
 
 	override fun IntentJobContext.onError(error: Throwable) {
 		val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+			.setEngawaColor(applicationContext)
 			.setContentTitle(getString(R.string.error_occurred))
 			.setPriority(NotificationCompat.PRIORITY_DEFAULT)
 			.setDefaults(0)
 			.setSilent(true)
 			.setContentText(error.getDisplayMessage(resources))
-			.setSmallIcon(android.R.drawable.stat_notify_error)
+			.setSmallIcon(R.drawable.ic_stat_alert)
 			.setAutoCancel(true)
 			.setContentIntent(ErrorReporterReceiver.getPendingIntent(applicationContext, error))
 			.build()
@@ -85,12 +87,13 @@ class LocalChaptersRemoveService : CoroutineIntentService() {
 		manager.createNotificationChannel(channel)
 
 		val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+			.setEngawaColor(this)
 			.setContentTitle(title)
 			.setPriority(NotificationCompat.PRIORITY_MIN)
 			.setDefaults(0)
 			.setSilent(true)
 			.setProgress(0, 0, true)
-			.setSmallIcon(android.R.drawable.stat_notify_sync)
+			.setSmallIcon(R.drawable.ic_stat_delete)
 			.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
 			.setOngoing(false)
 			.build()

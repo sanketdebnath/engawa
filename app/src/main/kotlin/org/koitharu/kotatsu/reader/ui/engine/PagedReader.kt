@@ -25,12 +25,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
@@ -216,7 +219,20 @@ private fun PagedPage(
 			.zoomGestures(remember(zoom, density) { zoom.asTarget(density) }, PointerEventPass.Main)
 			.semantics { contentDescription = description },
 	) {
-		PageImage(handle, settings, isCurrent, Modifier.fillMaxSize(), onReady = place)
+		val towardsMiddle = when {
+			!layout.isDouble -> 0
+			isNumberAtStart == (LocalLayoutDirection.current == LayoutDirection.Ltr) -> 1
+			else -> -1
+		}
+		PageImage(
+			handle = handle,
+			settings = settings,
+			isForeground = isCurrent,
+			modifier = Modifier
+				.fillMaxSize()
+				.graphicsLayer { translationX = towardsMiddle * zoom.sideGap },
+			onReady = place,
+		)
 		if (settings.isPagesNumbersEnabled) {
 			PageNumber(page.index + 1, isNumberAtStart)
 		}

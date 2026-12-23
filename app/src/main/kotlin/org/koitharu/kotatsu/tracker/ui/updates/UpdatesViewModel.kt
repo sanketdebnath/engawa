@@ -60,7 +60,6 @@ class UpdatesViewModel @Inject constructor(
 			mangaList.isEmpty() -> listOfNotNull(
 				quickFilter.filterItem(filters),
 				EmptyState(
-					icon = R.drawable.ic_empty_history,
 					textPrimary = R.string.updated_empty,
 					textSecondary = R.string.updated_empty_hint,
 					actionStringRes = 0,

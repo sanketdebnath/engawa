@@ -5,14 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +28,8 @@ import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
 import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.DialogButton
+import org.koitharu.kotatsu.core.ui.compose.EngawaDialog
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.parsers.config.ConfigKey
 import org.koitharu.kotatsu.parsers.network.UserAgents
@@ -190,45 +189,45 @@ private fun TextConfigRow(
 	}
 	var text by rememberSaveable { mutableStateOf(value) }
 	val isTextValid = isValid(text)
-	AlertDialog(
-		onDismissRequest = { isOpen = false },
-		title = { Text(title) },
-		text = {
-			Column(
-				modifier = Modifier.verticalScroll(rememberScrollState()),
-				verticalArrangement = Arrangement.spacedBy(10.dp),
+	EngawaDialog(
+		title = title,
+		onDismiss = { isOpen = false },
+		buttons = {
+			if (canReset) {
+				DialogButton(stringResource(R.string.reset), onClick = { save("") })
+			}
+			DialogButton(stringResource(android.R.string.cancel), onClick = { isOpen = false })
+			DialogButton(
+				title = stringResource(R.string.save),
+				onClick = { save(text.trim()) },
+				isPrimary = true,
+				isEnabled = isTextValid,
+			)
+		},
+	) {
+		Column(
+			modifier = Modifier.verticalScroll(rememberScrollState()),
+			verticalArrangement = Arrangement.spacedBy(10.dp),
+		) {
+			TextField(
+				value = text,
+				onValueChange = { text = it },
+				placeholder = { Text(defaultValue) },
+				supportingText = problem.takeUnless { isTextValid }?.let { { Text(stringResource(it)) } },
+				isError = !isTextValid,
+				singleLine = true,
+				keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false),
+			)
+			FlowRow(
+				horizontalArrangement = Arrangement.spacedBy(6.dp),
+				verticalArrangement = Arrangement.spacedBy(6.dp),
 			) {
-				TextField(
-					value = text,
-					onValueChange = { text = it },
-					placeholder = { Text(defaultValue) },
-					supportingText = problem.takeUnless { isTextValid }?.let { { Text(stringResource(it)) } },
-					isError = !isTextValid,
-					singleLine = true,
-					keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false),
-				)
-				FlowRow(
-					horizontalArrangement = Arrangement.spacedBy(6.dp),
-					verticalArrangement = Arrangement.spacedBy(6.dp),
-				) {
-					presets.forEach { preset ->
-						ChoiceChip(title = preset, isSelected = preset == text, onClick = { text = preset })
-					}
+				presets.forEach { preset ->
+					ChoiceChip(title = preset, isSelected = preset == text, onClick = { text = preset })
 				}
 			}
-		},
-		confirmButton = {
-			TextButton(onClick = { save(text.trim()) }, enabled = isTextValid) { Text(stringResource(R.string.save)) }
-		},
-		dismissButton = {
-			Row {
-				if (canReset) {
-					TextButton(onClick = { save("") }) { Text(stringResource(R.string.reset)) }
-				}
-				TextButton(onClick = { isOpen = false }) { Text(stringResource(android.R.string.cancel)) }
-			}
-		},
-	)
+		}
+	}
 }
 
 /** Empty means the default of the source. */

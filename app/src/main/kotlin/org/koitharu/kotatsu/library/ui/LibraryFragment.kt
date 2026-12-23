@@ -3,10 +3,15 @@ package org.koitharu.kotatsu.library.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.alternatives.ui.AutoFixService
@@ -17,6 +22,7 @@ import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
+import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.QuickFilterListener
 import org.koitharu.kotatsu.list.ui.MangaListViewModel
@@ -25,11 +31,13 @@ import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaTag
+import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import org.koitharu.kotatsu.reader.ui.ReaderState
 import org.koitharu.kotatsu.search.ui.MangaListActivity
 
 /** Shows one main section as a Deck or a grid. Sections differ only in their list, menu and actions. */
-abstract class LibraryFragment : SectionFragment(), LibraryListener {
+abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListener {
 
 	protected abstract val viewModel: MangaListViewModel
 
@@ -38,6 +46,9 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener {
 	protected abstract val listConfigSection: ListConfigSection
 
 	protected open val isExploreOffered = true
+
+	/** Whether wide windows show the details beside this list. */
+	protected open val hasDetailsPane = false
 
 	/** Whether pulling the grid down loads the list again. */
 	protected open val isRefreshable = false
@@ -96,39 +107,96 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener {
 		val isLoading by listViewModel.isLoading.collectAsStateWithLifecycle()
 		val progress by cardViewModel.progress.collectAsStateWithLifecycle()
 		val back by cardViewModel.back.collectAsStateWithLifecycle()
+		val window = LocalConfiguration.current
+		// The list of a source has a side card of its own, also for what is on this device
+		val isPaneShown = hasDetailsPane && activity !is MangaListActivity &&
+			hasRoomForPane(window.screenWidthDp, window.screenHeightDp)
 		EventEffects(listViewModel.onError, listViewModel.onActionDone)
 		// Another list means another deck: place, turned side and selection must not carry over
 		// Saved state is filed under this key, so it must not change when the process is recreated
 		key(listKey()) {
-			LibraryScreen(
-				title = title(),
-				menu = sectionMenu() + LibraryMenuItem(
-					title = stringResource(R.string.list_options),
-					icon = R.drawable.ic_list_detailed,
-				) { router.showListConfigSheet(listConfigSection) } + commonMenu(),
-				state = state,
-				isGrid = isGrid,
-				gridScale = gridScale,
-				actions = actions,
-				progress = progress,
-				back = back,
-				scrollToStart = scrollToStartRequests,
-				firstCoverAction = if (isExploreOffered && libraryHost != null) {
-					{ libraryHost?.openExplore() }
-				} else {
-					null
-				},
-				onCardChange = { item, isTurned -> cardViewModel.showCard(item?.toMangaWithOverride(), isTurned) },
-				onRetryBack = cardViewModel::retry,
-				listener = this,
-				place = place(),
-				captionOf = { caption(it) },
-				header = header(),
-				failure = failure(),
-				isRefreshing = isLoading,
-				onRefresh = if (isRefreshable) listViewModel::onRefresh else null,
-				onContinue = continueReading(),
-			)
+			var tappedId by rememberSaveable { mutableStateOf(NO_SELECTION) }
+			var paneItem by remember { mutableStateOf<MangaListModel?>(null) }
+			val pane: (@Composable () -> Unit)? = if (isPaneShown) {
+				{
+					DetailsPane(
+						item = paneItem,
+						back = back,
+						progress = progress,
+						width = paneWidthDp(window.screenWidthDp),
+						// The Deck keeps a manga in front, so only a choice made in the grid can be undone
+						onClose = { tappedId = NO_SELECTION }.takeIf { isGrid },
+						onRetry = cardViewModel::retry,
+						listener = this,
+						paneListener = this,
+					)
+				}
+			} else {
+				null
+			}
+			BesidePane(pane) {
+				LibraryScreen(
+					title = title(),
+					menu = sectionMenu() + LibraryMenuItem(
+						title = stringResource(R.string.list_options),
+						icon = R.drawable.ic_list_detailed,
+					) { router.showListConfigSheet(listConfigSection) } + commonMenu(),
+					state = state,
+					isGrid = isGrid,
+					gridScale = gridScale,
+					actions = actions,
+					progress = progress,
+					back = back,
+					scrollToStart = scrollToStartRequests,
+					firstCoverAction = if (isExploreOffered && libraryHost != null) {
+						{ libraryHost?.openExplore() }
+					} else {
+						null
+					},
+					onCardChange = { item, isTurned ->
+						paneItem = item
+						cardViewModel.showCard(item?.toMangaWithOverride(), isTurned)
+					},
+					onRetryBack = cardViewModel::retry,
+					listener = this,
+					place = place(),
+					captionOf = { caption(it) },
+					header = header(),
+					failure = failure(),
+					isRefreshing = isLoading,
+					onRefresh = if (isRefreshable) listViewModel::onRefresh else null,
+					onContinue = continueReading(),
+					pane = PaneSelection(isPaneShown, tappedId) { tappedId = it },
+				)
+			}
+		}
+	}
+
+	override fun onAuthorClick(manga: Manga) {
+		router.showAuthorDialog(manga.authors.firstOrNull() ?: return, manga.source)
+	}
+
+	override fun onCoverClick(manga: Manga) {
+		router.openImage(
+			url = manga.largeCoverUrl.ifNullOrEmpty { manga.coverUrl } ?: return,
+			source = manga.source,
+			anchor = view,
+		)
+	}
+
+	override fun onTagClick(tag: MangaTag) {
+		// A list that can be filtered narrows down in place, the others open the source
+		val filter = (this as? FilterCoordinator.Owner)?.filterCoordinator
+		if (filter == null) {
+			router.openList(tag)
+		} else {
+			filter.toggleTag(tag, true)
+		}
+	}
+
+	override fun onLinkClick(url: String) {
+		if (!router.openExternalBrowser(url)) {
+			Snackbar.make(requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
 	}
 

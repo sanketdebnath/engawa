@@ -14,9 +14,7 @@ import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.children
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
-import androidx.swiperefreshlayout.widget.CircularProgressDrawable
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.chip.Chip
 import com.google.android.material.slider.Slider
 import kotlin.math.roundToInt
 
@@ -112,14 +110,6 @@ fun View.setTooltipCompat(tooltip: CharSequence?) {
 }
 
 fun View.setTooltipCompat(@StringRes tooltipResId: Int) = setTooltipCompat(context.getString(tooltipResId))
-
-fun Chip.setProgressIcon() {
-	val progressDrawable = CircularProgressDrawable(context)
-	progressDrawable.strokeWidth = resources.resolveDp(2f)
-	progressDrawable.setColorSchemeColors(currentTextColor)
-	chipIcon = progressDrawable
-	progressDrawable.start()
-}
 
 fun View.getWindowBounds(): Rect {
 	val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager

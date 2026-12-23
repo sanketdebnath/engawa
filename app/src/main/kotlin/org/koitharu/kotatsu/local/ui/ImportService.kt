@@ -26,6 +26,7 @@ import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.powerManager
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import org.koitharu.kotatsu.core.util.ext.toBitmapOrNull
 import org.koitharu.kotatsu.core.util.ext.toUriOrNull
 import org.koitharu.kotatsu.core.util.ext.withPartialWakeLock
@@ -84,13 +85,14 @@ class ImportService : CoroutineIntentService() {
 		notificationManager.createNotificationChannel(channel)
 
 		val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+			.setEngawaColor(applicationContext)
 			.setContentTitle(title)
 			.setPriority(NotificationCompat.PRIORITY_MIN)
 			.setDefaults(0)
 			.setSilent(true)
 			.setOngoing(true)
 			.setProgress(0, 0, true)
-			.setSmallIcon(android.R.drawable.stat_sys_download)
+			.setSmallIcon(R.drawable.ic_stat_download)
 			.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 			.setCategory(NotificationCompat.CATEGORY_PROGRESS)
 			.build()
@@ -104,6 +106,7 @@ class ImportService : CoroutineIntentService() {
 
 	private suspend fun buildNotification(startId: Int, result: Result<Manga>): Notification {
 		val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+			.setEngawaColor(applicationContext)
 			.setPriority(NotificationCompat.PRIORITY_DEFAULT)
 			.setDefaults(0)
 			.setSilent(true)
@@ -138,7 +141,7 @@ class ImportService : CoroutineIntentService() {
 		}.onFailure { error ->
 			notification.setContentTitle(applicationContext.getString(R.string.error_occurred))
 				.setContentText(error.getDisplayMessage(applicationContext.resources))
-				.setSmallIcon(android.R.drawable.stat_notify_error)
+				.setSmallIcon(R.drawable.ic_stat_alert)
 			ErrorReporterReceiver.getNotificationAction(
 				context = applicationContext,
 				e = error,

@@ -276,7 +276,6 @@ class DownloadsViewModel @Inject constructor(
 
 	private fun emptyStateList() = listOf(
 		EmptyState(
-			icon = R.drawable.ic_empty_common,
 			textPrimary = R.string.text_downloads_list_holder,
 			textSecondary = 0,
 			actionStringRes = 0,

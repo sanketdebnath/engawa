@@ -23,6 +23,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import org.koitharu.kotatsu.core.util.ext.toBitmapOrNull
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
@@ -57,6 +58,7 @@ class TrackerNotificationHelper @Inject constructor(
 		}
 		val id = manga.url.hashCode()
 		val builder = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+			.setEngawaColor(applicationContext)
 		val summary = applicationContext.resources.getQuantityStringSafe(
 			R.plurals.new_chapters,
 			newChapters.size,
@@ -108,6 +110,7 @@ class TrackerNotificationHelper @Inject constructor(
 		}
 		val newChaptersCount = notifications.sumOf { it.newChapters }
 		val builder = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+			.setEngawaColor(applicationContext)
 		with(builder) {
 			val title = applicationContext.resources.getQuantityStringSafe(
 				R.plurals.new_chapters,
@@ -160,7 +163,7 @@ class TrackerNotificationHelper @Inject constructor(
 			.setName(applicationContext.getString(R.string.new_chapters))
 			.setDescription(applicationContext.getString(R.string.show_notification_new_chapters_on))
 			.setShowBadge(true)
-			.setLightColor(ContextCompat.getColor(applicationContext, R.color.blue_primary))
+			.setLightColor(ContextCompat.getColor(applicationContext, R.color.engawa_primary))
 			.build()
 		manager.createNotificationChannel(channel)
 	}
@@ -172,7 +175,7 @@ class TrackerNotificationHelper @Inject constructor(
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
 			builder.setSound(settings.notificationSound)
 			var defaults = if (settings.notificationLight) {
-				builder.setLights(ContextCompat.getColor(applicationContext, R.color.blue_primary), 1000, 5000)
+				builder.setLights(ContextCompat.getColor(applicationContext, R.color.engawa_primary), 1000, 5000)
 				NotificationCompat.DEFAULT_LIGHTS
 			} else 0
 			if (settings.notificationVibrate) {

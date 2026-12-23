@@ -8,6 +8,9 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.splineBasedDecay
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
@@ -21,6 +24,10 @@ private const val DOUBLE_TAP_ZOOM = 2f
 internal class PageZoomState {
 
 	var view: PageImageView? = null
+
+	/** Empty space on each side of the image. Two pages use it to meet in the middle. */
+	var sideGap by mutableFloatStateOf(0f)
+		private set
 
 	private var minScale = 1f
 	private var maxScale = 1f
@@ -114,5 +121,6 @@ internal class PageZoomState {
 			PageAxis(target.sHeight.toFloat(), target.height / scale, y).clamp(y),
 		)
 		target.setScaleAndCenter(scale, center)
+		sideGap = ((target.width - target.sWidth * scale) / 2f).coerceAtLeast(0f)
 	}
 }

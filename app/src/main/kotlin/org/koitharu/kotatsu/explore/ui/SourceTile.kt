@@ -1,0 +1,211 @@
+package org.koitharu.kotatsu.explore.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.getLocale
+import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailHeight
+import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailWidth
+import org.koitharu.kotatsu.core.util.ext.getDisplayName
+
+@Composable
+internal fun SourceDeckItem.title(): String = when (this) {
+	is SourceDeckItem.Source -> card.source.getTitle(LocalContext.current)
+	is SourceDeckItem.Add -> stringResource(R.string.source_add)
+}
+
+internal fun SourceDeckItem.color(): Color = when (this) {
+	is SourceDeckItem.Source -> card.source.cardColor()
+	is SourceDeckItem.Add -> AddSourceColor
+}
+
+/** Marks the way to the catalogue after an update brought new sources. */
+@Composable
+internal fun NewSourcesDot(modifier: Modifier = Modifier) {
+	val label = stringResource(R.string.new_sources_text)
+	Box(
+		modifier
+			.size(12.dp)
+			.background(Color.White, CircleShape)
+			.semantics { contentDescription = label },
+	)
+}
+
+@Composable
+internal fun SourceThumbnail(item: SourceDeckItem, isCurrent: Boolean, onClick: () -> Unit) {
+	val title = item.title()
+	val size = if (isCurrent) 40.dp else 32.dp
+	Box(
+		modifier = Modifier
+			.size(DeckThumbnailWidth, DeckThumbnailHeight)
+			.clickable(role = Role.Button, onClick = onClick)
+			.semantics {
+				contentDescription = title
+				selected = isCurrent
+			}
+			.alpha(if (isCurrent) 1f else 0.7f),
+		contentAlignment = Alignment.Center,
+	) {
+		when (item) {
+			is SourceDeckItem.Source -> SourceMark(item.card.source, size)
+			is SourceDeckItem.Add -> Box {
+				Icon(
+					painter = painterResource(R.drawable.ic_add),
+					contentDescription = null,
+					modifier = Modifier
+						.size(size)
+						.clip(MaterialTheme.shapes.medium)
+						.background(AddSourceColor)
+						.padding(6.dp),
+					tint = Color.White,
+				)
+				if (item.hasNewSources) {
+					NewSourcesDot(
+						Modifier
+							.align(Alignment.TopEnd)
+							.padding(2.dp),
+					)
+				}
+			}
+		}
+	}
+}
+
+/**
+ * A source in the grid. Tap opens it, long press selects it.
+ *
+ * @param onLongClick null for the tile that cannot be selected
+ */
+@Composable
+internal fun SourceTile(
+	item: SourceDeckItem,
+	isSelected: Boolean,
+	onClick: () -> Unit,
+	onLongClick: (() -> Unit)?,
+) {
+	val shape = RoundedCornerShape(if (isSelected) 44.dp else 32.dp)
+	val selectionColor = MaterialTheme.colorScheme.onSurface
+	Surface(
+		modifier = Modifier
+			.height(204.dp)
+			.clip(shape)
+			.combinedClickable(
+				role = Role.Button,
+				onLongClickLabel = if (onLongClick != null) stringResource(R.string.deck_select) else null,
+				onLongClick = onLongClick,
+				onClick = onClick,
+			)
+			.semantics { selected = isSelected }
+			.then(if (isSelected) Modifier.border(4.dp, selectionColor, shape) else Modifier),
+		shape = shape,
+		color = item.color(),
+		contentColor = Color.White,
+	) {
+		Box {
+			when (item) {
+				is SourceDeckItem.Source -> if (item.card.covers.isEmpty()) {
+					SourceMark(
+						source = item.card.source,
+						size = 72.dp,
+						modifier = Modifier
+							.align(Alignment.TopCenter)
+							.padding(top = 32.dp),
+						background = Color.White.copy(alpha = 0.14f),
+					)
+				} else {
+					FannedCovers(
+						source = item.card.source,
+						covers = item.card.covers,
+						coverWidth = 74.dp,
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(top = 16.dp),
+					)
+				}
+
+				is SourceDeckItem.Add -> {
+					Icon(
+						painter = painterResource(R.drawable.ic_add),
+						contentDescription = null,
+						modifier = Modifier
+							.align(Alignment.TopCenter)
+							.padding(top = 40.dp)
+							.size(56.dp),
+					)
+					if (item.hasNewSources) {
+						NewSourcesDot(
+							Modifier
+								.align(Alignment.TopEnd)
+								.padding(18.dp),
+						)
+					}
+				}
+			}
+			if (item is SourceDeckItem.Source && item.card.source.isPinned) {
+				Icon(
+					painter = painterResource(R.drawable.ic_pin),
+					contentDescription = stringResource(R.string.source_kept_front),
+					modifier = Modifier
+						.align(Alignment.TopEnd)
+						.padding(14.dp)
+						.size(20.dp),
+				)
+			}
+			Column(
+				Modifier
+					.align(Alignment.BottomStart)
+					.padding(start = 16.dp, end = 12.dp, bottom = 13.dp),
+			) {
+				Text(
+					text = item.title(),
+					style = MaterialTheme.typography.titleSmall,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+				)
+				Text(
+					text = when (item) {
+						is SourceDeckItem.Add -> stringResource(R.string.source_available, item.availableCount)
+						is SourceDeckItem.Source -> if (item.card.needsCheck) {
+							stringResource(R.string.source_needs_check)
+						} else {
+							item.card.source.getLocale().getDisplayName(LocalContext.current)
+						}
+					},
+					style = MaterialTheme.typography.bodySmall,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+		}
+	}
+}

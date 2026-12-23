@@ -9,6 +9,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.ui.AllBookmarksFragment
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.MAX_NAV_ITEMS
 import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.explore.ui.ExploreDeckFragment
 import org.koitharu.kotatsu.library.ui.FavouritesDeckFragment
@@ -86,7 +87,7 @@ class MainNavigationDelegate(
 
 	companion object {
 
-		const val MAX_ITEM_COUNT = 5
+		const val MAX_ITEM_COUNT = MAX_NAV_ITEMS
 	}
 }
 

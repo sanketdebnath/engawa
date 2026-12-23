@@ -5,6 +5,7 @@ import android.widget.RemoteViewsService
 import coil3.ImageLoader
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
+import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.history.data.HistoryRepository
 import javax.inject.Inject
@@ -16,12 +17,15 @@ class RecentWidgetService : RemoteViewsService() {
 	lateinit var historyRepository: HistoryRepository
 
 	@Inject
+	lateinit var mangaDataRepository: MangaDataRepository
+
+	@Inject
 	lateinit var settings: AppSettings
 
 	@Inject
 	lateinit var coilLazy: Lazy<ImageLoader>
 
 	override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
-		return RecentListFactory(applicationContext, historyRepository, coilLazy, settings)
+		return RecentListFactory(applicationContext, historyRepository, mangaDataRepository, coilLazy, settings)
 	}
 }

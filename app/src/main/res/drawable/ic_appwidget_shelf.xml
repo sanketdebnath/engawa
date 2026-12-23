@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	android:width="180dp"
+	android:height="110dp"
+	android:viewportWidth="180"
+	android:viewportHeight="110">
+	<path
+		android:fillColor="@color/engawa_surface"
+		android:pathData="M22,0h136a22,22 0,0 1,22 22v66a22,22 0,0 1,-22 22h-136a22,22 0,0 1,-22 -22v-66a22,22 0,0 1,22 -22z" />
+	<path
+		android:fillColor="@color/engawa_text"
+		android:pathData="M14,16h70v8h-70z" />
+	<path
+		android:fillColor="@color/engawa_selected"
+		android:pathData="M20,34h26a6,6 0,0 1,6 6v52a6,6 0,0 1,-6 6h-26a6,6 0,0 1,-6 -6v-52a6,6 0,0 1,6 -6zM63,34h26a6,6 0,0 1,6 6v52a6,6 0,0 1,-6 6h-26a6,6 0,0 1,-6 -6v-52a6,6 0,0 1,6 -6zM106,34h26a6,6 0,0 1,6 6v52a6,6 0,0 1,-6 6h-26a6,6 0,0 1,-6 -6v-52a6,6 0,0 1,6 -6zM149,34h11a6,6 0,0 1,6 6v52a6,6 0,0 1,-6 6h-11a6,6 0,0 1,-6 -6v-52a6,6 0,0 1,6 -6z" />
+</vector>

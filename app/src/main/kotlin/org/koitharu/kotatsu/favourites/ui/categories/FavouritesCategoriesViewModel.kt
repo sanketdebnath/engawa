@@ -80,7 +80,6 @@ class FavouritesCategoriesViewModel @Inject constructor(
 		if (isEmpty()) {
 			return listOf(
 				EmptyState(
-					icon = R.drawable.ic_empty_favourites,
 					textPrimary = R.string.text_empty_holder_primary,
 					textSecondary = R.string.empty_favourite_categories,
 					actionStringRes = 0,

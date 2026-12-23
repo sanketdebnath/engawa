@@ -25,6 +25,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import org.koitharu.kotatsu.local.data.LocalMangaRepository
 import org.koitharu.kotatsu.local.domain.DeleteReadChaptersUseCase
 import java.util.concurrent.TimeUnit
@@ -63,6 +64,7 @@ class LocalStorageCleanupWorker @AssistedInject constructor(
 		NotificationManagerCompat.from(applicationContext).createNotificationChannel(channel)
 
 		val notification = NotificationCompat.Builder(applicationContext, WORKER_CHANNEL_ID)
+			.setEngawaColor(applicationContext)
 			.setContentTitle(title)
 			.setContentIntent(
 				PendingIntentCompat.getActivity(
@@ -79,7 +81,7 @@ class LocalStorageCleanupWorker @AssistedInject constructor(
 			.setOngoing(false)
 			.setSilent(true)
 			.setProgress(0, 0, true)
-			.setSmallIcon(android.R.drawable.stat_notify_sync)
+			.setSmallIcon(R.drawable.ic_stat_delete)
 			.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 			val actionIntent = PendingIntentCompat.getActivity(

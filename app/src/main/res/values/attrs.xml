@@ -5,23 +5,6 @@
 
 	<attr name="sliderPreferenceStyle" />
 	<attr name="multiAutoCompleteTextViewPreferenceStyle" />
-	<attr name="coverImageViewStyle" />
-
-	<declare-styleable name="CoilImageView">
-		<attr name="allowRgb565" format="boolean" />
-		<attr name="useExistingDrawable" format="boolean" />
-		<attr name="decodeRegion" format="boolean" />
-		<attr name="placeholderDrawable" format="reference" />
-		<attr name="errorDrawable" format="reference" />
-		<attr name="fallbackDrawable" format="reference" />
-		<attr name="crossfadeEnabled" format="boolean" />
-	</declare-styleable>
-
-	<declare-styleable name="CoverImageView">
-		<attr name="aspectRationHeight" format="integer" />
-		<attr name="aspectRationWidth" format="integer" />
-		<attr name="trimImage" format="boolean" />
-	</declare-styleable>
 
 	<declare-styleable name="SliderPreference">
 		<attr name="android:valueFrom" />
@@ -29,11 +12,6 @@
 		<attr name="android:stepSize" />
 		<attr name="tickVisible" />
 		<attr name="useSimpleSummaryProvider" />
-	</declare-styleable>
-
-	<declare-styleable name="ChipsView">
-		<attr name="chipStyle" />
-		<attr name="chipIconVisible" />
 	</declare-styleable>
 
 	<declare-styleable name="ReaderInfoBarView">

@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.widget.recent
 
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import androidx.core.graphics.drawable.toBitmap
@@ -12,9 +13,11 @@ import coil3.request.transformations
 import coil3.size.Size
 import coil3.transform.RoundedCornersTransformation
 import dagger.Lazy
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.getDrawableOrThrow
 import org.koitharu.kotatsu.core.util.ext.mangaExtra
@@ -26,13 +29,14 @@ import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 class RecentListFactory(
 	private val context: Context,
 	private val historyRepository: HistoryRepository,
+	private val mangaDataRepository: MangaDataRepository,
 	private val coilLazy: Lazy<ImageLoader>,
 	private val settings: AppSettings,
 ) : RemoteViewsService.RemoteViewsFactory {
 
 	private val dataSet = ArrayList<Manga>()
 	private val transformation = RoundedCornersTransformation(
-		context.resources.getDimension(R.dimen.appwidget_corner_radius_inner),
+		context.resources.getDimension(R.dimen.widget_recent_cover_radius),
 	)
 	private val coverSize = Size(
 		context.resources.getDimensionPixelSize(R.dimen.widget_cover_width),
@@ -73,10 +77,26 @@ class RecentListFactory(
 		}.onFailure {
 			views.setImageViewResource(R.id.imageView_cover, R.drawable.ic_placeholder)
 		}
+		views.setTextViewText(R.id.textView_title, item.title)
+		val progress = progressOf(item.id)
+		views.setTextViewText(R.id.textView_progress, progress)
+		views.setViewVisibility(R.id.textView_progress, if (progress == null) View.GONE else View.VISIBLE)
 		val intent = Intent()
 		intent.putExtra(AppRouter.KEY_ID, item.id)
-		views.setOnClickFillInIntent(R.id.imageView_cover, intent)
+		views.setOnClickFillInIntent(R.id.rootLayout, intent)
+		views.setOnClickFillInIntent(R.id.button_continue, intent)
 		return views
+	}
+
+	// Reads only the database: a widget must not start loading chapters from a source
+	private fun progressOf(mangaId: Long): String? = runBlocking {
+		val history = historyRepository.observeOne(mangaId).first() ?: return@runBlocking null
+		val number = mangaDataRepository.findMangaById(mangaId, withChapters = true)
+			?.chapters
+			?.find { it.id == history.chapterId }
+			?.numberString()
+			?: return@runBlocking null
+		context.getString(R.string.deck_position, context.getString(R.string.chapter_number, number), history.page + 1)
 	}
 
 	override fun getCount() = dataSet.size

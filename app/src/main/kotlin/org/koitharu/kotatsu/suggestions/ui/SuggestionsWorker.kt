@@ -64,6 +64,7 @@ import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.sanitize
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import org.koitharu.kotatsu.core.util.ext.takeMostFrequent
 import org.koitharu.kotatsu.core.util.ext.toBitmapOrNull
 import org.koitharu.kotatsu.core.util.ext.trySetForeground
@@ -128,6 +129,7 @@ class SuggestionsWorker @AssistedInject constructor(
 		notificationManager.createNotificationChannel(channel)
 
 		val notification = NotificationCompat.Builder(applicationContext, WORKER_CHANNEL_ID)
+			.setEngawaColor(applicationContext)
 			.setContentTitle(title)
 			.setContentIntent(
 				PendingIntentCompat.getActivity(
@@ -148,7 +150,7 @@ class SuggestionsWorker @AssistedInject constructor(
 			.setOngoing(false)
 			.setSilent(true)
 			.setProgress(0, 0, true)
-			.setSmallIcon(android.R.drawable.stat_notify_sync)
+			.setSmallIcon(R.drawable.ic_stat_suggestion)
 			.setForegroundServiceBehavior(
 				if (TAG_ONESHOT in tags) {
 					NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
@@ -303,6 +305,7 @@ class SuggestionsWorker @AssistedInject constructor(
 		val id = manga.url.hashCode()
 		val title = applicationContext.getString(R.string.suggestion_manga, manga.title)
 		val builder = NotificationCompat.Builder(applicationContext, MANGA_CHANNEL_ID)
+			.setEngawaColor(applicationContext)
 		val tagsText = manga.tags.joinToString(", ") { it.title }
 		with(builder) {
 			setContentText(tagsText)

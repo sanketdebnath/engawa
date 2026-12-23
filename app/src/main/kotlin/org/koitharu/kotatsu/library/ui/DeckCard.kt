@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,8 +49,12 @@ import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.DeckCardShape
 import org.koitharu.kotatsu.core.ui.compose.FlipCard
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.widgets.ChipsView
+import org.koitharu.kotatsu.details.ui.TagChips
 import org.koitharu.kotatsu.details.ui.model.ChapterListItem
+import org.koitharu.kotatsu.details.ui.withSafeLinks
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.parsers.model.MangaTag
 
 @Composable
 fun DeckCard(
@@ -110,12 +115,21 @@ private fun CardFront(
 	}
 }
 
+/** What the About side can follow where it has the room of a pane. */
+interface PaneLinks {
+
+	fun onTagClick(tag: MangaTag)
+
+	fun onLinkClick(url: String)
+}
+
 @Composable
-private fun CardBack(
+internal fun CardBack(
 	item: MangaListModel,
 	back: DeckBack,
 	onRetry: () -> Unit,
 	listener: LibraryListener,
+	links: PaneLinks? = null,
 ) {
 	var isAbout by rememberSaveable { mutableStateOf(false) }
 	Column(Modifier.fillMaxSize()) {
@@ -132,7 +146,7 @@ private fun CardBack(
 		}
 		when (back) {
 			is DeckBack.Ready if back.mangaId == item.id -> if (isAbout) {
-				AboutSide(item, back, listener)
+				AboutSide(item, back, listener, links)
 			} else {
 				ChaptersSide(item, back, listener)
 			}
@@ -255,7 +269,7 @@ private fun ChapterRow(item: ChapterListItem, back: DeckBack.Ready, corners: Cor
 }
 
 @Composable
-private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: LibraryListener) {
+private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: LibraryListener, links: PaneLinks?) {
 	val manga = back.details.toManga()
 	Column(
 		modifier = Modifier
@@ -264,14 +278,28 @@ private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: Libr
 			.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 18.dp),
 		verticalArrangement = Arrangement.spacedBy(14.dp),
 	) {
-		back.details.description?.let {
-			Text(it.toString(), style = MaterialTheme.typography.bodyLarge)
+		back.details.description?.let { description ->
+			if (links == null) {
+				Text(description.toString(), style = MaterialTheme.typography.bodyLarge)
+			} else {
+				val linked = remember(description, links) { description.withSafeLinks(links::onLinkClick) }
+				SelectionContainer {
+					Text(linked, style = MaterialTheme.typography.bodyLarge)
+				}
+			}
+		}
+		if (links != null && manga.tags.isNotEmpty()) {
+			TagChips(manga.tags.map { ChipsView.ChipModel(title = it.title, data = it) }) { chip ->
+				(chip.data as? MangaTag)?.let(links::onTagClick)
+			}
 		}
 		Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
 			val chapterCount = pluralStringResource(R.plurals.chapters, back.chapters.size, back.chapters.size)
 			val state = manga.state?.let { stringResource(it.titleResId) }
 			Fact(stringResource(R.string.author), manga.authors.joinToString())
-			Fact(stringResource(R.string.genres), manga.tags.joinToString { it.title })
+			if (links == null) {
+				Fact(stringResource(R.string.genres), manga.tags.joinToString { it.title })
+			}
 			Fact(stringResource(R.string.deck_status), listOfNotNull(state, chapterCount).joinToString())
 			for (info in back.tracking) {
 				Fact(

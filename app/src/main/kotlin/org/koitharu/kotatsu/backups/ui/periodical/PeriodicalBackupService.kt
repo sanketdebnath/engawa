@@ -16,6 +16,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.CoroutineIntentService
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 
@@ -63,6 +64,7 @@ class PeriodicalBackupService : CoroutineIntentService() {
 		}
 		BaseBackupRestoreService.createNotificationChannel(applicationContext)
 		val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+			.setEngawaColor(applicationContext)
 			.setPriority(NotificationCompat.PRIORITY_HIGH)
 			.setDefaults(0)
 			.setSilent(true)
@@ -75,7 +77,7 @@ class PeriodicalBackupService : CoroutineIntentService() {
 		)
 		notification
 			.setContentText(message)
-			.setSmallIcon(android.R.drawable.stat_notify_error)
+			.setSmallIcon(R.drawable.ic_stat_alert)
 			.setStyle(
 				NotificationCompat.BigTextStyle()
 					.bigText(message)

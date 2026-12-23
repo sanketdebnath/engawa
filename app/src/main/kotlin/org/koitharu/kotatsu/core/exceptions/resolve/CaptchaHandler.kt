@@ -53,6 +53,7 @@ import org.koitharu.kotatsu.core.util.ext.goAsync
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import org.koitharu.kotatsu.core.util.ext.toBitmapOrNull
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.network.CloudFlareHelper
@@ -161,6 +162,7 @@ class CaptchaHandler @Inject constructor(
 		}
 		if (exceptions.size > 1) {
 			val groupNotification = NotificationCompat.Builder(context, CHANNEL_ID)
+				.setEngawaColor(context)
 				.setGroupSummary(true)
 				.setContentTitle(context.getString(R.string.captcha_required))
 				.setPriority(NotificationCompat.PRIORITY_LOW)
@@ -201,6 +203,7 @@ class CaptchaHandler @Inject constructor(
 			.putExtra(AppRouter.KEY_SOURCE, exception.source.name)
 			.setData("source://${exception.source.name}".toUri())
 		val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+			.setEngawaColor(context)
 			.setContentTitle(context.getString(R.string.captcha_required))
 			.setPriority(NotificationCompat.PRIORITY_LOW)
 			.setDefaults(0)

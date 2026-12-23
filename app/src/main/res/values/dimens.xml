@@ -12,13 +12,10 @@
 	<dimen name="widget_cover_width">84dp</dimen>
 	<dimen name="side_card_offset">8dp</dimen>
 	<dimen name="webtoon_pages_gap">24dp</dimen>
-
-	<dimen name="appwidget_corner_radius_inner">20dp</dimen>
-	<dimen name="appwidget_corner_radius_background">28dp</dimen>
+	<dimen name="widget_recent_cover_radius">22dp</dimen>
+	<dimen name="widget_shelf_cover_radius">18dp</dimen>
 
 	<dimen name="m3_side_sheet_width">400dp</dimen>
 
 	<dimen name="reader_scroll_delta_min">200dp</dimen>
-
-	<dimen name="chip_icon_corner">3dp</dimen>
 </resources>

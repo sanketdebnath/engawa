@@ -29,6 +29,7 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.explore.data.SourceCard
 import org.koitharu.kotatsu.library.ui.LibraryMenuItem
 import org.koitharu.kotatsu.library.ui.SectionFragment
+import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.sources.SourceSettingsViewModel
 
 @AndroidEntryPoint
@@ -48,9 +49,11 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 			settings.observeAsFlow(AppSettings.KEY_SOURCES_GRID) { isSourcesGridMode }
 		}.collectAsStateWithLifecycle(settings.isSourcesGridMode)
 		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+		val promo by viewModel.promo.collectAsStateWithLifecycle()
 		EventEffects(viewModel.onError, viewModel.onActionDone)
 		ExploreScreen(
 			items = items,
+			promo = promo,
 			isBusy = isLoading,
 			menu = listOf(
 				LibraryMenuItem(stringResource(R.string.random), R.drawable.ic_dice) { viewModel.openRandom(null) },
@@ -106,7 +109,29 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 		settings.isSourcesGridMode = !settings.isSourcesGridMode
 	}
 
-	override fun onPinClick(card: SourceCard) = viewModel.setPinned(card.source, !card.source.isPinned)
+	override fun onPinClick(card: SourceCard) = viewModel.setPinned(listOf(card.source), !card.source.isPinned)
+
+	override fun onSelectionModeChanged(isSelecting: Boolean) {
+		libraryHost?.setMainBarVisible(!isSelecting)
+	}
+
+	override fun onSelectionAction(action: SourceAction, cards: List<SourceCard>) {
+		val first = cards.firstOrNull() ?: return
+		when (action) {
+			SourceAction.DISABLE -> viewModel.disable(cards.map { it.source })
+			SourceAction.DELETE -> cards.forEach { onRemoveClick(it) }
+			SourceAction.PIN -> viewModel.setPinned(cards.map { it.source }, isPinned = true)
+			SourceAction.UNPIN -> viewModel.setPinned(cards.map { it.source }, isPinned = false)
+			SourceAction.SHORTCUT -> onShortcutClick(first)
+			SourceAction.SETTINGS -> onMoreSettingsClick(first)
+		}
+	}
+
+	override fun onSuggestionTipResponse(isAccepted: Boolean) = viewModel.respondSuggestionTip(isAccepted)
+
+	override fun onSuggestionClick(manga: Manga) = router.openDetails(manga)
+
+	override fun onAllSuggestionsClick() = router.openSuggestions()
 
 	override fun onRandomClick(card: SourceCard) = viewModel.openRandom(card.source)
 
@@ -126,7 +151,7 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 	override fun onRemoveClick(card: SourceCard) {
 		val external = card.source.mangaSource as? ExternalMangaSource
 		if (external == null) {
-			viewModel.remove(card.source)
+			viewModel.disable(listOf(card.source))
 		} else {
 			// It belongs to another app, so the only way to remove it is to uninstall that app
 			startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", external.packageName, null)))

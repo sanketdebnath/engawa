@@ -3,7 +3,6 @@ package org.koitharu.kotatsu.explore.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,16 +16,15 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,7 +39,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -50,21 +47,15 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getLocale
-import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.ui.compose.DeckActionRow
 import org.koitharu.kotatsu.core.ui.compose.DeckCaption
 import org.koitharu.kotatsu.core.ui.compose.DeckCardShape
 import org.koitharu.kotatsu.core.ui.compose.DeckFrame
-import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailHeight
-import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailWidth
 import org.koitharu.kotatsu.core.ui.compose.FlipCard
 import org.koitharu.kotatsu.core.ui.compose.glassSource
 import org.koitharu.kotatsu.core.ui.compose.hidesMainBar
@@ -72,21 +63,26 @@ import org.koitharu.kotatsu.core.util.ext.getDisplayName
 import org.koitharu.kotatsu.explore.data.SourceCard
 import org.koitharu.kotatsu.library.ui.HeaderListener
 import org.koitharu.kotatsu.library.ui.LibraryHeader
-import org.koitharu.kotatsu.library.ui.LibraryMenu
 import org.koitharu.kotatsu.library.ui.LibraryMenuItem
 import org.koitharu.kotatsu.library.ui.LoadingMark
+import org.koitharu.kotatsu.library.ui.SelectionHeader
 
-interface ExploreListener : HeaderListener, SourceCardListener {
+interface ExploreListener : HeaderListener, SourceCardListener, ExplorePromoListener {
 
 	/** A source that needs a website check offers it from its own error state. */
 	fun onOpenSource(card: SourceCard)
 
 	fun onOpenCatalogue()
+
+	fun onSelectionModeChanged(isSelecting: Boolean)
+
+	fun onSelectionAction(action: SourceAction, cards: List<SourceCard>)
 }
 
 @Composable
 fun ExploreScreen(
 	items: List<SourceDeckItem>?,
+	promo: ExplorePromo?,
 	menu: List<LibraryMenuItem>,
 	isGrid: Boolean,
 	accountOf: @Composable (SourceCard) -> SourceAccount?,
@@ -99,16 +95,27 @@ fun ExploreScreen(
 	val pagerState = rememberPagerState { latestSources.size }
 	val gridState = rememberLazyGridState()
 	var isTurned by rememberSaveable { mutableStateOf(false) }
+	var selection by rememberSaveable { mutableStateOf(emptyList<String>()) }
+	val selected = remember(sources, selection) {
+		sources.filterIsInstance<SourceDeckItem.Source>().filter { it.key in selection }.map { it.card }
+	}
+	val isSelecting = selected.isNotEmpty()
+	val showsGrid = isGrid || isSelecting
+	LaunchedEffect(isSelecting) { listener.onSelectionModeChanged(isSelecting) }
 	// Scrolling something that is not laid out suspends for good, and no later request would be heard
 	val isLoaded = items != null
-	LaunchedEffect(scrollToStart, isGrid, isLoaded) {
+	LaunchedEffect(scrollToStart, showsGrid, isLoaded) {
 		if (isLoaded) {
 			scrollToStart.collect {
-				if (isGrid) gridState.animateScrollToItem(0) else pagerState.animateScrollToPage(0)
+				if (showsGrid) gridState.animateScrollToItem(0) else pagerState.animateScrollToPage(0)
 			}
 		}
 	}
-	BackHandler(enabled = isTurned && !isGrid) { isTurned = false }
+	BackHandler(enabled = isTurned && !showsGrid) { isTurned = false }
+	BackHandler(enabled = isSelecting) { selection = emptyList() }
+	val toggle = { key: String ->
+		selection = if (key in selection) selection - key else selection + key
+	}
 
 	val insets = WindowInsets.systemBars.asPaddingValues()
 	val direction = LocalLayoutDirection.current
@@ -122,7 +129,7 @@ fun ExploreScreen(
 			.glassSource(),
 		color = MaterialTheme.colorScheme.surface,
 	) {
-		if (!isGrid) {
+		if (!showsGrid) {
 			SourceBackdrop(sources.getOrNull(pagerState.currentPage)?.color() ?: Color.Transparent)
 		}
 		Column(
@@ -130,10 +137,27 @@ fun ExploreScreen(
 				.padding(sidePadding)
 				.padding(top = insets.calculateTopPadding()),
 		) {
-			LibraryHeader(stringResource(R.string.explore), menu, isGrid, listener)
+			if (isSelecting) {
+				SelectionHeader(
+					count = selected.size,
+					// Picking at random is not a selection action, but one source has to keep it in the grid
+					overflow = selected.singleOrNull()?.let { card ->
+						listOf(
+							LibraryMenuItem(stringResource(R.string.source_random), R.drawable.ic_dice) {
+								listener.onRandomClick(card)
+								selection = emptyList()
+							},
+						)
+					}.orEmpty(),
+					onClose = { selection = emptyList() },
+					onSelectAll = { selection = sources.filterIsInstance<SourceDeckItem.Source>().map { it.key } },
+				)
+			} else {
+				LibraryHeader(stringResource(R.string.explore), menu, isGrid, listener)
+			}
 			when {
 				items == null -> LoadingMark(Modifier.fillMaxSize())
-				isGrid -> LazyVerticalGrid(
+				showsGrid -> LazyVerticalGrid(
 					columns = GridCells.Adaptive(160.dp),
 					modifier = Modifier.hidesMainBar(gridState),
 					state = gridState,
@@ -146,44 +170,82 @@ fun ExploreScreen(
 					horizontalArrangement = Arrangement.spacedBy(10.dp),
 					verticalArrangement = Arrangement.spacedBy(10.dp),
 				) {
-					items(sources, key = { it.key }) { SourceTile(it, listener) }
+					// Always there: an item inserted later above the first one would stay scrolled out of sight
+					item(key = "promo", span = { GridItemSpan(maxLineSpan) }) {
+						if (promo != null && !isSelecting) {
+							ExplorePromoRow(promo, listener)
+						}
+					}
+					items(sources, key = { it.key }) { item ->
+						SourceTile(
+							item = item,
+							isSelected = item.key in selection,
+							onClick = {
+								when (item) {
+									is SourceDeckItem.Source -> if (isSelecting) {
+										toggle(item.key)
+									} else {
+										listener.onOpenSource(item.card)
+									}
+
+									is SourceDeckItem.Add -> listener.onOpenCatalogue()
+								}
+							},
+							onLongClick = if (item is SourceDeckItem.Source) {
+								{ toggle(item.key) }
+							} else {
+								null
+							},
+						)
+					}
 				}
 
-				else -> DeckFrame(
-					items = sources,
-					latestItems = { latestSources },
-					key = { it.key },
-					pagerState = pagerState,
-					caption = { SourceCaption(it) },
-					actions = { SourceActions(it, isTurned, { isTurned = !isTurned }, listener) },
-					thumbnail = { item, isCurrent, onClick -> SourceThumbnail(item, isCurrent, onClick) },
-					modifier = Modifier.padding(bottom = insets.calculateBottomPadding()),
-				) { item ->
-					when (item) {
-						is SourceDeckItem.Add -> SourceFront(
-							item = item,
-							label = item.title(),
-							onClick = { if (isCurrent) listener.onOpenCatalogue() else show() },
-						)
-
-						is SourceDeckItem.Source -> {
-							val isBackShown = isTurned && isSettled
-							// Reading the account state asks the site, so only the turned card does it
-							val account = if (isBackShown) accountOf(item.card) else null
-							FlipCard(
-								isTurned = isBackShown,
-								front = {
-									SourceFront(
-										item = item,
-										label = stringResource(
-											if (isCurrent) R.string.deck_turn_over else R.string.deck_show_title,
-											item.title(),
-										),
-										onClick = { if (isCurrent) isTurned = true else show() },
-									)
-								},
-								back = { SourceCardBack(item.card, account, listener) },
+				else -> Column(Modifier.padding(bottom = insets.calculateBottomPadding())) {
+					if (promo != null) {
+						ExplorePromoRow(promo, listener, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+					}
+					DeckFrame(
+						items = sources,
+						latestItems = { latestSources },
+						key = { it.key },
+						pagerState = pagerState,
+						caption = { SourceCaption(it) },
+						actions = { SourceActions(it, isTurned, { isTurned = !isTurned }, listener) },
+						thumbnail = { item, isCurrent, onClick -> SourceThumbnail(item, isCurrent, onClick) },
+					) { item ->
+						when (item) {
+							is SourceDeckItem.Add -> SourceFront(
+								item = item,
+								label = item.title(),
+								onClick = { if (isCurrent) listener.onOpenCatalogue() else show() },
 							)
+
+							is SourceDeckItem.Source -> {
+								val isBackShown = isTurned && isSettled
+								// Reading the account state asks the site, so only the turned card does it
+								val account = if (isBackShown) accountOf(item.card) else null
+								FlipCard(
+									isTurned = isBackShown,
+									front = {
+										SourceFront(
+											item = item,
+											label = stringResource(
+												if (isCurrent) R.string.deck_turn_over else R.string.deck_show_title,
+												item.title(),
+											),
+											onClick = { if (isCurrent) isTurned = true else show() },
+											onLongClick = {
+												// Selecting switches to the grid, which has to open where the card was
+												val index = sources.indexOfFirst { it.key == item.key }
+												// The first item of the grid is the promo
+												gridState.requestScrollToItem(index + 1)
+												toggle(item.key)
+											},
+										)
+									},
+									back = { SourceCardBack(item.card, account, listener) },
+								)
+							}
 						}
 					}
 				}
@@ -193,17 +255,18 @@ fun ExploreScreen(
 			LoadingMark(Modifier.fillMaxSize())
 		}
 	}
-}
-
-private fun SourceDeckItem.color(): Color = when (this) {
-	is SourceDeckItem.Source -> card.source.cardColor()
-	is SourceDeckItem.Add -> AddSourceColor
-}
-
-@Composable
-private fun SourceDeckItem.title(): String = when (this) {
-	is SourceDeckItem.Source -> card.source.getTitle(LocalContext.current)
-	is SourceDeckItem.Add -> stringResource(R.string.source_add)
+	if (isSelecting) {
+		val actions = sourceActions(selected.map { it.toSelected() })
+		Box(Modifier.padding(sidePadding)) {
+			SourceSelectionBar(
+				actions = actions,
+				bottomPadding = (insets.calculateBottomPadding() - SourceSelectionBarHeight).coerceAtLeast(12.dp),
+			) { action ->
+				listener.onSelectionAction(action, selected)
+				selection = emptyList()
+			}
+		}
+	}
 }
 
 @Composable
@@ -218,23 +281,43 @@ private fun SourceBackdrop(color: Color) {
 }
 
 @Composable
-private fun SourceFront(item: SourceDeckItem, label: String, onClick: () -> Unit) {
+private fun SourceFront(
+	item: SourceDeckItem,
+	label: String,
+	onClick: () -> Unit,
+	onLongClick: (() -> Unit)? = null,
+) {
 	Box(
 		Modifier
 			.fillMaxSize()
 			.clip(DeckCardShape)
 			.background(item.color())
-			.clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
+			.combinedClickable(
+				onClickLabel = label,
+				role = Role.Button,
+				onLongClickLabel = if (onLongClick != null) stringResource(R.string.deck_select) else null,
+				onLongClick = onLongClick,
+				onClick = onClick,
+			),
 	) {
 		when (item) {
-			is SourceDeckItem.Add -> Icon(
-				painter = painterResource(R.drawable.ic_add),
-				contentDescription = null,
-				modifier = Modifier
-					.align(Alignment.Center)
-					.size(96.dp),
-				tint = Color.White,
-			)
+			is SourceDeckItem.Add -> {
+				Icon(
+					painter = painterResource(R.drawable.ic_add),
+					contentDescription = null,
+					modifier = Modifier
+						.align(Alignment.Center)
+						.size(96.dp),
+					tint = Color.White,
+				)
+				if (item.hasNewSources) {
+					NewSourcesDot(
+						Modifier
+							.align(Alignment.TopEnd)
+							.padding(28.dp),
+					)
+				}
+			}
 
 			is SourceDeckItem.Source -> if (item.card.covers.isEmpty()) {
 				SourceMark(
@@ -294,7 +377,6 @@ private fun SourceCaption(item: SourceDeckItem) {
 		support = when (item) {
 			is SourceDeckItem.Add -> stringResource(R.string.source_add_hint)
 			is SourceDeckItem.Source -> when {
-				item.card.needsCheck -> stringResource(R.string.source_check_hint)
 				item.card.lastUsedAt > 0L -> stringResource(
 					R.string.source_caption_used,
 					item.card.source.getLocale().getDisplayName(LocalContext.current),
@@ -327,160 +409,5 @@ private fun SourceActions(
 			turnLabel = stringResource(if (isTurned) R.string.source_show_front else R.string.source_about),
 			onTurn = onTurn,
 		)
-	}
-}
-
-@Composable
-private fun SourceThumbnail(item: SourceDeckItem, isCurrent: Boolean, onClick: () -> Unit) {
-	val title = item.title()
-	val size = if (isCurrent) 40.dp else 32.dp
-	Box(
-		modifier = Modifier
-			.size(DeckThumbnailWidth, DeckThumbnailHeight)
-			.clickable(role = Role.Button, onClick = onClick)
-			.semantics {
-				contentDescription = title
-				selected = isCurrent
-			}
-			.alpha(if (isCurrent) 1f else 0.7f),
-		contentAlignment = Alignment.Center,
-	) {
-		when (item) {
-			is SourceDeckItem.Source -> SourceMark(item.card.source, size)
-			is SourceDeckItem.Add -> Icon(
-				painter = painterResource(R.drawable.ic_add),
-				contentDescription = null,
-				modifier = Modifier
-					.size(size)
-					.clip(MaterialTheme.shapes.medium)
-					.background(AddSourceColor)
-					.padding(6.dp),
-				tint = Color.White,
-			)
-		}
-	}
-}
-
-@Composable
-private fun sourceMenu(card: SourceCard, listener: ExploreListener): List<LibraryMenuItem> {
-	val isPinned = card.source.isPinned
-	return listOfNotNull(
-		LibraryMenuItem(
-			title = stringResource(if (isPinned) R.string.source_unpin else R.string.source_pin),
-			icon = if (isPinned) R.drawable.ic_unpin else R.drawable.ic_pin,
-		) { listener.onPinClick(card) },
-		LibraryMenuItem(stringResource(R.string.source_random), R.drawable.ic_dice) { listener.onRandomClick(card) },
-		LibraryMenuItem(stringResource(R.string.create_shortcut), R.drawable.ic_shortcut) {
-			listener.onShortcutClick(card)
-		},
-		LibraryMenuItem(stringResource(R.string.settings), R.drawable.ic_settings) {
-			listener.onMoreSettingsClick(card)
-		},
-		if (card.canRemove) {
-			LibraryMenuItem(stringResource(R.string.source_remove), R.drawable.ic_delete) { listener.onRemoveClick(card) }
-		} else {
-			null
-		},
-	)
-}
-
-@Composable
-private fun SourceTile(item: SourceDeckItem, listener: ExploreListener) {
-	var isMenuOpen by remember { mutableStateOf(false) }
-	val shape = RoundedCornerShape(32.dp)
-	Surface(
-		modifier = Modifier
-			.height(204.dp)
-			.clip(shape)
-			.combinedClickable(
-				role = Role.Button,
-				onLongClickLabel = if (item is SourceDeckItem.Source) stringResource(R.string.options) else null,
-				// The tile has no back to turn to, so its actions are in a menu
-				onLongClick = if (item is SourceDeckItem.Source) {
-					{ isMenuOpen = true }
-				} else {
-					null
-				},
-				onClick = {
-					when (item) {
-						is SourceDeckItem.Source -> listener.onOpenSource(item.card)
-						is SourceDeckItem.Add -> listener.onOpenCatalogue()
-					}
-				},
-			),
-		shape = shape,
-		color = item.color(),
-		contentColor = Color.White,
-	) {
-		if (item is SourceDeckItem.Source) {
-			LibraryMenu(sourceMenu(item.card, listener), isMenuOpen) { isMenuOpen = false }
-		}
-		Box {
-			when (item) {
-				is SourceDeckItem.Source -> if (item.card.covers.isEmpty()) {
-					SourceMark(
-						source = item.card.source,
-						size = 72.dp,
-						modifier = Modifier
-							.align(Alignment.TopCenter)
-							.padding(top = 32.dp),
-						background = Color.White.copy(alpha = 0.14f),
-					)
-				} else {
-					FannedCovers(
-						source = item.card.source,
-						covers = item.card.covers,
-						coverWidth = 74.dp,
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(top = 16.dp),
-					)
-				}
-
-				is SourceDeckItem.Add -> Icon(
-					painter = painterResource(R.drawable.ic_add),
-					contentDescription = null,
-					modifier = Modifier
-						.align(Alignment.TopCenter)
-						.padding(top = 40.dp)
-						.size(56.dp),
-				)
-			}
-			if (item is SourceDeckItem.Source && item.card.source.isPinned) {
-				Icon(
-					painter = painterResource(R.drawable.ic_pin),
-					contentDescription = stringResource(R.string.source_kept_front),
-					modifier = Modifier
-						.align(Alignment.TopEnd)
-						.padding(14.dp)
-						.size(20.dp),
-				)
-			}
-			Column(
-				Modifier
-					.align(Alignment.BottomStart)
-					.padding(start = 16.dp, end = 12.dp, bottom = 13.dp),
-			) {
-				Text(
-					text = item.title(),
-					style = MaterialTheme.typography.titleSmall,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-				)
-				Text(
-					text = when (item) {
-						is SourceDeckItem.Add -> stringResource(R.string.source_available, item.availableCount)
-						is SourceDeckItem.Source -> if (item.card.needsCheck) {
-							stringResource(R.string.source_needs_check)
-						} else {
-							item.card.source.getLocale().getDisplayName(LocalContext.current)
-						}
-					},
-					style = MaterialTheme.typography.bodySmall,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-				)
-			}
-		}
 	}
 }
