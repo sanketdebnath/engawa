@@ -24,7 +24,6 @@ import org.koitharu.kotatsu.core.util.ext.mangaExtra
 import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.replaceWith
-import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 
 class RecentListFactory(
 	private val context: Context,
@@ -50,12 +49,14 @@ class RecentListFactory(
 	override fun getItemId(position: Int) = dataSet.getOrNull(position)?.id ?: 0L
 
 	override fun onDataSetChanged() {
-		val data = if (settings.appPassword.isNullOrEmpty()) {
-			runBlocking { historyRepository.get().getList(0, 10) }
-		} else {
-			emptyList()
-		}
-		dataSet.replaceWith(data)
+		// The system interrupts this thread when it is tired of waiting, which must not crash the app
+		runCatching {
+			if (settings.appPassword.isNullOrEmpty()) {
+				runBlocking { historyRepository.get().getList(0, 10) }
+			} else {
+				emptyList()
+			}
+		}.onSuccess { dataSet.replaceWith(it) }
 	}
 
 	override fun hasStableIds() = true
@@ -63,7 +64,7 @@ class RecentListFactory(
 	override fun getViewAt(position: Int): RemoteViews {
 		val views = RemoteViews(context.packageName, R.layout.item_recent)
 		val item = dataSet.getOrNull(position) ?: return views
-		runCatchingCancellable {
+		runCatching {
 			coilLazy.get().executeBlocking(
 				ImageRequest.Builder(context)
 					.data(item.coverUrl)
@@ -78,7 +79,7 @@ class RecentListFactory(
 			views.setImageViewResource(R.id.imageView_cover, R.drawable.ic_placeholder)
 		}
 		views.setTextViewText(R.id.textView_title, item.title)
-		val progress = progressOf(item.id)
+		val progress = runCatching { progressOf(item.id) }.getOrNull()
 		views.setTextViewText(R.id.textView_progress, progress)
 		views.setViewVisibility(R.id.textView_progress, if (progress == null) View.GONE else View.VISIBLE)
 		val intent = Intent()

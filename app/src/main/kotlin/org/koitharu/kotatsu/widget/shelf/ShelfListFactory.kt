@@ -50,19 +50,21 @@ class ShelfListFactory(
 	override fun getItemId(position: Int) = dataSet.getOrNull(position)?.id ?: 0L
 
 	override fun onDataSetChanged() {
-		val data = if (settings.appPassword.isNullOrEmpty()) {
-			runBlocking {
-				val category = config.categoryId
-				if (category == 0L) {
-					favouritesRepository.getAllManga()
-				} else {
-					favouritesRepository.getManga(category)
+		// The system interrupts this thread when it is tired of waiting, which must not crash the app
+		runCatching {
+			if (settings.appPassword.isNullOrEmpty()) {
+				runBlocking {
+					val category = config.categoryId
+					if (category == 0L) {
+						favouritesRepository.getAllManga()
+					} else {
+						favouritesRepository.getManga(category)
+					}
 				}
+			} else {
+				emptyList()
 			}
-		} else {
-			emptyList()
-		}
-		dataSet.replaceWith(data)
+		}.onSuccess { dataSet.replaceWith(it) }
 		updateTitle()
 	}
 
@@ -94,7 +96,7 @@ class ShelfListFactory(
 					.size(coverSize)
 					.mangaExtra(item)
 					// Trimming after rounding would cut the corners off again
-				.transformations(TrimTransformation(), transformation)
+					.transformations(TrimTransformation(), transformation)
 					.build(),
 			).getDrawableOrThrow().toBitmap()
 		}.onSuccess { cover ->
