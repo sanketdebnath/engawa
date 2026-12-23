@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.NavItem
@@ -77,6 +78,8 @@ private fun SlidingBar(state: MainBarState, onClick: (NavItem) -> Unit) {
 						isSelected = item == state.selected,
 						count = if (item == NavItem.FEED) state.feedCount else 0,
 						onClick = { onClick(item) },
+						// Measured last, so that the open section's name takes only what the other items leave
+						modifier = if (item == state.selected) Modifier.weight(1f, fill = false) else Modifier,
 					)
 				}
 			}
@@ -85,14 +88,20 @@ private fun SlidingBar(state: MainBarState, onClick: (NavItem) -> Unit) {
 }
 
 @Composable
-private fun MainBarItem(item: NavItem, isSelected: Boolean, count: Int, onClick: () -> Unit) {
+private fun MainBarItem(
+	item: NavItem,
+	isSelected: Boolean,
+	count: Int,
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+) {
 	val title = stringResource(item.title)
 	PressableSurface(
 		onClick = onClick,
 		corners = Corners(24.dp),
 		color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
 		contentColor = MaterialTheme.colorScheme.onSurface,
-		modifier = Modifier
+		modifier = modifier
 			.height(48.dp)
 			.widthIn(min = 52.dp)
 			.semantics {
@@ -109,7 +118,12 @@ private fun MainBarItem(item: NavItem, isSelected: Boolean, count: Int, onClick:
 		) {
 			CountBadge(count) { Icon(painterResource(item.barIcon(isSelected)), contentDescription = null) }
 			if (isSelected) {
-				Text(title, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+				Text(
+					text = title,
+					style = MaterialTheme.typography.labelMedium,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+				)
 			}
 		}
 	}

@@ -63,6 +63,7 @@ interface PreviewListener {
 fun PreviewScreen(
 	manga: Manga,
 	footer: PreviewViewModel.FooterInfo?,
+	isLoadEnded: Boolean,
 	tags: List<ChipsView.ChipModel>,
 	description: CharSequence?,
 	listener: PreviewListener,
@@ -89,11 +90,12 @@ fun PreviewScreen(
 			Summary(manga, listener)
 			Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
 				PrimaryButton(
-					title = stringResource(previewReadLabel(footer)),
+					title = stringResource(previewReadLabel(footer, isLoadEnded)),
 					onClick = listener::onReadClick,
 					modifier = Modifier.fillMaxWidth(),
 					icon = R.drawable.ic_read,
-					isEnabled = footer != null,
+					// The reader loads the chapters itself, so a failed load here must not block it
+					isEnabled = footer != null || isLoadEnded,
 				)
 				TonalButton(
 					title = stringResource(R.string.details),
@@ -120,7 +122,7 @@ private fun Summary(manga: Manga, listener: PreviewListener) {
 			modifier = Modifier
 				.size(104.dp, 149.dp)
 				.clip(RoundedCornerShape(22.dp))
-				.clickable(role = Role.Image, onClick = listener::onCoverClick)
+				.clickable(role = Role.Button, onClick = listener::onCoverClick)
 				.semantics { contentDescription = coverLabel },
 		)
 		Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -164,10 +166,10 @@ private fun Description(description: CharSequence?, listener: PreviewListener) {
 	}
 }
 
-/** @param footer null until the chapters are known */
+/** @param footer null until the chapters are known, and after they failed to load */
 @StringRes
-internal fun previewReadLabel(footer: PreviewViewModel.FooterInfo?): Int = when {
-	footer == null -> R.string.loading_
+internal fun previewReadLabel(footer: PreviewViewModel.FooterInfo?, isLoadEnded: Boolean): Int = when {
+	footer == null -> if (isLoadEnded) R.string.read else R.string.loading_
 	footer.isIncognito -> R.string.incognito
 	footer.isInProgress() -> R.string._continue
 	else -> R.string.read

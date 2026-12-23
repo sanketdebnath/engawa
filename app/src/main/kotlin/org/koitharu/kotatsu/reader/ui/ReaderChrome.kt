@@ -166,7 +166,7 @@ private fun AnimatedVisibilityScope.Controls(
 					modifier = Modifier
 						.animateEnterExit(slideInVertically { -it } + fadeIn(), slideOutVertically { -it } + fadeOut())
 						.padding(top = 8.dp),
-					barModifier = Modifier.floatingBar(),
+					barModifier = { Modifier.floatingBar() },
 				) {
 					if (isSideBarOnTop) {
 						GlassSurface(RoundedCornerShape(32.dp), Modifier.floatingBar()) {

@@ -7,7 +7,6 @@
 	<string name="source_available">%1$d working sources to choose from</string>
 	<string name="source_open_catalogue">Open the catalogue</string>
 	<string name="source_browse">Browse %1$s</string>
-	<string name="source_do_check">Do the check</string>
 	<string name="source_needs_check">Needs a website check</string>
 	<string name="source_check_hint">It takes a few seconds</string>
 	<string name="source_kept_front">Kept at the front</string>

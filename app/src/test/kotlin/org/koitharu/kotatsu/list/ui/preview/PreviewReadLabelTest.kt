@@ -15,9 +15,10 @@ class PreviewReadLabelTest {
 
 	@Test
 	fun labelFollowsHistory() {
-		assertEquals(R.string.loading_, previewReadLabel(null))
-		assertEquals(R.string.read, previewReadLabel(footer(-1)))
-		assertEquals(R.string._continue, previewReadLabel(footer(0)))
-		assertEquals(R.string.incognito, previewReadLabel(footer(0, isIncognito = true)))
+		assertEquals(R.string.loading_, previewReadLabel(null, isLoadEnded = false))
+		assertEquals(R.string.read, previewReadLabel(null, isLoadEnded = true))
+		assertEquals(R.string.read, previewReadLabel(footer(-1), isLoadEnded = true))
+		assertEquals(R.string._continue, previewReadLabel(footer(0), isLoadEnded = true))
+		assertEquals(R.string.incognito, previewReadLabel(footer(0, isIncognito = true), isLoadEnded = true))
 	}
 }

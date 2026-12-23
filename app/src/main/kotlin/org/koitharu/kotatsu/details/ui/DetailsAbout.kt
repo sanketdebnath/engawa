@@ -256,7 +256,7 @@ internal fun TagChips(tags: List<ChipsView.ChipModel>, onTagClick: (ChipsView.Ch
 			val title = tag.title?.toString().orEmpty()
 			val onClick = { onTagClick(tag) }
 			if (tag.tint == 0) {
-				ChoiceChip(title, false, onClick, Modifier.padding(bottom = 6.dp), tag.icon)
+				ChoiceChip(title, null, onClick, Modifier.padding(bottom = 6.dp), tag.icon)
 			} else {
 				WarningChip(title, colorResource(tag.tint), onClick, Modifier.padding(bottom = 6.dp))
 			}

@@ -45,9 +45,10 @@ class PreviewFragment : BaseFragment<ComposeBinding>(), PreviewListener {
 			EngawaTheme(imageLoader) {
 				val manga by viewModel.manga.collectAsStateWithLifecycle()
 				val footer by viewModel.footer.collectAsStateWithLifecycle()
+				val isLoadEnded by viewModel.isLoadEnded.collectAsStateWithLifecycle()
 				val tags by viewModel.tagsChips.collectAsStateWithLifecycle()
 				val description by viewModel.description.collectAsStateWithLifecycle()
-				PreviewScreen(manga, footer, tags, description, this)
+				PreviewScreen(manga, footer, isLoadEnded, tags, description, this)
 			}
 		}
 		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.composeView, this))

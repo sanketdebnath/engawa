@@ -82,7 +82,7 @@ fun SearchElsewhere(
 					for (genre in content.genres) {
 						ChoiceChip(
 							title = genre.tag.title,
-							isSelected = false,
+							isSelected = null,
 							onClick = { navigator.openGenre(genre.tag) },
 						)
 					}

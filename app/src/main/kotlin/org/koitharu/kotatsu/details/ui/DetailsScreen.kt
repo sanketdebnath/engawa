@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -42,12 +43,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.DeckActionRow
 import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.ui.compose.glassSource
+import org.koitharu.kotatsu.details.ui.pager.chapters.ChapterSheetRow
 import org.koitharu.kotatsu.details.ui.pager.chapters.toChapterSheetRows
 import org.koitharu.kotatsu.library.ui.CoverBackdrop
 import org.koitharu.kotatsu.library.ui.HeaderButton
@@ -162,6 +166,12 @@ private fun NoDetails(isLoading: Boolean, onRetry: () -> Unit) {
 	}
 }
 
+private class ChapterList(
+	val groups: ChapterGroups,
+	val rows: List<ChapterSheetRow>,
+	val numbers: Map<Long, String?>,
+)
+
 @Composable
 private fun DetailsContent(
 	state: DetailsState,
@@ -172,7 +182,6 @@ private fun DetailsContent(
 	var isExpanded by rememberSaveable { mutableStateOf(isInitiallyExpanded) }
 	var isReadShown by rememberSaveable { mutableStateOf(false) }
 	var query by rememberSaveable { mutableStateOf<String?>(null) }
-	val groups = remember(state.chapters, state.isFinished) { state.chapters.toChapterGroups(state.isFinished) }
 	val about: LazyListScope.() -> Unit = {
 		item(key = "header") { DetailsHeader(state, listener) }
 		item(key = "shortcuts") {
@@ -191,19 +200,41 @@ private fun DetailsContent(
 			}
 		}
 	}
-	// A search looks through everything, so nothing stays folded away
-	val shown = if (query.isNullOrBlank()) groups.shown(isReadShown, state.isReversed) else state.chapters
 	val context = LocalContext.current
-	val rows = remember(shown, context) { shown.withVolumeHeaders(context).toChapterSheetRows() }
+	val isSearching = !query.isNullOrBlank()
+	// A long list takes too long to build during composition. The last one stays shown while the next is built
+	val built by produceState<ChapterList?>(
+		null,
+		state.chapters,
+		state.isFinished,
+		state.isReversed,
+		isReadShown,
+		isSearching,
+		context,
+	) {
+		val isShown = isReadShown
+		value = withContext(Dispatchers.Default) {
+			val groups = state.chapters.toChapterGroups(state.isFinished)
+			// A search looks through everything, so nothing stays folded away
+			val shown = if (isSearching) state.chapters else groups.shown(isShown, state.isReversed)
+			ChapterList(
+				groups = groups,
+				rows = shown.withVolumeHeaders(context).toChapterSheetRows(),
+				numbers = state.chapters.associate { it.chapter.id to it.chapter.numberString() },
+			)
+		}
+	}
 	// The field keeps its text through process death, while the list below it does not stay filtered
 	LaunchedEffect(query) { query?.let(listener::onChapterSearch) }
 	BackHandler(enabled = query != null) {
 		query = null
 		listener.onChapterSearch("")
 	}
-	val chapterNumbers = remember(state.chapters) {
-		state.chapters.associate { it.chapter.id to it.chapter.numberString() }
-	}
+	// Nothing is drawn before the first list, so that a restored scroll position still has its rows
+	val chapterList = built ?: return
+	val groups = chapterList.groups
+	val rows = chapterList.rows
+	val chapterNumbers = chapterList.numbers
 	BoxWithConstraints(Modifier.fillMaxSize()) {
 		val aboutListState = rememberLazyListState()
 		val isNarrow = maxWidth < WideScreen

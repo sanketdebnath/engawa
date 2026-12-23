@@ -73,10 +73,17 @@ class PreviewViewModel @Inject constructor(
 		mangaListMapper.mapTags(it.tags)
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
 
+	/** Not the same as not loading, which is also true before the load has started. */
+	val isLoadEnded = MutableStateFlow(false)
+
 	init {
 		launchLoadingJob(Dispatchers.Default) {
-			val repo = repositoryFactory.create(manga.value.source)
-			manga.value = repo.getDetails(manga.value)
+			try {
+				val repo = repositoryFactory.create(manga.value.source)
+				manga.value = repo.getDetails(manga.value)
+			} finally {
+				isLoadEnded.value = true
+			}
 		}
 	}
 

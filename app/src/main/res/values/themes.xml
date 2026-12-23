@@ -82,7 +82,9 @@
 	<!-- App Widgets -->
 
 	<style name="Theme.Kotatsu.AppWidgetContainer" parent="@style/Theme.MaterialComponents.Light">
-		<item name="android:colorBackground">@color/kotatsu_background</item>
-		<item name="android:panelColorBackground">@color/kotatsu_primaryContainer</item>
+		<item name="android:colorBackground">@color/engawa_ground</item>
+		<item name="android:panelColorBackground">@color/engawa_raised</item>
+		<!-- The parent is light only, while the backgrounds follow the night mode -->
+		<item name="android:textColorPrimary">@color/engawa_text</item>
 	</style>
 </resources>

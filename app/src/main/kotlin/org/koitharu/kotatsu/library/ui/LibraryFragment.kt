@@ -77,6 +77,10 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener {
 	@Composable
 	protected open fun listKey(): Any? = null
 
+	/** Opens the last manga from a button over the grid. Null shows no button. */
+	@Composable
+	protected open fun continueReading(): (() -> Unit)? = null
+
 	protected fun goBack() = requireActivity().finishAfterTransition()
 
 	@Composable
@@ -94,7 +98,8 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener {
 		val back by cardViewModel.back.collectAsStateWithLifecycle()
 		EventEffects(listViewModel.onError, listViewModel.onActionDone)
 		// Another list means another deck: place, turned side and selection must not carry over
-		key(listViewModel, listKey()) {
+		// Saved state is filed under this key, so it must not change when the process is recreated
+		key(listKey()) {
 			LibraryScreen(
 				title = title(),
 				menu = sectionMenu() + LibraryMenuItem(
@@ -122,6 +127,7 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener {
 				failure = failure(),
 				isRefreshing = isLoading,
 				onRefresh = if (isRefreshable) listViewModel::onRefresh else null,
+				onContinue = continueReading(),
 			)
 		}
 	}

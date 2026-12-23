@@ -42,21 +42,21 @@ import org.koitharu.kotatsu.reader.ui.pager.ReaderUiState
 
 private const val DISABLED_ALPHA = 0.38f
 
-/** @param barModifier applied to each of the floating pieces, while [modifier] is for the row that holds them */
+/** @param barModifier built anew for each of the floating pieces, while [modifier] is for the row that holds them */
 @Composable
 fun ReaderTopBar(
 	uiState: ReaderUiState?,
 	listener: ReaderChromeListener,
 	modifier: Modifier,
-	barModifier: Modifier,
+	barModifier: @Composable () -> Modifier,
 	trailing: @Composable () -> Unit,
 ) {
 	Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-		GlassSurface(CircleShape, barModifier) {
+		GlassSurface(CircleShape, barModifier()) {
 			ReaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back), listener::onBackClick)
 		}
 		Box(Modifier.weight(1f)) {
-			ChapterPill(uiState, barModifier) { listener.openChapters(ChaptersPagesSheet.TAB_CHAPTERS) }
+			ChapterPill(uiState, barModifier()) { listener.openChapters(ChaptersPagesSheet.TAB_CHAPTERS) }
 		}
 		trailing()
 	}

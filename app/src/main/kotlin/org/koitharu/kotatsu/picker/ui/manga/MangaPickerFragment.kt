@@ -28,11 +28,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
 import org.koitharu.kotatsu.core.ui.compose.FastScroller
-import org.koitharu.kotatsu.library.ui.CoverGrid
 import org.koitharu.kotatsu.library.ui.EmptyDeck
-import org.koitharu.kotatsu.library.ui.LibraryContent
 import org.koitharu.kotatsu.library.ui.LoadingMark
-import org.koitharu.kotatsu.library.ui.toLibraryState
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.picker.ui.PageImagePickActivity
 import javax.inject.Inject
@@ -70,13 +67,13 @@ class MangaPickerFragment : Fragment() {
 	private fun LibraryCovers() {
 		val content by viewModel.content.collectAsStateWithLifecycle()
 		val gridScale by viewModel.gridScale.collectAsStateWithLifecycle()
-		val covers = remember(content) { content.toLibraryState().content as? LibraryContent.Covers }
+		val rows = remember(content) { content.toPickerRows() }
 		Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
 			if (content.isEmpty()) {
 				EmptyDeck(NothingToPick, firstCoverAction = null, onAction = {})
 				return@Surface
 			}
-			if (covers == null) {
+			if (rows.isEmpty()) {
 				LoadingMark(Modifier.fillMaxSize())
 				return@Surface
 			}
@@ -84,15 +81,12 @@ class MangaPickerFragment : Fragment() {
 			val bottomInset = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
 			val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomInset + 16.dp)
 			Box {
-				CoverGrid(
-					rows = covers.rows,
+				PickerGrid(
+					rows = rows,
 					gridState = gridState,
 					gridScale = gridScale,
-					selectedIds = emptySet(),
 					contentPadding = padding,
 					onClick = { (activity as PageImagePickActivity).onMangaPicked(it.manga) },
-					onLongClick = {},
-					header = {},
 				)
 				FastScroller(gridState, padding)
 			}

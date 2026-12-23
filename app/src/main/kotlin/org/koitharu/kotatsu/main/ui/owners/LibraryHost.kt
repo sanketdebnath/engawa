@@ -7,6 +7,9 @@ interface LibraryHost {
 	/** Shared by the sections and the bar that floats over them. Null while glass is off. */
 	val glassState: HazeState?
 
+	/** Wide screens list the sections beside the content, with a continue button of their own. */
+	val hasRail: Boolean
+
 	fun openSearch()
 
 	fun openExplore()

@@ -41,6 +41,9 @@ class PagesViewModel @Inject constructor(
 	val isLoadingDown = MutableStateFlow(false)
 	val onPageSaved = MutableEventFlow<Collection<Uri>>()
 
+	/** Kept here because a tab forgets it when left, and a failed load would then spin forever. */
+	val isInitFinished = MutableStateFlow(false)
+
 	val gridScale = settings.observeAsStateFlow(
 		scope = viewModelScope + Dispatchers.Default,
 		key = AppSettings.KEY_GRID_SIZE_PAGES,
@@ -54,7 +57,12 @@ class PagesViewModel @Inject constructor(
 					val prevJob = loadingJob
 					loadingJob = launchLoadingJob(Dispatchers.Default) {
 						prevJob?.cancelAndJoin()
-						doInit(it)
+						isInitFinished.value = false
+						try {
+							doInit(it)
+						} finally {
+							isInitFinished.value = true
+						}
 					}
 				}
 		}
