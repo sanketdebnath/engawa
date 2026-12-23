@@ -57,7 +57,7 @@ class MangaPickerFragment : Fragment() {
 		ComposeView(inflater.context).apply {
 			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 			setContent {
-				EngawaTheme(imageLoader) { Content() }
+				EngawaTheme(imageLoader) { LibraryCovers() }
 			}
 		}
 
@@ -67,7 +67,7 @@ class MangaPickerFragment : Fragment() {
 	}
 
 	@Composable
-	private fun Content() {
+	private fun LibraryCovers() {
 		val content by viewModel.content.collectAsStateWithLifecycle()
 		val gridScale by viewModel.gridScale.collectAsStateWithLifecycle()
 		val covers = remember(content) { content.toLibraryState().content as? LibraryContent.Covers }
