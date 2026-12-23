@@ -1,72 +1,88 @@
 package org.koitharu.kotatsu.favourites.ui.categories.select
 
-import android.content.DialogInterface
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
-import com.google.android.material.checkbox.MaterialCheckBox
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.AlertDialogFragment
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
+import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.joinToStringWithLimit
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.databinding.DialogFavoriteBinding
-import org.koitharu.kotatsu.favourites.ui.categories.select.adapter.MangaCategoriesAdapter
-import org.koitharu.kotatsu.favourites.ui.categories.select.model.MangaCategoryItem
+import org.koitharu.kotatsu.library.ui.LoadingMark
 
+private const val TITLES_LIMIT = 92
+
+/** Puts one or more manga in favourite categories, and takes them out again. */
 @AndroidEntryPoint
-class FavoriteDialog : AlertDialogFragment<DialogFavoriteBinding>(),
-	OnListItemClickListener<MangaCategoryItem>, DialogInterface.OnClickListener {
+class FavoriteDialog : ComposeSheet() {
 
 	private val viewModel by viewModels<FavoriteDialogViewModel>()
 
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	) = DialogFavoriteBinding.inflate(inflater, container, false)
-
-	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
-		return super.onBuildDialog(builder)
-			.setPositiveButton(R.string.done, null)
-			.setNeutralButton(R.string.manage, this)
-	}
-
-	override fun onViewBindingCreated(
-		binding: DialogFavoriteBinding,
-		savedInstanceState: Bundle?,
-	) {
+	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		val adapter = MangaCategoriesAdapter(this)
-		binding.recyclerViewCategories.adapter = adapter
-		viewModel.content.observe(viewLifecycleOwner, adapter)
 		viewModel.onError.observeEvent(viewLifecycleOwner, ::onError)
-		bindHeader()
 	}
 
-	override fun onItemClick(item: MangaCategoryItem, view: View) {
-		viewModel.setChecked(item.category.id, item.checkedState != MaterialCheckBox.STATE_CHECKED)
-	}
+	@Composable
+	override fun Content() {
+		val categories by viewModel.categories.collectAsStateWithLifecycle()
+		val titles = remember(viewModel) {
+			viewModel.manga.joinToStringWithLimit(requireContext(), TITLES_LIMIT) { it.title }
+		}
+		SheetScaffold(
+			title = stringResource(R.string.sheet_keep_title),
+			isScrollable = false,
+			footer = {
+				Row(
+					horizontalArrangement = Arrangement.spacedBy(6.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					TonalButton(stringResource(R.string.manage), router::openFavoriteCategories)
+					PrimaryButton(stringResource(R.string.done), ::dismiss, Modifier.weight(1f))
+				}
+			},
+		) {
+			when (val items = categories) {
+				null -> LoadingMark(
+					Modifier
+						.fillMaxWidth()
+						.height(176.dp),
+				)
 
-	override fun onClick(dialog: DialogInterface?, which: Int) {
-		router.openFavoriteCategories()
+				else -> KeepInGrid(
+					manga = viewModel.manga,
+					titles = titles,
+					categories = items,
+					onCategoryClick = { item ->
+						// Taking part of the selection out would be a surprise, so a partial choice completes first
+						viewModel.setChecked(item.category.id, item.state != ToggleableState.On)
+					},
+					onCreateClick = router::openFavoriteCategoryCreate,
+				)
+			}
+		}
 	}
 
 	private fun onError(e: Throwable) {
 		Toast.makeText(context ?: return, e.getDisplayMessage(resources), Toast.LENGTH_SHORT).show()
-	}
-
-	private fun bindHeader() {
-		val manga = viewModel.manga
-		val binding = viewBinding ?: return
-		binding.textViewTitle.text = manga.joinToStringWithLimit(binding.root.context, 92) { it.title }
-		binding.coversStack.setCoversAsync(manga)
 	}
 }

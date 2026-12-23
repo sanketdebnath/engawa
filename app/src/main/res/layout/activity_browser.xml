@@ -10,10 +10,10 @@
 		android:id="@+id/webView"
 		android:layout_width="0dp"
 		android:layout_height="0dp"
-		app:layout_constraintBottom_toBottomOf="parent"
+		app:layout_constraintBottom_toTopOf="@id/navigationView"
 		app:layout_constraintEnd_toEndOf="parent"
 		app:layout_constraintStart_toStartOf="parent"
-		app:layout_constraintTop_toBottomOf="@id/appbar" />
+		app:layout_constraintTop_toBottomOf="@id/barView" />
 
 	<com.google.android.material.progressindicator.LinearProgressIndicator
 		android:id="@+id/progressBar"
@@ -21,27 +21,28 @@
 		android:layout_height="wrap_content"
 		android:indeterminate="true"
 		android:visibility="gone"
+		app:indicatorColor="?attr/colorOnSurface"
 		app:layout_constraintEnd_toEndOf="parent"
 		app:layout_constraintStart_toStartOf="parent"
-		app:layout_constraintTop_toBottomOf="@id/appbar"
+		app:layout_constraintTop_toBottomOf="@id/barView"
+		app:trackColor="?attr/colorSurfaceContainerHigh"
 		app:trackCornerRadius="0dp"
 		tools:visibility="visible" />
 
-	<com.google.android.material.appbar.AppBarLayout
-		android:id="@+id/appbar"
+	<androidx.compose.ui.platform.ComposeView
+		android:id="@+id/barView"
 		android:layout_width="0dp"
 		android:layout_height="wrap_content"
-		android:fitsSystemWindows="false"
 		app:layout_constraintEnd_toEndOf="parent"
 		app:layout_constraintStart_toStartOf="parent"
-		app:layout_constraintTop_toTopOf="parent">
+		app:layout_constraintTop_toTopOf="parent" />
 
-		<com.google.android.material.appbar.MaterialToolbar
-			android:id="@id/toolbar"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			app:layout_scrollFlags="scroll|enterAlways" />
-
-	</com.google.android.material.appbar.AppBarLayout>
+	<androidx.compose.ui.platform.ComposeView
+		android:id="@+id/navigationView"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		app:layout_constraintBottom_toBottomOf="parent"
+		app:layout_constraintEnd_toEndOf="parent"
+		app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

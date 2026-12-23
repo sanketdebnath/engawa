@@ -98,9 +98,13 @@ abstract class SectionFragment : Fragment(), HeaderListener {
 		settings.observeAsFlow(AppSettings.KEY_LIBRARY_GRID) { isLibraryGrid }
 	}.collectAsStateWithLifecycle(settings.isLibraryGrid)
 
-	/** Menu entries that every section ends with. */
+	/** Menu entries that every main section ends with. */
 	@Composable
 	protected fun commonMenu(): List<LibraryMenuItem> {
+		if (libraryHost == null) {
+			// The main view model starts update checks, so other screens must not create one
+			return emptyList()
+		}
 		val isIncognito by mainViewModel.isIncognitoModeEnabled.collectAsStateWithLifecycle()
 		val update by mainViewModel.appUpdate.collectAsStateWithLifecycle()
 		return listOfNotNull(

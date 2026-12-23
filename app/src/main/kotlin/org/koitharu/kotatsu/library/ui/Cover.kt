@@ -90,19 +90,24 @@ fun Cover(
  * softens it on versions without blur and leaves the blur almost nothing to do elsewhere.
  */
 @Composable
-fun CoverBackdrop(item: MangaListModel?, modifier: Modifier = Modifier) {
+fun CoverBackdrop(item: MangaListModel?, modifier: Modifier = Modifier) =
+	CoverBackdrop(item?.manga, item?.coverUrl, modifier)
+
+@Composable
+fun CoverBackdrop(manga: Manga?, coverUrl: String?, modifier: Modifier = Modifier) {
 	val context = LocalContext.current
 	Crossfade(
-		targetState = item,
+		targetState = coverUrl,
 		modifier = modifier.alpha(BACKDROP_ALPHA),
 		animationSpec = tween(durationMillis = 400),
 		label = "backdrop",
-	) { target ->
-		if (target != null) {
-			val request = remember(target.id, target.coverUrl) {
+	) { targetUrl ->
+		if (targetUrl != null && manga != null) {
+			// The cover that fades out keeps the request it was made with
+			val request = remember(targetUrl) {
 				ImageRequest.Builder(context)
-					.data(target.coverUrl)
-					.mangaExtra(target.manga)
+					.data(targetUrl)
+					.mangaExtra(manga)
 					.size(BACKDROP_PIXELS)
 					.build()
 			}

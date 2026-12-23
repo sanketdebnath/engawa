@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="sheet_keep_title">Keep it in</string>
+	<string name="sheet_keep_tracked">Checked for new chapters</string>
+	<string name="sheet_keep_hidden">Hidden from the library</string>
+	<string name="sheet_download_all">Everything</string>
+	<string name="sheet_download_unread">Next unread</string>
+	<string name="sheet_download_first">From the start</string>
+	<string name="sheet_download_translation">Translation</string>
+	<string name="sheet_download_range">Chapters %1$s to %2$s</string>
+	<string name="sheet_download_how_many">How many</string>
+	<string name="sheet_download_save_in">Save in</string>
+	<string name="sheet_download_file_type">File type</string>
+	<string name="sheet_download_start_now">Start now</string>
+	<string name="sheet_download_start_later">When off, it waits in Downloads until you start it</string>
+	<string name="sheet_download_add">Add to downloads</string>
+	<string name="sheet_track_website">Open website</string>
+	<string name="sheet_track_cover">Show the cover</string>
+	<string name="sheet_track_chapter">last chapter sent</string>
+	<string name="sheet_track_score">Score</string>
+	<string name="sheet_track_score_value">Score, %1$d of %2$d</string>
+	<string name="sheet_track_score_choose">Score %1$d</string>
+	<string name="sheet_track_switch">Pick another entry</string>
+	<string name="sheet_track_switch_hint">If this is not the right manga</string>
+	<string name="sheet_track_stop">Stop tracking</string>
+	<string name="sheet_track_stop_hint">Your list on the website stays as it is</string>
+	<string name="sheet_track_pick_title">Which one is it?</string>
+	<string name="sheet_track_pick">Track this one</string>
+	<string name="sheet_track_linked">Tracked now</string>
+	<string name="sheet_track_best_match">Best match</string>
+	<string name="sheet_edit_title">Make it yours</string>
+	<string name="sheet_edit_from_file">From a file</string>
+	<string name="sheet_edit_from_page">From a page</string>
+	<string name="sheet_edit_original_cover">Original cover</string>
+	<string name="sheet_edit_rating_source">As the source says</string>
+	<string name="sheet_edit_hint">Only you see these changes.</string>
+	<string name="sheet_stats_pages_of">pages read of %1$s</string>
+	<string name="sheet_stats_chart">Pages read over time, at most %1$d in a day</string>
+	<string name="sheet_image_save">Save image</string>
+	<string name="sheet_files_title">Files on this device</string>
+	<string name="sheet_files_used">This manga %1$s</string>
+	<string name="sheet_files_free">Free %1$s</string>
+	<string name="sheet_files_deleting">Deleting…</string>
+	<string name="sheet_chapter_current">You are here</string>
+	<string name="sheet_delete_hint">The files are removed from this device. Your reading progress stays, and you can download the chapters again.</string>
+	<string name="sheet_delete_forever">The files are removed from this device for good. Your reading progress stays.</string>
+	<string name="sheet_share_website">Website link</string>
+	<string name="sheet_share_app">Engawa link</string>
+	<string name="sheet_more_on">More on %1$s</string>
+	<string name="sheet_search_all_sources">Search all sources</string>
+	<plurals name="sheet_keep_count">
+		<item quantity="one">%1$d manga</item>
+		<item quantity="other">%1$d manga</item>
+	</plurals>
+	<plurals name="sheet_delete_chapters">
+		<item quantity="one">Delete %1$d chapter?</item>
+		<item quantity="other">Delete %1$d chapters?</item>
+	</plurals>
+	<plurals name="sheet_genre_in_library">
+		<item quantity="one">%1$d manga in your library has this genre.</item>
+		<item quantity="other">%1$d manga in your library share this genre.</item>
+	</plurals>
+	<plurals name="sheet_author_in_library">
+		<item quantity="one">%1$d manga in your library is by this author.</item>
+		<item quantity="other">%1$d manga in your library are by this author.</item>
+	</plurals>
+</resources>

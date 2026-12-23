@@ -6,22 +6,6 @@
 	android:layout_width="match_parent"
 	android:layout_height="match_parent">
 
-	<com.google.android.material.appbar.AppBarLayout
-		android:id="@+id/appbar"
-		android:layout_width="0dp"
-		android:layout_height="wrap_content"
-		app:layout_constraintEnd_toEndOf="@id/container"
-		app:layout_constraintStart_toStartOf="parent"
-		app:layout_constraintTop_toTopOf="parent">
-
-		<com.google.android.material.appbar.MaterialToolbar
-			android:id="@id/toolbar"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			tools:title="Title" />
-
-	</com.google.android.material.appbar.AppBarLayout>
-
 	<androidx.fragment.app.FragmentContainerView
 		android:id="@id/container"
 		android:layout_width="0dp"
@@ -29,8 +13,7 @@
 		app:layout_constraintBottom_toBottomOf="parent"
 		app:layout_constraintEnd_toStartOf="@id/card_side"
 		app:layout_constraintStart_toStartOf="parent"
-		app:layout_constraintTop_toBottomOf="@id/appbar"
-		tools:layout="@layout/fragment_list" />
+		app:layout_constraintTop_toTopOf="parent" />
 
 	<com.google.android.material.card.MaterialCardView
 		android:id="@+id/card_side"
@@ -52,7 +35,7 @@
 			android:id="@+id/container_side"
 			android:layout_width="match_parent"
 			android:layout_height="match_parent"
-			tools:layout="@layout/sheet_tags" />
+			tools:layout="@layout/fragment_preview" />
 
 	</com.google.android.material.card.MaterialCardView>
 

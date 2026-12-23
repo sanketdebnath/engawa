@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.tracker.ui.updates
 
-import org.koitharu.kotatsu.core.ui.FragmentContainerActivity
+import org.koitharu.kotatsu.library.ui.SectionActivity
+import org.koitharu.kotatsu.library.ui.UpdatesDeckFragment
 
-class UpdatesActivity : FragmentContainerActivity(UpdatesFragment::class.java)
+class UpdatesActivity : SectionActivity(UpdatesDeckFragment::class.java)

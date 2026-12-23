@@ -3,7 +3,6 @@ package org.koitharu.kotatsu.settings.sources.auth
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.MenuItem
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.lifecycle.lifecycleScope
@@ -29,6 +28,7 @@ class SourceAuthActivity : BaseBrowserActivity(), BrowserCallback {
 	private lateinit var authProvider: MangaParserAuthProvider
 
 	private var authCheckJob: Job? = null
+	private var signInTitle = ""
 
 	override fun onCreate2(savedInstanceState: Bundle?, source: MangaSource, repository: ParserMangaRepository?) {
 		if (repository == null) {
@@ -44,7 +44,7 @@ class SourceAuthActivity : BaseBrowserActivity(), BrowserCallback {
 			finishAfterTransition()
 			return
 		}
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = true)
+		signInTitle = getString(R.string.browser_sign_in, source.getTitle(this))
 		viewBinding.webView.webViewClient = BrowserClient(this, adBlock)
 		lifecycleScope.launch {
 			try {
@@ -54,24 +54,20 @@ class SourceAuthActivity : BaseBrowserActivity(), BrowserCallback {
 			}
 			if (savedInstanceState == null) {
 				val url = authProvider.authUrl
-				onTitleChanged(
-					source.getTitle(this@SourceAuthActivity),
-					getString(R.string.loading_),
-				)
+				onTitleChanged(signInTitle, null)
 				viewBinding.webView.loadUrl(url)
 			}
 		}
 	}
 
-	override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-		android.R.id.home -> {
-			viewBinding.webView.stopLoading()
-			setResult(RESULT_CANCELED)
-			finishAfterTransition()
-			true
-		}
+	override fun onCloseClick() {
+		setResult(RESULT_CANCELED)
+		super.onCloseClick()
+	}
 
-		else -> super.onOptionsItemSelected(item)
+	/** A page can name itself anything, so its own title is not shown where passwords are typed. */
+	override fun onTitleChanged(title: CharSequence, subtitle: CharSequence?) {
+		super.onTitleChanged(signInTitle, subtitle)
 	}
 
 	override fun onLoadingStateChanged(isLoading: Boolean) {

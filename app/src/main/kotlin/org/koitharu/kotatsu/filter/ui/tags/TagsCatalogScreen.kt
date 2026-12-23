@@ -1,0 +1,160 @@
+package org.koitharu.kotatsu.filter.ui.tags
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
+import org.koitharu.kotatsu.filter.ui.GenreTile
+import org.koitharu.kotatsu.filter.ui.choiceOf
+import org.koitharu.kotatsu.library.ui.HeaderButton
+import org.koitharu.kotatsu.library.ui.LoadingMark
+import org.koitharu.kotatsu.library.ui.PrivateTextInput
+import org.koitharu.kotatsu.library.ui.searchFieldColors
+import org.koitharu.kotatsu.parsers.model.MangaListFilter
+import org.koitharu.kotatsu.parsers.model.MangaTag
+
+/** Every genre of a source, to include or to leave out. */
+@Composable
+fun TagsCatalogScreen(
+	catalog: TagsCatalog,
+	selection: MangaListFilter,
+	canExclude: Boolean,
+	query: String,
+	isIncognito: Boolean,
+	onQueryChange: (String) -> Unit,
+	onTagClick: (MangaTag) -> Unit,
+	onClose: () -> Unit,
+) {
+	Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+		Column(
+			Modifier
+				.systemBarsPadding()
+				.imePadding(),
+		) {
+			Row(
+				modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+				horizontalArrangement = Arrangement.spacedBy(4.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back), onClick = onClose)
+				Text(
+					text = stringResource(R.string.genres),
+					modifier = Modifier.semantics { heading() },
+					style = MaterialTheme.typography.titleLarge,
+				)
+			}
+			GenreSearchField(
+				query = query,
+				isIncognito = isIncognito,
+				onQueryChange = onQueryChange,
+				modifier = Modifier.padding(horizontal = 16.dp),
+			)
+			LazyVerticalGrid(
+				columns = GridCells.Adaptive(150.dp),
+				modifier = Modifier.weight(1f),
+				contentPadding = PaddingValues(16.dp),
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+				verticalArrangement = Arrangement.spacedBy(8.dp),
+			) {
+				if (canExclude) {
+					item(key = "hint", span = { GridItemSpan(maxLineSpan) }) {
+						Message(stringResource(R.string.browse_genre_hint))
+					}
+				}
+				items(catalog.tags, key = { "tag_" + it.title }) { tag ->
+					GenreTile(tag, selection.choiceOf(tag), onClick = { onTagClick(tag) })
+				}
+				when {
+					catalog.isLoading -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
+						LoadingMark(Modifier.padding(32.dp))
+					}
+
+					catalog.error != null -> item(key = "error", span = { GridItemSpan(maxLineSpan) }) {
+						Message(catalog.error.getDisplayMessage(LocalResources.current))
+					}
+
+					catalog.tags.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+						Message(stringResource(R.string.browse_no_genre))
+					}
+				}
+			}
+			PrimaryButton(
+				title = stringResource(R.string.browse_show_results),
+				onClick = onClose,
+				modifier = Modifier
+					.fillMaxWidth()
+					.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+			)
+		}
+	}
+}
+
+@Composable
+private fun GenreSearchField(
+	query: String,
+	isIncognito: Boolean,
+	onQueryChange: (String) -> Unit,
+	modifier: Modifier,
+) {
+	val focusManager = LocalFocusManager.current
+	PrivateTextInput(isIncognito) {
+		TextField(
+			value = query,
+			onValueChange = onQueryChange,
+			modifier = modifier.fillMaxWidth(),
+			textStyle = MaterialTheme.typography.bodyLarge,
+			placeholder = { Text(stringResource(R.string.browse_find_genre)) },
+			leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+			trailingIcon = if (query.isNotEmpty()) {
+				{ HeaderButton(R.drawable.ic_close, stringResource(R.string.clear)) { onQueryChange("") } }
+			} else {
+				null
+			},
+			keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+			keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+			singleLine = true,
+			shape = RoundedCornerShape(18.dp),
+			colors = searchFieldColors(),
+		)
+	}
+}
+
+@Composable
+private fun Message(text: String) {
+	Text(
+		text = text,
+		style = MaterialTheme.typography.bodyLarge,
+		color = MaterialTheme.colorScheme.onSurfaceVariant,
+	)
+}

@@ -8,45 +8,45 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.SearchView
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.view.MenuProvider
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
-import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.RecyclerView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseFragment
-import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
+import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
+import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
+import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
-import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.container
 import org.koitharu.kotatsu.core.util.ext.end
-import org.koitharu.kotatsu.core.util.ext.getItem
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.start
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
-import org.koitharu.kotatsu.databinding.FragmentSettingsSourcesBinding
+import org.koitharu.kotatsu.explore.data.SourcesSortOrder
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
+import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.settings.sources.SourceSettingsFragment
-import org.koitharu.kotatsu.settings.sources.adapter.SourceConfigAdapter
-import org.koitharu.kotatsu.settings.sources.adapter.SourceConfigListener
 import org.koitharu.kotatsu.settings.sources.model.SourceConfigItem
 import javax.inject.Inject
 
+/** The settings screen around it still draws the toolbar, so search and the overflow menu live there. */
 @AndroidEntryPoint
-class SourcesManageFragment :
-	BaseFragment<FragmentSettingsSourcesBinding>(),
-	SourceConfigListener,
-	RecyclerViewOwner {
+class SourcesManageFragment : BaseFragment<ComposeBinding>(), SourcesManageListener {
 
 	@Inject
 	lateinit var settings: AppSettings
@@ -54,91 +54,87 @@ class SourcesManageFragment :
 	@Inject
 	lateinit var shortcutManager: AppShortcutManager
 
-	private var reorderHelper: ItemTouchHelper? = null
-	private var sourcesAdapter: SourceConfigAdapter? = null
+	@Inject
+	lateinit var imageLoader: ImageLoader
+
 	private val viewModel by viewModels<SourcesManageViewModel>()
 
-	override val recyclerView: RecyclerView?
-		get() = viewBinding?.recyclerView
+	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?) =
+		ComposeBinding(ComposeView(inflater.context))
 
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	) = FragmentSettingsSourcesBinding.inflate(inflater, container, false)
-
-	override fun onViewBindingCreated(
-		binding: FragmentSettingsSourcesBinding,
-		savedInstanceState: Bundle?,
-	) {
+	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		sourcesAdapter = SourceConfigAdapter(this)
-		with(binding.recyclerView) {
-			setHasFixedSize(true)
-			adapter = sourcesAdapter
-			reorderHelper = ItemTouchHelper(SourcesReorderCallback()).also {
-				it.attachToRecyclerView(this)
+		val canCreateShortcut = ShortcutManagerCompat.isRequestPinShortcutSupported(requireContext())
+		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		binding.composeView.setContent {
+			EngawaTheme(imageLoader) {
+				val state by viewModel.content.collectAsStateWithLifecycle()
+				val covers by viewModel.covers.collectAsStateWithLifecycle()
+				SourcesManageScreen(state, covers, canCreateShortcut, this)
 			}
 		}
-		viewModel.content.observe(viewLifecycleOwner, checkNotNull(sourcesAdapter))
-		viewModel.onActionDone.observeEvent(
-			viewLifecycleOwner,
-			ReversibleActionObserver(binding.recyclerView),
-		)
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.root, this))
+		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.root))
 		addMenuProvider(SourcesMenuProvider())
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val barsInsets = insets.systemBarsInsets
+		val barsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 		val isTablet = !resources.getBoolean(R.bool.is_tablet)
 		val isMaster = container?.id == R.id.container_master
 		v.setPaddingRelative(
 			if (isTablet && !isMaster) 0 else barsInsets.start(v),
 			0,
 			if (isTablet && isMaster) 0 else barsInsets.end(v),
-			barsInsets.bottom,
+			0,
 		)
-		return insets.consumeAllSystemBarsInsets()
+		// The list draws behind the bottom bar and leaves room for it itself
+		return insets
 	}
 
 	override fun onResume() {
 		super.onResume()
-		activity?.setTitle(R.string.manage_sources)
+		activity?.setTitle(R.string.source_arrange)
 	}
 
-	override fun onDestroyView() {
-		sourcesAdapter = null
-		reorderHelper = null
-		super.onDestroyView()
-	}
+	override fun onOpenCatalogue() = router.openSourcesCatalog()
 
-	override fun onItemSettingsClick(item: SourceConfigItem.SourceItem) {
+	override fun onTipClose() = viewModel.closeTip()
+
+	override fun onOrderClick(order: SourcesSortOrder) = viewModel.setOrder(order)
+
+	override fun onReordered(items: List<SourceConfigItem>) = viewModel.saveSourcesOrder(items)
+
+	override fun onMove(source: MangaSource, offset: Int) = viewModel.moveBy(source, offset)
+
+	override fun onMoveToTop(source: MangaSource) = viewModel.bringToTop(source)
+
+	override fun onPinClick(item: SourceConfigItem) = viewModel.setPinned(item.source, !item.isPinned)
+
+	override fun onSettingsClick(source: MangaSource) {
 		(activity as? SettingsActivity)?.openFragment(
 			fragmentClass = SourceSettingsFragment::class.java,
-			args = Bundle(1).apply { putString(AppRouter.KEY_SOURCE, item.source.name) },
+			args = Bundle(1).apply { putString(AppRouter.KEY_SOURCE, source.name) },
 			isFromRoot = false,
 		)
 	}
 
-	override fun onItemLiftClick(item: SourceConfigItem.SourceItem) {
-		viewModel.bringToTop(item.source)
-	}
-
-	override fun onItemShortcutClick(item: SourceConfigItem.SourceItem) {
+	override fun onShortcutClick(source: MangaSource) {
 		viewLifecycleScope.launch {
-			shortcutManager.requestPinShortcut(item.source)
+			shortcutManager.requestPinShortcut(source)
 		}
 	}
 
-	override fun onItemPinClick(item: SourceConfigItem.SourceItem) {
-		viewModel.setPinned(item.source, !item.isPinned)
-	}
+	override fun onRemoveClick(source: MangaSource) = viewModel.remove(source)
 
-	override fun onItemEnabledChanged(item: SourceConfigItem.SourceItem, isEnabled: Boolean) {
-		viewModel.setEnabled(item.source, isEnabled)
-	}
-
-	override fun onCloseTip(tip: SourceConfigItem.Tip) {
-		viewModel.onTipClosed(tip)
+	private fun confirmRemoveAll() {
+		buildAlertDialog(requireContext(), isCentered = true) {
+			setIcon(R.drawable.ic_disable)
+			setTitle(R.string.arrange_remove_all_question)
+			setMessage(R.string.arrange_remove_all_hint)
+			setNegativeButton(android.R.string.cancel, null)
+			setPositiveButton(R.string.disable_all) { _, _ -> viewModel.disableAll() }
+		}.show()
 	}
 
 	private inner class SourcesMenuProvider :
@@ -163,7 +159,7 @@ class SourcesManageFragment :
 			}
 
 			R.id.action_disable_all -> {
-				viewModel.disableAll()
+				confirmRemoveAll()
 				true
 			}
 
@@ -197,78 +193,6 @@ class SourcesManageFragment :
 		override fun onQueryTextChange(newText: String?): Boolean {
 			viewModel.performSearch(newText)
 			return true
-		}
-	}
-
-	private inner class SourcesReorderCallback : ItemTouchHelper.SimpleCallback(
-		ItemTouchHelper.DOWN or ItemTouchHelper.UP,
-		ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT,
-	) {
-
-		override fun onMove(
-			recyclerView: RecyclerView,
-			viewHolder: RecyclerView.ViewHolder,
-			target: RecyclerView.ViewHolder,
-		): Boolean = viewHolder.itemViewType == target.itemViewType
-
-		override fun onMoved(
-			recyclerView: RecyclerView,
-			viewHolder: RecyclerView.ViewHolder,
-			fromPos: Int,
-			target: RecyclerView.ViewHolder,
-			toPos: Int,
-			x: Int,
-			y: Int,
-		) {
-			super.onMoved(recyclerView, viewHolder, fromPos, target, toPos, x, y)
-			sourcesAdapter?.reorderItems(fromPos, toPos)
-		}
-
-		override fun canDropOver(
-			recyclerView: RecyclerView,
-			current: RecyclerView.ViewHolder,
-			target: RecyclerView.ViewHolder,
-		): Boolean = current.itemViewType == target.itemViewType && viewModel.canReorder(
-			current.bindingAdapterPosition,
-			target.bindingAdapterPosition,
-		)
-
-		override fun getDragDirs(
-			recyclerView: RecyclerView,
-			viewHolder: RecyclerView.ViewHolder,
-		): Int {
-			val item = viewHolder.getItem(SourceConfigItem.SourceItem::class.java)
-			return if (item != null && item.isDraggable) {
-				super.getDragDirs(recyclerView, viewHolder)
-			} else {
-				0
-			}
-		}
-
-		override fun getSwipeDirs(
-			recyclerView: RecyclerView,
-			viewHolder: RecyclerView.ViewHolder,
-		): Int {
-			val item = viewHolder.getItem(SourceConfigItem.Tip::class.java)
-			return if (item != null) {
-				super.getSwipeDirs(recyclerView, viewHolder)
-			} else {
-				0
-			}
-		}
-
-		override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-			val item = viewHolder.getItem(SourceConfigItem.Tip::class.java)
-			if (item != null) {
-				viewModel.onTipClosed(item)
-			}
-		}
-
-		override fun isLongPressDragEnabled() = true
-
-		override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
-			super.clearView(recyclerView, viewHolder)
-			viewModel.saveSourcesOrder(sourcesAdapter?.items ?: return)
 		}
 	}
 }

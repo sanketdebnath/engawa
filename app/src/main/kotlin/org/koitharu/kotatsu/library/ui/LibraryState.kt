@@ -2,12 +2,14 @@ package org.koitharu.kotatsu.library.ui
 
 import androidx.compose.runtime.Immutable
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
+import org.koitharu.kotatsu.list.ui.model.ButtonFooter
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ErrorFooter
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.InfoModel
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.list.ui.model.LoadingFooter
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.QuickFilter
 import org.koitharu.kotatsu.list.ui.model.TipModel
@@ -28,15 +30,18 @@ sealed interface LibraryContent {
 	) : LibraryContent
 }
 
+/** @param footer what follows the last manga: more loading, or a way to go on from here */
 @Immutable
 data class LibraryState(
 	val content: LibraryContent,
 	val filters: List<ChipsView.ChipModel>,
 	val notices: List<ListModel>,
+	val footer: ListModel?,
 ) {
 
+	/** A chip that can be closed stands for a filter that is in effect. */
 	val hasActiveFilter: Boolean
-		get() = filters.any { it.isChecked }
+		get() = filters.any { it.isChecked || it.isCloseable }
 }
 
 /** Splits the mixed list that the list view models produce into the parts the Deck and the grid draw. */
@@ -56,5 +61,6 @@ fun List<ListModel>.toLibraryState(): LibraryState {
 		},
 		filters = firstNotNullOfOrNull { it as? QuickFilter }?.items.orEmpty(),
 		notices = filter { it is InfoModel || it is TipModel || it is ErrorFooter },
+		footer = lastOrNull { it is ButtonFooter || it is LoadingFooter },
 	)
 }

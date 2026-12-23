@@ -1,0 +1,401 @@
+package org.koitharu.kotatsu.details.ui
+
+import android.text.Spanned
+import android.text.style.URLSpan
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.model.titleResId
+import org.koitharu.kotatsu.core.ui.compose.ActionRow
+import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.SectionTitle
+import org.koitharu.kotatsu.core.util.FileSize
+import org.koitharu.kotatsu.core.util.ext.isHttpUrl
+import org.koitharu.kotatsu.library.ui.Cover
+import org.koitharu.kotatsu.list.domain.ReadingProgress
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.parsers.model.ContentRating
+import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
+
+private const val COLLAPSED_LINES = 2
+private const val STARS = 5
+
+@Composable
+fun DetailsHeader(state: DetailsState, listener: DetailsListener) {
+	val manga = state.details.toManga()
+	val coverLabel = stringResource(R.string.details_cover_of, manga.title)
+	Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+		Cover(
+			manga = manga,
+			coverUrl = state.details.coverUrl,
+			modifier = Modifier
+				.size(128.dp, 183.dp)
+				.clip(RoundedCornerShape(30.dp))
+				.clickable(role = Role.Image, onClick = listener::onCoverClick)
+				.semantics { contentDescription = coverLabel },
+		)
+		Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+			Text(
+				text = manga.title,
+				modifier = Modifier
+					.clickable(onClickLabel = stringResource(android.R.string.copy), onClick = listener::onTitleClick)
+					.semantics { heading() },
+				style = MaterialTheme.typography.headlineSmall,
+				maxLines = 5,
+				overflow = TextOverflow.Ellipsis,
+			)
+			if (manga.authors.isNotEmpty()) {
+				Text(
+					text = manga.authors.joinToString(),
+					style = MaterialTheme.typography.labelLarge,
+					maxLines = 2,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+			if (manga.tags.isNotEmpty()) {
+				Text(
+					text = manga.tags.take(3).joinToString { it.title },
+					style = MaterialTheme.typography.bodyMedium,
+					maxLines = 2,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+			Text(statusText(state, manga), style = MaterialTheme.typography.bodyMedium)
+		}
+	}
+}
+
+@Composable
+private fun statusText(state: DetailsState, manga: Manga): String {
+	val total = state.history.totalChapters
+	return listOfNotNull(
+		manga.state?.let { stringResource(it.titleResId) },
+		if (total > 0) pluralStringResource(R.plurals.chapters, total, total) else null,
+		manga.contentRating?.takeIf { it != ContentRating.SAFE }?.let { stringResource(it.titleResId) },
+	).joinToString()
+}
+
+/** Keeping the manga and tracking it, side by side. More trackers follow below as rows. */
+@Composable
+fun DetailsShortcuts(state: DetailsState, listener: DetailsListener) {
+	val isFavourite = state.favouriteNames.isNotEmpty()
+	val buttons = if (state.isTrackingAvailable || state.tracking.isNotEmpty()) 2 else 1
+	Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+		Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+			Shortcut(
+				icon = if (isFavourite) R.drawable.ic_heart else R.drawable.ic_heart_outline,
+				title = if (isFavourite) {
+					state.favouriteNames.joinToString()
+				} else {
+					stringResource(R.string.add_to_favourites)
+				},
+				corners = Corners.row(0, buttons, 28.dp, 12.dp),
+				modifier = Modifier.weight(1f),
+				onClick = listener::onFavouriteClick,
+			)
+			if (buttons > 1) {
+				val tracking = state.tracking.firstOrNull()
+				Shortcut(
+					icon = R.drawable.ic_sync,
+					title = tracking?.let { trackingText(it) } ?: stringResource(R.string.details_track),
+					corners = Corners.row(1, buttons, 28.dp, 12.dp),
+					modifier = Modifier.weight(1f),
+					onClick = { listener.onTrackingClick(if (tracking == null) null else 0) },
+				)
+			}
+		}
+		state.tracking.drop(1).forEachIndexed { index, info ->
+			Shortcut(
+				icon = info.scrobbler.iconResId,
+				title = trackingText(info),
+				corners = Corners(28.dp),
+				modifier = Modifier.fillMaxWidth(),
+				onClick = { listener.onTrackingClick(index + 1) },
+			)
+		}
+	}
+}
+
+@Composable
+private fun trackingText(info: ScrobblingInfo) =
+	stringResource(R.string.deck_tracking_value, stringResource(info.scrobbler.titleResId), info.chapter)
+
+@Composable
+private fun Shortcut(icon: Int, title: String, corners: Corners, modifier: Modifier, onClick: () -> Unit) {
+	PressableSurface(
+		onClick = onClick,
+		corners = corners,
+		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		contentColor = MaterialTheme.colorScheme.onSurface,
+		modifier = modifier,
+	) {
+		Row(
+			modifier = Modifier
+				.heightIn(min = 56.dp)
+				.padding(horizontal = 12.dp, vertical = 6.dp),
+			horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Icon(painterResource(icon), contentDescription = null, Modifier.size(24.dp))
+			Text(
+				text = title,
+				style = MaterialTheme.typography.labelMedium,
+				maxLines = 2,
+				overflow = TextOverflow.Ellipsis,
+			)
+		}
+	}
+}
+
+/** Two lines of the description. Opened up, it also shows the facts and genres. */
+@Composable
+fun DetailsDescription(
+	state: DetailsState,
+	isExpanded: Boolean,
+	onExpandedChange: (Boolean) -> Unit,
+	listener: DetailsListener,
+) {
+	val description = state.details.description
+	val text = remember(description, listener) { description?.withSafeLinks(listener::onLinkClick) }
+	Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+		Row(
+			modifier = Modifier
+				.fillMaxWidth()
+				.clickable(
+					onClickLabel = stringResource(
+						if (isExpanded) R.string.details_show_less else R.string.details_show_more,
+					),
+				) { onExpandedChange(!isExpanded) }
+				.heightIn(min = 48.dp),
+			horizontalArrangement = Arrangement.spacedBy(8.dp),
+			verticalAlignment = Alignment.Bottom,
+		) {
+			Text(
+				text = text?.takeIf { it.isNotBlank() } ?: AnnotatedString(stringResource(R.string.no_description)),
+				modifier = Modifier.weight(1f),
+				style = MaterialTheme.typography.bodyLarge,
+				maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_LINES,
+				overflow = TextOverflow.Ellipsis,
+			)
+			Icon(
+				painter = painterResource(if (isExpanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
+				contentDescription = null,
+			)
+		}
+		if (isExpanded) {
+			Facts(state)
+			FactLinks(state, listener)
+			if (state.tags.isNotEmpty()) {
+				FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+					for (tag in state.tags) {
+						ChoiceChip(
+							title = tag.title?.toString().orEmpty(),
+							isSelected = false,
+							onClick = { listener.onTagClick(tag) },
+							modifier = Modifier.padding(bottom = 6.dp),
+							icon = tag.icon,
+						)
+					}
+				}
+			}
+		}
+	}
+}
+
+/** Descriptions come from websites, so only web links in them can be opened. */
+private fun CharSequence.withSafeLinks(onClick: (String) -> Unit): AnnotatedString {
+	val source = this
+	return buildAnnotatedString {
+		append(source.toString())
+		if (source !is Spanned) {
+			return@buildAnnotatedString
+		}
+		val styles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+		for (span in source.getSpans(0, source.length, URLSpan::class.java)) {
+			val url = span.url?.takeIf { it.isHttpUrl() } ?: continue
+			addLink(
+				LinkAnnotation.Clickable(url, styles) { onClick(url) },
+				source.getSpanStart(span),
+				source.getSpanEnd(span),
+			)
+		}
+	}
+}
+
+@Composable
+private fun Facts(state: DetailsState) {
+	val manga = state.details.toManga()
+	val history = state.history
+	Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+		Fact(stringResource(R.string.details_other_names), manga.altTitles.joinToString("\n"))
+		state.details.getLocale()?.let { Fact(stringResource(R.string.translation), it.getDisplayLanguage(it)) }
+		if (manga.hasRating) {
+			Fact(stringResource(R.string.rating), stringResource(R.string.details_rating_value, manga.rating * STARS))
+		}
+		if (history.history != null && history.canContinue) {
+			val percent = if (ReadingProgress.isCompleted(history.percent)) 100 else (history.percent * 100f).toInt()
+			Fact(
+				stringResource(R.string.details_progress),
+				stringResource(
+					R.string.details_progress_value,
+					history.currentChapter + 1,
+					history.totalChapters,
+					percent,
+				),
+			)
+		}
+		history.estimatedTime?.let { time ->
+			Fact(
+				stringResource(if (time.isContinue) R.string.details_time_left else R.string.details_time_to_read),
+				time.format(LocalResources.current),
+			)
+		}
+	}
+}
+
+@Composable
+private fun Fact(name: String, value: String) {
+	if (value.isBlank()) {
+		return
+	}
+	Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+		Text(
+			text = name,
+			modifier = Modifier.width(96.dp),
+			style = MaterialTheme.typography.bodyMedium,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
+		Text(value, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+	}
+}
+
+/** Facts that lead somewhere: the source, the authors and the files on the device. */
+@Composable
+private fun FactLinks(state: DetailsState, listener: DetailsListener) {
+	val manga = state.details.toManga()
+	val context = LocalContext.current
+	val authors = manga.authors.filter { it.isNotBlank() }
+	val hasSource = !state.details.isLocal
+	val hasFiles = state.localSize > 0L
+	val count = authors.size + (if (hasSource) 1 else 0) + (if (hasFiles) 1 else 0)
+	var index = 0
+	Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+		if (hasSource) {
+			FactLink(
+				manga.source.getTitle(context),
+				stringResource(R.string.source),
+				Corners.column(index++, count, 26.dp),
+				listener::onSourceClick,
+			)
+		}
+		for (author in authors) {
+			FactLink(author, stringResource(R.string.author), Corners.column(index++, count, 26.dp)) {
+				listener.onAuthorClick(author)
+			}
+		}
+		if (hasFiles) {
+			FactLink(
+				FileSize.BYTES.format(context, state.localSize),
+				stringResource(R.string.on_device),
+				Corners.column(index, count, 26.dp),
+				listener::onLocalFilesClick,
+			)
+		}
+	}
+}
+
+@Composable
+private fun FactLink(title: String, support: String, corners: Corners, onClick: () -> Unit) = ActionRow(
+	title = title,
+	support = support,
+	corners = corners,
+	onClick = onClick,
+	trailing = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+)
+
+@Composable
+fun DetailsRelated(items: List<MangaListModel>, listener: DetailsListener) {
+	Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+		Row(verticalAlignment = Alignment.CenterVertically) {
+			SectionTitle(stringResource(R.string.details_more_like_this), Modifier.weight(1f))
+			PressableSurface(
+				onClick = listener::onAllRelatedClick,
+				corners = Corners(24.dp),
+				color = MaterialTheme.colorScheme.surfaceContainerHigh,
+				contentColor = MaterialTheme.colorScheme.onSurface,
+				modifier = Modifier.height(48.dp),
+			) {
+				Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+					Text(stringResource(R.string.show_all), style = MaterialTheme.typography.labelLarge)
+				}
+			}
+		}
+		LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+			items(items, key = { it.id }) { item ->
+				Column(
+					modifier = Modifier
+						.width(104.dp)
+						.clip(RoundedCornerShape(22.dp))
+						.clickable(role = Role.Button) { listener.onRelatedClick(item) },
+					verticalArrangement = Arrangement.spacedBy(8.dp),
+				) {
+					Cover(
+						item = item,
+						modifier = Modifier
+							.size(104.dp, 149.dp)
+							.clip(RoundedCornerShape(22.dp)),
+						showTitleOnError = false,
+					)
+					Text(
+						text = item.title,
+						style = MaterialTheme.typography.labelMedium,
+						maxLines = 2,
+						overflow = TextOverflow.Ellipsis,
+					)
+				}
+			}
+		}
+	}
+}

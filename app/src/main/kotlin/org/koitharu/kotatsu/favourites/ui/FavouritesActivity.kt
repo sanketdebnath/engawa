@@ -1,17 +1,6 @@
 package org.koitharu.kotatsu.favourites.ui
 
-import android.os.Bundle
-import org.koitharu.kotatsu.core.nav.AppRouter
-import org.koitharu.kotatsu.core.ui.FragmentContainerActivity
-import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment
+import org.koitharu.kotatsu.library.ui.FavouritesDeckFragment
+import org.koitharu.kotatsu.library.ui.SectionActivity
 
-class FavouritesActivity : FragmentContainerActivity(FavouritesListFragment::class.java) {
-
-	override fun onCreate(savedInstanceState: Bundle?) {
-		super.onCreate(savedInstanceState)
-		val categoryTitle = intent.getStringExtra(AppRouter.KEY_TITLE)
-		if (categoryTitle != null) {
-			title = categoryTitle
-		}
-	}
-}
+class FavouritesActivity : SectionActivity(FavouritesDeckFragment::class.java)

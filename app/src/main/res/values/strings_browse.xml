@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="browse_search_in">Search in %1$s</string>
+	<string name="browse_search_everywhere">Search everywhere</string>
+	<string name="browse_not_answering">%1$s is not answering</string>
+	<string name="browse_chapters_state">%1$s, %2$s</string>
+	<string name="browse_related">More like this</string>
+	<string name="browse_shares">Shares %1$s</string>
+	<string name="browse_shares_two">Shares %1$s and %2$s</string>
+	<string name="browse_show_as">Show manga as</string>
+	<string name="browse_look_deck">Deck</string>
+	<string name="browse_look_list">List</string>
+	<string name="browse_cover_size">Cover size</string>
+	<string name="browse_order">Order</string>
+	<string name="browse_group_by_date">Group by date</string>
+	<string name="browse_show_results">Show results</string>
+	<string name="browse_all_genres">All genres</string>
+	<string name="browse_genre_hint">Tap to include a genre. Tap again to leave it out.</string>
+	<string name="browse_genre_included">Included</string>
+	<string name="browse_genre_excluded">Left out</string>
+	<string name="browse_find_genre">Find a genre</string>
+	<string name="browse_no_genre">No genre with that name</string>
+	<string name="browse_first_published">First published</string>
+	<string name="browse_made_for">Made for</string>
+	<string name="browse_kind">Kind</string>
+	<string name="browse_saved_filter_options">Options for %1$s</string>
+	<string name="browse_filters_failed">Some filters did not load</string>
+</resources>

@@ -1,104 +1,59 @@
 package org.koitharu.kotatsu.filter.ui.tags
 
-import android.os.Bundle
-import android.text.Editable
-import android.view.KeyEvent
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
-import android.widget.TextView
-import androidx.core.view.WindowInsetsCompat
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.withCreationCallback
-import org.koitharu.kotatsu.core.nav.AppRouter
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
-import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetBehavior
-import org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetCallback
-import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
-import org.koitharu.kotatsu.core.ui.util.DefaultTextWatcher
-import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.databinding.SheetTagsBinding
+import org.koitharu.kotatsu.core.model.isNsfw
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
-import org.koitharu.kotatsu.filter.ui.model.TagCatalogItem
+import org.koitharu.kotatsu.filter.ui.chooseNext
+import javax.inject.Inject
 
 @AndroidEntryPoint
-class TagsCatalogSheet : BaseAdaptiveSheet<SheetTagsBinding>(),
-	OnListItemClickListener<TagCatalogItem>,
-	DefaultTextWatcher,
-	AdaptiveSheetCallback,
-	View.OnFocusChangeListener,
-	TextView.OnEditorActionListener {
+class TagsCatalogSheet : ComposeSheet() {
+
+	@Inject
+	lateinit var settings: AppSettings
 
 	private val viewModel by viewModels<TagsCatalogViewModel>(
 		extrasProducer = {
 			defaultViewModelCreationExtras.withCreationCallback<TagsCatalogViewModel.Factory> { factory ->
-				factory.create(
-					filter = FilterCoordinator.require(this),
-					isExcludeTag = requireArguments().getBoolean(AppRouter.KEY_EXCLUDE),
-				)
+				factory.create(filter = FilterCoordinator.require(this))
 			}
 		},
 	)
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetTagsBinding {
-		return SheetTagsBinding.inflate(inflater, container, false)
+	override fun onStart() {
+		super.onStart()
+		// It is a full page with a way back, and dragging it would fight with the list inside
+		setExpanded(isExpanded = true, isLocked = true)
 	}
 
-	override fun onViewBindingCreated(binding: SheetTagsBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		val adapter = TagsCatalogAdapter(this)
-		binding.recyclerView.adapter = adapter
-		binding.recyclerView.setHasFixedSize(true)
-		binding.editSearch.setText(viewModel.searchQuery.value)
-		binding.editSearch.addTextChangedListener(this)
-		binding.editSearch.onFocusChangeListener = this
-		binding.editSearch.setOnEditorActionListener(this)
-		viewModel.content.observe(viewLifecycleOwner, adapter)
-		addSheetCallback(this, viewLifecycleOwner)
-		disableFitToContents()
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeBask = WindowInsetsCompat.Type.systemBars()
-		val barsInsets = insets.getInsets(typeBask)
-		viewBinding?.recyclerView?.setPadding(
-			barsInsets.left,
-			barsInsets.top,
-			barsInsets.right,
-			barsInsets.bottom,
+	@Composable
+	override fun Content() {
+		val filter = viewModel.filter
+		val catalog by viewModel.content.collectAsStateWithLifecycle()
+		val snapshot by remember { filter.observe() }.collectAsStateWithLifecycle(filter.snapshot())
+		var query by rememberSaveable { mutableStateOf("") }
+		LaunchedEffect(query) { viewModel.searchQuery.value = query }
+		TagsCatalogScreen(
+			catalog = catalog,
+			selection = snapshot.listFilter,
+			canExclude = filter.capabilities.isTagsExclusionSupported,
+			query = query,
+			isIncognito = settings.isIncognitoModeEnabled(filter.mangaSource.isNsfw()),
+			onQueryChange = { query = it },
+			onTagClick = filter::chooseNext,
+			onClose = ::dismiss,
 		)
-		return insets.consumeAll(typeBask)
-	}
-
-	override fun onItemClick(item: TagCatalogItem, view: View) {
-		viewModel.handleTagClick(item.tag, item.isChecked)
-	}
-
-	override fun onFocusChange(v: View?, hasFocus: Boolean) {
-		setExpanded(
-			isExpanded = hasFocus || isExpanded,
-			isLocked = hasFocus,
-		)
-	}
-
-	override fun onEditorAction(v: TextView, actionId: Int, event: KeyEvent?): Boolean {
-		return if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-			v.clearFocus()
-			true
-		} else {
-			false
-		}
-	}
-
-	override fun afterTextChanged(s: Editable?) {
-		val q = s?.toString().orEmpty()
-		viewModel.searchQuery.value = q
-	}
-
-	override fun onStateChanged(sheet: View, newState: Int) {
-		viewBinding?.recyclerView?.isFastScrollerEnabled = newState == AdaptiveSheetBehavior.STATE_EXPANDED
 	}
 }

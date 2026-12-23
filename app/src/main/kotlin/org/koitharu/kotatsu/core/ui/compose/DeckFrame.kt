@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
@@ -268,15 +269,18 @@ fun DeckActionRow(
 	@DrawableRes turnIcon: Int = 0,
 	turnLabel: String = "",
 	onTurn: (() -> Unit)? = null,
+	isEnabled: Boolean = true,
 ) {
 	Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
 		PressableSurface(
 			onClick = onClick,
 			corners = Corners.row(0, if (onTurn == null) 1 else 2, 32.dp, 12.dp),
 			color = MaterialTheme.colorScheme.primary,
+			isEnabled = isEnabled,
 			modifier = Modifier
 				.weight(1f)
-				.height(64.dp),
+				.height(64.dp)
+				.alpha(if (isEnabled) 1f else DISABLED_ALPHA),
 		) {
 			Row(
 				modifier = Modifier.padding(horizontal = 16.dp),

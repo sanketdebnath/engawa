@@ -1,0 +1,60 @@
+package org.koitharu.kotatsu.details.ui.dialog
+
+import android.os.Bundle
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dagger.hilt.android.AndroidEntryPoint
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.MangaSource
+import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.util.ext.withArgs
+import org.koitharu.kotatsu.parsers.model.MangaListFilter
+import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.search.domain.SearchKind
+
+/** Finds more manga by an author. */
+@AndroidEntryPoint
+class AuthorSheet : ComposeSheet() {
+
+	private val viewModel by viewModels<LibraryMatchesViewModel>()
+	private lateinit var author: String
+	private lateinit var source: MangaSource
+
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		author = checkNotNull(requireArguments().getString(AppRouter.KEY_QUERY))
+		source = MangaSource(requireArguments().getString(AppRouter.KEY_SOURCE))
+	}
+
+	@Composable
+	override fun Content() {
+		val matches by viewModel.matches.collectAsStateWithLifecycle()
+		SearchChoices(
+			title = author,
+			source = source,
+			matches = matches,
+			matchesText = R.plurals.sheet_author_in_library,
+			onSourceClick = {
+				router.openList(source, MangaListFilter(author = author), null)
+				dismiss()
+			},
+			onEverywhereClick = {
+				router.openSearch(author, SearchKind.AUTHOR)
+				dismiss()
+			},
+		)
+	}
+
+	companion object {
+
+		fun create(author: String, source: MangaSource) = AuthorSheet().withArgs(3) {
+			putString(AppRouter.KEY_QUERY, author)
+			putString(AppRouter.KEY_SOURCE, source.name)
+			putSerializable(AppRouter.KEY_KIND, SearchKind.AUTHOR)
+		}
+	}
+}

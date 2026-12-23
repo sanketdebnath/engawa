@@ -49,13 +49,17 @@ fun Deck(
 	onRetryBack: () -> Unit,
 	listener: LibraryListener,
 	modifier: Modifier = Modifier,
+	captionOf: (@Composable (MangaListModel) -> String?)? = null,
 ) {
 	DeckFrame(
 		items = items,
 		latestItems = latestItems,
 		key = { it.id },
 		pagerState = pagerState,
-		caption = { DeckCaption(it.title, positionText(it, progress?.takeIf { p -> p.mangaId == it.id })) },
+		caption = {
+			val support = captionOf?.invoke(it) ?: positionText(it, progress?.takeIf { p -> p.mangaId == it.id })
+			DeckCaption(it.title, support)
+		},
 		actions = { item ->
 			val itemProgress = progress?.takeIf { it.mangaId == item.id }
 			DeckActionRow(

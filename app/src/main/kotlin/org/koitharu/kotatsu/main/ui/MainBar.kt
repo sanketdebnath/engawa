@@ -106,18 +106,7 @@ private fun MainBarItem(item: NavItem, isSelected: Boolean, count: Int, onClick:
 			horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
-			BadgedBox(
-				badge = {
-					if (count > 0) {
-						Badge(
-							containerColor = MaterialTheme.colorScheme.onSurface,
-							contentColor = MaterialTheme.colorScheme.surface,
-						) { Text(count.toString()) }
-					}
-				},
-			) {
-				Icon(painterResource(item.barIcon(isSelected)), contentDescription = null)
-			}
+			CountBadge(count) { Icon(painterResource(item.barIcon(isSelected)), contentDescription = null) }
 			if (isSelected) {
 				Text(title, style = MaterialTheme.typography.labelMedium, maxLines = 1)
 			}
@@ -125,9 +114,23 @@ private fun MainBarItem(item: NavItem, isSelected: Boolean, count: Int, onClick:
 	}
 }
 
+@Composable
+fun CountBadge(count: Int, icon: @Composable () -> Unit) = BadgedBox(
+	badge = {
+		if (count > 0) {
+			Badge(
+				containerColor = MaterialTheme.colorScheme.onSurface,
+				contentColor = MaterialTheme.colorScheme.surface,
+			) { Text(count.toString()) }
+		}
+	},
+) {
+	icon()
+}
+
 /** Compose cannot load the animated selectors that [NavItem.icon] points to. */
 @DrawableRes
-private fun NavItem.barIcon(isSelected: Boolean): Int = when (this) {
+fun NavItem.barIcon(isSelected: Boolean): Int = when (this) {
 	NavItem.HISTORY -> R.drawable.ic_history
 	NavItem.FAVORITES -> if (isSelected) R.drawable.ic_heart else R.drawable.ic_heart_outline
 	NavItem.LOCAL -> if (isSelected) R.drawable.ic_storage_checked else R.drawable.ic_storage

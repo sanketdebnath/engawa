@@ -92,9 +92,9 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	}
 
 	fun search(query: String) {
-		loadingJob?.cancel()
 		searchQuery.value = query
-		loadList(append = false)
+		// Matches of the previous search must not look like an answer to this one
+		retry()
 	}
 
 	fun selectItem(id: Long) {
@@ -150,6 +150,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		val targetId = selectedItemId.value
 		if (targetId == NO_ID) {
 			onClose.call(Unit)
+			return
 		}
 		doneJob = launchLoadingJob(Dispatchers.Default) {
 			val prevInfo = currentScrobbler.getScrobblingInfoOrNull(manga.id)
@@ -186,6 +187,8 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		loadingJob?.cancel()
 		hasNextPage.value = true
 		scrobblerMangaList.value = emptyList()
+		// Another website uses other ids
+		selectedItemId.value = NO_ID
 		initJob = launchJob(Dispatchers.Default) {
 			try {
 				val info = currentScrobbler.getScrobblingInfoOrNull(manga.id)

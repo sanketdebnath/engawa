@@ -10,6 +10,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -23,6 +24,7 @@ import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.model.distinctById
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.parser.MangaRepository
+import org.koitharu.kotatsu.core.parser.ParserMangaRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
@@ -44,8 +46,11 @@ import org.koitharu.kotatsu.list.ui.model.toErrorState
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
 import org.koitharu.kotatsu.local.domain.model.LocalManga
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
+import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.parsers.util.sizeOrZero
+import org.koitharu.kotatsu.search.domain.SearchKind
 import javax.inject.Inject
 
 private const val FILTER_MIN_INTERVAL = 250L
@@ -64,11 +69,21 @@ open class RemoteListViewModel @Inject constructor(
 ) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges), FilterCoordinator.Owner {
 
 	val source = MangaSource(savedStateHandle[RemoteListFragment.ARG_SOURCE])
-	val isRandomLoading = MutableStateFlow(false)
 	val onOpenManga = MutableEventFlow<Manga>()
-    val onSourceBroken = MutableEventFlow<Unit>()
+	val onSourceBroken = MutableEventFlow<Unit>()
 
 	protected val repository = mangaRepositoryFactory.create(source)
+
+	/** Null for sources that have no website of their own. */
+	val website: String?
+		get() = (repository as? ParserMangaRepository)?.let { "https://${it.domain}" }
+
+	/** What the source showed last time, for when it cannot be reached. */
+	val covers: StateFlow<List<String>> = sourcesRepository.observeCards()
+		.map { cards -> cards.find { it.source.name == source.name }?.covers.orEmpty() }
+		.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5000), emptyList())
+
 	private val mangaList = MutableStateFlow<List<Manga>?>(null)
 	private val hasNextPage = MutableStateFlow(false)
 	private val listError = MutableStateFlow<Throwable?>(null)
@@ -120,10 +135,10 @@ open class RemoteListViewModel @Inject constructor(
 			sourcesRepository.trackUsage(source)
 		}
 
-        if (source is ParserMangaSource && source.isBroken) {
-            // Just notify one. Will show reason in future
-            onSourceBroken.call(Unit)
-        }
+		if (source is ParserMangaSource && source.isBroken) {
+			// Just notify one. Will show reason in future
+			onSourceBroken.call(Unit)
+		}
 	}
 
 	override fun onRefresh() {
@@ -192,27 +207,22 @@ open class RemoteListViewModel @Inject constructor(
 		mode: ListMode
 	) = mangaListMapper.toListModelList(destination, manga, mode)
 
-	protected open fun getFooter(): ButtonFooter? {
-		val filter = filterCoordinator.snapshot().listFilter
-		val hasQuery = !filter.query.isNullOrEmpty()
-		val hasAuthor = !filter.author.isNullOrEmpty()
-		val isOneTag = filter.tags.size == 1
-		return if ((hasQuery xor isOneTag xor hasAuthor) && !(hasQuery && isOneTag && hasAuthor)) {
-			ButtonFooter(R.string.global_search)
-		} else {
-			null
-		}
-	}
+	private fun getFooter(): ButtonFooter? =
+		filterCoordinator.snapshot().listFilter.globalSearch()?.let { ButtonFooter(R.string.global_search) }
 
 	fun openRandom() {
 		if (randomJob?.isActive == true) {
 			return
 		}
 		randomJob = launchLoadingJob(Dispatchers.Default) {
-			isRandomLoading.value = true
-			val manga = exploreRepository.findRandomManga(source, 16)
-			onOpenManga.call(manga)
-			isRandomLoading.value = false
+			onOpenManga.call(exploreRepository.findRandomManga(source, 16))
 		}
 	}
 }
+
+/** What to look for in all sources instead. Null when the filter asks for more than one thing. */
+fun MangaListFilter.globalSearch(): Pair<String, SearchKind>? = listOfNotNull(
+	query?.nullIfEmpty()?.let { it to SearchKind.SIMPLE },
+	author?.nullIfEmpty()?.let { it to SearchKind.AUTHOR },
+	tags.singleOrNull()?.let { it.title to SearchKind.TAG },
+).singleOrNull()

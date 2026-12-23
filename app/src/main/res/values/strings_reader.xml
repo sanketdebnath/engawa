@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="reader_options">Reader</string>
+	<string name="reader_page_position">Page %1$d of %2$d</string>
+	<string name="reader_all_settings">All settings</string>
+	<string name="reader_two_pages">Two pages side by side</string>
+	<string name="reader_two_pages_hint">When the phone is on its side</string>
+	<string name="reader_two_pages_foldable">Two pages on foldables</string>
+	<string name="reader_two_pages_sensitivity">Two-page swipe sensitivity</string>
+	<string name="reader_scroll_start">Start</string>
+	<string name="reader_scroll_seconds">%1$.1f s</string>
+	<string name="reader_colors_before">Before</string>
+	<string name="reader_colors_after">After</string>
+	<string name="reader_page_failed">This page did not load</string>
+</resources>

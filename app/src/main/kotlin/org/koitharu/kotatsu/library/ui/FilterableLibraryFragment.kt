@@ -1,0 +1,198 @@
+package org.koitharu.kotatsu.library.ui
+
+import android.os.Bundle
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.model.isNsfw
+import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.ui.model.titleRes
+import org.koitharu.kotatsu.core.ui.util.ReversibleAction
+import org.koitharu.kotatsu.core.ui.widgets.ChipsView
+import org.koitharu.kotatsu.core.util.ext.call
+import org.koitharu.kotatsu.filter.data.PersistableFilter
+import org.koitharu.kotatsu.filter.ui.FilterCoordinator
+import org.koitharu.kotatsu.filter.ui.FilterHeaderProducer
+import org.koitharu.kotatsu.list.ui.model.EmptyState
+import org.koitharu.kotatsu.parsers.model.ContentRating
+import org.koitharu.kotatsu.parsers.model.ContentType
+import org.koitharu.kotatsu.parsers.model.Demographic
+import org.koitharu.kotatsu.parsers.model.MangaListFilter
+import org.koitharu.kotatsu.parsers.model.MangaState
+import org.koitharu.kotatsu.parsers.model.MangaTag
+import org.koitharu.kotatsu.parsers.model.YEAR_UNKNOWN
+import org.koitharu.kotatsu.remotelist.ui.RemoteListViewModel
+import org.koitharu.kotatsu.remotelist.ui.globalSearch
+import org.koitharu.kotatsu.search.ui.MangaListActivity
+import java.util.Locale
+import javax.inject.Inject
+
+private const val STATE_SEARCH = "is_search_open"
+
+/** A list that can be searched, ordered and filtered in place: what a source offers, or what is on this device. */
+abstract class FilterableLibraryFragment : LibraryFragment(), FilterCoordinator.Owner {
+
+	@Inject
+	lateinit var filterHeaderProducer: FilterHeaderProducer
+
+	private var isSearchOpen by mutableStateOf(false)
+
+	protected abstract override val viewModel: RemoteListViewModel
+
+	override val filterCoordinator: FilterCoordinator
+		get() = viewModel.filterCoordinator
+
+	override val isExploreOffered = false
+
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		isSearchOpen = savedInstanceState?.getBoolean(STATE_SEARCH) ?: false
+	}
+
+	override fun onSaveInstanceState(outState: Bundle) {
+		super.onSaveInstanceState(outState)
+		outState.putBoolean(STATE_SEARCH, isSearchOpen)
+	}
+
+	@Composable
+	override fun place(): PlaceHeader? {
+		if (libraryHost != null) {
+			return null
+		}
+		val snapshot by filterSnapshot()
+		return PlaceHeader(
+			onBack = ::goBack,
+			subtitle = stringResource(snapshot.sortOrder.titleRes),
+			onSearch = if (filterCoordinator.capabilities.isSearchSupported) {
+				{ isSearchOpen = true }
+			} else {
+				null
+			},
+			onFilter = ::showFilter,
+			isFiltered = snapshot.listFilter.hasNonSearchOptions(),
+		)
+	}
+
+	@Composable
+	override fun header(): (@Composable () -> Unit)? {
+		if (libraryHost != null || !isSearchOpen) {
+			return null
+		}
+		return {
+			SearchHeader(
+				initialQuery = filterCoordinator.snapshot().listFilter.query.orEmpty(),
+				hint = stringResource(R.string.browse_search_in, viewModel.source.getTitle(LocalContext.current)),
+				isIncognito = settings.isIncognitoModeEnabled(viewModel.source.isNsfw()),
+				onSearch = ::onSearch,
+				onClose = { isSearchOpen = false },
+			)
+		}
+	}
+
+	@Composable
+	override fun filterChips(): List<ChipsView.ChipModel>? {
+		if (libraryHost != null) {
+			return null
+		}
+		val chips by remember {
+			filterHeaderProducer.observeHeader(filterCoordinator)
+				.map { it.chips.toList() }
+				.flowOn(Dispatchers.Default)
+		}.collectAsStateWithLifecycle(emptyList())
+		return chips
+	}
+
+	@Composable
+	override fun listKey(): Any? = filterSnapshot().value
+
+	/** The orders to choose from, and what can be done with the filter that is in effect. */
+	@Composable
+	protected fun filterMenu(): List<LibraryMenuItem> {
+		val orders by filterCoordinator.sortOrder.collectAsStateWithLifecycle()
+		val filter = filterSnapshot().value.listFilter
+		return orders.availableItems.map { order ->
+			LibraryMenuItem(stringResource(order.titleRes), isSelected = order in orders.selectedItems) {
+				filterCoordinator.setSortOrder(order)
+			}
+		} + listOfNotNull(
+			LibraryMenuItem(stringResource(R.string.browse_search_everywhere), R.drawable.ic_search, onClick = ::onFooterClick)
+				.takeIf { filter.globalSearch() != null },
+			LibraryMenuItem(stringResource(R.string.reset_filter), R.drawable.ic_clear_all) { filterCoordinator.reset() }
+				.takeIf { filter.isNotEmpty() },
+		)
+	}
+
+	@Composable
+	private fun filterSnapshot(): State<FilterCoordinator.Snapshot> =
+		remember { filterCoordinator.observe() }.collectAsStateWithLifecycle(filterCoordinator.snapshot())
+
+	private fun showFilter() {
+		// On wide screens the filter has its own place beside the list
+		if ((activity as? MangaListActivity)?.hidePreview() != true) {
+			router.showFilterSheet()
+		}
+	}
+
+	private fun onSearch(query: String) {
+		isSearchOpen = false
+		val filter = filterCoordinator
+		val previous = filter.snapshot().listFilter
+		if (
+			query.isNotBlank() &&
+			!filter.capabilities.isSearchWithFiltersSupported &&
+			previous.hasNonSearchOptions()
+		) {
+			filter.set(MangaListFilter(query = query.trim()))
+			viewModel.onActionDone.call(ReversibleAction(R.string.filter_search_warning) { filter.set(previous) })
+		} else {
+			filter.setQuery(query)
+		}
+	}
+
+	override fun onChipClick(chip: ChipsView.ChipModel) {
+		val filter = filterCoordinator
+		when (val data = chip.data) {
+			is MangaTag -> filter.toggleTag(data, !chip.isChecked)
+			is PersistableFilter -> if (chip.isChecked) filter.reset() else filter.setAdjusted(data.filter)
+			is String -> if (data == filter.snapshot().listFilter.author) {
+				filter.setAuthor(null)
+			} else {
+				filter.setQuery(null)
+			}
+
+			is ContentRating -> filter.toggleContentRating(data, false)
+			is Demographic -> filter.toggleDemographic(data, false)
+			is ContentType -> filter.toggleContentType(data, false)
+			is MangaState -> filter.toggleState(data, false)
+			is Locale -> filter.setLocale(null)
+			is Int -> filter.setYear(YEAR_UNKNOWN)
+			is IntRange -> filter.setYearRange(YEAR_UNKNOWN, YEAR_UNKNOWN)
+			null -> router.showTagsCatalogSheet(excludeMode = false)
+			else -> super.onChipClick(chip)
+		}
+	}
+
+	override fun onFooterClick() {
+		val (query, kind) = filterCoordinator.snapshot().listFilter.globalSearch() ?: return
+		router.openSearch(query, kind)
+	}
+
+	override fun onEmptyActionClick(state: EmptyState) {
+		if (filterCoordinator.isFilterApplied) {
+			filterCoordinator.reset()
+		} else {
+			super.onEmptyActionClick(state)
+		}
+	}
+}

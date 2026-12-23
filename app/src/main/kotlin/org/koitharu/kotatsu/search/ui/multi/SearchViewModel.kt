@@ -1,19 +1,23 @@
 package org.koitharu.kotatsu.search.ui.multi
 
-import androidx.collection.ArraySet
-import androidx.collection.LongSet
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
@@ -22,7 +26,9 @@ import kotlinx.coroutines.sync.withPermit
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.UnknownMangaSource
+import org.koitharu.kotatsu.core.model.chaptersCount
 import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.append
@@ -32,14 +38,10 @@ import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
 import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.list.domain.MangaListMapper
-import org.koitharu.kotatsu.list.ui.model.ButtonFooter
-import org.koitharu.kotatsu.list.ui.model.EmptyState
-import org.koitharu.kotatsu.list.ui.model.ListModel
-import org.koitharu.kotatsu.list.ui.model.LoadingFooter
-import org.koitharu.kotatsu.list.ui.model.LoadingState
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.domain.SearchV2Helper
@@ -56,70 +58,68 @@ class SearchViewModel @Inject constructor(
 	private val sourcesRepository: MangaSourcesRepository,
 	private val historyRepository: HistoryRepository,
 	private val favouritesRepository: FavouritesRepository,
+	private val mangaDataRepository: MangaDataRepository,
 ) : BaseViewModel() {
 
 	val query = savedStateHandle.get<String>(AppRouter.KEY_QUERY).orEmpty()
 	val kind = savedStateHandle.get<SearchKind>(AppRouter.KEY_KIND) ?: SearchKind.SIMPLE
 
-	private var includeDisabledSources = MutableStateFlow(false)
-	private var pinnedOnly = MutableStateFlow(false)
-	private var hideEmpty = MutableStateFlow(false)
-	private val results = MutableStateFlow<List<SearchResultsListModel>>(emptyList())
+	private val includeDisabledSources = MutableStateFlow(false)
+	private val pinnedOnly = MutableStateFlow(false)
+	private val hideEmpty = MutableStateFlow(false)
+	private val results = MutableStateFlow<List<SourceResult>>(emptyList())
+
+	val isPinnedOnly: StateFlow<Boolean> = pinnedOnly.asStateFlow()
+	val isEmptyHidden: StateFlow<Boolean> = hideEmpty.asStateFlow()
 
 	private var searchJob: Job? = null
+	private val retryJobs = ArrayList<Job>()
 
-	val list: StateFlow<List<ListModel>> = combine(
+	val content: StateFlow<SearchResultsState> = combine(
 		results,
 		isLoading.dropWhile { !it },
 		includeDisabledSources,
 		hideEmpty,
-	) { list, loading, includeDisabled, hideEmptyVal ->
-		val filteredList = if (hideEmptyVal) {
-			list.filter { it.list.isNotEmpty() }
-		} else {
-			list
-		}
-		when {
-			filteredList.isEmpty() -> listOf(
-				when {
-					loading -> LoadingState
-					else -> EmptyState(
-						icon = R.drawable.ic_empty_common,
-						textPrimary = R.string.nothing_found,
-						textSecondary = R.string.text_search_holder_secondary,
-						actionStringRes = 0,
-					)
-				},
-			)
-
-			loading -> filteredList + LoadingFooter()
-			includeDisabled -> filteredList
-			else -> filteredList + ButtonFooter(R.string.search_disabled_sources)
-		}
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
+		pinnedOnly,
+	) { list, loading, includeDisabled, isEmptyHidden, isPinnedOnly ->
+		arrangeResults(
+			results = if (isEmptyHidden) list.filter { it.list.isNotEmpty() } else list,
+			query = query,
+			kind = kind,
+		).copy(
+			isLoading = loading,
+			canSearchDisabled = !loading && !includeDisabled && !isPinnedOnly,
+		)
+	}.conflate().map { state ->
+		state.copy(bestVersions = state.best?.versions.orEmpty().map { toVersion(it) })
+	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, SearchResultsState())
 
 	init {
 		doSearch()
 	}
 
-	fun getItems(ids: LongSet): Set<Manga> {
-		val snapshot = results.value
-		val result = ArraySet<Manga>(ids.size)
-		snapshot.forEach { x ->
-			for (item in x.list) {
-				if (item.id in ids) {
-					result.add(item.manga)
-				}
-			}
-		}
-		return result
-	}
-
 	fun retry() {
 		searchJob?.cancel()
+		retryJobs.forEach { it.cancel() }
+		retryJobs.clear()
 		results.value = emptyList()
 		includeDisabledSources.value = false
 		doSearch()
+	}
+
+	/** Asks only the place that did not answer. */
+	fun retry(failed: SourceResult) {
+		results.update { list -> list.filterNot { it.key == failed.key } }
+		retryJobs += launchLoadingJob(Dispatchers.Default) {
+			appendResult(
+				when {
+					failed.titleResId == R.string.history -> searchHistory()
+					failed.titleResId == R.string.favourites -> searchFavorites()
+					failed.source == LocalMangaSource -> searchLocal()
+					else -> searchSource(failed.source)
+				},
+			)
+		}
 	}
 
 	fun setPinnedOnly(value: Boolean) {
@@ -147,14 +147,7 @@ class SearchViewModel @Inject constructor(
 				sourcesRepository.getDisabledSources()
 					.sortedByDescending { it.priority() }
 			}
-			val semaphore = Semaphore(MAX_PARALLELISM)
-			sources.map { source ->
-				launch {
-					semaphore.withPermit {
-						appendResult(searchSource(source))
-					}
-				}
-			}.joinAll()
+			searchSources(sources)
 		}
 	}
 
@@ -170,20 +163,36 @@ class SearchViewModel @Inject constructor(
 			} else {
 				sourcesRepository.getEnabledSources()
 			}
-			val semaphore = Semaphore(MAX_PARALLELISM)
-			sources.map { source ->
-				launch {
-					semaphore.withPermit {
-						appendResult(searchSource(source))
-					}
-				}
-			}.joinAll()
+			searchSources(sources)
 		}
 	}
 
-	// impl
+	private suspend fun searchSources(sources: List<MangaSource>) = coroutineScope {
+		val semaphore = Semaphore(MAX_PARALLELISM)
+		sources.map { source ->
+			launch {
+				semaphore.withPermit {
+					appendResult(searchSource(source))
+				}
+			}
+		}.joinAll()
+	}
 
-	private suspend fun searchSource(source: MangaSource): SearchResultsListModel? = runCatchingCancellable {
+	/** Sources do not say how many chapters they have, so only what earlier visits stored is known. */
+	private suspend fun toVersion(item: MangaListModel): MangaVersion {
+		val stored = if (item.manga.chapters == null) {
+			runCatchingCancellable { mangaDataRepository.findMangaById(item.id, withChapters = true) }.getOrNull()
+		} else {
+			item.manga
+		}
+		return MangaVersion(
+			item = item,
+			chapters = stored?.chaptersCount()?.takeIf { it > 0 },
+			isRead = runCatchingCancellable { historyRepository.observeOne(item.id).first() }.getOrNull() != null,
+		)
+	}
+
+	private suspend fun searchSource(source: MangaSource): SourceResult? = runCatchingCancellable {
 		val searchHelper = searchHelperFactory.create(source)
 		searchHelper(query, kind)
 	}.fold(
@@ -191,17 +200,13 @@ class SearchViewModel @Inject constructor(
 			if (result == null || result.manga.isEmpty()) {
 				null
 			} else {
-				val list = mangaListMapper.toListModelList(
-					manga = result.manga,
-					mode = ListMode.GRID,
-				)
-				SearchResultsListModel(
+				SourceResult(
 					titleResId = 0,
 					source = source,
-					list = list,
-					error = null,
 					listFilter = result.listFilter,
 					sortOrder = result.sortOrder,
+					list = mangaListMapper.toListModelList(manga = result.manga, mode = ListMode.GRID),
+					error = null,
 				)
 			}
 		},
@@ -210,107 +215,78 @@ class SearchViewModel @Inject constructor(
 			if (source is ParserMangaSource && source.isBroken) {
 				null
 			} else {
-				SearchResultsListModel(0, source, null, null, emptyList(), error)
+				failedResult(0, source, error)
 			}
 		},
 	)
 
-	private suspend fun searchHistory(): SearchResultsListModel? = runCatchingCancellable {
+	private suspend fun searchHistory(): SourceResult? = searchLibrary(R.string.history, MangaListMapper.DEFAULTS) {
 		historyRepository.search(query, kind, Int.MAX_VALUE)
+	}
+
+	private suspend fun searchFavorites(): SourceResult? =
+		searchLibrary(R.string.favourites, MangaListMapper.NO_FAVORITE) {
+			favouritesRepository.search(query, kind, Int.MAX_VALUE)
+		}
+
+	private suspend fun searchLibrary(
+		titleResId: Int,
+		@MangaListMapper.Flags flags: Int,
+		search: suspend () -> List<Manga>,
+	): SourceResult? = runCatchingCancellable {
+		search()
 	}.fold(
 		onSuccess = { result ->
 			if (result.isNotEmpty()) {
-				SearchResultsListModel(
-					titleResId = R.string.history,
+				SourceResult(
+					titleResId = titleResId,
 					source = UnknownMangaSource,
-					list = mangaListMapper.toListModelList(manga = result, mode = ListMode.GRID),
-					error = null,
 					listFilter = null,
 					sortOrder = null,
+					list = mangaListMapper.toListModelList(manga = result, mode = ListMode.GRID, flags = flags),
+					error = null,
 				)
 			} else {
 				null
 			}
 		},
-		onFailure = { error ->
-			SearchResultsListModel(
-				titleResId = R.string.history,
-				source = UnknownMangaSource,
-				list = emptyList(),
-				error = error,
-				listFilter = null,
-				sortOrder = null,
-			)
-		},
+		onFailure = { error -> failedResult(titleResId, UnknownMangaSource, error) },
 	)
 
-	private suspend fun searchFavorites(): SearchResultsListModel? = runCatchingCancellable {
-		favouritesRepository.search(query, kind, Int.MAX_VALUE)
-	}.fold(
-		onSuccess = { result ->
-			if (result.isNotEmpty()) {
-				SearchResultsListModel(
-					titleResId = R.string.favourites,
-					source = UnknownMangaSource,
-					list = mangaListMapper.toListModelList(
-						manga = result,
-						mode = ListMode.GRID,
-						flags = MangaListMapper.NO_FAVORITE,
-					),
-					error = null,
-					listFilter = null,
-					sortOrder = null,
-				)
-			} else {
-				null
-			}
-		},
-		onFailure = { error ->
-			SearchResultsListModel(
-				titleResId = R.string.favourites,
-				source = UnknownMangaSource,
-				list = emptyList(),
-				error = error,
-				listFilter = null,
-				sortOrder = null,
-			)
-		},
-	)
-
-	private suspend fun searchLocal(): SearchResultsListModel? = runCatchingCancellable {
+	private suspend fun searchLocal(): SourceResult? = runCatchingCancellable {
 		searchHelperFactory.create(LocalMangaSource).invoke(query, kind)
 	}.fold(
 		onSuccess = { result ->
-			if (!result?.manga.isNullOrEmpty()) {
-				SearchResultsListModel(
+			if (result != null && result.manga.isNotEmpty()) {
+				SourceResult(
 					titleResId = 0,
 					source = LocalMangaSource,
+					listFilter = result.listFilter,
+					sortOrder = result.sortOrder,
 					list = mangaListMapper.toListModelList(
 						manga = result.manga,
 						mode = ListMode.GRID,
 						flags = MangaListMapper.NO_SAVED,
 					),
 					error = null,
-					listFilter = result.listFilter,
-					sortOrder = result.sortOrder,
 				)
 			} else {
 				null
 			}
 		},
-		onFailure = { error ->
-			SearchResultsListModel(
-				titleResId = 0,
-				source = LocalMangaSource,
-				list = emptyList(),
-				error = error,
-				listFilter = null,
-				sortOrder = null,
-			)
-		},
+		onFailure = { error -> failedResult(0, LocalMangaSource, error) },
 	)
 
-	private fun appendResult(item: SearchResultsListModel?) {
+	private fun failedResult(titleResId: Int, source: MangaSource, error: Throwable) = SourceResult(
+		titleResId = titleResId,
+		source = source,
+		listFilter = null,
+		sortOrder = null,
+		list = emptyList(),
+		error = error,
+	)
+
+	private fun appendResult(item: SourceResult?) {
 		if (item != null) {
 			results.append(item)
 		}

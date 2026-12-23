@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.library.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +39,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.ui.compose.glassSource
+import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 
 private const val LOAD_MORE_DISTANCE = 6
@@ -50,6 +50,10 @@ private val SelectionBarHeight = 64.dp
 /**
  * @param scrollToStart emits when the open section is tapped again
  * @param firstCoverAction what an empty library offers, or null to show the list's own message
+ * @param place set when the list was opened from another screen, so there is no main bar below it
+ * @param captionOf the line under the title of a card, or null for how far the reader is
+ * @param header replaces the usual header, for example with a search field
+ * @param failure replaces the usual message when the list did not load
  */
 @Composable
 fun LibraryScreen(
@@ -66,6 +70,10 @@ fun LibraryScreen(
 	onCardChange: (MangaListModel?, Boolean) -> Unit,
 	onRetryBack: () -> Unit,
 	listener: LibraryListener,
+	place: PlaceHeader? = null,
+	captionOf: (@Composable (MangaListModel) -> String?)? = null,
+	header: (@Composable () -> Unit)? = null,
+	failure: (@Composable (ErrorState) -> Unit)? = null,
 ) {
 	val covers = state.content as? LibraryContent.Covers
 	val manga = covers?.manga.orEmpty()
@@ -133,8 +141,10 @@ fun LibraryScreen(
 					onClose = { selection = emptyList() },
 					onSelectAll = { selection = manga.map { it.id } },
 				)
+			} else if (header != null) {
+				header()
 			} else {
-				LibraryHeader(title, menu, isGrid, listener)
+				LibraryHeader(title, menu, isGrid, listener, place = place)
 			}
 			if (covers != null && showsGrid) {
 				CoverGrid(
@@ -146,11 +156,14 @@ fun LibraryScreen(
 						start = 16.dp,
 						end = 16.dp,
 						top = 4.dp,
-						bottom = insets.calculateBottomPadding() + 16.dp,
+						bottom = insets.calculateBottomPadding() + 16.dp +
+							if (isSelecting && place != null) SelectionBarHeight else 0.dp,
 					),
 					onClick = { if (isSelecting) toggle(it) else listener.onOpenDetails(it) },
 					onLongClick = toggle,
 					header = { ListExtras(state, showFilters = true, listener) },
+					footer = state.footer,
+					onFooterClick = listener::onFooterClick,
 				)
 			} else {
 				Column(Modifier.padding(bottom = insets.calculateBottomPadding())) {
@@ -169,6 +182,7 @@ fun LibraryScreen(
 							onLongClick = toggle,
 							onRetryBack = onRetryBack,
 							listener = listener,
+							captionOf = captionOf,
 						)
 
 						is LibraryContent.Empty -> EmptyDeck(
@@ -177,10 +191,15 @@ fun LibraryScreen(
 							onAction = { listener.onEmptyActionClick(content.state) },
 						)
 
-						is LibraryContent.Failed -> FailedDeck(
-							state = content.state,
-							onRetry = { listener.onRetryClick(content.state.exception) },
-						)
+						is LibraryContent.Failed -> if (failure != null) {
+							failure(content.state)
+						} else {
+							FailedDeck(
+								state = content.state,
+								onRetry = { listener.onRetryClick(content.state.exception) },
+								onSecondary = { listener.onErrorSecondaryClick(content.state.exception) },
+							)
+						}
 
 						LibraryContent.Loading -> LoadingMark(Modifier.fillMaxSize())
 					}
@@ -189,12 +208,18 @@ fun LibraryScreen(
 		}
 	}
 	if (isSelecting) {
+		val bottomInset = insets.calculateBottomPadding()
+		val barPadding = if (place == null) {
+			(bottomInset - SelectionBarHeight).coerceAtLeast(12.dp)
+		} else {
+			bottomInset + 12.dp
+		}
 		Box(
 			modifier = Modifier
 				.fillMaxSize()
 				.padding(sidePadding)
 				.padding(horizontal = 24.dp)
-				.padding(bottom = (insets.calculateBottomPadding() - SelectionBarHeight).coerceAtLeast(12.dp)),
+				.padding(bottom = barPadding),
 			contentAlignment = Alignment.BottomCenter,
 		) {
 			SelectionBar(
@@ -215,7 +240,7 @@ private fun ListExtras(state: LibraryState, showFilters: Boolean, listener: Libr
 			Notice(notice, listener)
 		}
 		if (showFilters && state.filters.isNotEmpty()) {
-			FilterChips(state.filters, listener::onFilterClick, Modifier.padding(bottom = 4.dp))
+			ChipRow(state.filters, listener::onChipClick, Modifier.padding(bottom = 4.dp))
 		}
 	}
 }

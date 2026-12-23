@@ -30,6 +30,8 @@ data class Corners(
 
 	constructor(all: Dp) : this(all, all, all, all)
 
+	fun toShape() = RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
+
 	companion object {
 
 		/** Items in a joined row: round on the outside, tight where they meet. */
@@ -55,6 +57,7 @@ fun PressableSurface(
 	color: Color,
 	modifier: Modifier = Modifier,
 	contentColor: Color = contentColorFor(color),
+	isEnabled: Boolean = true,
 	content: @Composable () -> Unit,
 ) {
 	val interactionSource = remember { MutableInteractionSource() }
@@ -62,6 +65,7 @@ fun PressableSurface(
 	Surface(
 		onClick = onClick,
 		modifier = modifier,
+		enabled = isEnabled,
 		shape = RoundedCornerShape(
 			topStart = animatedCorner(corners.topStart, isPressed),
 			topEnd = animatedCorner(corners.topEnd, isPressed),

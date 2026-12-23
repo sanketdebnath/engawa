@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
@@ -58,9 +59,18 @@ interface LibraryListener : HeaderListener {
 
 	fun onFilterClick(option: ListFilterOption)
 
+	fun onChipClick(chip: ChipsView.ChipModel) {
+		(chip.data as? ListFilterOption)?.let(::onFilterClick)
+	}
+
 	fun onEmptyActionClick(state: EmptyState)
 
 	fun onRetryClick(error: Throwable)
+
+	/** The other way out of a failed list, such as opening the website. */
+	fun onErrorSecondaryClick(error: Throwable) = Unit
+
+	fun onFooterClick() = Unit
 
 	fun onNoticePrimaryClick()
 
