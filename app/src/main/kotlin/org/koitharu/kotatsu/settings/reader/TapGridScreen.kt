@@ -1,0 +1,209 @@
+package org.koitharu.kotatsu.settings.reader
+
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.library.ui.HeaderButton
+import org.koitharu.kotatsu.reader.domain.TapGridArea
+import org.koitharu.kotatsu.reader.ui.tapgrid.TapAction
+
+private const val COLUMNS = 3
+
+// TapAction has no alpha in its colour
+private const val TINT_ALPHA = 0.16f
+
+@Composable
+fun TapGridScreen(viewModel: ReaderTapGridConfigViewModel, onBack: () -> Unit) {
+	val content by viewModel.content.collectAsStateWithLifecycle()
+	var selectedArea by rememberSaveable { mutableStateOf<TapGridArea?>(null) }
+	var isLongTap by rememberSaveable { mutableStateOf(false) }
+	var isResetAsked by rememberSaveable { mutableStateOf(false) }
+	Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+		Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+			Row(
+				modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+				horizontalArrangement = Arrangement.spacedBy(4.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back), onClick = onBack)
+				Text(
+					text = stringResource(R.string.settings_tap_zones),
+					modifier = Modifier
+						.weight(1f)
+						.semantics { heading() },
+					style = MaterialTheme.typography.titleLarge,
+				)
+				HeaderButton(R.drawable.ic_revert, stringResource(R.string.reset)) { isResetAsked = true }
+			}
+			Column(
+				modifier = Modifier
+					.weight(1f)
+					.padding(horizontal = 16.dp),
+				verticalArrangement = Arrangement.spacedBy(3.dp),
+			) {
+				TapGridArea.entries.chunked(COLUMNS).forEach { areas ->
+					Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+						areas.forEach { area ->
+							Zone(
+								actions = content[area],
+								onTap = {
+									selectedArea = area
+									isLongTap = false
+								},
+								onLongTap = {
+									selectedArea = area
+									isLongTap = true
+								},
+							)
+						}
+					}
+				}
+			}
+			Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+				Text(
+					text = stringResource(R.string.settings_tap_hint),
+					modifier = Modifier.fillMaxWidth(),
+					style = MaterialTheme.typography.bodyMedium,
+					textAlign = TextAlign.Center,
+				)
+				TonalButton(stringResource(R.string.disable_all), viewModel::disableAll, Modifier.fillMaxWidth())
+			}
+		}
+	}
+	selectedArea?.let { area ->
+		val actions = content[area]
+		ActionDialog(
+			title = stringResource(if (isLongTap) R.string.long_tap_action else R.string.tap_action),
+			selected = if (isLongTap) actions?.longTapAction else actions?.tapAction,
+			onSelect = {
+				viewModel.setTapAction(area, isLongTap, it)
+				selectedArea = null
+			},
+			onDismiss = { selectedArea = null },
+		)
+	}
+	if (isResetAsked) {
+		AlertDialog(
+			onDismissRequest = { isResetAsked = false },
+			title = { Text(stringResource(R.string.reader_actions)) },
+			text = { Text(stringResource(R.string.config_reset_confirm)) },
+			confirmButton = {
+				TextButton(
+					onClick = {
+						isResetAsked = false
+						viewModel.reset()
+					},
+				) { Text(stringResource(R.string.reset)) }
+			},
+			dismissButton = {
+				TextButton(onClick = { isResetAsked = false }) { Text(stringResource(android.R.string.cancel)) }
+			},
+		)
+	}
+}
+
+@Composable
+private fun RowScope.Zone(
+	actions: ReaderTapGridConfigViewModel.TapActions?,
+	onTap: () -> Unit,
+	onLongTap: () -> Unit,
+) {
+	val colors = MaterialTheme.colorScheme
+	val tint = actions?.tapAction?.let { Color(it.color).copy(alpha = TINT_ALPHA) } ?: Color.Transparent
+	val shape = RoundedCornerShape(20.dp)
+	Surface(
+		modifier = Modifier
+			.weight(1f)
+			.fillMaxHeight()
+			.clip(shape)
+			.combinedClickable(
+				onClickLabel = stringResource(R.string.tap_action),
+				onLongClickLabel = stringResource(R.string.long_tap_action),
+				onLongClick = onLongTap,
+				onClick = onTap,
+			),
+		shape = shape,
+		color = tint.compositeOver(colors.surfaceContainerHigh),
+		contentColor = colors.onSurface,
+	) {
+		Column(
+			modifier = Modifier
+				.verticalScroll(rememberScrollState())
+				.padding(8.dp),
+			horizontalAlignment = Alignment.CenterHorizontally,
+			verticalArrangement = Arrangement.spacedBy(2.dp),
+		) {
+			ZoneText(stringResource(R.string.tap_action), actions?.tapAction)
+			ZoneText(stringResource(R.string.long_tap_action), actions?.longTapAction)
+		}
+	}
+}
+
+@Composable
+private fun ZoneText(label: String, action: TapAction?) {
+	Text(label, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+	Text(
+		text = stringResource(action?.nameStringResId ?: R.string.none),
+		modifier = Modifier.padding(bottom = 6.dp),
+		style = MaterialTheme.typography.labelLarge,
+		textAlign = TextAlign.Center,
+	)
+}
+
+@Composable
+private fun ActionDialog(title: String, selected: TapAction?, onSelect: (TapAction?) -> Unit, onDismiss: () -> Unit) {
+	val choices: List<TapAction?> = listOf(null) + TapAction.entries
+	AlertDialog(
+		onDismissRequest = onDismiss,
+		title = { Text(title) },
+		text = {
+			Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+				choices.forEach { action ->
+					ChoiceChip(
+						title = stringResource(action?.nameStringResId ?: R.string.none),
+						isSelected = action == selected,
+						onClick = { onSelect(action) },
+						modifier = Modifier.fillMaxWidth(),
+					)
+				}
+			}
+		},
+		confirmButton = { TextButton(onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+	)
+}

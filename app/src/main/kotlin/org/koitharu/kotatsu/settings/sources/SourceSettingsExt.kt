@@ -1,128 +1,239 @@
 package org.koitharu.kotatsu.settings.sources
 
-import android.view.inputmethod.EditorInfo
-import androidx.preference.EditTextPreference
-import androidx.preference.ListPreference
-import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.SwitchPreferenceCompat
+import android.content.SharedPreferences
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import okhttp3.Headers
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.parser.EmptyMangaRepository
-import org.koitharu.kotatsu.core.parser.MangaRepository
-import org.koitharu.kotatsu.core.parser.ParserMangaRepository
+import org.koitharu.kotatsu.core.network.CommonHeaders
+import org.koitharu.kotatsu.core.ui.compose.ActionRow
+import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.parsers.config.ConfigKey
 import org.koitharu.kotatsu.parsers.network.UserAgents
-import org.koitharu.kotatsu.parsers.util.mapToArray
-import org.koitharu.kotatsu.settings.utils.AutoCompleteTextViewPreference
-import org.koitharu.kotatsu.settings.utils.EditTextBindListener
-import org.koitharu.kotatsu.settings.utils.EditTextDefaultSummaryProvider
+import org.koitharu.kotatsu.settings.compose.ChoiceRow
+import org.koitharu.kotatsu.settings.compose.setting
 import org.koitharu.kotatsu.settings.utils.validation.DomainValidator
-import org.koitharu.kotatsu.settings.utils.validation.HeaderValidator
 
-fun PreferenceFragmentCompat.addPreferencesFromRepository(repository: MangaRepository) = when (repository) {
-	is ParserMangaRepository -> addPreferencesFromParserRepository(repository)
-	is EmptyMangaRepository -> addPreferencesFromEmptyRepository()
-	else -> Unit
+/** Whether Engawa acts on [key]. A switch for any other one would do nothing. */
+internal fun isShownConfigKey(key: ConfigKey<*>): Boolean = when (key) {
+	is ConfigKey.Domain,
+	is ConfigKey.UserAgent,
+	is ConfigKey.ShowSuspiciousContent,
+	is ConfigKey.SplitByTranslations,
+	is ConfigKey.PreferredImageServer -> true
+
+	is ConfigKey.DisableUpdateChecking,
+	is ConfigKey.InterceptCloudflare -> false
 }
 
-private fun PreferenceFragmentCompat.addPreferencesFromParserRepository(repository: ParserMangaRepository) {
-	addPreferencesFromResource(R.xml.pref_source_parser)
-	val configKeys = repository.getConfigKeys()
-	val screen = preferenceScreen
-	for (key in configKeys) {
-		val preference: Preference = when (key) {
-			is ConfigKey.Domain -> {
-				val presetValues = key.presetValues
-				if (presetValues.size <= 1) {
-					EditTextPreference(screen.context)
-				} else {
-					AutoCompleteTextViewPreference(screen.context).apply {
-						entries = presetValues.toStringArray()
-					}
-				}.apply {
-					summaryProvider = EditTextDefaultSummaryProvider(key.defaultValue)
-					setOnBindEditTextListener(
-						EditTextBindListener(
-							inputType = EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_VARIATION_URI,
-							hint = key.defaultValue,
-							validator = DomainValidator(),
-						),
-					)
-					setTitle(R.string.domain)
-					setDialogTitle(R.string.domain)
-				}
-			}
+/** One setting that the parser of a source defines, stored in the preferences of that source. */
+@Composable
+internal fun ConfigKeyRow(key: ConfigKey<*>, prefs: SharedPreferences, corners: Corners) {
+	val modifier = Modifier.setting(key.key)
+	when (key) {
+		is ConfigKey.Domain -> TextConfigRow(
+			title = stringResource(R.string.domain),
+			key = key.key,
+			defaultValue = key.defaultValue,
+			presets = key.presetValues.takeIf { it.size > 1 }?.filterNotNull().orEmpty(),
+			prefs = prefs,
+			corners = corners,
+			modifier = modifier,
+			keyboardType = KeyboardType.Uri,
+			canReset = true,
+			isValid = ::isValidSourceDomain,
+			problem = R.string.invalid_domain_message,
+		)
 
-			is ConfigKey.UserAgent -> {
-				AutoCompleteTextViewPreference(screen.context).apply {
-					entries = arrayOf(
-						UserAgents.FIREFOX_MOBILE,
-						UserAgents.CHROME_MOBILE,
-						UserAgents.FIREFOX_DESKTOP,
-						UserAgents.CHROME_DESKTOP,
-					)
-					summaryProvider = EditTextDefaultSummaryProvider(key.defaultValue)
-					setOnBindEditTextListener(
-						EditTextBindListener(
-							inputType = EditorInfo.TYPE_CLASS_TEXT,
-							hint = key.defaultValue,
-							validator = HeaderValidator(),
-						),
-					)
-					setTitle(R.string.user_agent)
-					setDialogTitle(R.string.user_agent)
-				}
-			}
+		is ConfigKey.UserAgent -> TextConfigRow(
+			title = stringResource(R.string.user_agent),
+			key = key.key,
+			defaultValue = key.defaultValue,
+			presets = listOf(
+				UserAgents.FIREFOX_MOBILE,
+				UserAgents.CHROME_MOBILE,
+				UserAgents.FIREFOX_DESKTOP,
+				UserAgents.CHROME_DESKTOP,
+			),
+			prefs = prefs,
+			corners = corners,
+			modifier = modifier,
+			keyboardType = KeyboardType.Text,
+			canReset = false,
+			isValid = ::isValidUserAgent,
+			problem = R.string.invalid_value_message,
+		)
 
-			is ConfigKey.ShowSuspiciousContent -> {
-				SwitchPreferenceCompat(screen.context).apply {
-					setDefaultValue(key.defaultValue)
-					setTitle(R.string.show_suspicious_content)
-				}
-			}
+		is ConfigKey.ShowSuspiciousContent -> SourceSwitchRow(
+			title = stringResource(R.string.show_suspicious_content),
+			support = null,
+			key = key.key,
+			defaultValue = key.defaultValue,
+			prefs = prefs,
+			corners = corners,
+		)
 
-			is ConfigKey.SplitByTranslations -> {
-				SwitchPreferenceCompat(screen.context).apply {
-					setDefaultValue(key.defaultValue)
-					setTitle(R.string.split_by_translations)
-					setSummary(R.string.split_by_translations_summary)
-				}
-			}
+		is ConfigKey.SplitByTranslations -> SourceSwitchRow(
+			title = stringResource(R.string.split_by_translations),
+			support = stringResource(R.string.split_by_translations_summary),
+			key = key.key,
+			defaultValue = key.defaultValue,
+			prefs = prefs,
+			corners = corners,
+		)
 
-			is ConfigKey.PreferredImageServer -> {
-				ListPreference(screen.context).apply {
-					entries = key.presetValues.values.mapToArray {
-						it ?: context.getString(R.string.automatic)
-					}
-					entryValues = key.presetValues.keys.mapToArray { it.orEmpty() }
-					setDefaultValue(key.defaultValue.orEmpty())
-					setTitle(R.string.image_server)
-					setDialogTitle(R.string.image_server)
-					summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
-				}
+		is ConfigKey.PreferredImageServer -> {
+			var selected by remember {
+				mutableStateOf(prefs.getString(key.key, key.defaultValue.orEmpty()).orEmpty())
 			}
-
-			// Engawa does not act on these yet, so a switch would do nothing
-			is ConfigKey.DisableUpdateChecking,
-			is ConfigKey.InterceptCloudflare -> continue
+			val automatic = stringResource(R.string.automatic)
+			val names = key.presetValues.entries.associate { (value, name) -> value.orEmpty() to (name ?: automatic) }
+			ChoiceRow(
+				title = stringResource(R.string.image_server),
+				items = names.keys.toList(),
+				selected = selected,
+				nameOf = { names[it] ?: automatic },
+				corners = corners,
+				onSelect = {
+					selected = it
+					prefs.edit { putString(key.key, it) }
+				},
+				modifier = modifier,
+			)
 		}
-		preference.isIconSpaceReserved = false
-		preference.key = key.key
-		preference.order = 10
-		screen.addPreference(preference)
+
+		is ConfigKey.DisableUpdateChecking,
+		is ConfigKey.InterceptCloudflare -> Unit
 	}
 }
 
-private fun PreferenceFragmentCompat.addPreferencesFromEmptyRepository() {
-	val preference = Preference(requireContext())
-	preference.setIcon(R.drawable.ic_alert_outline)
-	preference.isPersistent = false
-	preference.isSelectable = false
-	preference.order = 200
-	preference.setSummary(R.string.unsupported_source)
-	preferenceScreen.addPreference(preference)
+@Composable
+internal fun SourceSwitchRow(
+	title: String,
+	support: String?,
+	key: String,
+	defaultValue: Boolean,
+	prefs: SharedPreferences,
+	corners: Corners,
+) {
+	var isChecked by remember { mutableStateOf(prefs.getBoolean(key, defaultValue)) }
+	SwitchRow(
+		title = title,
+		isChecked = isChecked,
+		corners = corners,
+		onChange = {
+			isChecked = it
+			prefs.edit { putBoolean(key, it) }
+		},
+		modifier = Modifier.setting(key),
+		support = support,
+		color = MaterialTheme.colorScheme.surfaceContainerLow,
+	)
 }
 
-private fun Array<out String?>.toStringArray(): Array<String> {
-	return Array(size) { i -> this[i].orEmpty() }
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TextConfigRow(
+	title: String,
+	key: String,
+	defaultValue: String,
+	presets: List<String>,
+	prefs: SharedPreferences,
+	corners: Corners,
+	modifier: Modifier,
+	keyboardType: KeyboardType,
+	canReset: Boolean,
+	isValid: (String) -> Boolean,
+	problem: Int,
+) {
+	var value by remember { mutableStateOf(prefs.getString(key, null).orEmpty()) }
+	var isOpen by rememberSaveable { mutableStateOf(false) }
+	val save = { text: String ->
+		value = text
+		isOpen = false
+		prefs.edit { putString(key, text) }
+	}
+	ActionRow(
+		title = title,
+		corners = corners,
+		onClick = { isOpen = true },
+		modifier = modifier,
+		support = value.ifEmpty { stringResource(R.string.default_s, defaultValue) },
+		color = MaterialTheme.colorScheme.surfaceContainerLow,
+	)
+	if (!isOpen) {
+		return
+	}
+	var text by rememberSaveable { mutableStateOf(value) }
+	val isTextValid = isValid(text)
+	AlertDialog(
+		onDismissRequest = { isOpen = false },
+		title = { Text(title) },
+		text = {
+			Column(
+				modifier = Modifier.verticalScroll(rememberScrollState()),
+				verticalArrangement = Arrangement.spacedBy(10.dp),
+			) {
+				TextField(
+					value = text,
+					onValueChange = { text = it },
+					placeholder = { Text(defaultValue) },
+					supportingText = problem.takeUnless { isTextValid }?.let { { Text(stringResource(it)) } },
+					isError = !isTextValid,
+					singleLine = true,
+					keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false),
+				)
+				FlowRow(
+					horizontalArrangement = Arrangement.spacedBy(6.dp),
+					verticalArrangement = Arrangement.spacedBy(6.dp),
+				) {
+					presets.forEach { preset ->
+						ChoiceChip(title = preset, isSelected = preset == text, onClick = { text = preset })
+					}
+				}
+			}
+		},
+		confirmButton = {
+			TextButton(onClick = { save(text.trim()) }, enabled = isTextValid) { Text(stringResource(R.string.save)) }
+		},
+		dismissButton = {
+			Row {
+				if (canReset) {
+					TextButton(onClick = { save("") }) { Text(stringResource(R.string.reset)) }
+				}
+				TextButton(onClick = { isOpen = false }) { Text(stringResource(android.R.string.cancel)) }
+			}
+		},
+	)
 }
+
+/** Empty means the default of the source. */
+internal fun isValidSourceDomain(text: String): Boolean =
+	text.isBlank() || DomainValidator.isValidDomain(text.trim())
+
+internal fun isValidUserAgent(text: String): Boolean =
+	text.isBlank() || runCatching { Headers.Builder()[CommonHeaders.USER_AGENT] = text.trim() }.isSuccess

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:title="@string/settings_reader_screen">
+
+	<SwitchPreferenceCompat
+		android:defaultValue="true"
+		android:key="reader_fullscreen"
+		android:summary="@string/reader_fullscreen_summary"
+		android:title="@string/fullscreen_mode" />
+
+	<ListPreference
+		android:entries="@array/screen_orientations"
+		android:key="reader_orientation"
+		android:title="@string/screen_orientation"
+		app:useSimpleSummaryProvider="true" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="true"
+		android:key="reader_screen_on"
+		android:summary="@string/keep_screen_on_summary"
+		android:title="@string/keep_screen_on" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="true"
+		android:key="reader_bar"
+		android:summary="@string/reader_info_bar_summary"
+		android:title="@string/reader_info_bar" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="true"
+		android:dependency="reader_bar"
+		android:key="reader_bar_transparent"
+		android:title="@string/reader_info_bar_transparent" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="true"
+		android:key="reader_chapter_toast"
+		android:summary="@string/reader_chapter_toast_summary"
+		android:title="@string/reader_chapter_toast" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="false"
+		android:key="pages_numbers"
+		android:summary="@string/show_pages_numbers_summary"
+		android:title="@string/show_pages_numbers" />
+
+</PreferenceScreen>

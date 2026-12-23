@@ -2,172 +2,343 @@ package org.koitharu.kotatsu.settings.userdata.storage
 
 import android.os.Bundle
 import android.view.View
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.fragment.app.viewModels
-import androidx.preference.Preference
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.StateFlow
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.BasePreferenceFragment
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.DISABLED_ALPHA
+import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.local.data.CacheDir
+import org.koitharu.kotatsu.settings.compose.SettingsGroup
+import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
+import org.koitharu.kotatsu.settings.compose.setting
 
 @AndroidEntryPoint
-class DataCleanupSettingsFragment : BasePreferenceFragment(R.string.data_removal) {
+class DataCleanupSettingsFragment : SettingsPageFragment(R.string.free_up_space) {
 
-    private val viewModel by viewModels<DataCleanupSettingsViewModel>()
-    private val loadingPrefs = HashSet<String>()
+	private val viewModel by viewModels<DataCleanupSettingsViewModel>()
 
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.pref_data_cleanup)
-    }
+	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(view, this))
+		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(view))
+		viewModel.onChaptersCleanedUp.observeEvent(viewLifecycleOwner, ::onChaptersCleanedUp)
+	}
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        findPreference<Preference>(AppSettings.KEY_PAGES_CACHE_CLEAR)?.bindBytesSizeSummary(checkNotNull(viewModel.cacheSizes[CacheDir.PAGES]))
-        findPreference<Preference>(AppSettings.KEY_THUMBS_CACHE_CLEAR)?.bindBytesSizeSummary(checkNotNull(viewModel.cacheSizes[CacheDir.THUMBS]))
-        findPreference<Preference>(AppSettings.KEY_HTTP_CACHE_CLEAR)?.bindBytesSizeSummary(viewModel.httpCacheSize)
-        findPreference<Preference>(AppSettings.KEY_SEARCH_HISTORY_CLEAR)?.let { pref ->
-            viewModel.searchHistoryCount.observe(viewLifecycleOwner) {
-                pref.summary = if (it < 0) {
-                    view.context.getString(R.string.loading_)
-                } else {
-                    pref.context.resources.getQuantityStringSafe(R.plurals.items, it, it)
-                }
-            }
-        }
-        findPreference<Preference>(AppSettings.KEY_UPDATES_FEED_CLEAR)?.let { pref ->
-            viewModel.feedItemsCount.observe(viewLifecycleOwner) {
-                pref.summary = if (it < 0) {
-                    view.context.getString(R.string.loading_)
-                } else {
-                    pref.context.resources.getQuantityStringSafe(R.plurals.items, it, it)
-                }
-            }
-        }
-        findPreference<Preference>(AppSettings.KEY_WEBVIEW_CLEAR)?.isVisible = viewModel.isBrowserDataCleanupEnabled
+	@Composable
+	override fun ColumnScope.Page() {
+		val context = LocalContext.current
+		val loading by viewModel.loadingKeys.collectAsStateWithLifecycle()
+		val pages by checkNotNull(viewModel.cacheSizes[CacheDir.PAGES]).collectAsStateWithLifecycle()
+		val thumbs by checkNotNull(viewModel.cacheSizes[CacheDir.THUMBS]).collectAsStateWithLifecycle()
+		val http by viewModel.httpCacheSize.collectAsStateWithLifecycle()
+		val searches by viewModel.searchHistoryCount.collectAsStateWithLifecycle()
+		val updates by viewModel.feedItemsCount.collectAsStateWithLifecycle()
+		var selected by rememberSaveable {
+			mutableStateOf(arrayListOf(AppSettings.KEY_PAGES_CACHE_CLEAR, AppSettings.KEY_THUMBS_CACHE_CLEAR))
+		}
+		val sizes = mapOf(
+			AppSettings.KEY_PAGES_CACHE_CLEAR to pages,
+			AppSettings.KEY_THUMBS_CACHE_CLEAR to thumbs,
+			AppSettings.KEY_HTTP_CACHE_CLEAR to http,
+		)
+		val total = clearableBytes(selected, sizes)
 
-        viewModel.loadingKeys.observe(viewLifecycleOwner) { keys ->
-            loadingPrefs.addAll(keys)
-            loadingPrefs.forEach { prefKey ->
-                findPreference<Preference>(prefKey)?.isEnabled = prefKey !in keys
-            }
-        }
-        viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(listView, this))
-        viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(listView))
-        viewModel.onChaptersCleanedUp.observeEvent(viewLifecycleOwner, ::onChaptersCleanedUp)
-    }
+		Column(Modifier.padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+			Text(FileSize.BYTES.format(context, total), style = MaterialTheme.typography.displaySmall)
+			Text(
+				text = stringResource(R.string.ready_to_clear),
+				style = MaterialTheme.typography.bodyMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+		}
 
-    override fun onPreferenceTreeClick(preference: Preference): Boolean = when (preference.key) {
-        AppSettings.KEY_COOKIES_CLEAR -> {
-            clearCookies()
-            true
-        }
+		SettingsGroup(null) {
+			CleanupItem.entries.forEach { item ->
+				row { corners ->
+					val support = when (item) {
+						CleanupItem.PAGES -> sizeText(pages)
+						CleanupItem.THUMBS -> sizeText(thumbs)
+						CleanupItem.NETWORK -> sizeText(http)
+						CleanupItem.SEARCH_HISTORY -> countText(searches)
+						CleanupItem.FEED -> countText(updates)
+					}
+					CheckRow(
+						title = stringResource(item.title),
+						support = support,
+						isChecked = item.key in selected,
+						isEnabled = item.key !in loading,
+						corners = corners,
+						onClick = {
+							selected = ArrayList(if (item.key in selected) selected - item.key else selected + item.key)
+						},
+						modifier = Modifier.setting(item.key),
+					)
+				}
+			}
+		}
+		PrimaryButton(
+			title = if (total > 0L) {
+				stringResource(R.string.clear_size_pattern, FileSize.BYTES.format(context, total))
+			} else {
+				stringResource(R.string.clear)
+			},
+			onClick = {
+				clear(selected) { selected = arrayListOf() }
+			},
+			modifier = Modifier.fillMaxWidth(),
+			isEnabled = selected.isNotEmpty() && selected.none { it in loading },
+		)
 
-        AppSettings.KEY_SEARCH_HISTORY_CLEAR -> {
-            clearSearchHistory()
-            true
-        }
+		MoreGroup(loading)
+	}
 
-        AppSettings.KEY_PAGES_CACHE_CLEAR -> {
-            viewModel.clearCache(preference.key, CacheDir.PAGES)
-            true
-        }
+	@Composable
+	private fun MoreGroup(loading: Set<String>) {
+		val isAutoCleanup = settingOf(AppSettings.KEY_CHAPTERS_CLEAR_AUTO) { isAutoLocalChaptersCleanupEnabled }
+		SettingsGroup(stringResource(R.string.more_to_remove)) {
+			row { corners ->
+				DangerRow(
+					R.string.clear_database,
+					R.string.clear_database_summary,
+					AppSettings.KEY_CLEAR_MANGA_DATA,
+					loading,
+					corners,
+					viewModel::clearMangaData,
+				)
+			}
+			row { corners ->
+				DangerRow(
+					R.string.clear_cookies,
+					R.string.clear_cookies_summary,
+					AppSettings.KEY_COOKIES_CLEAR,
+					loading,
+					corners,
+				) {
+					confirm(R.string.clear_cookies, R.string.text_clear_cookies_prompt, R.string.clear) {
+						viewModel.clearCookies()
+					}
+				}
+			}
+			if (viewModel.isBrowserDataCleanupEnabled) {
+				row { corners ->
+					DangerRow(
+						R.string.clear_browser_data,
+						R.string.clear_browser_data_summary,
+						AppSettings.KEY_WEBVIEW_CLEAR,
+						loading,
+						corners,
+						viewModel::clearBrowserData,
+					)
+				}
+			}
+			row { corners ->
+				DangerRow(
+					R.string.delete_read_chapters,
+					R.string.delete_read_chapters_summary,
+					AppSettings.KEY_CHAPTERS_CLEAR,
+					loading,
+					corners,
+				) {
+					confirm(R.string.delete_read_chapters, R.string.delete_read_chapters_prompt, R.string.delete) {
+						viewModel.cleanupChapters()
+					}
+				}
+			}
+			row { corners ->
+				SwitchRow(
+					title = stringResource(R.string.delete_read_chapters_auto),
+					isChecked = isAutoCleanup,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_CHAPTERS_CLEAR_AUTO, it) } },
+					modifier = Modifier.setting(AppSettings.KEY_CHAPTERS_CLEAR_AUTO),
+					support = stringResource(R.string.runs_on_app_start),
+					color = MaterialTheme.colorScheme.surfaceContainerLow,
+				)
+			}
+		}
+	}
 
-        AppSettings.KEY_THUMBS_CACHE_CLEAR -> {
-            viewModel.clearCache(preference.key, CacheDir.THUMBS, CacheDir.FAVICONS)
-            true
-        }
+	@Composable
+	private fun DangerRow(
+		@StringRes title: Int,
+		@StringRes support: Int,
+		key: String,
+		loading: Set<String>,
+		corners: Corners,
+		onClick: () -> Unit,
+	) = CheckRow(
+		title = stringResource(title),
+		support = stringResource(support),
+		isChecked = null,
+		isEnabled = key !in loading,
+		corners = corners,
+		onClick = onClick,
+		modifier = Modifier.setting(key),
+	)
 
-        AppSettings.KEY_HTTP_CACHE_CLEAR -> {
-            viewModel.clearHttpCache()
-            true
-        }
+	/** @param isChecked null for a row that acts at once instead of being picked */
+	@Composable
+	private fun CheckRow(
+		title: String,
+		support: String,
+		isChecked: Boolean?,
+		isEnabled: Boolean,
+		corners: Corners,
+		onClick: () -> Unit,
+		modifier: Modifier,
+	) {
+		val colors = MaterialTheme.colorScheme
+		val isSelected = isChecked == true
+		PressableSurface(
+			onClick = onClick,
+			corners = corners,
+			color = if (isSelected) colors.onSurface else colors.surfaceContainerLow,
+			contentColor = if (isSelected) colors.surface else colors.onSurface,
+			isEnabled = isEnabled,
+			modifier = modifier
+				.fillMaxWidth()
+				.alpha(if (isEnabled) 1f else DISABLED_ALPHA)
+				.semantics {
+					if (isChecked != null) {
+						role = Role.Checkbox
+						toggleableState = ToggleableState(isChecked)
+					}
+					if (!isEnabled) {
+						disabled()
+					}
+				},
+		) {
+			Row(
+				modifier = Modifier
+					.heightIn(min = 60.dp)
+					.padding(horizontal = 16.dp, vertical = 11.dp),
+				horizontalArrangement = Arrangement.spacedBy(14.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+					Text(title, style = MaterialTheme.typography.titleSmall)
+					Text(support, style = MaterialTheme.typography.bodyMedium)
+				}
+				if (isSelected) {
+					Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+				}
+			}
+		}
+	}
 
-        AppSettings.KEY_CHAPTERS_CLEAR -> {
-            cleanupChapters()
-            true
-        }
+	@Composable
+	private fun sizeText(size: Long): String = if (size < 0) {
+		stringResource(R.string.computing_)
+	} else {
+		FileSize.BYTES.format(LocalContext.current, size)
+	}
 
-        AppSettings.KEY_WEBVIEW_CLEAR -> {
-            viewModel.clearBrowserData()
-            true
-        }
+	@Composable
+	private fun countText(count: Int): String = if (count < 0) {
+		stringResource(R.string.loading_)
+	} else {
+		LocalContext.current.resources.getQuantityStringSafe(R.plurals.items, count, count)
+	}
 
-        AppSettings.KEY_CLEAR_MANGA_DATA -> {
-            viewModel.clearMangaData()
-            true
-        }
+	private fun clear(keys: List<String>, onStarted: () -> Unit) {
+		val start = {
+			CleanupItem.entries.filter { it.key in keys }.forEach { item ->
+				when (item) {
+					CleanupItem.PAGES -> viewModel.clearCache(item.key, CacheDir.PAGES)
+					CleanupItem.THUMBS -> viewModel.clearCache(item.key, CacheDir.THUMBS, CacheDir.FAVICONS)
+					CleanupItem.NETWORK -> viewModel.clearHttpCache()
+					CleanupItem.SEARCH_HISTORY -> viewModel.clearSearchHistory()
+					CleanupItem.FEED -> viewModel.clearUpdatesFeed()
+				}
+			}
+			onStarted()
+		}
+		if (AppSettings.KEY_SEARCH_HISTORY_CLEAR in keys) {
+			confirm(R.string.clear_search_history, R.string.text_clear_search_history_prompt, R.string.clear, start)
+		} else {
+			start()
+		}
+	}
 
-        AppSettings.KEY_UPDATES_FEED_CLEAR -> {
-            viewModel.clearUpdatesFeed()
-            true
-        }
+	private fun confirm(
+		@StringRes title: Int,
+		@StringRes message: Int,
+		@StringRes action: Int,
+		onConfirm: () -> Unit,
+	) {
+		buildAlertDialog(context ?: return) {
+			setTitle(title)
+			setMessage(message)
+			setNegativeButton(android.R.string.cancel, null)
+			setPositiveButton(action) { _, _ -> onConfirm() }
+		}.show()
+	}
 
-        else -> super.onPreferenceTreeClick(preference)
-    }
+	private fun onChaptersCleanedUp(result: Pair<Int, Long>) {
+		val c = context ?: return
+		val text = if (result.first == 0 && result.second == 0L) {
+			c.getString(R.string.no_chapters_deleted)
+		} else {
+			c.getString(
+				R.string.chapters_deleted_pattern,
+				c.resources.getQuantityStringSafe(R.plurals.chapters, result.first, result.first),
+				FileSize.BYTES.format(c, result.second),
+			)
+		}
+		Snackbar.make(snackbarHost, text, Snackbar.LENGTH_SHORT).show()
+	}
 
-    private fun onChaptersCleanedUp(result: Pair<Int, Long>) {
-        val c = context ?: return
-        val text = if (result.first == 0 && result.second == 0L) {
-            c.getString(R.string.no_chapters_deleted)
-        } else {
-            c.getString(
-                R.string.chapters_deleted_pattern,
-                c.resources.getQuantityStringSafe(R.plurals.chapters, result.first, result.first),
-                FileSize.BYTES.format(c, result.second),
-            )
-        }
-        Snackbar.make(listView, text, Snackbar.LENGTH_SHORT).show()
-    }
-
-    private fun Preference.bindBytesSizeSummary(stateFlow: StateFlow<Long>) {
-        stateFlow.observe(viewLifecycleOwner) { size ->
-            summary = if (size < 0) {
-                context.getString(R.string.computing_)
-            } else {
-                FileSize.BYTES.format(context, size)
-            }
-        }
-    }
-
-    private fun clearSearchHistory() {
-        buildAlertDialog(context ?: return) {
-            setTitle(R.string.clear_search_history)
-            setMessage(R.string.text_clear_search_history_prompt)
-            setNegativeButton(android.R.string.cancel, null)
-            setPositiveButton(R.string.clear) { _, _ ->
-                viewModel.clearSearchHistory()
-            }
-        }.show()
-    }
-
-    private fun clearCookies() {
-        buildAlertDialog(context ?: return) {
-            setTitle(R.string.clear_cookies)
-            setMessage(R.string.text_clear_cookies_prompt)
-            setNegativeButton(android.R.string.cancel, null)
-            setPositiveButton(R.string.clear) { _, _ ->
-                viewModel.clearCookies()
-            }
-        }.show()
-    }
-
-    private fun cleanupChapters() {
-        buildAlertDialog(context ?: return) {
-            setTitle(R.string.delete_read_chapters)
-            setMessage(R.string.delete_read_chapters_prompt)
-            setNegativeButton(android.R.string.cancel, null)
-            setPositiveButton(R.string.delete) { _, _ ->
-                viewModel.cleanupChapters()
-            }
-        }.show()
-    }
+	private enum class CleanupItem(val key: String, @StringRes val title: Int) {
+		PAGES(AppSettings.KEY_PAGES_CACHE_CLEAR, R.string.clear_pages_cache),
+		THUMBS(AppSettings.KEY_THUMBS_CACHE_CLEAR, R.string.clear_thumbs_cache),
+		NETWORK(AppSettings.KEY_HTTP_CACHE_CLEAR, R.string.clear_network_cache),
+		SEARCH_HISTORY(AppSettings.KEY_SEARCH_HISTORY_CLEAR, R.string.clear_search_history),
+		FEED(AppSettings.KEY_UPDATES_FEED_CLEAR, R.string.clear_updates_feed),
+	}
 }
+
+/** A size that is still being computed is -1 and must not count. */
+internal fun clearableBytes(selected: Collection<String>, sizes: Map<String, Long>): Long =
+	selected.sumOf { sizes[it]?.coerceAtLeast(0L) ?: 0L }

@@ -1,46 +1,71 @@
 package org.koitharu.kotatsu.backups.ui.backup
 
-import android.net.Uri
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.ViewGroup
 import android.widget.Toast
-import androidx.core.view.isVisible
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.AlertDialogFragment
+import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.progress.Progress
-import org.koitharu.kotatsu.databinding.DialogProgressBinding
 
 @AndroidEntryPoint
-class BackupDialogFragment : AlertDialogFragment<DialogProgressBinding>() {
+class BackupDialogFragment : ComposeSheet() {
 
 	private val viewModel by viewModels<BackupViewModel>()
 
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	) = DialogProgressBinding.inflate(inflater, container, false)
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		// Closing it stops the backup, so only the Cancel button may do that
+		isCancelable = false
+	}
 
-	override fun onViewBindingCreated(binding: DialogProgressBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		binding.textViewTitle.setText(R.string.create_backup)
-		binding.textViewSubtitle.setText(R.string.processing_)
-
-		viewModel.progress.observe(viewLifecycleOwner, this::onProgressChanged)
-		viewModel.onBackupDone.observeEvent(viewLifecycleOwner, this::onBackupDone)
+		viewModel.onBackupDone.observeEvent(viewLifecycleOwner) { onBackupDone() }
 		viewModel.onError.observeEvent(viewLifecycleOwner, this::onError)
 	}
 
-	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
-		return super.onBuildDialog(builder)
-			.setCancelable(false)
-			.setNegativeButton(android.R.string.cancel, null)
+	@Composable
+	override fun Content() {
+		val progress by viewModel.progress.collectAsStateWithLifecycle()
+		SheetScaffold(
+			title = stringResource(R.string.create_backup),
+			footer = {
+				TonalButton(
+					title = stringResource(android.R.string.cancel),
+					onClick = ::dismiss,
+					modifier = Modifier.fillMaxWidth(),
+				)
+			},
+		) {
+			if (progress.isIndeterminate) {
+				LinearProgressIndicator(Modifier.fillMaxWidth())
+			} else {
+				LinearProgressIndicator(
+					progress = { progress.percent },
+					modifier = Modifier.fillMaxWidth(),
+				)
+			}
+			Text(
+				text = stringResource(R.string.processing_),
+				style = MaterialTheme.typography.bodyMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+		}
 	}
 
 	private fun onError(e: Throwable) {
@@ -52,19 +77,7 @@ class BackupDialogFragment : AlertDialogFragment<DialogProgressBinding>() {
 		dismiss()
 	}
 
-	private fun onProgressChanged(value: Progress) {
-		with(requireViewBinding().progressBar) {
-			isVisible = true
-			val wasIndeterminate = isIndeterminate
-			isIndeterminate = value.isIndeterminate
-			if (!value.isIndeterminate) {
-				max = value.total
-				setProgressCompat(value.progress, !wasIndeterminate)
-			}
-		}
-	}
-
-	private fun onBackupDone(uri: Uri) {
+	private fun onBackupDone() {
 		Toast.makeText(requireContext(), R.string.backup_saved, Toast.LENGTH_SHORT).show()
 		dismiss()
 	}

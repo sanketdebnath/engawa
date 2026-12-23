@@ -1,0 +1,120 @@
+package org.koitharu.kotatsu.settings.appearance
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import dagger.hilt.android.AndroidEntryPoint
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.ListMode
+import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
+import org.koitharu.kotatsu.core.ui.compose.SectionTitle
+import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
+import org.koitharu.kotatsu.settings.compose.ChoiceRow
+import org.koitharu.kotatsu.settings.compose.MultiChoiceRow
+import org.koitharu.kotatsu.settings.compose.SettingsGroup
+import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
+import org.koitharu.kotatsu.settings.compose.SliderSettingRow
+import org.koitharu.kotatsu.settings.compose.setting
+import kotlin.math.roundToInt
+
+private const val GRID_SIZE_MIN = 50f
+private const val GRID_SIZE_MAX = 150f
+
+// Positions between the ends, one every 5 percent
+private const val GRID_SIZE_STEPS = 19
+
+@AndroidEntryPoint
+class ListsSettingsFragment : SettingsPageFragment(R.string.settings_lists) {
+
+	@Composable
+	override fun ColumnScope.Page() {
+		ListModeChoice()
+		val gridSize = settingOf(AppSettings.KEY_GRID_SIZE) { gridSize }
+		val progress = settingOf(AppSettings.KEY_PROGRESS_INDICATORS) { progressIndicatorMode }
+		val defaultBadges = resources.getStringArray(R.array.values_list_badges).toSet()
+		val badges = settingOf(AppSettings.KEY_MANGA_LIST_BADGES) {
+			val stored = this@ListsSettingsFragment.prefs.getStringSet(AppSettings.KEY_MANGA_LIST_BADGES, null)
+			// The set that the preferences hand out must not be kept or changed
+			stored?.toSet() ?: defaultBadges
+		}
+		val isQuickFilter = settingOf(AppSettings.KEY_QUICK_FILTER) { isQuickFilterEnabled }
+		val progressNames = stringArrayResource(R.array.progress_indicators)
+		val badgeNames = stringArrayResource(R.array.list_badges)
+		val badgeValues = resources.getStringArray(R.array.values_list_badges).toList()
+		SettingsGroup(title = null) {
+			row { corners ->
+				SliderSettingRow(
+					title = stringResource(R.string.grid_size),
+					value = gridSize.toFloat(),
+					range = GRID_SIZE_MIN..GRID_SIZE_MAX,
+					valueText = { stringResource(R.string.percent_string_pattern, it.roundToInt().toString()) },
+					corners = corners,
+					onSave = { settings.gridSize = it.roundToInt() },
+					modifier = Modifier.setting(AppSettings.KEY_GRID_SIZE),
+					steps = GRID_SIZE_STEPS,
+				)
+			}
+			row { corners ->
+				ChoiceRow(
+					title = stringResource(R.string.show_reading_indicators),
+					items = ProgressIndicatorMode.entries,
+					selected = progress,
+					nameOf = { progressNames[it.ordinal] },
+					corners = corners,
+					onSelect = { prefs.edit { putString(AppSettings.KEY_PROGRESS_INDICATORS, it.name) } },
+					modifier = Modifier.setting(AppSettings.KEY_PROGRESS_INDICATORS),
+				)
+			}
+			row { corners ->
+				MultiChoiceRow(
+					title = stringResource(R.string.badges_in_lists),
+					items = badgeValues,
+					selected = badges,
+					nameOf = { badgeNames[badgeValues.indexOf(it)] },
+					corners = corners,
+					onChange = { prefs.edit { putStringSet(AppSettings.KEY_MANGA_LIST_BADGES, it) } },
+					modifier = Modifier.setting(AppSettings.KEY_MANGA_LIST_BADGES),
+				)
+			}
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_QUICK_FILTER,
+					title = stringResource(R.string.show_quick_filters),
+					isChecked = isQuickFilter,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_QUICK_FILTER, it) } },
+					support = stringResource(R.string.show_quick_filters_summary),
+				)
+			}
+		}
+	}
+
+	@Composable
+	private fun ListModeChoice() {
+		val listMode = settingOf(AppSettings.KEY_LIST_MODE) { listMode }
+		val names = stringArrayResource(R.array.list_modes)
+		Column(Modifier.setting(AppSettings.KEY_LIST_MODE), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+			SectionTitle(stringResource(R.string.list_mode))
+			SegmentedRow(
+				items = ListMode.entries,
+				isSelected = { it == listMode },
+				nameOf = { names[it.ordinal] },
+				onClick = { settings.listMode = it },
+				iconOf = {
+					when (it) {
+						ListMode.LIST -> R.drawable.ic_list
+						ListMode.DETAILED_LIST -> R.drawable.ic_list_detailed
+						ListMode.GRID -> R.drawable.ic_grid
+					}
+				},
+			)
+		}
+	}
+}

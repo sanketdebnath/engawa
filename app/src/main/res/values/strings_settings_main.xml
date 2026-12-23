@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="settings_search_hint">Search settings</string>
+	<plurals name="settings_search_results">
+		<item quantity="one">%1$d result</item>
+		<item quantity="other">%1$d results</item>
+	</plurals>
+	<string name="settings_lock_on">App lock is on</string>
+	<string name="settings_lock_off">App lock is off</string>
+	<string name="settings_lock_on_text">A password is needed to open Engawa.</string>
+	<string name="settings_lock_off_text">Anyone who opens this phone can open Engawa.</string>
+	<string name="settings_set_password">Set a password</string>
+	<string name="settings_turn_lock_off">Turn app lock off</string>
+	<string name="settings_also_private">Also private</string>
+	<string name="settings_lists">Lists and covers</string>
+	<string name="settings_lists_text">List mode, cover size, badges</string>
+	<string name="settings_main_screen_text">Sections, search, app icon</string>
+	<string name="settings_behaviour">Behaviour</string>
+	<string name="settings_in_bar">In the bar, %1$d of %2$d</string>
+	<string name="settings_not_in_bar">Not in the bar</string>
+	<string name="settings_move_up">Move up</string>
+	<string name="settings_move_down">Move down</string>
+	<string name="settings_reader_controls">Controls</string>
+	<string name="settings_reader_controls_text">Tap zones, volume buttons, side bar</string>
+	<string name="settings_reader_screen">Screen</string>
+	<string name="settings_reader_screen_text">System bars, rotation, information bar</string>
+	<string name="settings_reader_more">Webtoon and memory</string>
+	<string name="settings_reader_more_text">Zoom, gaps, picture quality</string>
+	<string name="settings_memory">Memory and quality</string>
+	<string name="settings_tap_hint">Tap a zone to change it. Hold it to set what a long press does.</string>
+	<string name="settings_tap_zones">Tap zones</string>
+</resources>

@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.settings.storage
 
 import android.net.Uri
+import android.os.StatFs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +65,7 @@ class MangaDirectorySelectViewModel @Inject constructor(
 						isChecked = dir == defaultValue,
 						isAvailable = true,
 						isRemovable = false,
+						available = runCatching { StatFs(dir.absolutePath).availableBytes }.getOrDefault(0L),
 					)
 				}
 				this += DirectoryModel(

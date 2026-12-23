@@ -18,7 +18,8 @@ fun MangaDetails.mapChapters(
 	isGrid: Boolean,
 	isDownloadedOnly: Boolean,
 ): List<ChapterListItem> {
-	val remoteChapters = chapters[branch].orEmpty()
+	// A source can list a chapter twice, and repeated keys crash lazy lists
+	val remoteChapters = chapters[branch].orEmpty().distinctBy { it.id }
 	val localChapters = local?.manga?.getChapters(branch).orEmpty()
 	if (remoteChapters.isEmpty() && localChapters.isEmpty()) {
 		return emptyList()

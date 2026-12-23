@@ -1,50 +1,101 @@
 package org.koitharu.kotatsu.settings.tracker.categories
 
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.model.FavouriteCategory
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
-import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
-import org.koitharu.kotatsu.core.util.ext.consume
-import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.databinding.SheetBaseBinding
+import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
+import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
+import org.koitharu.kotatsu.core.util.ext.observeEvent
 
 @AndroidEntryPoint
-class TrackerCategoriesConfigSheet :
-	BaseAdaptiveSheet<SheetBaseBinding>(),
-	OnListItemClickListener<FavouriteCategory> {
+class TrackerCategoriesConfigSheet : ComposeSheet() {
 
 	private val viewModel by viewModels<TrackerCategoriesConfigViewModel>()
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetBaseBinding {
-		return SheetBaseBinding.inflate(inflater, container, false)
-	}
-
-	override fun onViewBindingCreated(binding: SheetBaseBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		binding.headerBar.setTitle(R.string.favourites_categories)
-		val adapter = TrackerCategoriesConfigAdapter(this)
-		binding.recyclerView.adapter = adapter
-
-		viewModel.content.observe(viewLifecycleOwner, adapter)
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.composeView, this))
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
-		viewBinding?.recyclerView?.updatePadding(
-			bottom = insets.getInsets(typeMask).bottom,
-		)
-		return insets.consume(v, typeMask, bottom = true)
-	}
-
-	override fun onItemClick(item: FavouriteCategory, view: View) {
-		viewModel.toggleItem(item)
+	@Composable
+	override fun Content() {
+		val categories by viewModel.content.collectAsStateWithLifecycle()
+		val colors = MaterialTheme.colorScheme
+		SheetScaffold(
+			title = stringResource(R.string.favourites_categories),
+			footer = {
+				PrimaryButton(
+					title = stringResource(R.string.done),
+					onClick = { dismiss() },
+					modifier = Modifier.fillMaxWidth(),
+				)
+			},
+		) {
+			Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+				categories.forEachIndexed { index, category ->
+					key(category.id) {
+						val isChecked = category.isTrackingEnabled
+						PressableSurface(
+							onClick = { viewModel.toggleItem(category) },
+							corners = Corners.column(index, categories.size, 26.dp),
+							color = if (isChecked) colors.onSurface else colors.surfaceContainerHigh,
+							contentColor = if (isChecked) colors.surface else colors.onSurface,
+							modifier = Modifier
+								.fillMaxWidth()
+								.semantics {
+									role = Role.Checkbox
+									toggleableState = ToggleableState(isChecked)
+								},
+						) {
+							Row(
+								modifier = Modifier
+									.heightIn(min = 60.dp)
+									.padding(horizontal = 16.dp, vertical = 11.dp),
+								horizontalArrangement = Arrangement.spacedBy(14.dp),
+								verticalAlignment = Alignment.CenterVertically,
+							) {
+								Text(
+									text = category.title,
+									modifier = Modifier.weight(1f),
+									style = MaterialTheme.typography.titleSmall,
+								)
+								if (isChecked) {
+									Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+								}
+							}
+						}
+					}
+				}
+			}
+		}
 	}
 }

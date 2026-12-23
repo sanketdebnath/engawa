@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	android:title="@string/settings_reader_controls">
+
+	<MultiSelectListPreference
+		android:entries="@array/reader_controls"
+		android:key="reader_controls"
+		android:title="@string/reader_controls_in_bottom_bar" />
+
+	<Preference
+		android:key="reader_tap_actions"
+		android:persistent="false"
+		android:summary="@string/reader_actions_summary"
+		android:title="@string/reader_actions" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="false"
+		android:key="reader_taps_ltr"
+		android:summary="@string/reader_control_ltr_summary"
+		android:title="@string/reader_control_ltr" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="false"
+		android:key="reader_volume_buttons"
+		android:summary="@string/switch_pages_volume_buttons_summary"
+		android:title="@string/switch_pages_volume_buttons" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="false"
+		android:key="reader_navigation_inverted"
+		android:summary="@string/reader_navigation_inverted_summary"
+		android:title="@string/reader_navigation_inverted" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="false"
+		android:key="reader_zoom_buttons"
+		android:summary="@string/reader_zoom_buttons_summary"
+		android:title="@string/reader_zoom_buttons" />
+
+</PreferenceScreen>

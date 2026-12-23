@@ -2,7 +2,7 @@
 <PreferenceScreen
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
-	android:title="@string/data_removal">
+	android:title="@string/free_up_space">
 
 	<Preference
 		android:key="search_history_clear"

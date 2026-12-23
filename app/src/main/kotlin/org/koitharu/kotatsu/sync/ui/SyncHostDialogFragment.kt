@@ -1,83 +1,108 @@
 package org.koitharu.kotatsu.sync.ui
 
 import android.annotation.SuppressLint
-import android.content.DialogInterface
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.ViewGroup
-import android.view.ViewGroup.MarginLayoutParams
-import android.widget.ArrayAdapter
+import android.webkit.URLUtil
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
-import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.FragmentManager
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.AlertDialogFragment
+import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
+import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.core.util.ext.withArgs
-import org.koitharu.kotatsu.databinding.PreferenceDialogAutocompletetextviewBinding
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
-import org.koitharu.kotatsu.settings.utils.validation.UrlValidator
+import org.koitharu.kotatsu.settings.protect.FormField
+import org.koitharu.kotatsu.settings.utils.validation.DomainValidator
 import org.koitharu.kotatsu.sync.data.SyncSettings
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class SyncHostDialogFragment : AlertDialogFragment<PreferenceDialogAutocompletetextviewBinding>(),
-	DialogInterface.OnClickListener {
+class SyncHostDialogFragment : ComposeSheet() {
 
 	@Inject
 	lateinit var syncSettings: SyncSettings
 
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?
-	) = PreferenceDialogAutocompletetextviewBinding.inflate(inflater, container, false)
-
-	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
-		return super.onBuildDialog(builder)
-			.setPositiveButton(android.R.string.ok, this)
-			.setNegativeButton(android.R.string.cancel, this)
-			.setCancelable(false)
-			.setTitle(R.string.server_address)
-	}
-
-	override fun onViewBindingCreated(
-		binding: PreferenceDialogAutocompletetextviewBinding,
-		savedInstanceState: Bundle?
-	) {
+	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		binding.message.updateLayoutParams<MarginLayoutParams> {
-			topMargin = binding.root.resources.getDimensionPixelOffset(R.dimen.screen_padding)
-			bottomMargin = topMargin
-		}
-		binding.message.setText(R.string.sync_host_description)
-		val entries = binding.root.resources.getStringArray(R.array.sync_url_list)
-		val editText = binding.edit
-		editText.setText(arguments?.getString(KEY_SYNC_URL).ifNullOrEmpty { syncSettings.syncUrl })
-		editText.threshold = 0
-		editText.setAdapter(ArrayAdapter(binding.root.context, android.R.layout.simple_spinner_dropdown_item, entries))
-		binding.dropdown.setOnClickListener {
-			editText.showDropDown()
-		}
-		UrlValidator().attachToEditText(editText)
+		isCancelable = false
 	}
 
-	// ponytail: one short account write on the main thread, move it if the dialog ever stutters
-	@SuppressLint("ThreadConstraint")
-	override fun onClick(dialog: DialogInterface, which: Int) {
-		when (which) {
-			DialogInterface.BUTTON_POSITIVE -> {
-				val result = requireViewBinding().edit.text?.toString().orEmpty()
-				var scheme = ""
-				if (!result.isHttpUrl()) {
-					scheme = "https://"
+	@Composable
+	override fun Content() {
+		var address by rememberSaveable {
+			mutableStateOf(arguments?.getString(KEY_SYNC_URL).ifNullOrEmpty { syncSettings.syncUrl })
+		}
+		SheetScaffold(
+			title = stringResource(R.string.server_address),
+			footer = {
+				Row(
+					horizontalArrangement = Arrangement.spacedBy(4.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					TonalButton(title = stringResource(android.R.string.cancel), onClick = ::dismiss)
+					PrimaryButton(
+						title = stringResource(android.R.string.ok),
+						onClick = { save(address) },
+						modifier = Modifier.weight(1f),
+					)
 				}
-				syncSettings.syncUrl = "$scheme$result"
-				parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(KEY_SYNC_URL to "$scheme$result"))
+			},
+		) {
+			Text(stringResource(R.string.sync_host_description), style = MaterialTheme.typography.bodyMedium)
+			FormField(
+				label = stringResource(R.string.sync_server),
+				value = address,
+				onValueChange = { address = it },
+				error = if (isAcceptableAddress(address)) {
+					null
+				} else {
+					stringResource(R.string.invalid_server_address_message)
+				},
+				keyboardType = KeyboardType.Uri,
+				onImeAction = { save(address) },
+			)
+			FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+				stringArrayResource(R.array.sync_url_list).forEach { entry ->
+					ChoiceChip(title = entry, isSelected = address == entry, onClick = { address = entry })
+				}
 			}
 		}
-		dialog.dismiss()
+	}
+
+	/** An invalid address is only marked, not refused, because a local server can have any name. */
+	private fun isAcceptableAddress(address: String): Boolean {
+		val text = address.trim()
+		return text.isEmpty() || URLUtil.isValidUrl(text) || DomainValidator.isValidDomain(text)
+	}
+
+	// ponytail: one short account write on the main thread, move it if the sheet ever stutters
+	@SuppressLint("ThreadConstraint")
+	private fun save(address: String) {
+		val url = if (address.isHttpUrl()) address else "https://$address"
+		syncSettings.syncUrl = url
+		parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(KEY_SYNC_URL to url))
+		dismiss()
 	}
 
 	companion object {
