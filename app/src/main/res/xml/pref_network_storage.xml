@@ -7,12 +7,12 @@
 
     <PreferenceCategory android:title="@string/storage_usage">
 
-        <org.koitharu.kotatsu.settings.userdata.storage.StorageUsagePreference android:key="storage_usage" />
+        <Preference android:key="storage_usage" />
 
         <Preference
             android:fragment="org.koitharu.kotatsu.settings.userdata.storage.DataCleanupSettingsFragment"
             android:persistent="false"
-            android:title="@string/data_removal" />
+            android:title="@string/free_up_space" />
 
     </PreferenceCategory>
 

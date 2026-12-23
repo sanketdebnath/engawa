@@ -4,26 +4,44 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.viewModels
-import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.commit
-import com.google.android.material.appbar.AppBarLayout
+import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.DialogErrorObserver
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
 import org.koitharu.kotatsu.core.util.ext.consume
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.databinding.ActivityPickerBinding
-import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
-import org.koitharu.kotatsu.main.ui.owners.SnackbarOwner
+import org.koitharu.kotatsu.library.ui.HeaderButton
+import org.koitharu.kotatsu.library.ui.LoadingMark
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.picker.ui.manga.MangaPickerFragment
 import org.koitharu.kotatsu.picker.ui.page.PagePickerFragment
@@ -33,26 +51,27 @@ import java.io.File
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class PageImagePickActivity : BaseActivity<ActivityPickerBinding>(),
-	AppBarOwner,
-	SnackbarOwner {
+class PageImagePickActivity : BaseActivity<ActivityPickerBinding>() {
 
 	@Inject
 	lateinit var pageSaveHelperFactory: PageSaveHelper.Factory
 
-	override val appBar: AppBarLayout
-		get() = viewBinding.appbar
-
-	override val snackbarHost: CoordinatorLayout
-		get() = viewBinding.root
+	@Inject
+	lateinit var imageLoader: ImageLoader
 
 	private lateinit var pageSaveHelper: PageSaveHelper
 	private val viewModel by viewModels<PageImagePickViewModel>()
+	private var headerTitle by mutableStateOf("")
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(ActivityPickerBinding.inflate(layoutInflater))
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
+		viewBinding.header.setContent {
+			EngawaTheme(imageLoader) { Header() }
+		}
+		viewBinding.progress.setContent {
+			EngawaTheme(imageLoader) { LoadingMark(Modifier.fillMaxSize()) }
+		}
 		pageSaveHelper = pageSaveHelperFactory.create(this)
 		viewModel.onError.observeEvent(this, DialogErrorObserver(viewBinding.container, null))
 		viewModel.onFileReady.observeEvent(this, ::finishWithResult)
@@ -73,12 +92,41 @@ class PageImagePickActivity : BaseActivity<ActivityPickerBinding>(),
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val typeMask = WindowInsetsCompat.Type.systemBars()
 		val bars = insets.getInsets(typeMask)
-		viewBinding.appbar.updatePadding(
+		viewBinding.header.updatePadding(
 			left = bars.left,
 			right = bars.right,
 			top = bars.top,
 		)
 		return insets.consume(v, typeMask, top = true)
+	}
+
+	/** Each step sets the title of the activity. */
+	override fun onTitleChanged(title: CharSequence?, color: Int) {
+		super.onTitleChanged(title, color)
+		headerTitle = title?.toString().orEmpty()
+	}
+
+	@Composable
+	private fun Header() {
+		Row(
+			modifier = Modifier
+				.fillMaxWidth()
+				.padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+			horizontalArrangement = Arrangement.spacedBy(4.dp),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back)) {
+				onBackPressedDispatcher.onBackPressed()
+			}
+			Text(
+				text = headerTitle,
+				modifier = Modifier.semantics { heading() },
+				color = MaterialTheme.colorScheme.onSurface,
+				style = MaterialTheme.typography.titleLarge,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+			)
+		}
 	}
 
 	fun onMangaPicked(manga: Manga) {
@@ -103,7 +151,7 @@ class PageImagePickActivity : BaseActivity<ActivityPickerBinding>(),
 
 	private fun onLoadingStateChanged(isLoading: Boolean) {
 		viewBinding.container.isGone = isLoading
-		viewBinding.progressBar.isVisible = isLoading
+		viewBinding.progress.isVisible = isLoading
 	}
 
 	private fun finishWithResult(file: File) {

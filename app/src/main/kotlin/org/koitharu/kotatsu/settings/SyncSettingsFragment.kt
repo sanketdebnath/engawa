@@ -2,48 +2,54 @@ package org.koitharu.kotatsu.settings
 
 import android.os.Bundle
 import android.view.View
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentResultListener
-import androidx.preference.Preference
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.BasePreferenceFragment
+import org.koitharu.kotatsu.settings.compose.LinkRow
+import org.koitharu.kotatsu.settings.compose.SettingsGroup
+import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
+import org.koitharu.kotatsu.settings.compose.setting
 import org.koitharu.kotatsu.sync.data.SyncSettings
 import org.koitharu.kotatsu.sync.ui.SyncHostDialogFragment
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class SyncSettingsFragment : BasePreferenceFragment(R.string.sync_settings), FragmentResultListener {
+class SyncSettingsFragment : SettingsPageFragment(R.string.sync_settings), FragmentResultListener {
 
 	@Inject
 	lateinit var syncSettings: SyncSettings
 
-	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-		addPreferencesFromResource(R.xml.pref_sync)
-		bindHostSummary()
-	}
+	private var serverAddress by mutableStateOf("")
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
+		serverAddress = syncSettings.syncUrl
 		childFragmentManager.setFragmentResultListener(SyncHostDialogFragment.REQUEST_KEY, viewLifecycleOwner, this)
 	}
 
-	override fun onPreferenceTreeClick(preference: Preference): Boolean {
-		return when (preference.key) {
-			SyncSettings.KEY_SYNC_URL -> {
-				SyncHostDialogFragment.show(childFragmentManager, null)
-				true
+	@Composable
+	override fun ColumnScope.Page() {
+		SettingsGroup(null) {
+			row { corners ->
+				LinkRow(
+					title = stringResource(R.string.server_address),
+					corners = corners,
+					onClick = { SyncHostDialogFragment.show(childFragmentManager, null) },
+					modifier = Modifier.setting(SyncSettings.KEY_SYNC_URL),
+					support = serverAddress,
+				)
 			}
-
-			else -> super.onPreferenceTreeClick(preference)
 		}
 	}
 
 	override fun onFragmentResult(requestKey: String, result: Bundle) {
-		bindHostSummary()
-	}
-
-	private fun bindHostSummary() {
-		val preference = findPreference<Preference>(SyncSettings.KEY_SYNC_URL) ?: return
-		preference.summary = syncSettings.syncUrl
+		serverAddress = syncSettings.syncUrl
 	}
 }

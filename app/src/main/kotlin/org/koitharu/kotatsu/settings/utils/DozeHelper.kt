@@ -2,33 +2,37 @@ package org.koitharu.kotatsu.settings.utils
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
-import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
-import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
+import androidx.fragment.app.Fragment
 import com.google.android.material.snackbar.Snackbar
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.powerManager
 
 @SuppressLint("BatteryLife")
 class DozeHelper(
-	private val fragment: PreferenceFragmentCompat,
+	private val fragment: Fragment,
 ) {
+
+	/** Whether there is still something to turn off. Call [update] before reading it. */
+	var isAvailable by mutableStateOf(false)
+		private set
 
 	private val startForDozeResult = fragment.registerForActivityResult(
 		ActivityResultContracts.StartActivityForResult(),
 	) {
-		updatePreference()
+		update()
 	}
 
-	fun updatePreference() {
-		val preference = fragment.findPreference<Preference>(AppSettings.KEY_IGNORE_DOZE) ?: return
-		preference.isVisible = isDozeIgnoreAvailable()
+	fun update() {
+		val context = fragment.context ?: return
+		val powerManager = context.powerManager ?: return
+		isAvailable = !powerManager.isIgnoringBatteryOptimizations(context.packageName)
 	}
 
 	fun startIgnoreDoseActivity(): Boolean {
@@ -44,18 +48,11 @@ class DozeHelper(
 				startForDozeResult.launch(intent)
 				true
 			} catch (e: ActivityNotFoundException) {
-				Snackbar.make(fragment.listView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+				Snackbar.make(fragment.requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 				false
 			}
 		} else {
 			false
 		}
-	}
-
-	private fun isDozeIgnoreAvailable(): Boolean {
-		val context = fragment.context ?: return false
-		val packageName = context.packageName
-		val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-		return !powerManager.isIgnoringBatteryOptimizations(packageName)
 	}
 }

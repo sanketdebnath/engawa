@@ -1,94 +1,133 @@
 package org.koitharu.kotatsu.backups.ui.restore
 
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.combine
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.AlertDialogFragment
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
+import org.koitharu.kotatsu.core.ui.compose.ActionTile
+import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.DISABLED_ALPHA
+import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.textAndVisible
-import org.koitharu.kotatsu.databinding.DialogRestoreBinding
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 
 @AndroidEntryPoint
-class RestoreDialogFragment : AlertDialogFragment<DialogRestoreBinding>(), OnListItemClickListener<BackupSectionModel>,
-	View.OnClickListener {
+class RestoreDialogFragment : ComposeSheet() {
 
 	private val viewModel: RestoreViewModel by viewModels()
 
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	) = DialogRestoreBinding.inflate(inflater, container, false)
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		isCancelable = false
+	}
 
-	override fun onViewBindingCreated(binding: DialogRestoreBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		val adapter = BackupSectionsAdapter(this)
-		binding.recyclerView.adapter = adapter
-		binding.buttonCancel.setOnClickListener(this)
-		binding.buttonRestore.setOnClickListener(this)
-		viewModel.availableEntries.observe(viewLifecycleOwner, adapter)
 		viewModel.onError.observeEvent(viewLifecycleOwner, this::onError)
-		combine(
-			viewModel.isLoading,
-			viewModel.availableEntries,
-			viewModel.backupDate,
-			::Triple,
-		).observe(viewLifecycleOwner, this::onLoadingChanged)
 	}
 
-	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
-		return super.onBuildDialog(builder)
-			.setTitle(R.string.restore_backup)
-			.setCancelable(false)
+	@Composable
+	override fun Content() {
+		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+		val entries by viewModel.availableEntries.collectAsStateWithLifecycle()
+		val backupDate by viewModel.backupDate.collectAsStateWithLifecycle()
+		SheetScaffold(
+			title = stringResource(R.string.restore_backup),
+			footer = {
+				Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+					TonalButton(
+						title = stringResource(android.R.string.cancel),
+						onClick = ::dismiss,
+						modifier = Modifier.weight(1f),
+					)
+					PrimaryButton(
+						title = stringResource(R.string.restore),
+						onClick = ::restore,
+						modifier = Modifier.weight(1f),
+						isEnabled = !isLoading && entries.any { it.isChecked },
+					)
+				}
+			},
+		) {
+			val subtitle = when {
+				!isLoading -> backupDate?.formatBackupDate()
+				entries.isNotEmpty() -> stringResource(R.string.processing_)
+				else -> stringResource(R.string.loading_)
+			}
+			if (isLoading) {
+				LinearProgressIndicator(Modifier.fillMaxWidth())
+			} else {
+				SectionTiles(entries)
+			}
+			if (subtitle != null) {
+				Text(
+					text = subtitle,
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
+		}
 	}
 
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_cancel -> dismiss()
-			R.id.button_restore -> {
-				if (startRestoreService()) {
-					Toast.makeText(v.context, R.string.backup_restored_background, Toast.LENGTH_SHORT).show()
-					router.closeWelcomeSheet()
-					dismiss()
-				} else {
-					Toast.makeText(v.context, R.string.operation_not_supported, Toast.LENGTH_SHORT).show()
+	@Composable
+	private fun SectionTiles(entries: List<BackupSectionModel>) {
+		entries.chunked(COLUMNS).forEach { line ->
+			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+				line.forEach { item ->
+					ActionTile(
+						title = stringResource(item.titleResId),
+						icon = item.iconResId,
+						onClick = { if (item.isEnabled) viewModel.onItemClick(item) },
+						modifier = if (item.isEnabled) {
+							Modifier.weight(1f)
+						} else {
+							Modifier
+								.weight(1f)
+								.alpha(DISABLED_ALPHA)
+								.semantics { disabled() }
+						},
+						isSelected = item.isChecked,
+					)
+				}
+				repeat(COLUMNS - line.size) {
+					Spacer(Modifier.weight(1f))
 				}
 			}
 		}
 	}
 
-	override fun onItemClick(item: BackupSectionModel, view: View) {
-		viewModel.onItemClick(item)
-	}
-
-	private fun onLoadingChanged(value: Triple<Boolean, List<BackupSectionModel>, Date?>) {
-		val (isLoading, entries, backupDate) = value
-		val hasEntries = entries.isNotEmpty()
-		with(requireViewBinding()) {
-			progressBar.isVisible = isLoading
-			recyclerView.isGone = isLoading
-			textViewSubtitle.textAndVisible =
-				when {
-					!isLoading -> backupDate?.formatBackupDate()
-					hasEntries -> getString(R.string.processing_)
-					else -> getString(R.string.loading_)
-				}
-			buttonRestore.isEnabled = !isLoading && entries.any { it.isChecked }
+	private fun restore() {
+		if (startRestoreService()) {
+			Toast.makeText(requireContext(), R.string.backup_restored_background, Toast.LENGTH_SHORT).show()
+			router.closeWelcomeSheet()
+			dismiss()
+		} else {
+			Toast.makeText(requireContext(), R.string.operation_not_supported, Toast.LENGTH_SHORT).show()
 		}
 	}
 
@@ -114,5 +153,10 @@ class RestoreDialogFragment : AlertDialogFragment<DialogRestoreBinding>(), OnLis
 			.setMessage(e.getDisplayMessage(resources))
 			.show()
 		dismiss()
+	}
+
+	private companion object {
+
+		const val COLUMNS = 3
 	}
 }

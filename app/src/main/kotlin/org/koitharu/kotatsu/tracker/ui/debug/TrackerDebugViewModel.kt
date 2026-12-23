@@ -22,7 +22,8 @@ class TrackerDebugViewModel @Inject constructor(
 	val content = db.getTracksDao().observeAll()
 		.map { it.toUiList() }
 		.withErrorHandling()
-		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
+		// Null until read, so that an empty log is not shown while loading
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
 
 	private fun List<TrackWithManga>.toUiList(): List<TrackDebugItem> = map {
 		TrackDebugItem(

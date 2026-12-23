@@ -1,83 +1,165 @@
 package org.koitharu.kotatsu.settings.about
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import androidx.annotation.StringRes
+import android.widget.ImageView
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.viewModels
-import androidx.preference.Preference
-import androidx.preference.SwitchPreferenceCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.combine
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.github.AppVersion
 import org.koitharu.kotatsu.core.github.VersionId
 import org.koitharu.kotatsu.core.github.isStable
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.BasePreferenceFragment
-import org.koitharu.kotatsu.core.util.ext.observe
+import org.koitharu.kotatsu.core.ui.compose.DISABLED_ALPHA
+import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.core.util.ext.observeEvent
+import org.koitharu.kotatsu.settings.SettingsActivity
+import org.koitharu.kotatsu.settings.about.changelog.ChangelogFragment
+import org.koitharu.kotatsu.settings.compose.LinkRow
+import org.koitharu.kotatsu.settings.compose.SettingsGroup
+import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
+import org.koitharu.kotatsu.settings.compose.setting
 
 @AndroidEntryPoint
-class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
+class AboutSettingsFragment : SettingsPageFragment(R.string.about) {
 
 	private val viewModel by viewModels<AboutSettingsViewModel>()
 
-	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-		addPreferencesFromResource(R.xml.pref_about)
-		findPreference<Preference>(AppSettings.KEY_APP_VERSION)?.run {
-			title = getString(R.string.app_version, BuildConfig.VERSION_NAME)
-		}
-		findPreference<SwitchPreferenceCompat>(AppSettings.KEY_UPDATES_UNSTABLE)?.run {
-			isEnabled = VersionId(BuildConfig.VERSION_NAME).isStable
-			if (!isEnabled) isChecked = true
-		}
-	}
+	/** Unstable builds always take unstable updates. */
+	private val isStableBuild = VersionId(BuildConfig.VERSION_NAME).isStable
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
-		combine(viewModel.isUpdateSupported, viewModel.isLoading, ::Pair)
-			.observe(viewLifecycleOwner) { (isUpdateSupported, isLoading) ->
-				findPreference<Preference>(AppSettings.KEY_UPDATES_UNSTABLE)?.isVisible = isUpdateSupported
-				findPreference<Preference>(AppSettings.KEY_APP_VERSION)?.isEnabled = isUpdateSupported && !isLoading
-
-			}
+		if (!isStableBuild) {
+			prefs.edit().putBoolean(AppSettings.KEY_UPDATES_UNSTABLE, true).apply()
+		}
 		viewModel.onUpdateAvailable.observeEvent(viewLifecycleOwner, ::onUpdateAvailable)
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(snackbarHost, this))
 	}
 
-	override fun onPreferenceTreeClick(preference: Preference): Boolean {
-		return when (preference.key) {
-			AppSettings.KEY_APP_VERSION -> {
-				viewModel.checkForUpdates()
-				true
+	@Composable
+	override fun ColumnScope.Page() {
+		val isUpdateSupported by viewModel.isUpdateSupported.collectAsStateWithLifecycle()
+		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+		val isUnstable = settingOf(AppSettings.KEY_UPDATES_UNSTABLE) { isUnstableUpdatesAllowed }
+		Header()
+		SettingsGroup(null) {
+			row { corners ->
+				val canCheck = isUpdateSupported && !isLoading
+				LinkRow(
+					title = stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
+					corners = corners,
+					onClick = { if (canCheck) viewModel.checkForUpdates() },
+					modifier = Modifier
+						.setting(AppSettings.KEY_APP_VERSION)
+						.alpha(if (canCheck) 1f else DISABLED_ALPHA)
+						.semantics { if (!canCheck) disabled() },
+					support = stringResource(if (isLoading) R.string.loading_ else R.string.check_for_updates),
+				)
 			}
-
-			AppSettings.KEY_LINK_GITHUB -> {
-				openLink(R.string.url_github, preference.title)
-				true
+			if (isUpdateSupported) {
+				row { corners ->
+					SwitchRow(
+						title = stringResource(R.string.allow_unstable_updates),
+						isChecked = isUnstable || !isStableBuild,
+						corners = corners,
+						onChange = { prefs.edit().putBoolean(AppSettings.KEY_UPDATES_UNSTABLE, it).apply() },
+						modifier = Modifier.setting(AppSettings.KEY_UPDATES_UNSTABLE),
+						support = stringResource(R.string.allow_unstable_updates_summary),
+						isEnabled = isStableBuild,
+						color = MaterialTheme.colorScheme.surfaceContainerLow,
+					)
+				}
 			}
+			row { corners ->
+				LinkRow(
+					title = stringResource(R.string.changelog),
+					corners = corners,
+					onClick = {
+						(activity as? SettingsActivity)?.openFragment(ChangelogFragment::class.java, null, false)
+					},
+					modifier = Modifier.setting(KEY_CHANGELOG),
+					support = stringResource(R.string.changelog_summary),
+				)
+			}
+		}
+		SettingsGroup(null) {
+			row { corners ->
+				val title = stringResource(R.string.source_code)
+				LinkRow(
+					title = title,
+					corners = corners,
+					onClick = { openSourceCode(title) },
+					modifier = Modifier.setting(AppSettings.KEY_LINK_GITHUB),
+					support = stringResource(R.string.url_github),
+				)
+			}
+		}
+	}
 
-			else -> super.onPreferenceTreeClick(preference)
+	@Composable
+	private fun Header() {
+		Row(
+			modifier = Modifier.padding(horizontal = 4.dp),
+			horizontalArrangement = Arrangement.spacedBy(16.dp),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			// painterResource cannot draw an adaptive icon
+			AndroidView(
+				factory = { ImageView(it).apply { setImageResource(R.mipmap.ic_launcher) } },
+				modifier = Modifier.size(72.dp),
+			)
+			Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+				Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
+				Text(
+					text = stringResource(R.string.about_tagline),
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
 		}
 	}
 
 	private fun onUpdateAvailable(version: AppVersion?) {
 		if (version == null) {
-			Snackbar.make(listView, R.string.no_update_available, Snackbar.LENGTH_SHORT).show()
+			Snackbar.make(snackbarHost, R.string.no_update_available, Snackbar.LENGTH_SHORT).show()
 		} else {
-			startActivity(Intent(requireContext(), AppUpdateActivity::class.java))
+			router.openAppUpdate()
 		}
 	}
 
-	private fun openLink(
-		@StringRes url: Int,
-		title: CharSequence?
-	) {
-		if (!router.openExternalBrowser(getString(url), title)) {
-			Snackbar.make(listView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+	private fun openSourceCode(title: String) {
+		if (!router.openExternalBrowser(getString(R.string.url_github), title)) {
+			Snackbar.make(snackbarHost, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
+	}
+
+	private companion object {
+
+		/** The key in pref_about.xml, which the search in settings uses. */
+		const val KEY_CHANGELOG = "changelog"
 	}
 }

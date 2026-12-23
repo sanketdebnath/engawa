@@ -109,12 +109,19 @@ abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragm
 		return value
 	}
 
+	/** With two panes side by side, each one only touches one edge of the screen. */
+	private fun screenEdges(): WindowInsetsSides = when {
+		activity?.findViewById<View>(R.id.container_master) == null -> WindowInsetsSides.Horizontal
+		id == R.id.container_master -> WindowInsetsSides.Start
+		else -> WindowInsetsSides.End
+	}
+
 	@Composable
 	private fun PageFrame() {
 		Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
 			Column(
 				Modifier.windowInsetsPadding(
-					WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+					WindowInsets.safeDrawing.only(WindowInsetsSides.Top + screenEdges()),
 				),
 			) {
 				Row(

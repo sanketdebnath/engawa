@@ -24,11 +24,8 @@ class SettingsSearchViewModel @Inject constructor(
 	}
 
 	val content = query.map { q ->
-		if (q == null) {
-			emptyList()
-		} else {
-			allSettings.filter { it.title.contains(q, ignoreCase = true) }
-		}
+		// Reading the index only now keeps it off the pages that never search
+		filterSettings(if (q == null) emptyList() else allSettings, q)
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, emptyList())
 
 	val isSearchActive = query.map {

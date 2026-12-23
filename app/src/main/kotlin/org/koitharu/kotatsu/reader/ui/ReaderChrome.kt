@@ -178,9 +178,13 @@ private fun AnimatedVisibilityScope.Controls(
 					contentAlignment = Alignment.BottomEnd,
 				) {
 					if (!areModesShown && !isSideBarOnTop) {
+						DisposableEffect(controller) {
+							onDispose { controller.onSideBarMeasured(0) }
+						}
 						GlassSurface(
 							shape = RoundedCornerShape(32.dp),
 							modifier = Modifier
+								.onSizeChanged { controller.onSideBarMeasured(it.width) }
 								.animateEnterExit(
 									slideInHorizontally { it } + fadeIn(),
 									slideOutHorizontally { it } + fadeOut(),

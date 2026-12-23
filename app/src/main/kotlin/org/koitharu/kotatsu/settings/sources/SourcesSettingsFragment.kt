@@ -1,98 +1,210 @@
 package org.koitharu.kotatsu.settings.sources
 
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.core.content.edit
 import androidx.fragment.app.viewModels
-import androidx.preference.ListPreference
-import androidx.preference.Preference
-import androidx.preference.TwoStatePreference
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.TriStateOption
-import org.koitharu.kotatsu.core.ui.BasePreferenceFragment
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
-import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.core.util.ext.setDefaultValueCompat
+import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.explore.data.SourcesSortOrder
-import org.koitharu.kotatsu.parsers.util.names
+import org.koitharu.kotatsu.settings.SettingsActivity
+import org.koitharu.kotatsu.settings.compose.ChoiceRow
+import org.koitharu.kotatsu.settings.compose.LinkRow
+import org.koitharu.kotatsu.settings.compose.SettingsGroup
+import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
+import org.koitharu.kotatsu.settings.compose.setting
+import org.koitharu.kotatsu.settings.sources.manage.SourcesManageFragment
+import org.koitharu.kotatsu.settings.tracker.DisabledRow
 
 @AndroidEntryPoint
-class SourcesSettingsFragment : BasePreferenceFragment(R.string.remote_sources),
-	SharedPreferences.OnSharedPreferenceChangeListener {
+class SourcesSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 
 	private val viewModel by viewModels<SourcesSettingsViewModel>()
 
-	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-		addPreferencesFromResource(R.xml.pref_sources)
-		findPreference<ListPreference>(AppSettings.KEY_SOURCES_ORDER)?.run {
-			entryValues = SourcesSortOrder.entries.names()
-			entries = SourcesSortOrder.entries.map { context.getString(it.titleResId) }.toTypedArray()
-			setDefaultValueCompat(SourcesSortOrder.MANUAL.name)
-		}
-        findPreference<ListPreference>(AppSettings.KEY_INCOGNITO_NSFW)?.run {
-            entryValues = TriStateOption.entries.names()
-            setDefaultValueCompat(TriStateOption.ASK.name)
-        }
-	}
-
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
-		findPreference<Preference>(AppSettings.KEY_REMOTE_SOURCES)?.let { pref ->
-			viewModel.enabledSourcesCount.observe(viewLifecycleOwner) {
-				pref.summary = if (it >= 0) {
-					resources.getQuantityStringSafe(R.plurals.items, it, it)
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(view, this))
+	}
+
+	@Composable
+	override fun ColumnScope.Page() {
+		ListGroup()
+		AdultGroup()
+		MoreGroup()
+	}
+
+	@Composable
+	private fun ListGroup() {
+		val order = settingOf(AppSettings.KEY_SOURCES_ORDER) { sourcesSortOrder }
+		val isGrid = settingOf(AppSettings.KEY_SOURCES_GRID) { isSourcesGridMode }
+		val isAllEnabled = settingOf(AppSettings.KEY_SOURCES_ENABLED_ALL) { isAllSourcesEnabled }
+		val enabledCount by viewModel.enabledSourcesCount.collectAsStateWithLifecycle()
+		val availableCount by viewModel.availableSourcesCount.collectAsStateWithLifecycle()
+		val resources = LocalContext.current.resources
+		val enabledSummary = if (enabledCount >= 0) {
+			resources.getQuantityStringSafe(R.plurals.items, enabledCount, enabledCount)
+		} else {
+			null
+		}
+		val availableSummary = when {
+			availableCount == 0 -> stringResource(R.string.all_sources_enabled)
+			availableCount > 0 -> stringResource(R.string.available_d, availableCount)
+			else -> null
+		}
+		SettingsGroup(null) {
+			row { corners ->
+				LinkRow(
+					title = stringResource(R.string.manage_sources),
+					corners = corners,
+					onClick = {
+						(activity as? SettingsActivity)?.openFragment(SourcesManageFragment::class.java, null, false)
+					},
+					modifier = Modifier.setting(AppSettings.KEY_REMOTE_SOURCES),
+					support = enabledSummary,
+				)
+			}
+			row { corners ->
+				val modifier = Modifier.setting(AppSettings.KEY_SOURCES_CATALOG)
+				val title = stringResource(R.string.sources_catalog)
+				if (isAllEnabled) {
+					DisabledRow(title, availableSummary, corners, modifier)
 				} else {
-					null
+					LinkRow(
+						title = title,
+						corners = corners,
+						onClick = { router.openSourcesCatalog() },
+						modifier = modifier,
+						support = availableSummary,
+						icon = R.drawable.ic_add,
+					)
 				}
 			}
-		}
-		findPreference<Preference>(AppSettings.KEY_SOURCES_CATALOG)?.let { pref ->
-			viewModel.availableSourcesCount.observe(viewLifecycleOwner) {
-				pref.summary = when {
-					it == 0 -> getString(R.string.all_sources_enabled)
-					it > 0 -> getString(R.string.available_d, it)
-					else -> null
-				}
+			row { corners ->
+				ChoiceRow(
+					title = stringResource(R.string.sort_order),
+					items = SourcesSortOrder.entries,
+					selected = order,
+					nameOf = { stringResource(it.titleResId) },
+					corners = corners,
+					onSelect = { settings.sourcesSortOrder = it },
+					modifier = Modifier.setting(AppSettings.KEY_SOURCES_ORDER),
+				)
+			}
+			row { corners ->
+				Toggle(R.string.show_in_grid_view, null, AppSettings.KEY_SOURCES_GRID, isGrid, corners)
 			}
 		}
-		findPreference<TwoStatePreference>(AppSettings.KEY_HANDLE_LINKS)?.let { pref ->
-			viewModel.isLinksEnabled.observe(viewLifecycleOwner) {
-				pref.isChecked = it
+	}
+
+	@Composable
+	private fun AdultGroup() {
+		val isNsfwDisabled = settingOf(AppSettings.KEY_DISABLE_NSFW) { isNsfwContentDisabled }
+		val isTagsWarnings = settingOf(AppSettings.KEY_TAGS_WARNINGS) { isTagsWarningsEnabled }
+		val incognito = settingOf(AppSettings.KEY_INCOGNITO_NSFW) { incognitoModeForNsfw }
+		val incognitoNames = stringArrayResource(R.array.incognito_nsfw_options)
+		SettingsGroup(stringResource(R.string.adult_manga)) {
+			row { corners ->
+				Toggle(
+					R.string.disable_nsfw,
+					R.string.disable_nsfw_summary,
+					AppSettings.KEY_DISABLE_NSFW,
+					isNsfwDisabled,
+					corners,
+				)
+			}
+			row { corners ->
+				Toggle(
+					R.string.tags_warnings,
+					R.string.tags_warnings_summary,
+					AppSettings.KEY_TAGS_WARNINGS,
+					isTagsWarnings,
+					corners,
+				)
+			}
+			row { corners ->
+				ChoiceRow(
+					title = stringResource(R.string.incognito_for_nsfw),
+					items = TriStateOption.entries,
+					selected = incognito,
+					nameOf = { incognitoNames[it.ordinal] },
+					corners = corners,
+					onSelect = { settings.incognitoModeForNsfw = it },
+					modifier = Modifier.setting(AppSettings.KEY_INCOGNITO_NSFW),
+				)
 			}
 		}
-		updateEnableAllDependencies()
-		settings.subscribe(this)
 	}
 
-	override fun onDestroyView() {
-		settings.unsubscribe(this)
-		super.onDestroyView()
-	}
-
-	override fun onPreferenceTreeClick(preference: Preference): Boolean = when (preference.key) {
-		AppSettings.KEY_SOURCES_CATALOG -> {
-			router.openSourcesCatalog()
-			true
+	@Composable
+	private fun MoreGroup() {
+		val isMirrorSwitching = settingOf(AppSettings.KEY_MIRROR_SWITCHING) { isMirrorSwitchingEnabled }
+		val isAllEnabled = settingOf(AppSettings.KEY_SOURCES_ENABLED_ALL) { isAllSourcesEnabled }
+		val isLinksEnabled by viewModel.isLinksEnabled.collectAsStateWithLifecycle()
+		SettingsGroup(stringResource(R.string.more)) {
+			row { corners ->
+				Toggle(
+					R.string.mirror_switching,
+					R.string.mirror_switching_summary,
+					AppSettings.KEY_MIRROR_SWITCHING,
+					isMirrorSwitching,
+					corners,
+				)
+			}
+			row { corners ->
+				SwitchRow(
+					title = stringResource(R.string.handle_links),
+					isChecked = isLinksEnabled,
+					corners = corners,
+					onChange = viewModel::setLinksEnabled,
+					modifier = Modifier.setting(AppSettings.KEY_HANDLE_LINKS),
+					support = stringResource(R.string.handle_links_summary),
+					color = MaterialTheme.colorScheme.surfaceContainerLow,
+				)
+			}
+			row { corners ->
+				Toggle(
+					R.string.enable_all_sources,
+					R.string.enable_all_sources_summary,
+					AppSettings.KEY_SOURCES_ENABLED_ALL,
+					isAllEnabled,
+					corners,
+				)
+			}
 		}
-
-		AppSettings.KEY_HANDLE_LINKS -> {
-			viewModel.setLinksEnabled((preference as TwoStatePreference).isChecked)
-			true
-		}
-
-		else -> super.onPreferenceTreeClick(preference)
 	}
 
-	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-		when (key) {
-			AppSettings.KEY_SOURCES_ENABLED_ALL -> updateEnableAllDependencies()
-		}
-	}
-
-	private fun updateEnableAllDependencies() {
-		findPreference<Preference>(AppSettings.KEY_SOURCES_CATALOG)?.isEnabled = !settings.isAllSourcesEnabled
-	}
+	@Composable
+	private fun Toggle(
+		@StringRes title: Int,
+		@StringRes support: Int?,
+		key: String,
+		isChecked: Boolean,
+		corners: Corners,
+	) = SwitchRow(
+		title = stringResource(title),
+		isChecked = isChecked,
+		corners = corners,
+		onChange = { prefs.edit { putBoolean(key, it) } },
+		modifier = Modifier.setting(key),
+		support = support?.let { stringResource(it) },
+		color = MaterialTheme.colorScheme.surfaceContainerLow,
+	)
 }

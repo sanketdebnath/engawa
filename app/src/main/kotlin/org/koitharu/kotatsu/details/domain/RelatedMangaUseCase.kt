@@ -11,7 +11,8 @@ class RelatedMangaUseCase @Inject constructor(
 ) {
 
 	suspend operator fun invoke(seed: Manga) = runCatchingCancellable {
-		mangaRepositoryFactory.create(seed.source).getRelated(seed)
+		// A website can suggest the same manga twice, and repeated keys crash lazy lists
+		mangaRepositoryFactory.create(seed.source).getRelated(seed).distinctBy { it.id }
 	}.onFailure {
 		it.printStackTraceDebug()
 	}.getOrNull()

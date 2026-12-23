@@ -3,28 +3,22 @@ package org.koitharu.kotatsu.widget.recent
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import androidx.core.view.WindowInsetsCompat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import dagger.hilt.android.AndroidEntryPoint
-import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppWidgetConfig
-import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.databinding.ActivityAppwidgetRecentBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
+import org.koitharu.kotatsu.widget.WidgetConfigScreen
 
 @AndroidEntryPoint
-class RecentWidgetConfigActivity :
-	BaseActivity<ActivityAppwidgetRecentBinding>(),
-	View.OnClickListener {
+class RecentWidgetConfigActivity : ComposeActivity() {
 
 	private lateinit var config: AppWidgetConfig
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityAppwidgetRecentBinding.inflate(layoutInflater))
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = true)
-		viewBinding.buttonDone.setOnClickListener(this)
 		val appWidgetId = intent?.getIntExtra(
 			AppWidgetManager.EXTRA_APPWIDGET_ID,
 			AppWidgetManager.INVALID_APPWIDGET_ID,
@@ -34,32 +28,26 @@ class RecentWidgetConfigActivity :
 			return
 		}
 		config = AppWidgetConfig(this, RecentWidgetProvider::class.java, appWidgetId)
-		viewBinding.switchBackground.isChecked = config.hasBackground
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val barsInsets = insets.systemBarsInsets
-		viewBinding.root.setPadding(
-			barsInsets.left,
-			barsInsets.top,
-			barsInsets.right,
-			barsInsets.bottom,
-		)
-		return insets.consumeAllSystemBarsInsets()
-	}
-
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_done -> {
-				config.hasBackground = viewBinding.switchBackground.isChecked
-				updateWidget()
-				setResult(
-					RESULT_OK,
-					Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, config.widgetId),
-				)
-				finish()
-			}
+		setScreen {
+			var hasBackground by rememberSaveable { mutableStateOf(config.hasBackground) }
+			WidgetConfigScreen(
+				title = title.toString(),
+				hasBackground = hasBackground,
+				onBackgroundChange = { hasBackground = it },
+				onBack = { dispatchNavigateUp() },
+				onDone = { save(hasBackground) },
+			)
 		}
+	}
+
+	private fun save(hasBackground: Boolean) {
+		config.hasBackground = hasBackground
+		updateWidget()
+		setResult(
+			RESULT_OK,
+			Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, config.widgetId),
+		)
+		finish()
 	}
 
 	private fun updateWidget() {

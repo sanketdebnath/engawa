@@ -1,27 +1,37 @@
 package org.koitharu.kotatsu.core.ui.dialog
 
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.core.view.isVisible
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.github.AppUpdateRepository
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.AlertDialogFragment
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.ext.copyToClipboard
 import org.koitharu.kotatsu.core.util.ext.getCauseUrl
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.core.util.ext.requireSerializable
-import org.koitharu.kotatsu.core.util.ext.setTextAndVisible
-import org.koitharu.kotatsu.databinding.DialogErrorDetailsBinding
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class ErrorDetailsDialog : AlertDialogFragment<DialogErrorDetailsBinding>(), View.OnClickListener {
+class ErrorDetailsDialog : ComposeSheet() {
 
 	private lateinit var exception: Throwable
 
@@ -34,49 +44,78 @@ class ErrorDetailsDialog : AlertDialogFragment<DialogErrorDetailsBinding>(), Vie
 		exception = args.requireSerializable(AppRouter.KEY_ERROR)
 	}
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): DialogErrorDetailsBinding {
-		return DialogErrorDetailsBinding.inflate(inflater, container, false)
-	}
-
-	override fun onViewBindingCreated(binding: DialogErrorDetailsBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		binding.buttonBrowser.setOnClickListener(this)
-		binding.textViewSummary.text = exception.message
-		val isUrlAvailable = exception.getCauseUrl()?.isHttpUrl() == true
-		binding.buttonBrowser.isVisible = isUrlAvailable
-		binding.textViewBrowser.isVisible = isUrlAvailable
-		binding.textViewDescription.setTextAndVisible(
-			if (appUpdateRepository.isUpdateAvailable) {
-				R.string.error_disclaimer_app_outdated
-			} else {
-				0
+	@Composable
+	override fun Content() {
+		val url = exception.getCauseUrl()?.takeIf { it.isHttpUrl() }
+		val isUpdateAvailable = appUpdateRepository.isUpdateAvailable
+		SheetScaffold(
+			title = stringResource(R.string.error_details),
+			footer = {
+				Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+					// Only one button can be the primary one, and updating is the better fix
+					if (isUpdateAvailable) {
+						PrimaryButton(
+							title = stringResource(R.string.update),
+							onClick = {
+								router.openAppUpdate()
+								dismiss()
+							},
+							modifier = Modifier.fillMaxWidth(),
+						)
+					}
+					if (url != null) {
+						BrowserButton(url, isPrimary = !isUpdateAvailable)
+					}
+					Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+						TonalButton(
+							title = stringResource(androidx.preference.R.string.copy),
+							onClick = ::copyDetails,
+							modifier = Modifier.weight(1f),
+						)
+						TonalButton(
+							title = stringResource(R.string.close),
+							onClick = ::dismiss,
+							modifier = Modifier.weight(1f),
+						)
+					}
+				}
 			},
-		)
-	}
-
-	@Suppress("NAME_SHADOWING")
-	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
-		val builder = super.onBuildDialog(builder)
-			.setCancelable(true)
-			.setNegativeButton(R.string.close, null)
-			.setTitle(R.string.error_details)
-			.setNeutralButton(androidx.preference.R.string.copy) { _, _ ->
-				context?.copyToClipboard(getString(R.string.error), exception.stackTraceToString())
+		) {
+			Surface(
+				modifier = Modifier.fillMaxWidth(),
+				shape = RoundedCornerShape(26.dp),
+				color = MaterialTheme.colorScheme.surfaceContainerHigh,
+				contentColor = MaterialTheme.colorScheme.onSurface,
+			) {
+				SelectionContainer {
+					Text(
+						text = exception.message.orEmpty(),
+						modifier = Modifier.padding(16.dp),
+						style = MaterialTheme.typography.bodyMedium,
+					)
+				}
 			}
-		if (appUpdateRepository.isUpdateAvailable) {
-			builder.setPositiveButton(R.string.update) { _, _ ->
-				router.openAppUpdate()
-				dismiss()
+			if (url != null) {
+				Text(stringResource(R.string.error_disclaimer_manga), style = MaterialTheme.typography.bodySmall)
+			}
+			if (isUpdateAvailable) {
+				Text(stringResource(R.string.error_disclaimer_app_outdated), style = MaterialTheme.typography.bodySmall)
 			}
 		}
-		return builder
 	}
 
-	override fun onClick(v: View) {
-		router.openBrowser(
-			url = exception.getCauseUrl() ?: return,
-			source = null,
-			title = null,
-		)
+	@Composable
+	private fun BrowserButton(url: String, isPrimary: Boolean) {
+		val onClick = { router.openBrowser(url = url, source = null, title = null) }
+		if (isPrimary) {
+			PrimaryButton(stringResource(R.string.open_in_browser), onClick, Modifier.fillMaxWidth())
+		} else {
+			TonalButton(stringResource(R.string.open_in_browser), onClick, Modifier.fillMaxWidth())
+		}
+	}
+
+	private fun copyDetails() {
+		context?.copyToClipboard(getString(R.string.error), exception.stackTraceToString())
+		dismiss()
 	}
 }

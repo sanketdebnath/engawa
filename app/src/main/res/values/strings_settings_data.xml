@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="storage_used_pattern">%1$s used</string>
+	<string name="free_up_space">Free up space</string>
+	<string name="loading_group">Loading</string>
+	<string name="connection">Connection</string>
+	<string name="ready_to_clear">Ready to clear. Your manga, history and settings stay.</string>
+	<string name="clear_size_pattern">Clear %1$s</string>
+	<string name="more_to_remove">More to remove</string>
+	<string name="proxy_description">Send the traffic of this app through another server.</string>
+	<string name="folders">Folders</string>
+	<string name="what_to_check">What to check</string>
+	<string name="when_something_is_new">When there is something new</string>
+	<string name="adult_manga">Adult manga</string>
+</resources>

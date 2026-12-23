@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="stats_title">Your reading</string>
+	<string name="folders_title">Folders</string>
+	<string name="folders_add">Add a folder</string>
+	<string name="folders_pick_title">Save manga in</string>
+	<string name="folders_other">Other folder</string>
+	<string name="import_title">Bring in your own</string>
+	<string name="pick_page_hint">Choose a page to use as the cover.</string>
+	<plurals name="stats_in_last_days">
+		<item quantity="one">In the last day</item>
+		<item quantity="other">In the last %1$d days</item>
+	</plurals>
+</resources>

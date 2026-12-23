@@ -2,13 +2,10 @@ package org.koitharu.kotatsu.main.ui.protect
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
-import android.text.Editable
-import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
-import android.view.inputmethod.EditorInfo
-import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.biometric.AuthenticationRequest
 import androidx.biometric.AuthenticationRequest.Biometric
@@ -18,54 +15,80 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
 import androidx.biometric.registerForAuthenticationResult
-import androidx.core.view.WindowInsetsCompat
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
-import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.core.ui.util.DefaultTextWatcher
-import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
+import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getParcelableExtraCompat
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.databinding.ActivityProtectBinding
-import com.google.android.material.R as materialR
+import org.koitharu.kotatsu.settings.protect.FormField
+import org.koitharu.kotatsu.settings.protect.MAX_PASSWORD_LENGTH
 
 @AndroidEntryPoint
 class ProtectActivity :
-	BaseActivity<ActivityProtectBinding>(),
-	TextView.OnEditorActionListener,
-	DefaultTextWatcher,
-	View.OnClickListener,
+	ComposeActivity(),
 	AuthenticationResultCallback {
 
 	private val viewModel by viewModels<ProtectViewModel>()
-	private var canUseBiometric = false
+
+	// Kept in memory only, so the password never reaches saved instance state
+	private var password by mutableStateOf("")
+	private var errorMessage by mutableStateOf<String?>(null)
+
+	/** Null until it is known, so the keyboard does not open under the biometric prompt. */
+	private var canUseBiometric by mutableStateOf<Boolean?>(null)
 
 	private val biometricPrompt = registerForAuthenticationResult(resultCallback = this)
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-		setContentView(ActivityProtectBinding.inflate(layoutInflater))
-		viewBinding.editPassword.setOnEditorActionListener(this)
-		viewBinding.editPassword.addTextChangedListener(this)
-		viewBinding.buttonNext.setOnClickListener(this)
-		viewBinding.buttonCancel.setOnClickListener(this)
-
-		viewBinding.editPassword.inputType = if (viewModel.isNumericPassword) {
-			EditorInfo.TYPE_CLASS_NUMBER or EditorInfo.TYPE_NUMBER_VARIATION_PASSWORD
-		} else {
-			EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_VARIATION_PASSWORD
+		setScreen { LockScreen() }
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+			viewBinding.composeView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
 		}
 
-		viewModel.onError.observeEvent(this, this::onError)
-		viewModel.isLoading.observe(this, this::onLoadingStateChanged)
+		viewModel.onError.observeEvent(this) { errorMessage = it.getDisplayMessage(resources) }
 		viewModel.onUnlockSuccess.observeEvent(this) {
 			val intent = intent.getParcelableExtraCompat<Intent>(EXTRA_INTENT)
 			startActivity(intent)
@@ -74,47 +97,8 @@ class ProtectActivity :
 		lifecycleScope.launch {
 			withResumed {
 				canUseBiometric = useFingerprint()
-				updateEndIcon()
-				if (!canUseBiometric) {
-					viewBinding.editPassword.requestFocus()
-				}
 			}
 		}
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val barsInsets = insets.systemBarsInsets
-		val basePadding = resources.getDimensionPixelOffset(R.dimen.screen_padding)
-		viewBinding.root.setPadding(
-			barsInsets.left + basePadding,
-			barsInsets.top + basePadding,
-			barsInsets.right + basePadding,
-			barsInsets.bottom + basePadding,
-		)
-		return insets.consumeAllSystemBarsInsets()
-	}
-
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_next -> viewModel.tryUnlock(viewBinding.editPassword.text?.toString().orEmpty())
-			R.id.button_cancel -> finish()
-			materialR.id.text_input_end_icon -> useFingerprint()
-		}
-	}
-
-	override fun onEditorAction(v: TextView?, actionId: Int, event: KeyEvent?): Boolean {
-		return if (actionId == EditorInfo.IME_ACTION_DONE && viewBinding.buttonNext.isEnabled) {
-			viewBinding.buttonNext.performClick()
-			true
-		} else {
-			false
-		}
-	}
-
-	override fun afterTextChanged(s: Editable?) {
-		viewBinding.layoutPassword.error = null
-		viewBinding.buttonNext.isEnabled = !s.isNullOrEmpty()
-		updateEndIcon()
 	}
 
 	override fun onAuthResult(result: AuthenticationResult) {
@@ -123,12 +107,10 @@ class ProtectActivity :
 		}
 	}
 
-	private fun onError(e: Throwable) {
-		viewBinding.layoutPassword.error = e.getDisplayMessage(resources)
-	}
-
-	private fun onLoadingStateChanged(isLoading: Boolean) {
-		viewBinding.layoutPassword.isEnabled = !isLoading
+	private fun tryUnlock() {
+		if (password.isNotEmpty()) {
+			viewModel.tryUnlock(password)
+		}
 	}
 
 	private fun useFingerprint(): Boolean {
@@ -149,21 +131,89 @@ class ProtectActivity :
 		return true
 	}
 
-	private fun updateEndIcon() = with(viewBinding.layoutPassword) {
-		val isFingerprintIcon = canUseBiometric && viewBinding.editPassword.text.isNullOrEmpty()
-		if (isFingerprintIcon == (endIconMode == TextInputLayout.END_ICON_CUSTOM)) {
-			return@with
+	@Composable
+	private fun LockScreen() {
+		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+		val focusRequester = remember { FocusRequester() }
+		LaunchedEffect(canUseBiometric) {
+			if (canUseBiometric == false) {
+				focusRequester.requestFocus()
+			}
 		}
-		if (isFingerprintIcon) {
-			endIconMode = TextInputLayout.END_ICON_CUSTOM
-			setEndIconDrawable(androidx.biometric.R.drawable.fingerprint_dialog_fp_icon)
-			endIconContentDescription = getString(androidx.biometric.R.string.use_biometric_label)
-			setEndIconOnClickListener(this@ProtectActivity)
-		} else {
-			setEndIconOnClickListener(null)
-			setEndIconDrawable(0)
-			endIconContentDescription = null
-			endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
+		Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+			Column(
+				modifier = Modifier
+					.fillMaxSize()
+					.safeDrawingPadding()
+					.verticalScroll(rememberScrollState())
+					.padding(24.dp),
+				horizontalAlignment = Alignment.CenterHorizontally,
+				verticalArrangement = Arrangement.Center,
+			) {
+				Column(
+					modifier = Modifier.widthIn(max = 420.dp),
+					verticalArrangement = Arrangement.spacedBy(22.dp),
+				) {
+					Text(
+						text = stringResource(R.string.lock_title, stringResource(R.string.app_name)),
+						modifier = Modifier.semantics { heading() },
+						style = MaterialTheme.typography.headlineSmall,
+					)
+					FormField(
+						label = stringResource(R.string.enter_password),
+						value = password,
+						onValueChange = {
+							password = it.take(MAX_PASSWORD_LENGTH)
+							errorMessage = null
+						},
+						modifier = Modifier.focusRequester(focusRequester),
+						error = errorMessage,
+						isEnabled = !isLoading,
+						isSecret = true,
+						keyboardType = if (viewModel.isNumericPassword) {
+							KeyboardType.NumberPassword
+						} else {
+							KeyboardType.Password
+						},
+						onImeAction = ::tryUnlock,
+					)
+					Row(
+						horizontalArrangement = Arrangement.spacedBy(4.dp),
+						verticalAlignment = Alignment.CenterVertically,
+					) {
+						PrimaryButton(
+							title = stringResource(R.string.unlock),
+							onClick = ::tryUnlock,
+							modifier = Modifier.weight(1f),
+							isEnabled = password.isNotEmpty() && !isLoading,
+						)
+						if (canUseBiometric == true) {
+							FingerprintButton()
+						}
+					}
+					TonalButton(
+						title = stringResource(android.R.string.cancel),
+						onClick = ::finish,
+						modifier = Modifier.fillMaxWidth(),
+					)
+				}
+			}
+		}
+	}
+
+	@Composable
+	private fun FingerprintButton() {
+		PressableSurface(
+			onClick = { useFingerprint() },
+			corners = Corners(32.dp),
+			color = MaterialTheme.colorScheme.secondaryContainer,
+		) {
+			Box(Modifier.size(width = 72.dp, height = 64.dp), contentAlignment = Alignment.Center) {
+				Icon(
+					painter = painterResource(R.drawable.ic_fingerprint),
+					contentDescription = stringResource(androidx.biometric.R.string.use_biometric_label),
+				)
+			}
 		}
 	}
 

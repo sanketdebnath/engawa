@@ -188,17 +188,15 @@ private fun DetailsContent(
 			}
 		}
 	}
-	val chapters: LazyListScope.() -> Unit = {
-		chapterItems(
-			state = state,
-			groups = groups,
-			view = ChaptersView(isReadShown, query),
-			onViewChange = {
-				isReadShown = it.isReadShown
-				query = it.query
-			},
-			listener = listener,
-		)
+	// A search looks through everything, so nothing stays folded away
+	val shown = if (query.isNullOrBlank()) groups.shown(isReadShown, state.isReversed) else state.chapters
+	val context = LocalContext.current
+	val rows = remember(shown, context) { shown.withVolumeHeaders(context).toChapterSheetRows() }
+	// The field keeps its text through process death, while the list below it does not stay filtered
+	LaunchedEffect(query) { query?.let(listener::onChapterSearch) }
+	BackHandler(enabled = query != null) {
+		query = null
+		listener.onChapterSearch("")
 	}
 	val chapterNumbers = remember(state.chapters) {
 		state.chapters.associate { it.chapter.id to it.chapter.numberString() }

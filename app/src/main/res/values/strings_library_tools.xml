@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="tracker_log_empty">Nothing has been checked yet</string>
+</resources>

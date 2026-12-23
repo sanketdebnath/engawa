@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.reader.ui
 
 import android.os.Build
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.getValue
@@ -22,6 +23,10 @@ import org.koitharu.kotatsu.databinding.ActivityReaderBinding
 
 private const val HIDE_DELAY = 4_000
 private const val TOP_BAR_HEIGHT = 64
+private const val ZOOM_MARGIN = 16
+
+/** The gap beside the side bar plus the one between it and the zoom buttons. */
+private const val SIDE_BAR_SPACE = 20
 
 /** What floats over the page. Only one of these at a time. */
 enum class ReaderOverlay {
@@ -125,6 +130,25 @@ class ReaderOverlayController(
 			root.post {
 				updateBottomInset()
 				root.requestApplyInsets()
+			}
+		}
+	}
+
+	/** The zoom buttons are a view below the side bar, so they step inwards while it is there. */
+	fun onSideBarMeasured(width: Int) {
+		// This arrives during layout, when a new layout cannot be requested
+		root.post {
+			val end = if (root.layoutDirection == View.LAYOUT_DIRECTION_RTL) safeInsets.left else safeInsets.right
+			val margin = if (width > 0) {
+				end + width + root.resources.resolveDp(SIDE_BAR_SPACE)
+			} else {
+				root.resources.resolveDp(ZOOM_MARGIN)
+			}
+			val zoom = binding.zoomControl
+			val params = zoom.layoutParams as ViewGroup.MarginLayoutParams
+			if (params.marginEnd != margin) {
+				params.marginEnd = margin
+				zoom.layoutParams = params
 			}
 		}
 	}

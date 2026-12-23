@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.details.ui
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,18 +11,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
-import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.details.ui.model.ChapterListItem
 
 /** The chapters of a manga in reading order, split into what is left and what is behind the reader. */
@@ -53,6 +56,7 @@ fun ChapterRow(
 	currentPage: Int?,
 	corners: Corners,
 	onClick: () -> Unit,
+	onLongClick: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	val colors = MaterialTheme.colorScheme
@@ -65,12 +69,21 @@ fun ChapterRow(
 			item.chapter.scanlator?.takeIf { it.isNotBlank() },
 		).joinToString()
 	}
-	PressableSurface(
-		onClick = onClick,
-		corners = corners,
+	// PressableSurface has no long press, which selects chapters
+	val shape = corners.toShape()
+	Surface(
+		modifier = modifier
+			.fillMaxWidth()
+			.clip(shape)
+			.combinedClickable(
+				role = Role.Button,
+				onLongClickLabel = stringResource(R.string.deck_select),
+				onLongClick = onLongClick,
+				onClick = onClick,
+			),
+		shape = shape,
 		color = if (isInProgress) colors.secondaryContainer else colors.surfaceContainerHigh,
 		contentColor = if (item.isUnread && !isFinished) colors.onSurface else colors.onSurfaceVariant,
-		modifier = modifier.fillMaxWidth(),
 	) {
 		Row(
 			modifier = Modifier

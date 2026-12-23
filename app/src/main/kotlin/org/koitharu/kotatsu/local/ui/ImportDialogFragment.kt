@@ -1,24 +1,33 @@
 package org.koitharu.kotatsu.local.ui
 
 import android.net.Uri
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.os.OpenDocumentTreeHelper
-import org.koitharu.kotatsu.core.ui.AlertDialogFragment
+import org.koitharu.kotatsu.core.ui.compose.ActionRow
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
-import org.koitharu.kotatsu.databinding.DialogImportBinding
 import org.koitharu.kotatsu.local.data.LocalStorageManager
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class ImportDialogFragment : AlertDialogFragment<DialogImportBinding>(), View.OnClickListener {
+class ImportDialogFragment : ComposeSheet() {
 
 	@Inject
 	lateinit var storageManager: LocalStorageManager
@@ -30,32 +39,50 @@ class ImportDialogFragment : AlertDialogFragment<DialogImportBinding>(), View.On
 		startImport(listOfNotNull(it))
 	}
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): DialogImportBinding {
-		return DialogImportBinding.inflate(inflater, container, false)
-	}
-
-	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
-		return super.onBuildDialog(builder)
-			.setTitle(R.string._import)
-			.setNegativeButton(android.R.string.cancel, null)
-			.setCancelable(true)
-	}
-
-	override fun onViewBindingCreated(binding: DialogImportBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		binding.buttonDir.setOnClickListener(this)
-		binding.buttonFile.setOnClickListener(this)
-	}
-
-	override fun onClick(v: View) {
-		val res = when (v.id) {
-			R.id.button_file -> importFileCall.tryLaunch(arrayOf("*/*"))
-			R.id.button_dir -> importDirCall.tryLaunch(null)
-			else -> true
+	@Composable
+	override fun Content() {
+		SheetScaffold(
+			title = stringResource(R.string.import_title),
+			footer = {
+				TonalButton(
+					title = stringResource(android.R.string.cancel),
+					onClick = ::dismiss,
+					modifier = Modifier.fillMaxWidth(),
+				)
+			},
+		) {
+			Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+				Choice(
+					title = R.string.comics_archive,
+					description = R.string.comics_archive_import_description,
+					icon = R.drawable.ic_file_zip,
+					corners = Corners.column(0, 2, 26.dp),
+				) { importFileCall.tryLaunch(arrayOf("*/*")) }
+				Choice(
+					title = R.string.folder_with_images,
+					description = R.string.folder_with_images_import_description,
+					icon = R.drawable.ic_folder_file,
+					corners = Corners.column(1, 2, 26.dp),
+				) { importDirCall.tryLaunch(null) }
+			}
 		}
-		if (!res) {
-			Toast.makeText(v.context, R.string.operation_not_supported, Toast.LENGTH_SHORT).show()
-		}
+	}
+
+	@Composable
+	private fun Choice(title: Int, description: Int, icon: Int, corners: Corners, launch: () -> Boolean) {
+		val context = LocalContext.current
+		ActionRow(
+			title = stringResource(title),
+			corners = corners,
+			onClick = {
+				if (!launch()) {
+					Toast.makeText(context, R.string.operation_not_supported, Toast.LENGTH_SHORT).show()
+				}
+			},
+			support = stringResource(description),
+			color = MaterialTheme.colorScheme.surfaceContainerHigh,
+			leading = { Icon(painterResource(icon), contentDescription = null) },
+		)
 	}
 
 	private fun startImport(uris: Collection<Uri>) {
