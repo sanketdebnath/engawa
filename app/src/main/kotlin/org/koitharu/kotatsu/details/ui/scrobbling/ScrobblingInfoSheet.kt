@@ -91,7 +91,13 @@ class ScrobblingInfoSheet : ComposeSheet() {
 					dismiss()
 				},
 			)
-			TrackedDescription(info.description)
+			TrackedDescription(info.description, ::openLink)
+		}
+	}
+
+	private fun openLink(url: String) {
+		if (!router.openExternalBrowser(url)) {
+			Snackbar.make(requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
 	}
 

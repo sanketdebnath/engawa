@@ -28,11 +28,10 @@ import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
-import org.koitharu.kotatsu.core.util.ext.findActivity
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.joinToStringWithLimit
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.main.ui.owners.BottomNavOwner
+import org.koitharu.kotatsu.download.ui.worker.anchorAboveBar
 
 private const val TITLES_LIMIT = 120
 
@@ -152,9 +151,7 @@ class DownloadDialogFragment : ComposeSheet() {
 				if (isStarted) R.string.download_started else R.string.download_added,
 				Snackbar.LENGTH_LONG,
 			)
-			(host.context.findActivity() as? BottomNavOwner)?.let {
-				snackbar.anchorView = it.bottomNav
-			}
+			snackbar.anchorAboveBar(host)
 			val router = AppRouter.from(host)
 			if (router != null) {
 				snackbar.setAction(R.string.details) { router.openDownloads() }

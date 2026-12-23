@@ -82,12 +82,12 @@ fun ThumbGrid(
 	isLoadingAfter: Boolean = false,
 	onReachStart: () -> Unit = {},
 	onReachEnd: () -> Unit = {},
+	gridState: LazyGridState = rememberLazyGridState(),
 ) {
 	if (rows.isEmpty()) {
 		TabMessage(message, modifier)
 		return
 	}
-	val gridState = rememberLazyGridState()
 	PlaceAndLoadMore(gridState, rows, onReachStart, onReachEnd)
 	Box(modifier.fillMaxSize()) {
 		LazyVerticalGrid(

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -41,19 +42,22 @@ fun ChaptersTab(
 	onClick: (ChapterListItem) -> Unit,
 	onLongClick: (ChapterListItem) -> Unit,
 	modifier: Modifier = Modifier,
+	gridState: LazyGridState = rememberLazyGridState(),
 ) {
 	if (rows.isEmpty()) {
 		TabMessage(message, modifier)
 		return
 	}
-	val gridState = rememberLazyGridState()
 	var isPlaced by rememberSaveable { mutableStateOf(false) }
 	LaunchedEffect(gridState) {
 		if (!isPlaced) {
 			isPlaced = true
-			val current = rows.indexOfFirst { it is ChapterSheetRow.Chapter && it.item.isCurrent }
+			// A chapter that was held down to get here matters more than the current one
+			val target = rows.indexOfFirst { it is ChapterSheetRow.Chapter && it.item.chapter.id in selectedIds }
+				.takeIf { it >= 0 }
+				?: rows.indexOfFirst { it is ChapterSheetRow.Chapter && it.item.isCurrent }
 			// One row of what was read before stays in view
-			gridState.scrollToItem((current - 1).coerceAtLeast(0))
+			gridState.scrollToItem((target - 1).coerceAtLeast(0))
 		}
 	}
 	Box(modifier.fillMaxSize()) {

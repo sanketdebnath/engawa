@@ -177,6 +177,8 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 		openReader(current?.let(::ReaderState) ?: ReaderState(chapter.chapter.id, 0, 0))
 	}
 
+	override fun onChapterLongClick(chapter: ChapterListItem) = router.showChapterSelection(chapter.chapter.id)
+
 	override fun onChapterSearch(query: String) = viewModel.performChapterSearch(query)
 
 	override fun onPagesClick() = router.showChapterPagesSheet(

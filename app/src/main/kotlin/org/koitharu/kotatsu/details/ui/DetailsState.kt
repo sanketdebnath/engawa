@@ -25,6 +25,7 @@ data class DetailsState(
 	val branches: List<MangaBranch>,
 	val emptyReason: EmptyMangaReason?,
 	val isReversed: Boolean,
+	val isGrid: Boolean,
 	val isDownloadedOnly: Boolean,
 	val favouriteNames: List<String>,
 	val isTrackingAvailable: Boolean,
@@ -66,6 +67,7 @@ fun collectDetailsState(viewModel: DetailsViewModel): DetailsState? {
 	val branches by viewModel.branches.collectAsStateWithLifecycle()
 	val emptyReason by viewModel.emptyReason.collectAsStateWithLifecycle()
 	val isReversed by viewModel.isChaptersReversed.collectAsStateWithLifecycle()
+	val isGrid by viewModel.isChaptersInGridView.collectAsStateWithLifecycle()
 	val isDownloadedOnly by viewModel.isDownloadedOnly.collectAsStateWithLifecycle()
 	val categories by viewModel.favouriteCategories.collectAsStateWithLifecycle()
 	val tracking by viewModel.scrobblingInfo.collectAsStateWithLifecycle()
@@ -80,6 +82,7 @@ fun collectDetailsState(viewModel: DetailsViewModel): DetailsState? {
 		branches = branches,
 		emptyReason = emptyReason,
 		isReversed = isReversed,
+		isGrid = isGrid,
 		isDownloadedOnly = isDownloadedOnly,
 		favouriteNames = categories.map { it.title },
 		isTrackingAvailable = viewModel.isScrobblingAvailable,
@@ -125,6 +128,8 @@ interface DetailsListener {
 	fun onDownloadClick()
 
 	fun onChapterClick(chapter: ChapterListItem)
+
+	fun onChapterLongClick(chapter: ChapterListItem)
 
 	fun onChapterSearch(query: String)
 

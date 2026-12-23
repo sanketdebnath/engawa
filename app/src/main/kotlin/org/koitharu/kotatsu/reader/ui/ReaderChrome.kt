@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.reader.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
@@ -107,6 +108,9 @@ class FloatingBars {
  */
 @Composable
 fun ReaderChrome(controller: ReaderOverlayController, sources: ReaderChromeSources, listener: ReaderChromeListener) {
+	// Back closes a panel first, the way its own buttons do
+	BackHandler(enabled = controller.overlay == ReaderOverlay.READ_MODES) { controller.show(ReaderOverlay.CONTROLS) }
+	BackHandler(enabled = controller.overlay == ReaderOverlay.AUTO_SCROLL) { controller.show(ReaderOverlay.NONE) }
 	AnimatedContent(
 		targetState = controller.overlay,
 		modifier = Modifier.fillMaxSize(),
