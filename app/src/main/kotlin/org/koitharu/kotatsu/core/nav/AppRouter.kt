@@ -467,6 +467,14 @@ class AppRouter private constructor(
         }.showDistinct()
     }
 
+    /** The chapters sheet, already selecting [chapterId]. */
+    fun showChapterSelection(chapterId: Long) {
+        ChaptersPagesSheet().withArgs(2) {
+            putInt(KEY_TAB, ChaptersPagesSheet.TAB_CHAPTERS)
+            putLong(KEY_ID, chapterId)
+        }.showDistinct()
+    }
+
     fun showScrobblingSelectorSheet(manga: Manga, scrobblerService: ScrobblerService?) {
         ScrobblingSelectorSheet().withArgs(2) {
             putParcelable(KEY_MANGA, ParcelableManga(manga))

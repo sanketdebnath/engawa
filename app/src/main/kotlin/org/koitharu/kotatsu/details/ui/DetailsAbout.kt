@@ -5,6 +5,7 @@ import android.text.style.URLSpan
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,8 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +57,7 @@ import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.library.ui.Cover
+import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.list.domain.ReadingProgress
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.ContentRating
@@ -200,43 +205,52 @@ fun DetailsDescription(
 	val description = state.details.description
 	val text = remember(description, listener) { description?.withSafeLinks(listener::onLinkClick) }
 	Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+		val shown = text?.takeIf { it.isNotBlank() } ?: AnnotatedString(stringResource(R.string.no_description))
+		// Opened up, the text can be selected, so only the arrow folds it away. Folded, a tap anywhere opens it.
+		val expand = if (isExpanded) {
+			Modifier
+		} else {
+			Modifier.clickable(onClickLabel = stringResource(R.string.details_show_more)) { onExpandedChange(true) }
+		}
 		Row(
 			modifier = Modifier
 				.fillMaxWidth()
-				.clickable(
-					onClickLabel = stringResource(
-						if (isExpanded) R.string.details_show_less else R.string.details_show_more,
-					),
-				) { onExpandedChange(!isExpanded) }
+				.then(expand)
 				.heightIn(min = 48.dp),
 			horizontalArrangement = Arrangement.spacedBy(8.dp),
 			verticalAlignment = Alignment.Bottom,
 		) {
-			Text(
-				text = text?.takeIf { it.isNotBlank() } ?: AnnotatedString(stringResource(R.string.no_description)),
-				modifier = Modifier.weight(1f),
-				style = MaterialTheme.typography.bodyLarge,
-				maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_LINES,
-				overflow = TextOverflow.Ellipsis,
-			)
-			Icon(
-				painter = painterResource(if (isExpanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
-				contentDescription = null,
-			)
+			if (isExpanded) {
+				SelectionContainer(Modifier.weight(1f)) {
+					Text(shown, style = MaterialTheme.typography.bodyLarge)
+				}
+				HeaderButton(R.drawable.ic_expand_less, stringResource(R.string.details_show_less)) {
+					onExpandedChange(false)
+				}
+			} else {
+				Text(
+					text = shown,
+					modifier = Modifier.weight(1f),
+					style = MaterialTheme.typography.bodyLarge,
+					maxLines = COLLAPSED_LINES,
+					overflow = TextOverflow.Ellipsis,
+				)
+				Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null)
+			}
 		}
 		if (isExpanded) {
-			Facts(state)
+			SelectionContainer { Facts(state) }
 			FactLinks(state, listener)
 			if (state.tags.isNotEmpty()) {
 				FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
 					for (tag in state.tags) {
-						ChoiceChip(
-							title = tag.title?.toString().orEmpty(),
-							isSelected = false,
-							onClick = { listener.onTagClick(tag) },
-							modifier = Modifier.padding(bottom = 6.dp),
-							icon = tag.icon,
-						)
+						val title = tag.title?.toString().orEmpty()
+						val onClick = { listener.onTagClick(tag) }
+						if (tag.tint == 0) {
+							ChoiceChip(title, false, onClick, Modifier.padding(bottom = 6.dp), tag.icon)
+						} else {
+							WarningChip(title, colorResource(tag.tint), onClick, Modifier.padding(bottom = 6.dp))
+						}
 					}
 				}
 			}
@@ -244,8 +258,29 @@ fun DetailsDescription(
 	}
 }
 
+/** A genre on the warning list. [ChoiceChip] has no tint. */
+@Composable
+private fun WarningChip(title: String, tint: Color, onClick: () -> Unit, modifier: Modifier) {
+	PressableSurface(
+		onClick = onClick,
+		corners = Corners(16.dp),
+		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		contentColor = tint,
+		modifier = modifier,
+	) {
+		Box(
+			modifier = Modifier
+				.heightIn(min = 48.dp)
+				.padding(horizontal = 18.dp, vertical = 6.dp),
+			contentAlignment = Alignment.Center,
+		) {
+			Text(title, style = MaterialTheme.typography.labelLarge)
+		}
+	}
+}
+
 /** Descriptions come from websites, so only web links in them can be opened. */
-private fun CharSequence.withSafeLinks(onClick: (String) -> Unit): AnnotatedString {
+internal fun CharSequence.withSafeLinks(onClick: (String) -> Unit): AnnotatedString {
 	val source = this
 	return buildAnnotatedString {
 		append(source.toString())

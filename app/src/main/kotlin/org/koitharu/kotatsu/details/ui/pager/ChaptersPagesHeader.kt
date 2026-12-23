@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.details.ui.pager
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -17,16 +18,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
@@ -34,11 +39,13 @@ import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.library.ui.LibraryMenu
 import org.koitharu.kotatsu.library.ui.LibraryMenuItem
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val MIN_GRID_SIZE = 50f
 private const val MAX_GRID_SIZE = 150f
 private const val GRID_SIZE_STEPS = 19
+private val SwipeDistance = 64.dp
 
 /** Something to do with what is selected in the open tab. */
 class SelectionAction(
@@ -67,6 +74,30 @@ fun SheetTabs(
 		},
 		onClick = onSelect,
 	)
+}
+
+/** A sideways swipe moves to the tab beside the open one. */
+@Composable
+fun Modifier.swipeTabs(isEnabled: Boolean, onSwipe: (Int) -> Unit): Modifier {
+	if (!isEnabled) {
+		return this
+	}
+	val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+	val latestOnSwipe by rememberUpdatedState(onSwipe)
+	return pointerInput(isRtl) {
+		var distance = 0f
+		detectHorizontalDragGestures(
+			onDragStart = { distance = 0f },
+			onDragEnd = { latestOnSwipe(swipeStep(distance, SwipeDistance.toPx(), isRtl)) },
+		) { _, amount -> distance += amount }
+	}
+}
+
+/** @return how many tabs to move on: the next one comes in from the end side */
+internal fun swipeStep(distance: Float, threshold: Float, isRtl: Boolean): Int = when {
+	abs(distance) < threshold -> 0
+	(distance < 0) != isRtl -> 1
+	else -> -1
 }
 
 @Composable
