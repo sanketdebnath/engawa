@@ -4,11 +4,82 @@
 
 	<style name="ThemeOverlay.Kotatsu.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
 		<item name="alertDialogStyle">@style/AlertDialog.Kotatsu</item>
-		<item name="dialogCornerRadius">@dimen/m3_alert_dialog_corner_size</item>
+		<item name="dialogCornerRadius">36dp</item>
+		<item name="colorBackgroundFloating">?attr/colorSurfaceContainerHigh</item>
+		<!-- Selection is ink, orange is kept for the confirm button -->
+		<item name="colorControlActivated">?attr/colorOnSurface</item>
+		<item name="android:colorControlActivated">?attr/colorOnSurface</item>
+		<item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.Kotatsu.Title</item>
+		<item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialog.Kotatsu.Body</item>
+		<item name="buttonBarPositiveButtonStyle">@style/Widget.Kotatsu.Button.Dialog</item>
+		<item name="buttonBarNegativeButtonStyle">@style/Widget.Kotatsu.Button.Dialog.Tonal</item>
+		<!-- Neutral is a real choice in some dialogs, so it looks like one -->
+		<item name="buttonBarNeutralButtonStyle">@style/Widget.Kotatsu.Button.Dialog.Tonal</item>
+	</style>
+
+	<!-- The Material centered overlay would bring back its own buttons and type, so it is not used -->
+	<style name="ThemeOverlay.Kotatsu.AlertDialog.Centered">
+		<item name="materialAlertDialogTitlePanelStyle">@style/MaterialAlertDialog.Material3.Title.Panel.CenterStacked</item>
+		<item name="materialAlertDialogTitleIconStyle">@style/MaterialAlertDialog.Material3.Title.Icon.CenterStacked</item>
+		<item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.Kotatsu.Title.Centered</item>
 	</style>
 
 	<style name="AlertDialog.Kotatsu" parent="MaterialAlertDialog.Material3">
-		<item name="android:background">@drawable/m3_popup_background</item>
+		<item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
+		<item name="shapeAppearance">@style/ShapeAppearance.Kotatsu.Dialog</item>
+	</style>
+
+	<style name="ShapeAppearance.Kotatsu.Dialog" parent="">
+		<item name="cornerFamily">rounded</item>
+		<item name="cornerSize">36dp</item>
+	</style>
+
+	<style name="MaterialAlertDialog.Kotatsu.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+		<item name="android:textAppearance">@style/TextAppearance.Kotatsu.DialogTitle</item>
+		<item name="android:textColor">?attr/colorOnSurface</item>
+	</style>
+
+	<style name="MaterialAlertDialog.Kotatsu.Title.Centered">
+		<item name="android:layout_gravity">center</item>
+		<item name="android:gravity">center</item>
+		<item name="android:textAlignment">gravity</item>
+	</style>
+
+	<style name="MaterialAlertDialog.Kotatsu.Body" parent="MaterialAlertDialog.Material3.Body.Text">
+		<item name="android:textAppearance">@style/TextAppearance.Material3.BodyLarge</item>
+		<item name="android:textColor">?attr/colorOnSurface</item>
+	</style>
+
+	<style name="TextAppearance.Kotatsu.DialogTitle" parent="TextAppearance.Material3.HeadlineSmall">
+		<item name="android:textSize">23sp</item>
+		<item name="lineHeight">28sp</item>
+		<item name="android:fontFamily">roboto-flex</item>
+		<item name="fontFamily">roboto-flex</item>
+		<item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 730, \'wdth\' 110</item>
+	</style>
+
+	<style name="TextAppearance.Kotatsu.DialogButton" parent="TextAppearance.Material3.LabelLarge">
+		<item name="android:textSize">16sp</item>
+		<item name="android:fontFamily">roboto-flex</item>
+		<item name="fontFamily">roboto-flex</item>
+		<item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 700</item>
+	</style>
+
+	<!-- 62dp with 3dp insets: a 56dp pill, and 6dp between pills when they stack -->
+	<style name="Widget.Kotatsu.Button.Dialog" parent="Widget.Material3.Button">
+		<item name="android:minWidth">64dp</item>
+		<item name="android:minHeight">62dp</item>
+		<item name="android:insetTop">3dp</item>
+		<item name="android:insetBottom">3dp</item>
+		<item name="android:paddingLeft">24dp</item>
+		<item name="android:paddingRight">24dp</item>
+		<item name="android:layout_marginStart">6dp</item>
+		<item name="android:textAppearance">@style/TextAppearance.Kotatsu.DialogButton</item>
+		<item name="cornerRadius">28dp</item>
+	</style>
+
+	<style name="Widget.Kotatsu.Button.Dialog.Tonal">
+		<item name="materialThemeOverlay">@style/ThemeOverlay.Material3.Button.TonalButton</item>
 	</style>
 
 	<!-- Bottom sheet -->
@@ -71,12 +142,6 @@
 		<item name="cornerSize">12dp</item>
 	</style>
 
-	<style name="ShapeAppearanceOverlay.Material3.Corner.None" parent="">
-		<item name="cornerSizeBottomLeft">0dp</item>
-		<item name="cornerSizeBottomRight">0dp</item>
-		<item name="cornerSizeTopLeft">0dp</item>
-		<item name="cornerSizeTopRight">0dp</item>
-	</style>
 
 	<!--Preferences-->
 

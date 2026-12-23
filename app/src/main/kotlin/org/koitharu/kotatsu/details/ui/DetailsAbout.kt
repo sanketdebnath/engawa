@@ -54,6 +54,7 @@ import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
+import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.library.ui.Cover
@@ -242,17 +243,22 @@ fun DetailsDescription(
 			SelectionContainer { Facts(state) }
 			FactLinks(state, listener)
 			if (state.tags.isNotEmpty()) {
-				FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-					for (tag in state.tags) {
-						val title = tag.title?.toString().orEmpty()
-						val onClick = { listener.onTagClick(tag) }
-						if (tag.tint == 0) {
-							ChoiceChip(title, false, onClick, Modifier.padding(bottom = 6.dp), tag.icon)
-						} else {
-							WarningChip(title, colorResource(tag.tint), onClick, Modifier.padding(bottom = 6.dp))
-						}
-					}
-				}
+				TagChips(state.tags, listener::onTagClick)
+			}
+		}
+	}
+}
+
+@Composable
+internal fun TagChips(tags: List<ChipsView.ChipModel>, onTagClick: (ChipsView.ChipModel) -> Unit) {
+	FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+		for (tag in tags) {
+			val title = tag.title?.toString().orEmpty()
+			val onClick = { onTagClick(tag) }
+			if (tag.tint == 0) {
+				ChoiceChip(title, false, onClick, Modifier.padding(bottom = 6.dp), tag.icon)
+			} else {
+				WarningChip(title, colorResource(tag.tint), onClick, Modifier.padding(bottom = 6.dp))
 			}
 		}
 	}

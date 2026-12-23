@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.list.ui.preview
 
-import android.text.Html
-import android.text.SpannableString
+import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import androidx.core.text.getSpans
@@ -14,19 +13,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.model.getPreferredBranch
 import org.koitharu.kotatsu.core.model.parcelable.ParcelableManga
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.ui.BaseViewModel
+import org.koitharu.kotatsu.core.util.ext.isReplacement
 import org.koitharu.kotatsu.core.util.ext.require
-import org.koitharu.kotatsu.core.util.ext.sanitize
 import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.list.domain.MangaListMapper
 import org.koitharu.kotatsu.list.domain.ReadingProgress.Companion.PROGRESS_NONE
@@ -38,7 +35,6 @@ class PreviewViewModel @Inject constructor(
 	private val mangaListMapper: MangaListMapper,
 	private val repositoryFactory: MangaRepository.Factory,
 	private val historyRepository: HistoryRepository,
-	private val imageGetter: Html.ImageGetter,
 ) : BaseViewModel() {
 
 	val manga = MutableStateFlow(
@@ -66,17 +62,11 @@ class PreviewViewModel @Inject constructor(
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, null)
 
 	val description = manga
-		.distinctUntilChangedBy { it.description.orEmpty() }
-		.transformLatest {
-			val description = it.description
-			if (description.isNullOrEmpty()) {
-				emit(null)
-			} else {
-				emit(description.parseAsHtml().filterSpans().sanitize())
-				emit(description.parseAsHtml(imageGetter = imageGetter).filterSpans())
-			}
-		}.combine(isLoading) { desc, loading ->
-			if (loading) null else desc ?: ""
+		.map { it.description.orEmpty() }
+		.distinctUntilChanged()
+		.map { it.parseAsHtml().filterSpans() }
+		.combine(isLoading) { desc, loading ->
+			if (loading) null else desc
 		}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5000), null)
 
 	val tagsChips = manga.map {
@@ -91,10 +81,16 @@ class PreviewViewModel @Inject constructor(
 	}
 
 	private fun Spanned.filterSpans(): CharSequence {
-		val spannable = SpannableString.valueOf(this)
+		val spannable = SpannableStringBuilder(this)
 		val spans = spannable.getSpans<ForegroundColorSpan>()
 		for (span in spans) {
 			spannable.removeSpan(span)
+		}
+		// Pictures cannot be shown, and would leave their placeholder characters behind
+		for (i in spannable.lastIndex downTo 0) {
+			if (spannable[i].isReplacement()) {
+				spannable.delete(i, i + 1)
+			}
 		}
 		return spannable.trim()
 	}
