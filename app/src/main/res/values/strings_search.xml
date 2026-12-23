@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="search_close">Close search</string>
+	<string name="search_clear_recent">Clear all</string>
+	<string name="search_forget_query">Remove %1$s from recent searches</string>
+	<string name="search_none_here">No “%1$s” here</string>
+	<string name="search_none_here_hint">It may be on one of your sources</string>
+	<string name="search_all_sources">Search all sources</string>
+	<string name="search_your_manga">Your manga</string>
+	<string name="search_elsewhere">Elsewhere</string>
+	<string name="search_use_source">Use %1$s</string>
+	<string name="search_best_match">Best match</string>
+	<string name="search_also_found">Also found</string>
+	<string name="search_found_at">Found on %1$s</string>
+	<string name="search_read_here">You read it here</string>
+	<string name="search_same_chapters">Same chapters</string>
+	<string name="search_shown_above">Everything it found is shown above</string>
+	<string name="search_open_source">Open %1$s</string>
+	<string name="search_no_answer">%1$s did not answer</string>
+	<string name="search_everything">All sources</string>
+	<string name="bookmark_open_page">Open page %1$d</string>
+	<string name="bookmark_saved">Saved: %1$s</string>
+	<string name="bookmark_saved_chapter">%1$s. Saved: %2$s</string>
+	<string name="welcome_engawa">Welcome to Engawa</string>
+	<string name="welcome_languages_hint">Choose the languages you read. You can change sources later in settings.</string>
+	<string name="welcome_all_languages">Show all languages</string>
+	<string name="welcome_folders">Folders on this device</string>
+	<plurals name="search_source_count">
+		<item quantity="one">%1$d source</item>
+		<item quantity="other">%1$d sources</item>
+	</plurals>
+	<plurals name="search_fewer_chapters">
+		<item quantity="one">%1$d fewer</item>
+		<item quantity="other">%1$d fewer</item>
+	</plurals>
+	<plurals name="search_more_chapters">
+		<item quantity="one">%1$d more</item>
+		<item quantity="other">%1$d more</item>
+	</plurals>
+	<plurals name="bookmark_page_count">
+		<item quantity="one">%1$d page</item>
+		<item quantity="other">%1$d pages</item>
+	</plurals>
+</resources>

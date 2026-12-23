@@ -1,30 +1,32 @@
 package org.koitharu.kotatsu.alternatives.ui
 
+import androidx.compose.runtime.Immutable
 import org.koitharu.kotatsu.core.model.chaptersCount
-import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.parsers.model.Manga
 
+@Immutable
 data class MangaAlternativeModel(
 	val mangaModel: MangaGridModel,
 	private val referenceChapters: Int,
-) : ListModel {
+) {
 
 	val manga: Manga
 		get() = mangaModel.manga
 
 	val chaptersCount = manga.chaptersCount()
 
-	val chaptersDiff: Int
-		get() = if (referenceChapters == 0 || chaptersCount == 0) 0 else chaptersCount - referenceChapters
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is MangaAlternativeModel && other.manga.id == manga.id
-	}
-
-	override fun getChangePayload(previousState: ListModel): Any? = if (previousState is MangaAlternativeModel) {
-		mangaModel.getChangePayload(previousState.mangaModel)
-	} else {
-		null
-	}
+	/** Null when one of the sides has no chapters, because then there is nothing to compare. */
+	val chaptersDiff: Int?
+		get() = if (referenceChapters == 0 || chaptersCount == 0) null else chaptersCount - referenceChapters
 }
+
+/** @param current the manga that is being moved, null until its details are read */
+@Immutable
+data class AlternativesState(
+	val current: MangaAlternativeModel?,
+	val results: List<MangaAlternativeModel>,
+	val isLoading: Boolean,
+	val isMoving: Boolean,
+	val canSearchMore: Boolean,
+)

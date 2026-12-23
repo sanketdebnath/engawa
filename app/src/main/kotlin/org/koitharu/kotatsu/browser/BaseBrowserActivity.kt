@@ -5,6 +5,7 @@ import android.view.View
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.nav.AppRouter
@@ -14,6 +15,7 @@ import org.koitharu.kotatsu.core.network.webview.adblock.AdBlock
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.parser.ParserMangaRepository
 import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
 import org.koitharu.kotatsu.core.util.ext.configureForParser
 import org.koitharu.kotatsu.core.util.ext.consumeAll
 import org.koitharu.kotatsu.databinding.ActivityBrowserBinding
@@ -33,6 +35,15 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>(), Bro
 	@Inject
 	lateinit var adBlock: AdBlock
 
+	@Inject
+	lateinit var imageLoader: ImageLoader
+
+	protected val barState = BrowserBarState()
+
+	/** Null where another browser would be of no use, because its cookies stay there. */
+	protected open val onOpenExternal: (() -> Unit)?
+		get() = null
+
 	private lateinit var onBackPressedCallback: WebViewBackPressedCallback
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,6 +51,7 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>(), Bro
 		if (!setContentViewWebViewSafe { ActivityBrowserBinding.inflate(layoutInflater) }) {
 			return
 		}
+		setBars()
 		viewBinding.webView.webChromeClient = ProgressChromeClient(viewBinding.progressBar)
 		onBackPressedCallback = WebViewBackPressedCallback(viewBinding.webView)
 		onBackPressedDispatcher.addCallback(onBackPressedCallback)
@@ -59,22 +71,56 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>(), Bro
 		repository: ParserMangaRepository?
 	)
 
+	protected open fun onCloseClick() {
+		viewBinding.webView.stopLoading()
+		finishAfterTransition()
+	}
+
+	protected open fun onReloadClick() {
+		viewBinding.webView.reload()
+	}
+
+	private fun setBars() {
+		barState.title = title?.toString().orEmpty()
+		viewBinding.barView.setContent {
+			EngawaTheme(imageLoader) {
+				BrowserBar(barState, onClose = ::onCloseClick, onReload = ::onReloadClick)
+			}
+		}
+		viewBinding.navigationView.setContent {
+			EngawaTheme(imageLoader) {
+				BrowserNavigation(
+					state = barState,
+					onBack = viewBinding.webView::goBack,
+					onForward = viewBinding.webView::goForward,
+					onOpenExternal = onOpenExternal,
+				)
+			}
+		}
+	}
+
+	private fun updateBars() {
+		val webView = viewBinding.webView
+		// Asked from the page itself. The address that was requested can differ after a redirect.
+		barState.address = pageAddressOf(webView.url)
+		barState.canGoBack = webView.canGoBack()
+		barState.canGoForward = webView.canGoForward()
+	}
+
 	override fun onApplyWindowInsets(
 		v: View,
 		insets: WindowInsetsCompat
 	): WindowInsetsCompat {
 		val type = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
 		val barsInsets = insets.getInsets(type)
-		viewBinding.webView.updatePadding(
+		viewBinding.root.updatePadding(
 			left = barsInsets.left,
+			top = barsInsets.top,
 			right = barsInsets.right,
 			bottom = barsInsets.bottom,
 		)
-		viewBinding.appbar.updatePadding(
-			left = barsInsets.left,
-			right = barsInsets.right,
-			top = barsInsets.top,
-		)
+		// Leaves more of the page visible while someone types in it
+		viewBinding.navigationView.isVisible = !insets.isVisible(WindowInsetsCompat.Type.ime())
 		return insets.consumeAll(type)
 	}
 
@@ -102,10 +148,12 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>(), Bro
 
 	override fun onTitleChanged(title: CharSequence, subtitle: CharSequence?) {
 		this.title = title
-		supportActionBar?.subtitle = subtitle
+		barState.title = title.toString()
+		updateBars()
 	}
 
 	override fun onHistoryChanged() {
 		onBackPressedCallback.onHistoryChanged()
+		updateBars()
 	}
 }

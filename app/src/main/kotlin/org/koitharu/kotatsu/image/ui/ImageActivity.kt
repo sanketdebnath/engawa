@@ -1,16 +1,19 @@
 package org.koitharu.kotatsu.image.ui
 
+import android.Manifest
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
-import androidx.swiperefreshlayout.widget.CircularProgressDrawable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ErrorResult
@@ -27,99 +30,82 @@ import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.image.CoilMemoryCacheKey
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.core.ui.util.PopupMenuMediator
+import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
 import org.koitharu.kotatsu.core.util.ShareHelper
-import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.enqueueWith
-import org.koitharu.kotatsu.core.util.ext.getDisplayIcon
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getParcelableExtraCompat
-import org.koitharu.kotatsu.core.util.ext.getThemeColor
+import org.koitharu.kotatsu.core.util.ext.isHttpUrl
+import org.koitharu.kotatsu.core.util.ext.isZipUri
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.start
+import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.databinding.ActivityImageBinding
-import org.koitharu.kotatsu.databinding.ItemErrorStateBinding
 import javax.inject.Inject
-import androidx.appcompat.R as appcompatR
 
+/** One image that can be zoomed. The image view is a plain view, and only the controls over it are Compose. */
 @AndroidEntryPoint
-class ImageActivity : BaseActivity<ActivityImageBinding>(),
-	ImageRequest.Listener,
-	View.OnClickListener {
+class ImageActivity : BaseActivity<ActivityImageBinding>(), ImageRequest.Listener {
 
 	@Inject
 	lateinit var coil: ImageLoader
 
-	private var errorBinding: ItemErrorStateBinding? = null
 	private val viewModel: ImageViewModel by viewModels()
-	private lateinit var menuMediator: PopupMenuMediator
+	private var loadState by mutableStateOf<ImageLoadState>(ImageLoadState.Loading)
+
+	private val permissionLauncher = registerForActivityResult(
+		ActivityResultContracts.RequestPermission(),
+	) { isGranted ->
+		if (isGranted) {
+			chooseDestination()
+		}
+	}
+
+	private val saveLauncher = registerForActivityResult(
+		ActivityResultContracts.CreateDocument("image/png"),
+	) { uri ->
+		if (uri != null) {
+			viewModel.saveImage(uri)
+		}
+	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(ActivityImageBinding.inflate(layoutInflater))
-		viewBinding.buttonBack.setOnClickListener(this)
-		viewBinding.buttonMenu.setOnClickListener(this)
-
-		val menuProvider = ImageMenuProvider(
-			activity = this,
-			snackbarHost = viewBinding.root,
-			viewModel = viewModel,
-		)
-		menuMediator = PopupMenuMediator(menuProvider)
-		viewModel.isLoading.observe(this, ::onLoadingStateChanged)
+		viewBinding.composeView.setContent {
+			val isSaving by viewModel.isLoading.collectAsStateWithLifecycle()
+			// Real glass blurs Compose content only, so the bars over this view are solid
+			EngawaTheme(coil) {
+				ImageControls(
+					state = loadState,
+					isSaving = isSaving,
+					onBack = ::dispatchNavigateUp,
+					onRetry = ::loadImage,
+					onSave = ::saveImage,
+					onOpenBrowser = if (intent.dataString?.isHttpUrl() == true) ::openBrowser else null,
+				)
+			}
+		}
 		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.root, null))
 		viewModel.onImageSaved.observeEvent(this, ::onImageSaved)
 		loadImage()
 	}
 
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_back -> dispatchNavigateUp()
-			R.id.button_menu -> menuMediator.onLongClick(v)
-			else -> loadImage()
-		}
-	}
-
 	override fun onError(request: ImageRequest, result: ErrorResult) {
-		viewBinding.progressBar.hide()
-		with(errorBinding ?: ItemErrorStateBinding.bind(viewBinding.stubError.inflate())) {
-			errorBinding = this
-			root.isVisible = true
-			textViewError.text = result.throwable.getDisplayMessage(resources)
-			textViewError.setCompoundDrawablesWithIntrinsicBounds(0, result.throwable.getDisplayIcon(), 0, 0)
-			buttonRetry.isVisible = true
-			buttonRetry.setOnClickListener(this@ImageActivity)
-		}
+		loadState = ImageLoadState.Failed(result.throwable.getDisplayMessage(resources))
 	}
 
 	override fun onStart(request: ImageRequest) {
-		viewBinding.progressBar.show()
-		(errorBinding?.root ?: viewBinding.stubError).isVisible = false
+		loadState = ImageLoadState.Loading
 	}
 
 	override fun onSuccess(request: ImageRequest, result: SuccessResult) {
-		viewBinding.progressBar.hide()
-		(errorBinding?.root ?: viewBinding.stubError).isVisible = false
+		loadState = ImageLoadState.Ready
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
-		val barsInsets = insets.getInsets(typeMask)
-		val baseMargin = v.resources.getDimensionPixelOffset(R.dimen.screen_padding)
-		viewBinding.buttonMenu.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-			marginEnd = barsInsets.end(v) + baseMargin
-			topMargin = barsInsets.top + baseMargin
-		}
-		viewBinding.buttonBack.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-			marginStart = barsInsets.start(v) + baseMargin
-			topMargin = barsInsets.top + baseMargin
-		}
-		return insets.consumeAll(typeMask)
-	}
+	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat = insets
 
 	private fun loadImage() {
 		ImageRequest.Builder(this)
@@ -133,27 +119,40 @@ class ImageActivity : BaseActivity<ActivityImageBinding>(),
 			.enqueueWith(coil)
 	}
 
+	private fun saveImage() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+			permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+		} else {
+			chooseDestination()
+		}
+	}
+
+	private fun chooseDestination() {
+		val name = intent.data?.let {
+			if (it.isZipUri()) {
+				it.fragment
+			} else {
+				it.lastPathSegment
+			}?.substringBeforeLast('.')?.plus(".png")
+		}
+		if (name == null || !saveLauncher.tryLaunch(name)) {
+			Snackbar.make(viewBinding.root, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+		}
+	}
+
+	private fun openBrowser() {
+		router.openBrowser(
+			url = intent.dataString ?: return,
+			source = intent.getStringExtra(AppRouter.KEY_SOURCE)?.let { MangaSource(it) },
+			title = null,
+		)
+	}
+
 	private fun onImageSaved(uri: Uri) {
 		Snackbar.make(viewBinding.root, R.string.page_saved, Snackbar.LENGTH_LONG)
 			.setAction(R.string.share) {
 				ShareHelper(this).shareImage(uri)
 			}.show()
-	}
-
-	private fun onLoadingStateChanged(isLoading: Boolean) {
-		val button = viewBinding.buttonMenu
-		button.isClickable = !isLoading
-		if (isLoading) {
-			button.setImageDrawable(
-				CircularProgressDrawable(this).also {
-					it.setStyle(CircularProgressDrawable.LARGE)
-					it.setColorSchemeColors(getThemeColor(appcompatR.attr.colorControlNormal))
-					it.start()
-				},
-			)
-		} else {
-			button.setImageResource(appcompatR.drawable.abc_ic_menu_overflow_material)
-		}
 	}
 
 	private class SsivTarget(

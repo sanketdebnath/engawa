@@ -1,58 +1,46 @@
 package org.koitharu.kotatsu.search.ui.multi
 
+import android.os.Build
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
-import android.view.View
 import androidx.activity.viewModels
-import androidx.appcompat.view.ActionMode
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
+import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
-import org.koitharu.kotatsu.core.ui.widgets.TipView
-import org.koitharu.kotatsu.core.util.ShareHelper
-import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.invalidateNestedItemDecorations
-import org.koitharu.kotatsu.core.util.ext.observe
+import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.databinding.ActivitySearchBinding
-import org.koitharu.kotatsu.list.domain.ListFilterOption
-import org.koitharu.kotatsu.list.ui.MangaSelectionDecoration
-import org.koitharu.kotatsu.list.ui.adapter.MangaListListener
-import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
-import org.koitharu.kotatsu.list.ui.model.ListHeader
-import org.koitharu.kotatsu.list.ui.model.MangaListModel
-import org.koitharu.kotatsu.list.ui.size.DynamicItemSizeResolver
-import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.parsers.model.MangaTag
+import org.koitharu.kotatsu.library.ui.DeckCardViewModel
+import org.koitharu.kotatsu.library.ui.LibraryContent
+import org.koitharu.kotatsu.library.ui.LibraryMenuItem
+import org.koitharu.kotatsu.library.ui.LibraryScreen
+import org.koitharu.kotatsu.library.ui.LibraryState
+import org.koitharu.kotatsu.library.ui.PlaceHeader
 import org.koitharu.kotatsu.search.domain.SearchKind
-import org.koitharu.kotatsu.search.ui.multi.adapter.SearchAdapter
-import javax.inject.Inject
+import org.koitharu.kotatsu.search.ui.FoundMangaActions
+import org.koitharu.kotatsu.search.ui.FoundMangaListener
 
 @AndroidEntryPoint
-class SearchActivity :
-	BaseActivity<ActivitySearchBinding>(),
-	MangaListListener,
-	ListSelectionController.Callback {
-
-	@Inject
-	lateinit var settings: AppSettings
+class SearchActivity : ComposeActivity() {
 
 	private val viewModel by viewModels<SearchViewModel>()
-	private lateinit var selectionController: ListSelectionController
+	private val cardViewModel by viewModels<DeckCardViewModel>()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivitySearchBinding.inflate(layoutInflater))
 		title = when (viewModel.kind) {
 			SearchKind.SIMPLE,
 			SearchKind.TITLE -> viewModel.query
@@ -65,139 +53,133 @@ class SearchActivity :
 
 			SearchKind.TAG -> getString(R.string.inline_preference_pattern, getString(R.string.genre), viewModel.query)
 		}
+		setScreen { Screen() }
+		viewModel.onError.observeEvent(this, SnackbarErrorObserver(snackbarHost, null))
+	}
 
-		val itemClickListener = OnListItemClickListener<SearchResultsListModel> { item, view ->
-			if (item.listFilter == null) {
-				router.openSearch(item.source, viewModel.query)
+	@Composable
+	private fun Screen() {
+		val state by viewModel.content.collectAsStateWithLifecycle()
+		var isDeck by rememberSaveable { mutableStateOf(false) }
+		val listener = remember { ResultsListener { isDeck = !isDeck } }
+		val place = PlaceHeader(
+			onBack = ::dispatchNavigateUp,
+			subtitle = stringResource(R.string.search_results),
+		)
+		// The list also shows loading and errors, which the cards have no room for
+		if (isDeck && state.manga.isNotEmpty()) {
+			ResultsDeck(state.manga, place, listener)
+		} else {
+			SearchResultsScreen(title.toString(), menu(), place, state, listener)
+		}
+	}
+
+	@Composable
+	private fun ResultsDeck(manga: List<MergedManga>, place: PlaceHeader, listener: ResultsListener) {
+		val context = LocalContext.current
+		val progress by cardViewModel.progress.collectAsStateWithLifecycle()
+		val back by cardViewModel.back.collectAsStateWithLifecycle()
+		val mergedById = remember(manga) { manga.associateBy { it.id } }
+		val libraryState = remember(manga) {
+			val leads = manga.map { it.lead }
+			LibraryState(
+				content = LibraryContent.Covers(leads, leads),
+				filters = emptyList(),
+				notices = emptyList(),
+				footer = null,
+			)
+		}
+		LibraryScreen(
+			title = title.toString(),
+			menu = menu(),
+			state = libraryState,
+			isGrid = false,
+			gridScale = settings.gridSize / 100f,
+			actions = FoundMangaActions,
+			progress = progress,
+			back = back,
+			scrollToStart = remember { emptyFlow<Unit>() },
+			firstCoverAction = null,
+			onCardChange = { item, isTurned -> cardViewModel.showCard(item?.toMangaWithOverride(), isTurned) },
+			onRetryBack = cardViewModel::retry,
+			listener = listener,
+			place = place,
+			captionOf = { item ->
+				val merged = mergedById[item.id]
+				if (merged != null && merged.versions.size > 1) {
+					stringResource(R.string.search_found_at, sourceCount(merged))
+				} else {
+					item.source.getTitle(context)
+				}
+			},
+		)
+	}
+
+	@Composable
+	private fun menu(): List<LibraryMenuItem> {
+		val isPinnedOnly by viewModel.isPinnedOnly.collectAsStateWithLifecycle()
+		val isEmptyHidden by viewModel.isEmptyHidden.collectAsStateWithLifecycle()
+		val kinds = SearchKind.entries.map { kind ->
+			LibraryMenuItem(stringResource(kind.titleResId), isSelected = kind == viewModel.kind) { openKind(kind) }
+		}
+		return kinds + listOf(
+			LibraryMenuItem(stringResource(R.string.pinned_sources_only), R.drawable.ic_pin, isPinnedOnly) {
+				viewModel.setPinnedOnly(!isPinnedOnly)
+			},
+			LibraryMenuItem(stringResource(R.string.hide_empty_sources), R.drawable.ic_eye_off, isEmptyHidden) {
+				viewModel.setHideEmpty(!isEmptyHidden)
+			},
+			LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_retry) { viewModel.retry() },
+		)
+	}
+
+	@get:StringRes
+	private val SearchKind.titleResId: Int
+		get() = when (this) {
+			SearchKind.SIMPLE -> R.string.simple
+			SearchKind.TITLE -> R.string.name
+			SearchKind.AUTHOR -> R.string.author
+			SearchKind.TAG -> R.string.genre
+		}
+
+	private fun openKind(kind: SearchKind) {
+		if (kind == viewModel.kind) {
+			return
+		}
+		router.openSearch(viewModel.query, kind)
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out, 0)
+		} else {
+			overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+		}
+		finishAfterTransition()
+	}
+
+	private inner class ResultsListener(onDeckToggled: () -> Unit) :
+		FoundMangaListener(snackbarHost, router, cardViewModel, onDeckToggled),
+		SearchResultsListener {
+
+		override fun onOpenList(result: SourceResult) {
+			if (result.listFilter == null) {
+				router.openSearch(result.source, viewModel.query)
 			} else {
-				router.openList(item.source, item.listFilter, item.sortOrder)
+				router.openList(result.source, result.listFilter, result.sortOrder)
 			}
 		}
-		val sizeResolver = DynamicItemSizeResolver(resources, this, settings, adjustWidth = true)
-		val selectionDecoration = MangaSelectionDecoration(this)
-		selectionController = ListSelectionController(
-			appCompatDelegate = delegate,
-			decoration = selectionDecoration,
-			registryOwner = this,
-			callback = this,
-		)
-		val adapter = SearchAdapter(
-			listener = this,
-			itemClickListener = itemClickListener,
-			sizeResolver = sizeResolver,
-			selectionDecoration = selectionDecoration,
-		)
-		viewBinding.recyclerView.adapter = adapter
-		viewBinding.recyclerView.setHasFixedSize(true)
-		viewBinding.recyclerView.addItemDecoration(TypedListSpacingDecoration(this, true))
 
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
-		supportActionBar?.setSubtitle(R.string.search_results)
-
-		addMenuProvider(SearchMenuProvider(this, viewModel))
-
-		viewModel.list.observe(this, adapter)
-		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.recyclerView, null))
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val barsInsets = insets.systemBarsInsets
-		viewBinding.toolbar.updatePadding(
-			top = barsInsets.top,
-			left = barsInsets.left,
-			right = barsInsets.right,
-		)
-		viewBinding.recyclerView.setPadding(
-			left = barsInsets.left,
-			top = 0,
-			right = barsInsets.right,
-			bottom = barsInsets.bottom,
-		)
-		return insets.consumeAllSystemBarsInsets()
-	}
-
-	override fun onItemClick(item: MangaListModel, view: View) {
-		if (!selectionController.onItemClick(item.id)) {
-			router.openDetails(item.toMangaWithOverride())
-		}
-	}
-
-	override fun onItemLongClick(item: MangaListModel, view: View): Boolean {
-		return selectionController.onItemLongClick(view, item.id)
-	}
-
-	override fun onItemContextClick(item: MangaListModel, view: View): Boolean {
-		return selectionController.onItemContextClick(view, item.id)
-	}
-
-	override fun onReadClick(manga: Manga, view: View) {
-		if (!selectionController.onItemClick(manga.id)) {
-			router.openReader(manga)
-		}
-	}
-
-	override fun onTagClick(manga: Manga, tag: MangaTag, view: View) {
-		if (!selectionController.onItemClick(manga.id)) {
-			router.openList(tag)
-		}
-	}
-
-	override fun onRetryClick(error: Throwable) {
-		viewModel.retry()
-	}
-
-	override fun onFilterOptionClick(option: ListFilterOption) = Unit
-
-	override fun onFilterClick(view: View?) = Unit
-
-	override fun onEmptyActionClick() = viewModel.continueSearch()
-
-	override fun onListHeaderClick(item: ListHeader, view: View) = Unit
-
-	override fun onFooterButtonClick() = viewModel.continueSearch()
-
-	override fun onPrimaryButtonClick(tipView: TipView) = Unit
-
-	override fun onSecondaryButtonClick(tipView: TipView) = Unit
-
-	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
-		viewBinding.recyclerView.invalidateNestedItemDecorations()
-	}
-
-	override fun onCreateActionMode(
-		controller: ListSelectionController,
-		menuInflater: MenuInflater,
-		menu: Menu
-	): Boolean {
-		menuInflater.inflate(R.menu.mode_remote, menu)
-		return true
-	}
-
-	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
-		return when (item.itemId) {
-			R.id.action_share -> {
-				ShareHelper(this).shareMangaLinks(collectSelectedItems())
-				mode?.finish()
-				true
+		override fun onRetry(failed: SourceResult) {
+			val error = failed.error
+			if (error == null || error.requiredActionResId == 0) {
+				viewModel.retry(failed)
+				return
 			}
-
-			R.id.action_favourite -> {
-				router.showFavoriteDialog(collectSelectedItems())
-				mode?.finish()
-				true
+			lifecycleScope.launch {
+				if (exceptionResolver.resolve(error)) {
+					viewModel.retry(failed)
+				}
 			}
-
-			R.id.action_save -> {
-				router.showDownloadDialog(collectSelectedItems(), viewBinding.recyclerView)
-				mode?.finish()
-				true
-			}
-
-			else -> false
 		}
-	}
 
-	private fun collectSelectedItems(): Set<Manga> {
-		return viewModel.getItems(selectionController.peekCheckedIds())
+		override fun onSearchDisabledSources() = viewModel.continueSearch()
 	}
 }

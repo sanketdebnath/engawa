@@ -3,63 +3,64 @@ package org.koitharu.kotatsu.settings.override
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.view.View
 import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.filterNotNull
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.core.ui.model.MangaOverride
-import org.koitharu.kotatsu.core.util.ext.consumeAll
+import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
-import org.koitharu.kotatsu.databinding.ActivityOverrideEditBinding
-import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
+import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.picker.ui.PageImagePickContract
-import com.google.android.material.R as materialR
 
+/** Lets the reader give a manga a name, a cover and a rating of their own. */
 @AndroidEntryPoint
-class OverrideConfigActivity : BaseActivity<ActivityOverrideEditBinding>(), View.OnClickListener,
-	ActivityResultCallback<Uri?> {
+class OverrideConfigActivity : ComposeActivity(), ActivityResultCallback<Uri?>, OverrideListener {
 
 	private val viewModel: OverrideConfigViewModel by viewModels()
 
 	private val pickCoverFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument(), this)
 	private val pickPageLauncher = registerForActivityResult(PageImagePickContract(), this)
 
+	private var errorMessage by mutableStateOf<String?>(null)
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityOverrideEditBinding.inflate(layoutInflater))
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = true)
-		viewBinding.buttonDone.setOnClickListener(this)
-		viewBinding.buttonPickFile.setOnClickListener(this)
-		viewBinding.buttonPickPage.setOnClickListener(this)
-		viewBinding.buttonResetCover.setOnClickListener(this)
-		viewBinding.layoutName.setEndIconOnClickListener(this)
-		viewModel.data.filterNotNull().observe(this, ::onDataChanged)
+		setScreen {
+			val data by viewModel.data.collectAsStateWithLifecycle()
+			val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+			var name by rememberSaveable { mutableStateOf<String?>(null) }
+			LaunchedEffect(data == null) {
+				if (name == null) {
+					name = data?.second?.run { title.orEmpty() }
+				}
+			}
+			OverrideScreen(
+				data = data,
+				name = name.orEmpty(),
+				isLoading = isLoading,
+				errorMessage = errorMessage,
+				onNameChange = { name = it },
+				listener = this,
+			)
+		}
 		viewModel.onSaved.observeEvent(this) { onDataSaved() }
-		viewModel.isLoading.observe(this, ::onLoadingStateChanged)
-		viewModel.onError.observeEvent(this, ::onError)
-	}
-
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
-		val barsInsets = insets.getInsets(typeMask)
-		viewBinding.root.setPadding(
-			barsInsets.left,
-			barsInsets.top,
-			barsInsets.right,
-			barsInsets.bottom,
-		)
-		return insets.consumeAll(typeMask)
+		viewModel.onError.observeEvent(this) { errorMessage = it.getDisplayMessage(resources) }
+		viewModel.isLoading.observe(this) { isLoading ->
+			if (isLoading) {
+				errorMessage = null
+			}
+		}
 	}
 
 	override fun onActivityResult(result: Uri?) {
@@ -71,55 +72,21 @@ class OverrideConfigActivity : BaseActivity<ActivityOverrideEditBinding>(), View
 		}
 	}
 
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_done -> viewModel.save(
-				title = viewBinding.editName.text?.toString()?.trim(),
-			)
+	override fun onBack() = dispatchNavigateUp()
 
-			materialR.id.text_input_end_icon -> viewBinding.editName.text?.clear()
-
-			R.id.button_reset_cover -> viewModel.updateCover(null)
-			R.id.button_pick_file -> {
-				if (!pickCoverFileLauncher.tryLaunch(arrayOf("image/*"))) {
-					Snackbar.make(
-						viewBinding.imageViewCover,
-						R.string.operation_not_supported,
-						Snackbar.LENGTH_SHORT,
-					).show()
-				}
-			}
-
-			R.id.button_pick_page -> {
-				val manga = viewModel.data.value?.first
-				pickPageLauncher.launch(manga)
-			}
+	override fun onPickFile() {
+		if (!pickCoverFileLauncher.tryLaunch(arrayOf("image/*"))) {
+			Snackbar.make(snackbarHost, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
 	}
 
-	private fun onDataChanged(data: Pair<Manga, MangaOverride>) {
-		val (manga, override) = data
-		viewBinding.imageViewCover.setImageAsync(override.coverUrl.ifNullOrEmpty { manga.coverUrl }, manga)
-		viewBinding.layoutName.placeholderText = manga.title
-		if (viewBinding.editName.tag == null) {
-			viewBinding.editName.setText(override.title)
-			viewBinding.editName.tag = override.title
-		}
-		viewBinding.buttonResetCover.isEnabled = !override.coverUrl.isNullOrEmpty()
-	}
+	override fun onPickPage() = pickPageLauncher.launch(viewModel.data.value?.first)
 
-	private fun onError(e: Throwable) {
-		viewBinding.textViewError.text = e.getDisplayMessage(resources)
-		viewBinding.textViewError.isVisible = true
-	}
+	override fun onResetCover() = viewModel.updateCover(null)
 
-	private fun onLoadingStateChanged(isLoading: Boolean) {
-		viewBinding.buttonDone.isEnabled = !isLoading
-		viewBinding.editName.isEnabled = !isLoading
-		if (isLoading) {
-			viewBinding.textViewError.isVisible = false
-		}
-	}
+	override fun onRatingChange(rating: ContentRating?) = viewModel.updateContentRating(rating)
+
+	override fun onSave(name: String) = viewModel.save(title = name.trim())
 
 	private fun onDataSaved() {
 		setResult(RESULT_OK)

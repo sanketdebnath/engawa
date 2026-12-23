@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.suggestions.ui
 
-import org.koitharu.kotatsu.core.ui.FragmentContainerActivity
+import org.koitharu.kotatsu.library.ui.SectionActivity
+import org.koitharu.kotatsu.library.ui.SuggestionsDeckFragment
 
-class SuggestionsActivity : FragmentContainerActivity(SuggestionsFragment::class.java)
+class SuggestionsActivity : SectionActivity(SuggestionsDeckFragment::class.java)

@@ -1,0 +1,195 @@
+package org.koitharu.kotatsu.core.ui.compose
+
+import android.app.Dialog
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.viewbinding.ViewBinding
+import coil3.ImageLoader
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import dev.chrisbanes.haze.HazeState
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.observeAsFlow
+import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
+import javax.inject.Inject
+import com.google.android.material.R as materialR
+
+/** Lets the activity and sheet base classes, which are built around view binding, hold a Compose screen. */
+class ComposeBinding(val composeView: ComposeView) : ViewBinding {
+
+	override fun getRoot(): View = composeView
+}
+
+/** A full screen drawn in Compose. It keeps the app lock and screenshot rules of [BaseActivity]. */
+abstract class ComposeActivity : BaseActivity<ComposeBinding>() {
+
+	@Inject
+	lateinit var settings: AppSettings
+
+	@Inject
+	lateinit var imageLoader: ImageLoader
+
+	/** Where snackbars attach. */
+	protected val snackbarHost: View
+		get() = viewBinding.root
+
+	protected fun setScreen(content: @Composable () -> Unit) {
+		setContentView(ComposeBinding(ComposeView(this)))
+		viewBinding.composeView.setContent {
+			val isGlassEnabled by remember {
+				settings.observeAsFlow(AppSettings.KEY_GLASS) { isGlassEnabled }
+			}.collectAsStateWithLifecycle(settings.isGlassEnabled)
+			val glassState = remember(isGlassEnabled) {
+				if (isGlassEnabled && isGlassSupported) HazeState() else null
+			}
+			EngawaTheme(imageLoader, glassState, content)
+		}
+	}
+
+	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat = insets
+}
+
+/** A bottom sheet drawn in Compose. On tablets it opens from the side, like the older sheets. */
+abstract class ComposeSheet : BaseAdaptiveSheet<ComposeBinding>() {
+
+	@Inject
+	lateinit var imageLoader: ImageLoader
+
+	@Composable
+	protected abstract fun Content()
+
+	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?) =
+		ComposeBinding(ComposeView(inflater.context))
+
+	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
+		super.onViewBindingCreated(binding, savedInstanceState)
+		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		binding.composeView.setContent {
+			EngawaTheme(imageLoader) { Content() }
+		}
+	}
+
+	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog = super.onCreateDialog(savedInstanceState).also {
+		// A sheet has its own window, which does not inherit the screenshot protection of the screen below
+		val activityFlags = requireActivity().window.attributes.flags
+		if (activityFlags and WindowManager.LayoutParams.FLAG_SECURE != 0) {
+			it.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+		}
+	}
+
+	override fun onStart() {
+		super.onStart()
+		// The sheet draws its own shape
+		dialog?.findViewById<View>(materialR.id.design_bottom_sheet)?.background = null
+		// Half open, the footer of a tall sheet would start below the screen
+		(dialog as? BottomSheetDialog)?.behavior?.takeIf { it.isFitToContents }?.let {
+			it.skipCollapsed = true
+			it.state = BottomSheetBehavior.STATE_EXPANDED
+		}
+	}
+
+	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat = insets
+}
+
+/**
+ * The surface of a sheet, with its handle and title.
+ *
+ * @param isScrollable false when [content] has a lazy list of its own. That list then needs [sheetScroll].
+ * @param footer stays in place below the scrolling content
+ */
+@Composable
+fun SheetScaffold(
+	title: String?,
+	modifier: Modifier = Modifier,
+	isScrollable: Boolean = true,
+	footer: (@Composable () -> Unit)? = null,
+	content: @Composable ColumnScope.() -> Unit,
+) {
+	val colors = MaterialTheme.colorScheme
+	Surface(
+		modifier = modifier.fillMaxWidth(),
+		shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
+		color = colors.surfaceContainerLow,
+		contentColor = colors.onSurface,
+	) {
+		Column(
+			Modifier
+				.navigationBarsPadding()
+				.imePadding(),
+		) {
+			Box(
+				Modifier
+					.align(Alignment.CenterHorizontally)
+					.padding(top = 12.dp, bottom = 11.dp)
+					.size(36.dp, 5.dp)
+					.background(colors.onSurfaceVariant, CircleShape),
+			)
+			Column(
+				modifier = Modifier
+					.weight(1f, fill = false)
+					.then(
+						if (isScrollable) {
+							Modifier
+								.sheetScroll()
+								.verticalScroll(rememberScrollState())
+						} else {
+							Modifier
+						},
+					)
+					.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
+				verticalArrangement = Arrangement.spacedBy(20.dp),
+			) {
+				if (title != null) {
+					Text(
+						text = title,
+						modifier = Modifier.semantics { heading() },
+						style = MaterialTheme.typography.titleLarge,
+					)
+				}
+				content()
+			}
+			if (footer != null) {
+				Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) { footer() }
+			}
+		}
+	}
+}
+
+/** Hands leftover scrolling to the sheet, so that it can be dragged away from the top of a list. */
+@Composable
+fun Modifier.sheetScroll(): Modifier = nestedScroll(rememberNestedScrollInteropConnection())

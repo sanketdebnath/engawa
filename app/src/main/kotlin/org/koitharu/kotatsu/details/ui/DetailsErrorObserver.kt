@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.details.ui
 
+import android.view.View
 import com.google.android.material.snackbar.Snackbar
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.UnsupportedSourceException
@@ -13,10 +14,11 @@ import org.koitharu.kotatsu.parsers.exception.ParseException
 
 class DetailsErrorObserver(
 	override val activity: DetailsActivity,
+	host: View,
 	private val viewModel: DetailsViewModel,
 	resolver: ExceptionResolver?,
 ) : ErrorObserver(
-	activity.viewBinding.scrollView, null, resolver,
+	host, null, resolver,
 	{ isResolved ->
 		if (isResolved) {
 			viewModel.reload()
@@ -26,7 +28,7 @@ class DetailsErrorObserver(
 
 	override suspend fun emit(value: Throwable) {
 		val snackbar = Snackbar.make(host, value.getDisplayMessage(host.context.resources), Snackbar.LENGTH_SHORT)
-		snackbar.setAnchorView(activity.viewBinding.containerBottomSheet)
+		snackbar.setAnchorView(activity.bottomSheet)
 		if (value is NotFoundException || value is UnsupportedSourceException) {
 			snackbar.duration = Snackbar.LENGTH_INDEFINITE
 		}

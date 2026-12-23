@@ -1,5 +1,5 @@
 package org.koitharu.kotatsu.bookmarks.ui
 
-import org.koitharu.kotatsu.core.ui.FragmentContainerActivity
+import org.koitharu.kotatsu.library.ui.SectionActivity
 
-class AllBookmarksActivity : FragmentContainerActivity(AllBookmarksFragment::class.java)
+class AllBookmarksActivity : SectionActivity(AllBookmarksFragment::class.java)

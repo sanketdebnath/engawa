@@ -1,281 +1,263 @@
 package org.koitharu.kotatsu.reader.ui.config
 
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.CompoundButton
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.activityViewModels
-import androidx.transition.TransitionManager
-import com.google.android.material.button.MaterialButtonToggleGroup
-import com.google.android.material.slider.Slider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderMode
-import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
-import org.koitharu.kotatsu.core.util.ext.consume
+import org.koitharu.kotatsu.core.ui.compose.ActionRow
+import org.koitharu.kotatsu.core.ui.compose.ActionTile
+import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
+import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.core.util.ext.findParentCallback
-import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.core.util.ext.setValueRounded
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
-import org.koitharu.kotatsu.core.util.progress.IntPercentLabelFormatter
-import org.koitharu.kotatsu.databinding.SheetReaderConfigBinding
 import org.koitharu.kotatsu.reader.domain.PageLoader
 import org.koitharu.kotatsu.reader.ui.ReaderViewModel
 import org.koitharu.kotatsu.reader.ui.ScreenOrientationHelper
+import org.koitharu.kotatsu.reader.ui.SliderRow
 import javax.inject.Inject
+import kotlin.math.roundToInt
+
+private const val TILES_IN_ROW = 3
 
 @AndroidEntryPoint
-class ReaderConfigSheet :
-    BaseAdaptiveSheet<SheetReaderConfigBinding>(),
-    View.OnClickListener,
-    MaterialButtonToggleGroup.OnButtonCheckedListener,
-    CompoundButton.OnCheckedChangeListener,
-    Slider.OnChangeListener {
+class ReaderConfigSheet : ComposeSheet() {
 
-    private val viewModel by activityViewModels<ReaderViewModel>()
+	private val viewModel by activityViewModels<ReaderViewModel>()
 
-    @Inject
-    lateinit var orientationHelper: ScreenOrientationHelper
+	@Inject
+	lateinit var orientationHelper: ScreenOrientationHelper
 
-    @Inject
-    lateinit var mangaRepositoryFactory: MangaRepository.Factory
+	@Inject
+	lateinit var mangaRepositoryFactory: MangaRepository.Factory
 
-    @Inject
-    lateinit var pageLoader: PageLoader
+	@Inject
+	lateinit var pageLoader: PageLoader
 
-    private lateinit var mode: ReaderMode
-    private lateinit var imageServerDelegate: ImageServerDelegate
+	@Inject
+	lateinit var settings: AppSettings
 
-    @Inject
-    lateinit var settings: AppSettings
+	private lateinit var imageServerDelegate: ImageServerDelegate
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        mode = arguments?.getInt(AppRouter.KEY_READER_MODE)
-            ?.let { ReaderMode.valueOf(it) }
-            ?: ReaderMode.STANDARD
-        imageServerDelegate = ImageServerDelegate(
-            mangaRepositoryFactory = mangaRepositoryFactory,
-            mangaSource = viewModel.getMangaOrNull()?.source,
-        )
-    }
+	/** Null while the source offers no choice of servers. */
+	private val imageServer = MutableStateFlow<String?>(null)
 
-    override fun onCreateViewBinding(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-    ): SheetReaderConfigBinding {
-        return SheetReaderConfigBinding.inflate(inflater, container, false)
-    }
+	private val callback: Callback?
+		get() = findParentCallback(Callback::class.java)
 
-    override fun onViewBindingCreated(
-        binding: SheetReaderConfigBinding,
-        savedInstanceState: Bundle?,
-    ) {
-        super.onViewBindingCreated(binding, savedInstanceState)
-        observeScreenOrientation()
-        binding.buttonStandard.isChecked = mode == ReaderMode.STANDARD
-        binding.buttonReversed.isChecked = mode == ReaderMode.REVERSED
-        binding.buttonWebtoon.isChecked = mode == ReaderMode.WEBTOON
-        binding.buttonVertical.isChecked = mode == ReaderMode.VERTICAL
-        binding.switchDoubleReader.isChecked = settings.isReaderDoubleOnLandscape
-        binding.switchDoubleReader.isEnabled = mode == ReaderMode.STANDARD || mode == ReaderMode.REVERSED
-        binding.switchDoubleFoldable.isChecked = settings.isReaderDoubleOnFoldable
-        binding.switchDoubleFoldable.isEnabled = binding.switchDoubleReader.isEnabled
-        binding.sliderDoubleSensitivity.setValueRounded(settings.readerDoublePagesSensitivity * 100f)
-        binding.sliderDoubleSensitivity.setLabelFormatter(IntPercentLabelFormatter(binding.root.context))
-        binding.adjustSensitivitySlider(withAnimation = false)
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		imageServerDelegate = ImageServerDelegate(
+			mangaRepositoryFactory = mangaRepositoryFactory,
+			mangaSource = viewModel.getMangaOrNull()?.source,
+		)
+	}
 
-        binding.checkableGroup.addOnButtonCheckedListener(this)
-        binding.buttonSavePage.setOnClickListener(this)
-        binding.buttonScreenRotate.setOnClickListener(this)
-        binding.buttonSettings.setOnClickListener(this)
-        binding.buttonImageServer.setOnClickListener(this)
-        binding.buttonColorFilter.setOnClickListener(this)
-        binding.buttonScrollTimer.setOnClickListener(this)
-        binding.buttonBookmark.setOnClickListener(this)
-        binding.switchDoubleReader.setOnCheckedChangeListener(this)
-        binding.switchDoubleFoldable.setOnCheckedChangeListener(this)
-        binding.sliderDoubleSensitivity.addOnChangeListener(this)
+	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
+		super.onViewBindingCreated(binding, savedInstanceState)
+		viewLifecycleScope.launch {
+			if (imageServerDelegate.isAvailable()) {
+				updateImageServer()
+			}
+		}
+	}
 
-        viewModel.isBookmarkAdded.observe(viewLifecycleOwner) {
-            binding.buttonBookmark.setText(if (it) R.string.bookmark_remove else R.string.bookmark_add)
-            binding.buttonBookmark.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                if (it) R.drawable.ic_bookmark_checked else R.drawable.ic_bookmark, 0, 0, 0,
-            )
-        }
+	@Composable
+	override fun Content() {
+		val mode by viewModel.readerMode.collectAsStateWithLifecycle()
+		val isAutoRotation by remember { orientationHelper.observeAutoOrientation() }
+			.collectAsStateWithLifecycle(remember { orientationHelper.isAutoRotationEnabled })
+		SheetScaffold(stringResource(R.string.reader_options)) {
+			Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+				ReadModeRow(mode, onSelect = { callback?.onReaderModeChanged(it) })
+				Text(
+					text = stringResource(R.string.reader_mode_hint),
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
+			Tiles(isAutoRotation)
+			Switches(isPaged = mode == ReaderMode.STANDARD || mode == ReaderMode.REVERSED, isAutoRotation)
+		}
+	}
 
-        viewLifecycleScope.launch {
-            val isAvailable = imageServerDelegate.isAvailable()
-            if (isAvailable) {
-                bindImageServerTitle()
-            }
-            binding.buttonImageServer.isVisible = isAvailable
-        }
-    }
+	@Composable
+	private fun Tiles(isAutoRotation: Boolean) {
+		val isBookmarkAdded by viewModel.isBookmarkAdded.collectAsStateWithLifecycle()
+		val tiles = listOfNotNull(
+			Tile(R.string.save_page, R.drawable.ic_save) {
+				callback?.let {
+					it.onSavePageClick()
+					dismissAllowingStateLoss()
+				}
+			},
+			Tile(
+				title = if (isBookmarkAdded) R.string.bookmark_remove else R.string.bookmark_add,
+				icon = if (isBookmarkAdded) R.drawable.ic_bookmark_checked else R.drawable.ic_bookmark,
+				onClick = viewModel::toggleBookmark,
+			),
+			Tile(R.string.automatic_scroll, R.drawable.ic_timer) {
+				callback?.let {
+					it.onScrollTimerClick(isLongClick = false)
+					dismissAllowingStateLoss()
+				}
+			},
+			Tile(R.string.color_correction, R.drawable.ic_palette, ::openColorFilter),
+			if (isAutoRotation) {
+				null
+			} else {
+				Tile(R.string.rotate_screen, R.drawable.ic_screen_rotation) {
+					orientationHelper.isLandscape = !orientationHelper.isLandscape
+				}
+			},
+			Tile(R.string.reader_all_settings, R.drawable.ic_settings) {
+				router.openReaderSettings()
+				dismissAllowingStateLoss()
+			},
+		)
+		Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+			for (row in tiles.chunked(TILES_IN_ROW)) {
+				Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+					for (tile in row) {
+						ActionTile(stringResource(tile.title), tile.icon, tile.onClick, Modifier.weight(1f))
+					}
+					repeat(TILES_IN_ROW - row.size) { Spacer(Modifier.weight(1f)) }
+				}
+			}
+		}
+	}
 
-    override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-        val typeMask = WindowInsetsCompat.Type.systemBars()
-        viewBinding?.scrollView?.updatePadding(
-            bottom = insets.getInsets(typeMask).bottom,
-        )
-        return insets.consume(v, typeMask, bottom = true)
-    }
+	@Composable
+	private fun Switches(isPaged: Boolean, isAutoRotation: Boolean) {
+		var isDoubleInLandscape by remember { mutableStateOf(settings.isReaderDoubleOnLandscape) }
+		var isDoubleOnFoldable by remember { mutableStateOf(settings.isReaderDoubleOnFoldable) }
+		var sensitivity by remember { mutableFloatStateOf(settings.readerDoublePagesSensitivity.coerceIn(0f, 1f)) }
+		var isRotationLocked by remember { mutableStateOf(orientationHelper.isLocked) }
+		val server by imageServer.collectAsStateWithLifecycle()
+		val hasSensitivity = isPaged && (isDoubleInLandscape || isDoubleOnFoldable)
+		val rowCount = 2 + listOf(hasSensitivity, isAutoRotation, server != null).count { it }
+		var index = 0
+		Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+			SwitchRow(
+				title = stringResource(R.string.reader_two_pages),
+				isChecked = isDoubleInLandscape,
+				corners = Corners.column(index++, rowCount, 26.dp),
+				onChange = {
+					isDoubleInLandscape = it
+					settings.isReaderDoubleOnLandscape = it
+					callback?.onDoubleModeChanged(it)
+				},
+				support = stringResource(R.string.reader_two_pages_hint),
+				isEnabled = isPaged,
+			)
+			SwitchRow(
+				title = stringResource(R.string.reader_two_pages_foldable),
+				isChecked = isDoubleOnFoldable,
+				corners = Corners.column(index++, rowCount, 26.dp),
+				onChange = {
+					isDoubleOnFoldable = it
+					settings.isReaderDoubleOnFoldable = it
+					callback?.onDoubleModeChanged(isDoubleInLandscape)
+				},
+				isEnabled = isPaged,
+			)
+			if (hasSensitivity) {
+				SliderRow(
+					title = stringResource(R.string.reader_two_pages_sensitivity),
+					value = sensitivity,
+					range = 0f..1f,
+					valueText = stringResource(
+						R.string.percent_string_pattern,
+						(sensitivity * 100).roundToInt().toString(),
+					),
+					corners = Corners.column(index++, rowCount, 26.dp),
+					onChange = {
+						sensitivity = it
+						settings.readerDoublePagesSensitivity = it
+					},
+				)
+			}
+			if (isAutoRotation) {
+				SwitchRow(
+					title = stringResource(R.string.lock_screen_rotation),
+					isChecked = isRotationLocked,
+					corners = Corners.column(index++, rowCount, 26.dp),
+					onChange = {
+						isRotationLocked = it
+						orientationHelper.isLocked = it
+					},
+				)
+			}
+			server?.let { name ->
+				ActionRow(
+					title = stringResource(R.string.image_server),
+					corners = Corners.column(index, rowCount, 26.dp),
+					onClick = ::selectImageServer,
+					support = name,
+					trailing = { Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null) },
+				)
+			}
+		}
+	}
 
-    override fun onClick(v: View) {
-        when (v.id) {
-            R.id.button_settings -> {
-                router.openReaderSettings()
-                dismissAllowingStateLoss()
-            }
+	private fun openColorFilter() {
+		val page = viewModel.getCurrentPage() ?: return
+		val manga = viewModel.getMangaOrNull() ?: return
+		router.openColorFilterConfig(manga, page)
+	}
 
-            R.id.button_scroll_timer -> {
-                findParentCallback(Callback::class.java)?.onScrollTimerClick(false) ?: return
-                dismissAllowingStateLoss()
-            }
+	private fun selectImageServer() {
+		viewLifecycleScope.launch {
+			if (imageServerDelegate.showDialog(requireContext())) {
+				updateImageServer()
+				pageLoader.invalidate(clearCache = true)
+				viewModel.switchChapterBy(0)
+			}
+		}
+	}
 
-            R.id.button_save_page -> {
-                findParentCallback(Callback::class.java)?.onSavePageClick() ?: return
-                dismissAllowingStateLoss()
-            }
+	private suspend fun updateImageServer() {
+		imageServer.value = imageServerDelegate.getValue() ?: getString(R.string.automatic)
+	}
 
-            R.id.button_screen_rotate -> {
-                orientationHelper.isLandscape = !orientationHelper.isLandscape
-            }
+	private class Tile(val title: Int, val icon: Int, val onClick: () -> Unit)
 
-            R.id.button_bookmark -> {
-                viewModel.toggleBookmark()
-            }
+	interface Callback {
 
-            R.id.button_color_filter -> {
-                val page = viewModel.getCurrentPage() ?: return
-                val manga = viewModel.getMangaOrNull() ?: return
-                router.openColorFilterConfig(manga, page)
-            }
+		fun onReaderModeChanged(mode: ReaderMode)
 
-            R.id.button_image_server -> viewLifecycleScope.launch {
-                if (imageServerDelegate.showDialog(v.context)) {
-                    bindImageServerTitle()
-                    pageLoader.invalidate(clearCache = true)
-                    viewModel.switchChapterBy(0)
-                }
-            }
-        }
-    }
+		fun onDoubleModeChanged(isEnabled: Boolean)
 
-    override fun onCheckedChanged(buttonView: CompoundButton, isChecked: Boolean) {
-        when (buttonView.id) {
-            R.id.switch_screen_lock_rotation -> {
-                orientationHelper.isLocked = isChecked
-            }
+		fun onSavePageClick()
 
-            R.id.switch_double_reader -> {
-                settings.isReaderDoubleOnLandscape = isChecked
-                viewBinding?.adjustSensitivitySlider(withAnimation = true)
-                findParentCallback(Callback::class.java)?.onDoubleModeChanged(isChecked)
-            }
+		fun onScrollTimerClick(isLongClick: Boolean)
 
-            R.id.switch_double_foldable -> {
-                settings.isReaderDoubleOnFoldable = isChecked
-                // Re-evaluate double-page considering foldable state and current manual toggle
-                findParentCallback(Callback::class.java)?.onDoubleModeChanged(settings.isReaderDoubleOnLandscape)
-            }
-        }
-    }
-
-    override fun onValueChange(slider: Slider, value: Float, fromUser: Boolean) {
-        settings.readerDoublePagesSensitivity = value / 100f
-    }
-
-    override fun onButtonChecked(
-        group: MaterialButtonToggleGroup?,
-        checkedId: Int,
-        isChecked: Boolean,
-    ) {
-        if (!isChecked) {
-            return
-        }
-        val newMode = when (checkedId) {
-            R.id.button_standard -> ReaderMode.STANDARD
-            R.id.button_webtoon -> ReaderMode.WEBTOON
-            R.id.button_reversed -> ReaderMode.REVERSED
-            R.id.button_vertical -> ReaderMode.VERTICAL
-            else -> return
-        }
-        viewBinding?.run {
-            switchDoubleReader.isEnabled = newMode == ReaderMode.STANDARD || newMode == ReaderMode.REVERSED
-            switchDoubleFoldable.isEnabled = switchDoubleReader.isEnabled
-            adjustSensitivitySlider(withAnimation = true)
-        }
-        if (newMode == mode) {
-            return
-        }
-        findParentCallback(Callback::class.java)?.onReaderModeChanged(newMode) ?: return
-        mode = newMode
-    }
-
-    private fun observeScreenOrientation() {
-        orientationHelper.observeAutoOrientation()
-            .onEach {
-                with(requireViewBinding()) {
-                    buttonScreenRotate.isGone = it
-                    switchScreenLockRotation.isVisible = it
-                    updateOrientationLockSwitch()
-                }
-            }.launchIn(viewLifecycleScope)
-    }
-
-    private fun updateOrientationLockSwitch() {
-        val switch = viewBinding?.switchScreenLockRotation ?: return
-        switch.setOnCheckedChangeListener(null)
-        switch.isChecked = orientationHelper.isLocked
-        switch.setOnCheckedChangeListener(this)
-    }
-
-    private suspend fun bindImageServerTitle() {
-        viewBinding?.buttonImageServer?.text = getString(
-            R.string.inline_preference_pattern,
-            getString(R.string.image_server),
-            imageServerDelegate.getValue() ?: getString(R.string.automatic),
-        )
-    }
-
-    private fun SheetReaderConfigBinding.adjustSensitivitySlider(withAnimation: Boolean) {
-        val isSubOptionsVisible = switchDoubleReader.isEnabled && switchDoubleReader.isChecked
-        val needTransition = withAnimation && (
-            (isSubOptionsVisible != sliderDoubleSensitivity.isVisible) ||
-                (isSubOptionsVisible != textDoubleSensitivity.isVisible) ||
-                (isSubOptionsVisible != switchDoubleFoldable.isVisible)
-            )
-        if (needTransition) {
-            TransitionManager.beginDelayedTransition(layoutMain)
-        }
-        sliderDoubleSensitivity.isVisible = isSubOptionsVisible
-        textDoubleSensitivity.isVisible = isSubOptionsVisible
-        switchDoubleFoldable.isVisible = isSubOptionsVisible
-    }
-
-    interface Callback {
-
-        fun onReaderModeChanged(mode: ReaderMode)
-
-        fun onDoubleModeChanged(isEnabled: Boolean)
-
-        fun onSavePageClick()
-
-        fun onScrollTimerClick(isLongClick: Boolean)
-
-        fun onBookmarkClick()
-    }
+		fun onBookmarkClick()
+	}
 }

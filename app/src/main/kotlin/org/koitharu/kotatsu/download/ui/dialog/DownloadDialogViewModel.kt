@@ -28,6 +28,7 @@ import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.local.data.LocalMangaRepository
 import org.koitharu.kotatsu.local.data.LocalStorageManager
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.util.mapToSet
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.parsers.util.sizeOrZero
@@ -68,6 +69,9 @@ class DownloadDialogViewModel @Inject constructor(
 		),
 	)
 	val isOptionsLoading = MutableStateFlow(true)
+
+	/** The chapters of the manga, for showing which ones are chosen. Empty when there are several manga. */
+	val chapters = MutableStateFlow<List<MangaChapter>>(emptyList())
 
 	init {
 		launchJob(Dispatchers.Default) {
@@ -140,6 +144,7 @@ class DownloadDialogViewModel @Inject constructor(
 
 	private suspend fun loadAvailableOptions() {
 		val details = mangaDetails.get()
+		chapters.value = details.singleOrNull()?.chapters.orEmpty()
 		var totalChapters = 0
 		val branches = ArrayMap<String?, Int>()
 		var maxChapters = 0

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<plurals name="catalogue_working">
+		<item quantity="one">%1$d working source</item>
+		<item quantity="other">%1$d working sources</item>
+	</plurals>
+	<plurals name="catalogue_working_in">
+		<item quantity="one">%1$d working source in %2$s</item>
+		<item quantity="other">%1$d working sources in %2$s</item>
+	</plurals>
+	<plurals name="catalogue_working_many">
+		<item quantity="one">%1$d working source with many languages</item>
+		<item quantity="other">%1$d working sources with many languages</item>
+	</plurals>
+	<string name="catalogue_language_kind">Language and kind</string>
+	<string name="catalogue_kind">Kind</string>
+	<string name="catalogue_find">Find a source by name</string>
+	<string name="catalogue_section_many">Read in many languages</string>
+	<string name="catalogue_section_versions">One tile per site</string>
+	<string name="catalogue_section_versions_hint">Pick the language when you add one of these.</string>
+	<string name="catalogue_section_single">A to Z</string>
+	<string name="catalogue_section_broken">Not working</string>
+	<plurals name="catalogue_broken">
+		<item quantity="one">%1$d source is not working</item>
+		<item quantity="other">%1$d sources are not working</item>
+	</plurals>
+	<string name="catalogue_broken_hint">They can be added again when they are fixed.</string>
+	<string name="catalogue_broken_show">Show them anyway</string>
+	<string name="catalogue_broken_hide">Hide them</string>
+	<string name="catalogue_added">Added</string>
+	<string name="catalogue_added_some">%1$d of %2$d added</string>
+	<string name="catalogue_add_named">Add %1$s</string>
+	<string name="catalogue_remove_named">Remove %1$s</string>
+	<string name="catalogue_add_in">Add %1$s in</string>
+	<string name="catalogue_many_languages">Many languages</string>
+	<plurals name="catalogue_languages">
+		<item quantity="one">%1$d language version</item>
+		<item quantity="other">%1$d language versions</item>
+	</plurals>
+	<string name="catalogue_look_inside">Look inside %1$s</string>
+	<string name="catalogue_new_only">Only new sources</string>
+	<string name="catalogue_new_only_hint">The ones that came with the last update</string>
+	<plurals name="catalogue_count">
+		<item quantity="one">%1$d source</item>
+		<item quantity="other">%1$d sources</item>
+	</plurals>
+	<plurals name="catalogue_show">
+		<item quantity="one">Show %1$d source</item>
+		<item quantity="other">Show %1$d sources</item>
+	</plurals>
+	<string name="catalogue_nothing_hint">Try another language or kind.</string>
+	<string name="move_title">Move to another source</string>
+	<string name="move_comes_along">Your place, categories and tracking come with you.</string>
+	<string name="move_current">Where you read now</string>
+	<string name="move_same_count">As many chapters as now</string>
+	<plurals name="move_fewer">
+		<item quantity="one">%1$d chapter fewer than now</item>
+		<item quantity="other">%1$d chapters fewer than now</item>
+	</plurals>
+	<plurals name="move_more">
+		<item quantity="one">%1$d chapter more than now</item>
+		<item quantity="other">%1$d chapters more than now</item>
+	</plurals>
+	<string name="move_action">Move</string>
+	<string name="move_question">Move to %1$s?</string>
+	<string name="move_downloads_stay">Downloaded chapters stay on this device.</string>
+	<string name="move_search_more">Search sources you have not added</string>
+	<string name="move_search_in">Search in %1$s</string>
+	<string name="move_looking">Looking for it on your sources</string>
+	<string name="move_moving">Moving…</string>
+	<string name="move_nothing_hint">None of the searched sources has this title.</string>
+	<string name="arrange_hint">The first source opens first in Explore. Hold a card and drag it to move it.</string>
+	<string name="arrange_order">Order</string>
+	<string name="arrange_own_order">My own order</string>
+	<string name="arrange_last_used">Last used first</string>
+	<string name="arrange_popular">Most manga first</string>
+	<string name="arrange_move_earlier">Move earlier</string>
+	<string name="arrange_move_later">Move later</string>
+	<string name="arrange_options">Options for %1$s</string>
+	<string name="arrange_remove_all_question">Remove all sources?</string>
+	<string name="arrange_remove_all_hint">Explore stays empty until you add sources again. Your library is kept.</string>
+	<string name="arrange_empty_hint">Add a source to read manga online.</string>
+	<string name="browser_checking">Checking the source</string>
+	<string name="browser_check_hint">Engawa continues by itself when this is done</string>
+	<string name="browser_sign_in">Sign in to %1$s</string>
+	<string name="browser_not_secure">Not secure</string>
+	<string name="browser_secure">Secure connection</string>
+	<string name="browser_previous">Previous page</string>
+	<string name="browser_next">Next page</string>
+	<string name="browser_reload">Reload</string>
+</resources>

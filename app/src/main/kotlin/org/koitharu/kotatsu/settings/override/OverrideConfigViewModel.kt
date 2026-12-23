@@ -23,6 +23,7 @@ import org.koitharu.kotatsu.core.util.ext.openSource
 import org.koitharu.kotatsu.core.util.ext.require
 import org.koitharu.kotatsu.core.util.ext.toMimeTypeOrNull
 import org.koitharu.kotatsu.core.util.ext.toUriOrNull
+import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.md5
 import java.io.File
@@ -65,6 +66,14 @@ class OverrideConfigViewModel @Inject constructor(
 		val snapshot = data.value ?: return
 		data.value = snapshot.first to snapshot.second.copy(
 			coverUrl = coverUri,
+		)
+	}
+
+	/** @param contentRating null follows the source */
+	fun updateContentRating(contentRating: ContentRating?) {
+		val snapshot = data.value ?: return
+		data.value = snapshot.first to snapshot.second.copy(
+			contentRating = contentRating,
 		)
 	}
 

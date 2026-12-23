@@ -10,71 +10,86 @@
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_gravity="center"
+		android:background="@drawable/bg_reader_state"
 		android:gravity="center_horizontal"
 		android:orientation="vertical"
+		android:padding="24dp"
 		android:visibility="gone"
 		tools:visibility="visible">
 
-		<com.google.android.material.progressindicator.CircularProgressIndicator
+		<com.google.android.material.progressindicator.LinearProgressIndicator
 			android:id="@+id/progressBar"
-			android:layout_width="wrap_content"
+			style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
+			android:layout_width="180dp"
 			android:layout_height="wrap_content"
-			android:layout_marginBottom="8dp"
+			android:layout_marginBottom="18dp"
 			android:indeterminate="true"
-			android:visibility="gone"
-			tools:visibility="visible" />
+			app:indicatorColor="?colorOnSurface"
+			app:trackColor="?colorSecondaryContainer" />
 
 		<TextView
 			android:id="@+id/textView_status"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:layout_gravity="center"
-			android:background="@drawable/bg_rounded_transparency"
 			android:gravity="center"
-			android:padding="4dp"
-			android:textAppearance="?textAppearanceBodyLarge"
+			android:textAppearance="?textAppearanceTitleMedium"
 			tools:text="72%" />
 	</LinearLayout>
 
 	<LinearLayout
 		android:id="@+id/layout_error"
-		android:layout_width="wrap_content"
+		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_gravity="center"
-		android:layout_marginStart="56dp"
-		android:layout_marginEnd="56dp"
-		android:background="@drawable/bg_card"
-		android:gravity="center_horizontal"
+		android:layout_marginHorizontal="24dp"
+		android:background="@drawable/bg_reader_state"
 		android:orientation="vertical"
-		android:padding="@dimen/screen_padding"
+		android:padding="20dp"
 		android:visibility="gone"
-		tools:visibility="gone">
+		tools:visibility="visible">
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:accessibilityHeading="true"
+			android:text="@string/reader_page_failed"
+			android:textAppearance="?textAppearanceHeadlineSmall"
+			tools:targetApi="28" />
 
 		<TextView
 			android:id="@+id/textView_error"
-			android:layout_width="wrap_content"
+			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:drawablePadding="12dp"
-			android:gravity="center_horizontal"
-			android:textAlignment="center"
-			android:textAppearance="?textAppearanceBodyMedium"
-			app:drawableTopCompat="@drawable/ic_error_large"
+			android:layout_marginTop="14dp"
+			android:textAppearance="?textAppearanceBodyLarge"
+			android:textColor="?colorOnSurfaceVariant"
 			tools:text="@tools:sample/lorem[6]" />
 
-		<Button
-			android:id="@+id/button_retry"
-			style="?materialButtonTonalStyle"
-			android:layout_width="wrap_content"
+		<LinearLayout
+			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:layout_marginTop="16dp"
-			android:text="@string/try_again" />
+			android:baselineAligned="false"
+			android:orientation="horizontal">
 
-		<Button
-			android:id="@+id/button_error_details"
-			style="?borderlessButtonStyle"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:text="@string/details" />
+			<Button
+				android:id="@+id/button_retry"
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_marginEnd="8dp"
+				android:layout_weight="1"
+				android:minHeight="56dp"
+				android:text="@string/try_again" />
+
+			<Button
+				android:id="@+id/button_error_details"
+				style="?materialButtonTonalStyle"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:minHeight="56dp"
+				android:text="@string/details" />
+
+		</LinearLayout>
 
 	</LinearLayout>
 </merge>

@@ -72,6 +72,9 @@ class RelatedListViewModel @Inject constructor(
 		loadList()
 	}
 
+	/** Names of the genres that [manga] has in common with the one this list was opened from. */
+	fun sharedGenres(manga: Manga): List<String> = manga.tags.filter { it in seed.tags }.map { it.title }
+
 	private fun loadList(): Job {
 		loadingJob?.let {
 			if (it.isActive) return it

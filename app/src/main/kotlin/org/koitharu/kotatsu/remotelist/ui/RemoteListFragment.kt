@@ -1,161 +1,115 @@
 package org.koitharu.kotatsu.remotelist.ui
 
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
-import androidx.core.view.MenuProvider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.drop
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.getCauseUrl
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.withArgs
-import org.koitharu.kotatsu.databinding.FragmentListBinding
-import org.koitharu.kotatsu.filter.ui.FilterCoordinator
-import org.koitharu.kotatsu.list.ui.MangaListFragment
+import org.koitharu.kotatsu.library.ui.FailedDeck
+import org.koitharu.kotatsu.library.ui.FilterableLibraryFragment
+import org.koitharu.kotatsu.library.ui.LibraryAction
+import org.koitharu.kotatsu.library.ui.LibraryMenuItem
+import org.koitharu.kotatsu.library.ui.SilentSource
+import org.koitharu.kotatsu.list.ui.config.ListConfigSection
+import org.koitharu.kotatsu.list.ui.model.ErrorState
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.MangaSource
-import org.koitharu.kotatsu.search.domain.SearchKind
 
+/** What one source offers. */
 @AndroidEntryPoint
-class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.OnClickListener {
+class RemoteListFragment : FilterableLibraryFragment() {
 
-    override val viewModel by viewModels<RemoteListViewModel>()
+	override val viewModel by viewModels<RemoteListViewModel>()
+	override val actions = listOf(LibraryAction.FAVOURITE, LibraryAction.DOWNLOAD, LibraryAction.SHARE)
+	override val listConfigSection = ListConfigSection.General
 
-    override val filterCoordinator: FilterCoordinator
-        get() = viewModel.filterCoordinator
+	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+		viewModel.onOpenManga.observeEvent(viewLifecycleOwner) { router.openDetails(it) }
+		viewModel.onSourceBroken.observeEvent(viewLifecycleOwner) {
+			Snackbar.make(view, R.string.source_broken_warning, Snackbar.LENGTH_INDEFINITE)
+				.setAction(R.string.got_it) { }
+				.show()
+		}
+	}
 
-    override fun onViewBindingCreated(binding: FragmentListBinding, savedInstanceState: Bundle?) {
-        super.onViewBindingCreated(binding, savedInstanceState)
-        addMenuProvider(RemoteListMenuProvider())
-        addMenuProvider(MangaSearchMenuProvider(filterCoordinator, viewModel))
-        viewModel.isRandomLoading.observe(viewLifecycleOwner, MenuInvalidator(requireActivity()))
-        viewModel.onOpenManga.observeEvent(viewLifecycleOwner) { router.openDetails(it) }
-        viewModel.onSourceBroken.observeEvent(viewLifecycleOwner) { showSourceBrokenWarning() }
-        filterCoordinator.observe().distinctUntilChangedBy { it.listFilter.isEmpty() }
-            .drop(1)
-            .observe(viewLifecycleOwner) {
-                activity?.invalidateMenu()
-            }
-    }
+	@Composable
+	override fun title() = viewModel.source.getTitle(LocalContext.current)
 
-    override fun onScrolledToEnd() {
-        viewModel.loadNextPage()
-    }
+	@Composable
+	override fun sectionMenu(): List<LibraryMenuItem> = filterMenu() + listOfNotNull(
+		LibraryMenuItem(stringResource(R.string.source_random), R.drawable.ic_dice) { viewModel.openRandom() },
+		LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_sync) { viewModel.onRefresh() },
+		viewModel.website?.let { url ->
+			LibraryMenuItem(stringResource(R.string.source_website), R.drawable.ic_web) { openInBrowser(url) }
+		},
+		LibraryMenuItem(stringResource(R.string.settings), R.drawable.ic_settings) {
+			router.openSourceSettings(viewModel.source)
+		},
+	)
 
-    override fun onCreateActionMode(
-        controller: ListSelectionController,
-        menuInflater: MenuInflater,
-        menu: Menu
-    ): Boolean {
-        menuInflater.inflate(R.menu.mode_remote, menu)
-        return super.onCreateActionMode(controller, menuInflater, menu)
-    }
+	/** Most sources only tell how many chapters there are once the manga is opened. */
+	@Composable
+	override fun caption(item: MangaListModel): String? {
+		val chapters = item.manga.chapters?.size ?: 0
+		if (chapters == 0) {
+			return null
+		}
+		val count = pluralStringResource(R.plurals.chapters, chapters, chapters)
+		val state = item.manga.state?.let { stringResource(it.titleResId).lowercase() } ?: return count
+		return stringResource(R.string.browse_chapters_state, count, state)
+	}
 
-    override fun onFilterClick(view: View?) {
-        router.showFilterSheet()
-    }
+	@Composable
+	override fun failure(): @Composable (ErrorState) -> Unit {
+		val covers by viewModel.covers.collectAsStateWithLifecycle()
+		return { state ->
+			val onRetry = { onRetryClick(state.exception) }
+			val onSecondary = { onErrorSecondaryClick(state.exception) }
+			// The site did answer when it asks for a check or a sign-in
+			if (ExceptionResolver.canResolve(state.exception)) {
+				FailedDeck(state, onRetry, onSecondary = onSecondary)
+			} else {
+				SilentSource(viewModel.source, covers, state, onRetry, onSecondary)
+			}
+		}
+	}
 
-    override fun onEmptyActionClick() {
-        if (filterCoordinator.isFilterApplied) {
-            filterCoordinator.reset()
-        } else {
-            openInBrowser(null) // should never be called
-        }
-    }
+	override fun onLoadMore() = viewModel.loadNextPage()
 
-    override fun onFooterButtonClick() {
-        val filter = filterCoordinator.snapshot().listFilter
-        when {
-            !filter.query.isNullOrEmpty() -> router.openSearch(filter.query.orEmpty(), SearchKind.SIMPLE)
-            !filter.author.isNullOrEmpty() -> router.openSearch(filter.author.orEmpty(), SearchKind.AUTHOR)
-            filter.tags.size == 1 -> router.openSearch(filter.tags.singleOrNull()?.title.orEmpty(), SearchKind.TAG)
-        }
-    }
+	override fun onErrorSecondaryClick(error: Throwable) = openInBrowser(error.getCauseUrl())
 
-    override fun onSecondaryErrorActionClick(error: Throwable) {
-        openInBrowser(error.getCauseUrl())
-    }
+	override fun onRemove(items: List<MangaListModel>) = Unit
 
-    override fun onClick(v: View?) = Unit // from Snackbar, do nothing
+	private fun openInBrowser(url: String?) {
+		if (url?.isHttpUrl() == true) {
+			router.openBrowser(url, viewModel.source, viewModel.source.getTitle(requireContext()))
+		} else {
+			Snackbar.make(requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+		}
+	}
 
-    private fun openInBrowser(url: String?) {
-        if (url?.isHttpUrl() == true) {
-            router.openBrowser(
-                url = url,
-                source = viewModel.source,
-                title = viewModel.source.getTitle(requireContext()),
-            )
-        } else {
-            Snackbar.make(requireViewBinding().recyclerView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT)
-                .show()
-        }
-    }
+	companion object {
 
-    private fun showSourceBrokenWarning() {
-        val snackbar = Snackbar.make(
-            viewBinding?.recyclerView ?: return,
-            R.string.source_broken_warning,
-            Snackbar.LENGTH_INDEFINITE,
-        )
-        snackbar.setAction(R.string.got_it, this)
-        snackbar.show()
-    }
+		const val ARG_SOURCE = "provider"
 
-    private inner class RemoteListMenuProvider : MenuProvider {
-
-        override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-            menuInflater.inflate(R.menu.opt_list_remote, menu)
-        }
-
-        override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
-            R.id.action_source_settings -> {
-                router.openSourceSettings(viewModel.source)
-                true
-            }
-
-            R.id.action_random -> {
-                viewModel.openRandom()
-                true
-            }
-
-            R.id.action_filter -> {
-                onFilterClick(null)
-                true
-            }
-
-            R.id.action_filter_reset -> {
-                filterCoordinator.reset()
-                true
-            }
-
-            else -> false
-        }
-
-        override fun onPrepareMenu(menu: Menu) {
-            super.onPrepareMenu(menu)
-            menu.findItem(R.id.action_random)?.isEnabled = !viewModel.isRandomLoading.value
-            menu.findItem(R.id.action_filter_reset)?.isVisible = filterCoordinator.isFilterApplied
-        }
-    }
-
-    companion object {
-
-        const val ARG_SOURCE = "provider"
-
-        fun newInstance(source: MangaSource) = RemoteListFragment().withArgs(1) {
-            putString(ARG_SOURCE, source.name)
-        }
-    }
+		fun newInstance(source: MangaSource) = RemoteListFragment().withArgs(1) {
+			putString(ARG_SOURCE, source.name)
+		}
+	}
 }

@@ -45,13 +45,19 @@ import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.list.ui.model.ButtonFooter
 import org.koitharu.kotatsu.list.ui.model.ErrorFooter
 import org.koitharu.kotatsu.list.ui.model.InfoModel
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.list.ui.model.LoadingFooter
+import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
+import org.koitharu.kotatsu.list.ui.model.MangaDetailedListModel
+import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.TipModel
 
@@ -68,30 +74,50 @@ fun CoverGrid(
 	onLongClick: (MangaListModel) -> Unit,
 	header: @Composable () -> Unit,
 	modifier: Modifier = Modifier,
+	footer: ListModel? = null,
+	onFooterClick: () -> Unit = {},
 ) {
+	val hasGridCells = rows.any { it is MangaGridModel }
 	LazyVerticalGrid(
 		columns = GridCells.Adaptive(MinCellWidth * gridScale),
 		modifier = modifier,
 		state = gridState,
 		contentPadding = contentPadding,
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
-		verticalArrangement = Arrangement.spacedBy(18.dp),
+		verticalArrangement = Arrangement.spacedBy(if (hasGridCells) 18.dp else 6.dp),
 	) {
 		item(key = "header", span = { GridItemSpan(maxLineSpan) }) { header() }
 		itemsIndexed(
 			items = rows,
 			// The same header can come up twice, so headers are keyed by place
 			key = { index, row -> if (row is MangaListModel) row.id else "header$index" },
-			span = { _, row -> if (row is MangaListModel) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
-			contentType = { _, row -> row is MangaListModel },
+			span = { _, row -> if (row is MangaGridModel) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
+			contentType = { _, row -> row::class },
 		) { _, row ->
 			when (row) {
-				is MangaListModel -> GridCover(
-					item = row,
-					isSelected = row.id in selectedIds,
-					onClick = { onClick(row) },
-					onLongClick = { onLongClick(row) },
-				)
+				// The list view models choose the model by the look that is set in the list options
+				is MangaListModel -> when (row) {
+					is MangaGridModel -> GridCover(
+						item = row,
+						isSelected = row.id in selectedIds,
+						onClick = { onClick(row) },
+						onLongClick = { onLongClick(row) },
+					)
+
+					is MangaCompactListModel -> CompactCoverRow(
+						item = row,
+						isSelected = row.id in selectedIds,
+						onClick = { onClick(row) },
+						onLongClick = { onLongClick(row) },
+					)
+
+					is MangaDetailedListModel -> DetailedCoverRow(
+						item = row,
+						isSelected = row.id in selectedIds,
+						onClick = { onClick(row) },
+						onLongClick = { onLongClick(row) },
+					)
+				}
 
 				is ListHeader -> Text(
 					text = row.getText(LocalContext.current)?.toString().orEmpty(),
@@ -100,6 +126,15 @@ fun CoverGrid(
 						.semantics { heading() },
 					style = MaterialTheme.typography.titleSmall,
 				)
+			}
+		}
+		when (footer) {
+			is LoadingFooter -> item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {
+				LoadingMark(Modifier.padding(vertical = 12.dp))
+			}
+
+			is ButtonFooter -> item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {
+				TonalButton(stringResource(R.string.browse_search_everywhere), onFooterClick, icon = R.drawable.ic_search)
 			}
 		}
 	}
@@ -181,13 +216,20 @@ fun FilterChips(
 	onClick: (ListFilterOption) -> Unit,
 	modifier: Modifier = Modifier,
 	contentPadding: PaddingValues = PaddingValues(0.dp),
+) = ChipRow(filters, { chip -> (chip.data as? ListFilterOption)?.let(onClick) }, modifier, contentPadding)
+
+@Composable
+fun ChipRow(
+	chips: List<ChipsView.ChipModel>,
+	onClick: (ChipsView.ChipModel) -> Unit,
+	modifier: Modifier = Modifier,
+	contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
 	val colors = MaterialTheme.colorScheme
 	LazyRow(modifier, contentPadding = contentPadding, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-		items(filters) { chip ->
-			val option = chip.data as? ListFilterOption
+		items(chips) { chip ->
 			PressableSurface(
-				onClick = { option?.let(onClick) },
+				onClick = { onClick(chip) },
 				corners = Corners(if (chip.isChecked) 24.dp else 16.dp),
 				color = if (chip.isChecked) colors.onSurface else colors.surfaceContainerHigh,
 				contentColor = if (chip.isChecked) colors.surface else colors.onSurface,
@@ -195,11 +237,22 @@ fun FilterChips(
 					.height(48.dp)
 					.semantics { selected = chip.isChecked },
 			) {
-				Box(Modifier.padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+				Row(
+					modifier = Modifier.padding(horizontal = 18.dp),
+					horizontalArrangement = Arrangement.spacedBy(8.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
 					Text(
 						text = chip.title?.toString() ?: stringResource(chip.titleResId),
 						style = MaterialTheme.typography.labelLarge,
 					)
+					if (chip.isCloseable) {
+						Icon(
+							painter = painterResource(R.drawable.ic_close),
+							contentDescription = stringResource(R.string.remove),
+							modifier = Modifier.size(20.dp),
+						)
+					}
 				}
 			}
 		}

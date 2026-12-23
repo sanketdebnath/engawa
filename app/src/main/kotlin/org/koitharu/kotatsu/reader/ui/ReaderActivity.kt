@@ -1,32 +1,22 @@
 package org.koitharu.kotatsu.reader.ui
 
 import android.app.assist.AssistContent
-import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.viewModels
-import androidx.coordinatorlayout.widget.CoordinatorLayout
-import androidx.core.graphics.Insets
+import androidx.annotation.StringRes
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.transition.Fade
-import androidx.transition.Slide
 import androidx.transition.TransitionManager
-import androidx.transition.TransitionSet
-import androidx.window.layout.FoldingFeature
-import androidx.window.layout.WindowInfoTracker
+import coil3.ImageLoader
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -34,9 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
@@ -47,17 +35,12 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderMode
 import org.koitharu.kotatsu.core.ui.BaseFullscreenActivity
-import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
-import org.koitharu.kotatsu.core.ui.dialog.setCheckbox
-import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
+import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
 import org.koitharu.kotatsu.core.ui.widgets.ZoomControl
 import org.koitharu.kotatsu.core.util.IdlingDetector
-import org.koitharu.kotatsu.core.util.ext.getThemeDimensionPixelOffset
 import org.koitharu.kotatsu.core.util.ext.hasGlobalPoint
-import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.postDelayed
 import org.koitharu.kotatsu.core.util.ext.toUriOrNull
 import org.koitharu.kotatsu.core.util.ext.zipWithPrevious
 import org.koitharu.kotatsu.databinding.ActivityReaderBinding
@@ -71,19 +54,16 @@ import org.koitharu.kotatsu.reader.ui.pager.ReaderUiState
 import org.koitharu.kotatsu.reader.ui.tapgrid.TapGridDispatcher
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
-import androidx.appcompat.R as appcompatR
 
 @AndroidEntryPoint
 class ReaderActivity :
     BaseFullscreenActivity<ActivityReaderBinding>(),
     TapGridDispatcher.OnGridTouchListener,
     ReaderConfigSheet.Callback,
-    ReaderControlDelegate.OnInteractionListener,
+    ReaderChromeListener,
     ReaderNavigationCallback,
     IdlingDetector.Callback,
-    ZoomControl.ZoomControlListener,
-    View.OnClickListener,
-    ScrollTimerControlView.OnVisibilityChangeListener {
+    ZoomControl.ZoomControlListener {
 
     @Inject
     lateinit var settings: AppSettings
@@ -100,6 +80,12 @@ class ReaderActivity :
     @Inject
     lateinit var screenOrientationHelper: ScreenOrientationHelper
 
+    @Inject
+    lateinit var imageLoader: ImageLoader
+
+    @Inject
+    lateinit var pageThumbnails: PageThumbnails
+
     private val idlingDetector = IdlingDetector(TimeUnit.SECONDS.toMillis(10), this)
 
     private val viewModel: ReaderViewModel by viewModels()
@@ -111,9 +97,8 @@ class ReaderActivity :
     private lateinit var pageSaveHelper: PageSaveHelper
     private lateinit var touchHelper: TapGridDispatcher
     private lateinit var controlDelegate: ReaderControlDelegate
-    private var gestureInsets: Insets = Insets.NONE
     private lateinit var readerManager: ReaderManager
-    private val hideUiRunnable = Runnable { setUiIsVisible(false) }
+    private lateinit var overlayController: ReaderOverlayController
 
     // Tracks whether the foldable device is in an unfolded state (half-opened or flat)
     private var isFoldUnfolded: Boolean = false
@@ -122,28 +107,17 @@ class ReaderActivity :
         super.onCreate(savedInstanceState)
         setContentView(ActivityReaderBinding.inflate(layoutInflater))
         readerManager = ReaderManager(supportFragmentManager, viewBinding.container, settings)
-        setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
         touchHelper = TapGridDispatcher(viewBinding.root, this)
         scrollTimer = scrollTimerFactory.create(resources, this, this)
         pageSaveHelper = pageSaveHelperFactory.create(this)
         controlDelegate = ReaderControlDelegate(resources, settings, tapGridSettings, this)
+        overlayController = ReaderOverlayController(viewBinding, settings, viewModel, scrollTimer, systemUiController)
+        setUpChrome()
         viewBinding.zoomControl.listener = this
-        viewBinding.actionsView.listener = this
-        viewBinding.buttonTimer?.setOnClickListener(this)
+        viewBinding.buttonTimer.setOnClickListener { onScrollTimerClick(isLongClick = false) }
         idlingDetector.bindToLifecycle(this)
         screenOrientationHelper.applySettings()
-        viewModel.isBookmarkAdded.observe(this) { viewBinding.actionsView.isBookmarkAdded = it }
-        scrollTimer.isActive.observe(this) {
-            updateScrollTimerButton()
-            viewBinding.actionsView.setTimerActive(it)
-        }
-        viewBinding.timerControl.onVisibilityChangeListener = this
-        viewBinding.timerControl.attach(scrollTimer, this)
-        if (resources.getBoolean(R.bool.is_tablet)) {
-            viewBinding.timerControl.updateLayoutParams<CoordinatorLayout.LayoutParams> {
-                topMargin = marginEnd + getThemeDimensionPixelOffset(appcompatR.attr.actionBarSize)
-            }
-        }
+        scrollTimer.isActive.observe(this) { overlayController.updateViews() }
 
         viewModel.onLoadingError.observeEvent(
             this,
@@ -180,23 +154,23 @@ class ReaderActivity :
             .observe(this, this::onLoadingStateChanged)
         viewModel.isKeepScreenOnEnabled.observe(this, this::setKeepScreenOn)
         viewModel.isInfoBarTransparent.observe(this) { viewBinding.infoBar.drawBackground = !it }
-        viewModel.isInfoBarEnabled.observe(this, ::onReaderBarChanged)
-        viewModel.isBookmarkAdded.observe(this, MenuInvalidator(this))
-        viewModel.onAskNsfwIncognito.observeEvent(this) { askForIncognitoMode() }
-        viewModel.onShowToast.observeEvent(this) { msgId ->
-            Snackbar.make(viewBinding.container, msgId, Snackbar.LENGTH_SHORT)
-                .setAnchorView(viewBinding.toolbarDocked)
-                .show()
-        }
+        viewModel.isInfoBarEnabled.observe(this) { overlayController.updateViews() }
+        viewModel.onAskNsfwIncognito.observeEvent(this) { askForIncognitoMode(viewModel::setIncognitoMode) }
+        viewModel.onShowToast.observeEvent(this, this::showMessage)
         viewModel.readerSettingsProducer.observe(this) {
             viewBinding.infoBar.applyColorScheme(isBlackOnWhite = it.background.isLight(this))
         }
         viewModel.isZoomControlsEnabled.observe(this) {
             viewBinding.zoomControl.isVisible = it
         }
-        addMenuProvider(ReaderMenuProvider(viewModel))
 
-        observeWindowLayout()
+        // Auto-enable double-page on foldables if configured
+        observeUnfolded().observe(this) { isUnfolded ->
+            if (isUnfolded != isFoldUnfolded) {
+                isFoldUnfolded = isUnfolded
+                applyDoubleModeAuto()
+            }
+        }
 
         // Apply initial double-mode considering foldable setting
         applyDoubleModeAuto()
@@ -209,10 +183,16 @@ class ReaderActivity :
 
     override fun onUserInteraction() {
         super.onUserInteraction()
-        if (!viewBinding.timerControl.isVisible) {
+        if (overlayController.overlay != ReaderOverlay.AUTO_SCROLL) {
             scrollTimer.onUserInteraction()
         }
+        overlayController.scheduleHide()
         idlingDetector.onUserInteraction()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        overlayController.scheduleHide()
     }
 
     override fun onPause() {
@@ -237,10 +217,6 @@ class ReaderActivity :
         viewModel.onIdle()
     }
 
-    override fun onVisibilityChanged(v: View, visibility: Int) {
-        updateScrollTimerButton()
-    }
-
     override fun onZoomIn() {
         readerManager.currentReader?.onZoomIn()
     }
@@ -249,9 +225,19 @@ class ReaderActivity :
         readerManager.currentReader?.onZoomOut()
     }
 
-    override fun onClick(v: View) {
-        when (v.id) {
-            R.id.button_timer -> onScrollTimerClick(isLongClick = false)
+    private fun setUpChrome() {
+        val sources = ReaderChromeSources(
+            viewModel = viewModel,
+            settings = settings,
+            scrollTimer = scrollTimer,
+            orientationHelper = screenOrientationHelper,
+            thumbnails = pageThumbnails,
+        )
+        viewBinding.chrome.setContent {
+            // The pages are views outside of this composition, which glass cannot blur, so the bars are solid
+            EngawaTheme(imageLoader) {
+                ReaderChrome(overlayController, sources, this)
+            }
         }
     }
 
@@ -262,11 +248,7 @@ class ReaderActivity :
         if (readerManager.currentMode != mode) {
             readerManager.replace(mode)
         }
-        if (viewBinding.appbarTop.isVisible) {
-            lifecycle.postDelayed(TimeUnit.SECONDS.toMillis(1), hideUiRunnable)
-        }
-        viewBinding.actionsView.setSliderReversed(mode == ReaderMode.REVERSED)
-        viewBinding.timerControl.onReaderModeChanged(mode)
+        overlayController.scheduleHide()
     }
 
     private fun onLoadingStateChanged(value: Pair<Boolean, Boolean>) {
@@ -282,7 +264,6 @@ class ReaderActivity :
         } else {
             viewBinding.toastView.hide()
         }
-        invalidateOptionsMenu()
     }
 
     override fun onGridTouch(area: TapGridArea): Boolean {
@@ -296,14 +277,7 @@ class ReaderActivity :
     }
 
     override fun onProcessTouch(rawX: Int, rawY: Int): Boolean {
-        return if (
-            rawX <= gestureInsets.left ||
-            rawY <= gestureInsets.top ||
-            rawX >= viewBinding.root.width - gestureInsets.right ||
-            rawY >= viewBinding.root.height - gestureInsets.bottom ||
-            viewBinding.appbarTop.hasGlobalPoint(rawX, rawY) ||
-            viewBinding.toolbarDocked?.hasGlobalPoint(rawX, rawY) == true
-        ) {
+        return if (overlayController.isReserved(rawX, rawY)) {
             false
         } else {
             val touchables = window.peekDecorView()?.touchables
@@ -313,7 +287,10 @@ class ReaderActivity :
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         touchHelper.dispatchTouchEvent(ev)
-        if (!viewBinding.timerControl.hasGlobalPoint(ev.rawX.toInt(), ev.rawY.toInt())) {
+        overlayController.onTouchEvent(ev)
+        val isOnAutoScrollPanel = overlayController.overlay == ReaderOverlay.AUTO_SCROLL &&
+            overlayController.bars.isAt(ev.rawX.toInt(), ev.rawY.toInt())
+        if (!isOnAutoScrollPanel) {
             scrollTimer.onTouchEvent(ev)
         }
         return super.dispatchTouchEvent(ev)
@@ -350,7 +327,6 @@ class ReaderActivity :
     override fun onReaderModeChanged(mode: ReaderMode) {
         viewModel.saveCurrentState(readerManager.currentReader?.getCurrentState())
         viewModel.switchMode(mode)
-        viewBinding.timerControl.onReaderModeChanged(mode)
     }
 
     override fun onDoubleModeChanged(isEnabled: Boolean) {
@@ -375,56 +351,8 @@ class ReaderActivity :
         }
     }
 
-    private fun setUiIsVisible(isUiVisible: Boolean) {
-        if (viewBinding.appbarTop.isVisible != isUiVisible) {
-            if (isAnimationsEnabled) {
-                val transition = TransitionSet()
-                    .setOrdering(TransitionSet.ORDERING_TOGETHER)
-                    .addTransition(Slide(Gravity.TOP).addTarget(viewBinding.appbarTop))
-                    .addTransition(Fade().addTarget(viewBinding.infoBar))
-                viewBinding.toolbarDocked?.let {
-                    transition.addTransition(Slide(Gravity.BOTTOM).addTarget(it))
-                }
-                TransitionManager.beginDelayedTransition(viewBinding.root, transition)
-            }
-            val isFullscreen = settings.isReaderFullscreenEnabled
-            viewBinding.appbarTop.isVisible = isUiVisible
-            viewBinding.toolbarDocked?.isVisible = isUiVisible
-            viewBinding.infoBar.isGone = isUiVisible || (!viewModel.isInfoBarEnabled.value)
-            viewBinding.infoBar.isTimeVisible = isFullscreen
-            updateScrollTimerButton()
-            systemUiController.setSystemUiVisible(isUiVisible || !isFullscreen)
-            viewBinding.root.requestApplyInsets()
-        }
-    }
-
     override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-        gestureInsets = insets.getInsets(WindowInsetsCompat.Type.systemGestures())
-        val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-        viewBinding.toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            topMargin = systemBars.top
-            rightMargin = systemBars.right
-            leftMargin = systemBars.left
-        }
-        if (viewBinding.toolbarDocked != null) {
-            viewBinding.actionsView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = systemBars.bottom
-                rightMargin = systemBars.right
-                leftMargin = systemBars.left
-            }
-        }
-        viewBinding.infoBar.updatePadding(
-            top = systemBars.top,
-        )
-        val innerInsets = Insets.of(
-            systemBars.left,
-            if (viewBinding.appbarTop.isVisible) viewBinding.appbarTop.height else systemBars.top,
-            systemBars.right,
-            viewBinding.toolbarDocked?.takeIf { it.isVisible }?.height ?: systemBars.bottom,
-        )
-        return WindowInsetsCompat.Builder(insets)
-            .setInsets(WindowInsetsCompat.Type.systemBars(), innerInsets)
-            .build()
+        return overlayController.onApplyWindowInsets(insets)
     }
 
     override fun switchPageBy(delta: Int) {
@@ -441,12 +369,28 @@ class ReaderActivity :
         router.showReaderConfigSheet(currentMode)
     }
 
+    override fun openReaderSettings() {
+        router.openReaderSettings()
+    }
+
+    override fun openChapters(tab: Int?) {
+        if (tab == null) {
+            router.showChapterPagesSheet()
+        } else {
+            router.showChapterPagesSheet(tab)
+        }
+    }
+
+    override fun onBackClick() {
+        dispatchNavigateUp()
+    }
+
     override fun scrollBy(delta: Int, smooth: Boolean): Boolean {
         return readerManager.currentReader?.scrollBy(delta, smooth) == true
     }
 
     override fun toggleUiVisibility() {
-        setUiIsVisible(!viewBinding.appbarTop.isVisible)
+        overlayController.toggleControls()
     }
 
     override fun isReaderResumed(): Boolean {
@@ -464,24 +408,29 @@ class ReaderActivity :
 
     override fun onScrollTimerClick(isLongClick: Boolean) {
         if (isLongClick) {
-            scrollTimer.setActive(!scrollTimer.isActive.value)
+            setAutoScrollActive(!scrollTimer.isActive.value)
         } else {
-            viewBinding.timerControl.showOrHide()
+            overlayController.toggleAutoScroll()
         }
+    }
+
+    override fun setAutoScrollActive(isActive: Boolean) {
+        if (isActive && settings.readerAutoscrollSpeed <= 0f) {
+            // Until a speed is chosen the setting is zero, which never moves the page
+            settings.readerAutoscrollSpeed = MIN_AUTO_SCROLL_SPEED
+        }
+        scrollTimer.setActive(isActive)
     }
 
     override fun toggleScreenOrientation() {
         if (screenOrientationHelper.toggleScreenOrientation()) {
-            Snackbar.make(
-                viewBinding.container,
+            showMessage(
                 if (screenOrientationHelper.isLocked) {
                     R.string.screen_rotation_locked
                 } else {
                     R.string.screen_rotation_unlocked
                 },
-                Snackbar.LENGTH_SHORT,
-            ).setAnchorView(viewBinding.toolbarDocked)
-                .show()
+            )
         }
     }
 
@@ -492,8 +441,10 @@ class ReaderActivity :
         onPageSelected(ReaderPage(page, index, chapterId))
     }
 
-    private fun onReaderBarChanged(isBarEnabled: Boolean) {
-        viewBinding.infoBar.isVisible = isBarEnabled && viewBinding.appbarTop.isGone
+    private fun showMessage(@StringRes messageId: Int) {
+        Snackbar.make(viewBinding.container, messageId, Snackbar.LENGTH_SHORT)
+            .setAnchorView(viewBinding.bottomInset)
+            .show()
     }
 
     private fun onUiStateChanged(pair: Pair<ReaderUiState?, ReaderUiState?>) {
@@ -501,16 +452,9 @@ class ReaderActivity :
         title = uiState?.mangaName ?: getString(R.string.loading_)
         viewBinding.infoBar.update(uiState)
         if (uiState == null) {
-            supportActionBar?.subtitle = null
-            viewBinding.actionsView.setSliderValue(0, 1)
-            viewBinding.actionsView.isSliderEnabled = false
             return
         }
         val chapterTitle = uiState.getChapterTitle(resources)
-        supportActionBar?.subtitle = when {
-            uiState.incognito -> getString(R.string.incognito_mode)
-            else -> chapterTitle
-        }
         if (
             settings.isReaderChapterToastEnabled &&
             chapterTitle != previous?.getChapterTitle(resources) &&
@@ -518,72 +462,6 @@ class ReaderActivity :
         ) {
             viewBinding.toastView.showTemporary(chapterTitle, TOAST_DURATION)
         }
-        if (uiState.isSliderAvailable()) {
-            viewBinding.actionsView.setSliderValue(
-                value = uiState.currentPage,
-                max = uiState.totalPages - 1,
-            )
-        } else {
-            viewBinding.actionsView.setSliderValue(0, 1)
-        }
-        viewBinding.actionsView.isSliderEnabled = uiState.isSliderAvailable()
-        viewBinding.actionsView.isNextEnabled = uiState.hasNextChapter()
-        viewBinding.actionsView.isPrevEnabled = uiState.hasPreviousChapter()
-    }
-
-    private fun updateScrollTimerButton() {
-        val button = viewBinding.buttonTimer ?: return
-        val isButtonVisible = scrollTimer.isActive.value
-            && settings.isReaderAutoscrollFabVisible
-            && !viewBinding.appbarTop.isVisible
-            && !viewBinding.timerControl.isVisible
-        if (button.isVisible != isButtonVisible) {
-            val transition = Fade().addTarget(button)
-            TransitionManager.beginDelayedTransition(viewBinding.root, transition)
-            button.isVisible = isButtonVisible
-        }
-    }
-
-    // Observe foldable window layout to auto-enable double-page if configured
-    private fun observeWindowLayout() {
-        WindowInfoTracker.getOrCreate(this)
-            .windowLayoutInfo(this)
-            .onEach { info ->
-                val fold = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
-                val unfolded = when (fold?.state) {
-                    FoldingFeature.State.HALF_OPENED, FoldingFeature.State.FLAT -> true
-                    else -> false
-                }
-                if (unfolded != isFoldUnfolded) {
-                    isFoldUnfolded = unfolded
-                    applyDoubleModeAuto()
-                }
-            }
-            .launchIn(lifecycleScope)
-    }
-
-    private fun askForIncognitoMode() {
-        buildAlertDialog(this, isCentered = true) {
-            var dontAskAgain = false
-            val listener = DialogInterface.OnClickListener { _, which ->
-                if (which == DialogInterface.BUTTON_NEUTRAL) {
-                    finishAfterTransition()
-                } else {
-                    viewModel.setIncognitoMode(which == DialogInterface.BUTTON_POSITIVE, dontAskAgain)
-                }
-            }
-            setCheckbox(R.string.dont_ask_again, dontAskAgain) { _, isChecked ->
-                dontAskAgain = isChecked
-            }
-            setIcon(R.drawable.ic_incognito)
-            setTitle(R.string.incognito_mode)
-            setMessage(R.string.incognito_mode_hint_nsfw)
-            setPositiveButton(R.string.incognito, listener)
-            setNegativeButton(R.string.disable, listener)
-            setNeutralButton(android.R.string.cancel, listener)
-            setOnCancelListener { finishAfterTransition() }
-            setCancelable(true)
-        }.show()
     }
 
     companion object {

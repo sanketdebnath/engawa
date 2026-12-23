@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="details_continue_chapter">Continue chapter %1$s</string>
+	<string name="details_find_chapter">Find a chapter</string>
+	<string name="details_find_chapter_hint">Number, name or volume</string>
+	<string name="details_find_nothing">No chapter matches</string>
+	<string name="details_pages_and_bookmarks">Pages and bookmarks</string>
+	<string name="details_chapter_options">Chapter options</string>
+	<string name="details_newest_first">Newest first</string>
+	<string name="details_on_device_only">On this device only</string>
+	<string name="details_select_chapters">Select chapters</string>
+	<string name="details_translations">Translations</string>
+	<string name="details_translation_count">%1$s, %2$d</string>
+	<string name="details_all_read">All chapters read</string>
+	<string name="details_favourite">Favourite</string>
+	<string name="details_track">Track it</string>
+	<string name="details_other_names">Other names</string>
+	<string name="details_progress">Progress</string>
+	<string name="details_progress_value">%1$d of %2$d chapters, %3$d%%</string>
+	<string name="details_time_left">Time left</string>
+	<string name="details_time_to_read">Time to read</string>
+	<string name="details_rating_value">%1$.1f of 5</string>
+	<string name="details_show_more">Show more</string>
+	<string name="details_show_less">Show less</string>
+	<string name="details_more_like_this">More like this</string>
+	<string name="details_move_source">Move source</string>
+	<string name="details_files">Files</string>
+	<string name="details_website">Website</string>
+	<string name="details_home_screen">Add to home screen</string>
+	<string name="details_delete_files">Delete files</string>
+	<string name="details_read_incognito">Read incognito</string>
+	<string name="details_forget">Forget progress</string>
+	<string name="details_same_title">Search this title</string>
+	<string name="details_cover_of">Cover of %1$s</string>
+	<string name="details_restricted">This manga is not available in your region or was taken down</string>
+	<plurals name="details_to_read">
+		<item quantity="one">%1$d chapter to read</item>
+		<item quantity="other">%1$d chapters to read</item>
+	</plurals>
+</resources>

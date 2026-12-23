@@ -27,9 +27,8 @@ import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerViewModel
-import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment.Companion.NO_ID
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListViewModel
-import org.koitharu.kotatsu.filter.ui.FilterCoordinator
+import org.koitharu.kotatsu.favourites.ui.list.NO_ID
 import org.koitharu.kotatsu.history.ui.HistoryListMenuProvider
 import org.koitharu.kotatsu.history.ui.HistoryListViewModel
 import org.koitharu.kotatsu.list.ui.config.ListConfigSection
@@ -95,7 +94,7 @@ class FavouritesDeckFragment : LibraryFragment() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		categoryId = savedInstanceState?.getLong(STATE_CATEGORY) ?: NO_ID
+		categoryId = savedInstanceState?.getLong(STATE_CATEGORY) ?: arguments?.getLong(AppRouter.KEY_ID, NO_ID) ?: NO_ID
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
@@ -131,7 +130,7 @@ class FavouritesDeckFragment : LibraryFragment() {
 }
 
 @AndroidEntryPoint
-class LocalDeckFragment : LibraryFragment(), FilterCoordinator.Owner {
+class LocalDeckFragment : FilterableLibraryFragment() {
 
 	private val permissionRequestLauncher = registerForActivityResult(
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -146,11 +145,8 @@ class LocalDeckFragment : LibraryFragment(), FilterCoordinator.Owner {
 	}
 
 	override val viewModel by viewModels<LocalListViewModel>()
-	override val filterCoordinator: FilterCoordinator
-		get() = viewModel.filterCoordinator
 	override val actions = listOf(LibraryAction.SHARE, LibraryAction.REMOVE, LibraryAction.EDIT)
 	override val listConfigSection = ListConfigSection.General
-	override val isExploreOffered = false
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -171,14 +167,25 @@ class LocalDeckFragment : LibraryFragment(), FilterCoordinator.Owner {
 	override fun title() = stringResource(R.string.on_device)
 
 	@Composable
-	override fun sectionMenu() = listOf(
-		LibraryMenuItem(stringResource(R.string._import), R.drawable.ic_add) { router.showImportDialog() },
-		LibraryMenuItem(stringResource(R.string.filter), R.drawable.ic_filter_menu) { router.showFilterSheet() },
-		LibraryMenuItem(stringResource(R.string.directories), R.drawable.ic_folder_file) {
-			router.openDirectoriesSettings()
-		},
-		LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_sync) { viewModel.onRefresh() },
-	)
+	override fun sectionMenu(): List<LibraryMenuItem> {
+		// Opened from another screen, the header has a filter button of its own
+		val filterItems = if (libraryHost == null) {
+			filterMenu()
+		} else {
+			listOf(
+				LibraryMenuItem(stringResource(R.string.filter), R.drawable.ic_filter_menu) {
+					router.showFilterSheet()
+				},
+			)
+		}
+		return filterItems + listOf(
+			LibraryMenuItem(stringResource(R.string._import), R.drawable.ic_add) { router.showImportDialog() },
+			LibraryMenuItem(stringResource(R.string.directories), R.drawable.ic_folder_file) {
+				router.openDirectoriesSettings()
+			},
+			LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_sync) { viewModel.onRefresh() },
+		)
+	}
 
 	override fun onLoadMore() = viewModel.loadNextPage()
 

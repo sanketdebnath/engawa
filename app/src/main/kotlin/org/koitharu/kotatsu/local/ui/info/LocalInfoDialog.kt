@@ -1,107 +1,134 @@
 package org.koitharu.kotatsu.local.ui.info
 
-import android.content.res.ColorStateList
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
-import androidx.core.widget.TextViewCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.combine
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.AlertDialogFragment
-import org.koitharu.kotatsu.core.ui.widgets.SegmentedBarView
+import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
+import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.FileSize
-import org.koitharu.kotatsu.core.util.KotatsuColors
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.setProgressIcon
-import org.koitharu.kotatsu.databinding.DialogLocalInfoBinding
-import androidx.appcompat.R as appcompatR
 
+/** Where the files of a manga are, how much space they take, and a way to clear the read ones. */
 @AndroidEntryPoint
-class LocalInfoDialog : AlertDialogFragment<DialogLocalInfoBinding>(), View.OnClickListener {
+class LocalInfoDialog : ComposeSheet() {
 
 	private val viewModel: LocalInfoViewModel by viewModels()
 
-	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
-		return super.onBuildDialog(builder).setTitle(R.string.saved_manga).setNegativeButton(R.string.close, null)
-	}
-
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): DialogLocalInfoBinding {
-		return DialogLocalInfoBinding.inflate(inflater, container, false)
-	}
-
-	override fun onViewBindingCreated(binding: DialogLocalInfoBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		viewModel.path.observe(this) {
-			binding.textViewPath.text = it
-		}
-		binding.chipCleanup.setOnClickListener(this)
-		combine(viewModel.size, viewModel.availableSize, ::Pair).observe(viewLifecycleOwner) {
-			if (it.first >= 0 && it.second >= 0) {
-				setSegments(it.first, it.second)
-			} else {
-				binding.barView.animateSegments(emptyList())
-			}
-		}
 		viewModel.onCleanedUp.observeEvent(viewLifecycleOwner, ::onCleanedUp)
-		viewModel.isCleaningUp.observe(viewLifecycleOwner) { loading ->
-			binding.chipCleanup.isClickable = !loading
-			dialog?.setCancelable(!loading)
-			if (loading) {
-				binding.chipCleanup.setProgressIcon()
-			} else {
-				binding.chipCleanup.setChipIconResource(R.drawable.ic_delete)
-			}
-		}
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.root, this))
+		viewModel.isCleaningUp.observe(viewLifecycleOwner) { isCancelable = !it }
 	}
 
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.chip_cleanup -> viewModel.cleanup()
+	@Composable
+	override fun Content() {
+		val path by viewModel.path.collectAsStateWithLifecycle()
+		val size by viewModel.size.collectAsStateWithLifecycle()
+		val availableSize by viewModel.availableSize.collectAsStateWithLifecycle()
+		val isCleaningUp by viewModel.isCleaningUp.collectAsStateWithLifecycle()
+		SheetScaffold(title = stringResource(R.string.sheet_files_title)) {
+			SelectionContainer {
+				Text(
+					text = path ?: stringResource(R.string.loading_),
+					style = MaterialTheme.typography.bodyLarge,
+				)
+			}
+			if (size >= 0 && availableSize >= 0) {
+				SpaceUsed(size, availableSize)
+			}
+			Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+				TonalButton(
+					title = stringResource(
+						if (isCleaningUp) R.string.sheet_files_deleting else R.string.delete_read_chapters,
+					),
+					onClick = viewModel::cleanup,
+					modifier = Modifier.fillMaxWidth(),
+					icon = R.drawable.ic_delete,
+					isEnabled = !isCleaningUp && path != null,
+				)
+				TonalButton(
+					title = stringResource(R.string.close),
+					onClick = ::dismiss,
+					modifier = Modifier.fillMaxWidth(),
+					isEnabled = !isCleaningUp,
+				)
+			}
 		}
 	}
 
 	private fun onCleanedUp(result: Pair<Int, Long>) {
 		val c = context ?: return
-		val text = if (result.first == 0 && result.second == 0L) {
+		val (chaptersCount, freedBytes) = result
+		val text = if (chaptersCount == 0 && freedBytes == 0L) {
 			c.getString(R.string.no_chapters_deleted)
 		} else {
 			c.getString(
 				R.string.chapters_deleted_pattern,
-				c.resources.getQuantityStringSafe(R.plurals.chapters, result.first, result.first),
-				FileSize.BYTES.format(c, result.second),
+				c.resources.getQuantityStringSafe(R.plurals.chapters, chaptersCount, chaptersCount),
+				FileSize.BYTES.format(c, freedBytes),
 			)
 		}
 		Toast.makeText(c, text, Toast.LENGTH_SHORT).show()
 	}
+}
 
-	private fun setSegments(size: Long, available: Long) {
-		val view = viewBinding?.barView ?: return
-		val total = size + available
-		val segment = SegmentedBarView.Segment(
-			percent = (size.toDouble() / total.toDouble()).toFloat(),
-			color = KotatsuColors.segmentColor(view.context, appcompatR.attr.colorPrimary),
-		)
-		requireViewBinding().labelUsed.text = view.context.getString(
-			R.string.memory_usage_pattern,
-			getString(R.string.this_manga),
-			FileSize.BYTES.format(view.context, size),
-		)
-		requireViewBinding().labelAvailable.text = view.context.getString(
-			R.string.memory_usage_pattern,
-			getString(R.string.available),
-			FileSize.BYTES.format(view.context, available),
-		)
-		TextViewCompat.setCompoundDrawableTintList(
-			requireViewBinding().labelUsed,
-			ColorStateList.valueOf(segment.color),
-		)
-		view.animateSegments(listOf(segment))
+@Composable
+private fun SpaceUsed(size: Long, availableSize: Long) {
+	val context = LocalContext.current
+	val colors = MaterialTheme.colorScheme
+	val share = (size.toDouble() / (size + availableSize).coerceAtLeast(1L)).toFloat()
+	Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+		Box(
+			Modifier
+				.fillMaxWidth()
+				.height(16.dp)
+				.clip(CircleShape)
+				.background(colors.secondaryContainer),
+		) {
+			Box(
+				Modifier
+					.fillMaxWidth(share)
+					.fillMaxHeight()
+					.background(colors.onSurface),
+			)
+		}
+		Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+			Text(
+				text = stringResource(R.string.sheet_files_used, FileSize.BYTES.format(context, size)),
+				style = MaterialTheme.typography.labelMedium,
+			)
+			Text(
+				text = stringResource(R.string.sheet_files_free, FileSize.BYTES.format(context, availableSize)),
+				style = MaterialTheme.typography.labelMedium,
+				color = colors.onSurfaceVariant,
+			)
+		}
 	}
 }

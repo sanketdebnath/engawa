@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.alternatives.domain.AlternativesUseCase
 import org.koitharu.kotatsu.alternatives.domain.MigrateUseCase
 import org.koitharu.kotatsu.core.model.chaptersCount
@@ -26,11 +25,6 @@ import org.koitharu.kotatsu.core.util.ext.append
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.core.util.ext.require
 import org.koitharu.kotatsu.list.domain.MangaListMapper
-import org.koitharu.kotatsu.list.ui.model.ButtonFooter
-import org.koitharu.kotatsu.list.ui.model.EmptyState
-import org.koitharu.kotatsu.list.ui.model.ListModel
-import org.koitharu.kotatsu.list.ui.model.LoadingFooter
-import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.suspendlazy.getOrDefault
@@ -48,7 +42,9 @@ class AlternativesViewModel @Inject constructor(
 
 	val manga = savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga
 
-	private var includeDisabledSources = MutableStateFlow(false)
+	private val includeDisabledSources = MutableStateFlow(false)
+	private val isMoving = MutableStateFlow(false)
+	private val current = MutableStateFlow<MangaAlternativeModel?>(null)
 	private val results = MutableStateFlow<List<MangaAlternativeModel>>(emptyList())
 
 	private var migrationJob: Job? = null
@@ -60,29 +56,32 @@ class AlternativesViewModel @Inject constructor(
 
 	val onMigrated = MutableEventFlow<Manga>()
 
-	val list: StateFlow<List<ListModel>> = combine(
+	val state: StateFlow<AlternativesState> = combine(
+		current,
 		results,
 		isLoading,
+		isMoving,
 		includeDisabledSources,
-	) { list, loading, includeDisabled ->
-		when {
-			list.isEmpty() -> listOf(
-				when {
-					loading -> LoadingState
-					else -> EmptyState(
-						icon = R.drawable.ic_empty_common,
-						textPrimary = R.string.nothing_found,
-						textSecondary = R.string.text_search_holder_secondary,
-						actionStringRes = 0,
-					)
-				},
-			)
-
-			loading -> list + LoadingFooter()
-			includeDisabled -> list
-			else -> list + ButtonFooter(R.string.search_disabled_sources)
-		}
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
+	) { current, results, isLoading, isMoving, isDisabledIncluded ->
+		AlternativesState(
+			current = current,
+			// Sources can return one manga twice, and the list needs unique keys
+			results = results.distinctBy { it.manga.id },
+			isLoading = isLoading,
+			isMoving = isMoving,
+			canSearchMore = !isDisabledIncluded,
+		)
+	}.stateIn(
+		viewModelScope + Dispatchers.Default,
+		SharingStarted.Eagerly,
+		AlternativesState(
+			current = null,
+			results = emptyList(),
+			isLoading = true,
+			isMoving = false,
+			canSearchMore = false,
+		),
+	)
 
 	init {
 		doSearch(throughDisabledSources = false)
@@ -112,8 +111,13 @@ class AlternativesViewModel @Inject constructor(
 			return
 		}
 		migrationJob = launchLoadingJob(Dispatchers.Default) {
-			migrateUseCase(manga, target)
-			onMigrated.call(target)
+			isMoving.value = true
+			try {
+				migrateUseCase(manga, target)
+				onMigrated.call(target)
+			} finally {
+				isMoving.value = false
+			}
 		}
 	}
 
@@ -121,16 +125,19 @@ class AlternativesViewModel @Inject constructor(
 		val prevJob = searchJob
 		searchJob = launchLoadingJob(Dispatchers.Default) {
 			prevJob?.cancelAndJoin()
+			if (current.value == null) {
+				current.value = manga.toModel(manga.chaptersCount())
+			}
 			val ref = mangaDetails.getOrDefault(manga)
 			val refCount = ref.chaptersCount()
+			current.value = ref.toModel(refCount)
 			alternativesUseCase.invoke(ref, throughDisabledSources)
-				.collect {
-					val model = MangaAlternativeModel(
-						mangaModel = mangaListMapper.toListModel(it, ListMode.GRID) as MangaGridModel,
-						referenceChapters = refCount,
-					)
-					results.append(model)
-				}
+				.collect { results.append(it.toModel(refCount)) }
 		}
 	}
+
+	private suspend fun Manga.toModel(referenceChapters: Int) = MangaAlternativeModel(
+		mangaModel = mangaListMapper.toListModel(this, ListMode.GRID) as MangaGridModel,
+		referenceChapters = referenceChapters,
+	)
 }

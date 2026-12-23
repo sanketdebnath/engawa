@@ -11,103 +11,64 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
-import org.koitharu.kotatsu.filter.ui.model.FilterProperty
-import org.koitharu.kotatsu.filter.ui.model.TagCatalogItem
-import org.koitharu.kotatsu.list.ui.model.ListModel
-import org.koitharu.kotatsu.list.ui.model.LoadingState
-import org.koitharu.kotatsu.list.ui.model.toErrorFooter
-import org.koitharu.kotatsu.list.ui.model.toErrorState
-import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
+
+/** @param error set when the source did not answer. The genres are then those that are already known. */
+data class TagsCatalog(
+	val tags: List<MangaTag>,
+	val isLoading: Boolean = false,
+	val error: Throwable? = null,
+)
 
 @HiltViewModel(assistedFactory = TagsCatalogViewModel.Factory::class)
 class TagsCatalogViewModel @AssistedInject constructor(
-	@Assisted private val filter: FilterCoordinator,
-	@Assisted private val isExcluded: Boolean,
+	@Assisted val filter: FilterCoordinator,
 	private val mangaDataRepository: MangaDataRepository,
 ) : BaseViewModel() {
 
 	val searchQuery = MutableStateFlow("")
 
-	private val filterProperty: StateFlow<FilterProperty<MangaTag>>
-		get() = if (isExcluded) filter.tagsExcluded else filter.tags
-
-	@Suppress("RemoveExplicitTypeArguments")
-	private val tags: StateFlow<List<ListModel>> = combine(
+	private val allTags = combine(
 		filter.getAllTags(),
-		flow<Collection<MangaTag>> { emit(emptyList()); emit(mangaDataRepository.findTags(filter.mangaSource)) },
-		filterProperty.map { it.selectedItems },
-	) { available, cached, selected ->
-		buildList(available, cached, selected)
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
-
-	val content = combine(tags, searchQuery) { raw, query ->
-		raw.filter { x ->
-			x !is TagCatalogItem || x.tag.title.contains(query, ignoreCase = true)
-		}
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, listOf(LoadingState))
-
-	fun handleTagClick(tag: MangaTag, isChecked: Boolean) {
-		if (isExcluded) {
-			filter.toggleTagExclude(tag, !isChecked)
-		} else {
-			filter.toggleTag(tag, !isChecked)
-		}
+		flow<Collection<MangaTag>> {
+			emit(emptyList())
+			emit(mangaDataRepository.findTags(filter.mangaSource))
+		},
+	) { available, cached ->
+		TagsCatalog(
+			tags = mergeTags(
+				available = available.getOrNull().orEmpty(),
+				cached = cached,
+				comparator = TagTitleComparator((filter.mangaSource as? ParserMangaSource)?.locale),
+			),
+			error = available.exceptionOrNull(),
+		)
 	}
 
-	private fun buildList(
-		available: Result<List<MangaTag>>,
-		cached: Collection<MangaTag>,
-		selected: Set<MangaTag>,
-	): List<ListModel> {
-		val capacity = (available.getOrNull()?.size ?: 1) + cached.size
-		val result = ArrayList<ListModel>(capacity)
-		val added = HashSet<String>(capacity)
-		available.getOrNull()?.forEach { tag ->
-			if (added.add(tag.title)) {
-				result.add(
-					TagCatalogItem(
-						tag = tag,
-						isChecked = tag in selected,
-					),
-				)
-			}
-		}
-		cached.forEach { tag ->
-			if (added.add(tag.title)) {
-				result.add(
-					TagCatalogItem(
-						tag = tag,
-						isChecked = tag in selected,
-					),
-				)
-			}
-		}
-		if (result.isNotEmpty()) {
-			val locale = (filter.mangaSource as? ParserMangaSource)?.locale
-			result.sortWith(compareBy(TagTitleComparator(locale)) { (it as TagCatalogItem).tag })
-		}
-		available.exceptionOrNull()?.let { error ->
-			result.add(
-				if (result.isEmpty()) {
-					error.toErrorState(canRetry = false)
-				} else {
-					error.toErrorFooter()
-				},
-			)
-		}
-		return result
-	}
+	val content: StateFlow<TagsCatalog> = combine(allTags, searchQuery) { catalog, query ->
+		catalog.copy(tags = catalog.tags.filter { it.title.contains(query.trim(), ignoreCase = true) })
+	}.stateIn(
+		viewModelScope + Dispatchers.Default,
+		SharingStarted.Eagerly,
+		TagsCatalog(emptyList(), isLoading = true),
+	)
 
 	@AssistedFactory
 	interface Factory {
-		fun create(filter: FilterCoordinator, isExcludeTag: Boolean): TagsCatalogViewModel
-	}
 
+		fun create(filter: FilterCoordinator): TagsCatalogViewModel
+	}
 }
+
+/** Sources and the database can both know a genre. The one from the source wins, because it is what filters. */
+internal fun mergeTags(
+	available: Collection<MangaTag>,
+	cached: Collection<MangaTag>,
+	comparator: Comparator<MangaTag>,
+): List<MangaTag> = (available + cached).distinctBy { it.title }.sortedWith(comparator)

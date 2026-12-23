@@ -30,6 +30,9 @@ private const val MAX_SWITCH_DELAY = 10_000L
 private const val INTERACTION_SKIP_MS = 2_000L
 private const val SPEED_FACTOR_DELTA = 0.02f
 
+/** How long a page stays before the next one, in milliseconds. */
+internal fun pageSwitchDelayAt(speed: Float): Long = (MAX_SWITCH_DELAY * (1f - speed)).roundToLong()
+
 class ScrollTimer @AssistedInject constructor(
 	@Assisted resources: Resources,
 	@Assisted private val listener: ReaderControlDelegate.OnInteractionListener,
@@ -40,8 +43,7 @@ class ScrollTimer @AssistedInject constructor(
 	private val coroutineScope = lifecycleOwner.lifecycleScope
 	private var job: Job? = null
 	private var delayMs: Long = 10L
-	var pageSwitchDelay: Long = 100L
-		private set
+	private var pageSwitchDelay: Long = 100L
 	private var resumeAt = 0L
 	private var isTouchDown = MutableStateFlow(false)
 	private val isRunning = MutableStateFlow(false)
@@ -88,9 +90,8 @@ class ScrollTimer @AssistedInject constructor(
 			delayMs = 0L
 			pageSwitchDelay = 0L
 		} else {
-			val speedFactor = 1f - speed
-			delayMs = (MAX_DELAY * speedFactor).roundToLong()
-			pageSwitchDelay = (MAX_SWITCH_DELAY * speedFactor).roundToLong()
+			delayMs = (MAX_DELAY * (1f - speed)).roundToLong()
+			pageSwitchDelay = pageSwitchDelayAt(speed)
 		}
 		if ((job == null) != (delayMs == 0L)) {
 			restartJob()

@@ -46,6 +46,7 @@ class LibraryStateTest {
 		assertEquals(listOf(1L, 2L), covers.manga.map { it.id })
 		assertEquals(4, covers.rows.size)
 		assertEquals(listOf(info), state.notices)
+		assertEquals(LoadingFooter(), state.footer)
 	}
 
 	private fun manga(id: Long) = MangaCompactListModel(

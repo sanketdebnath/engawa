@@ -1,28 +1,42 @@
 package org.koitharu.kotatsu.details.ui.related
 
-import android.view.Menu
-import android.view.MenuInflater
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.list.ui.MangaListFragment
+import org.koitharu.kotatsu.library.ui.LibraryAction
+import org.koitharu.kotatsu.library.ui.LibraryFragment
+import org.koitharu.kotatsu.library.ui.LibraryMenuItem
+import org.koitharu.kotatsu.list.ui.config.ListConfigSection
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
 
 @AndroidEntryPoint
-class RelatedListFragment : MangaListFragment() {
+class RelatedListFragment : LibraryFragment() {
 
 	override val viewModel by viewModels<RelatedListViewModel>()
-	override val isSwipeRefreshEnabled = false
+	override val actions = listOf(LibraryAction.FAVOURITE, LibraryAction.DOWNLOAD, LibraryAction.SHARE)
+	override val listConfigSection = ListConfigSection.General
+	override val isExploreOffered = false
 
-	override fun onScrolledToEnd() = Unit
+	@Composable
+	override fun title() = stringResource(R.string.browse_related)
 
-	override fun onCreateActionMode(
-		controller: ListSelectionController,
-		menuInflater: MenuInflater,
-		menu: Menu
-	): Boolean {
-		menuInflater.inflate(R.menu.mode_remote, menu)
-		return super.onCreateActionMode(controller, menuInflater, menu)
+	@Composable
+	override fun sectionMenu() = emptyList<LibraryMenuItem>()
+
+	/** Says why the manga is here, as far as its genres tell. */
+	@Composable
+	override fun caption(item: MangaListModel): String? {
+		val shared = viewModel.sharedGenres(item.manga)
+		return when (shared.size) {
+			0 -> null
+			1 -> stringResource(R.string.browse_shares, shared[0])
+			else -> stringResource(R.string.browse_shares_two, shared[0], shared[1])
+		}
 	}
-}
 
+	override fun onLoadMore() = Unit
+
+	override fun onRemove(items: List<MangaListModel>) = Unit
+}

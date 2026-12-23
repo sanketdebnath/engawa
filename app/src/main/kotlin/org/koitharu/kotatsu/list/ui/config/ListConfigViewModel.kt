@@ -1,8 +1,18 @@
 package org.koitharu.kotatsu.list.ui.config
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.plus
+import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
@@ -10,10 +20,31 @@ import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.require
 import org.koitharu.kotatsu.core.util.ext.sortedByOrdinal
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
-import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment.Companion.NO_ID
+import org.koitharu.kotatsu.favourites.ui.list.NO_ID
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import javax.inject.Inject
+
+/** How a list shows its manga. The Deck is shared by all lists, the other looks are kept for each section. */
+enum class ListLook(@StringRes val title: Int, val mode: ListMode?) {
+
+	DECK(R.string.browse_look_deck, null),
+	GRID(R.string.grid, ListMode.GRID),
+	LIST(R.string.browse_look_list, ListMode.LIST),
+	DETAILS(R.string.details, ListMode.DETAILED_LIST),
+}
+
+/**
+ * @param sortOrder null when the list has no order of its own, or while it is loading
+ * @param isGrouped null when the list cannot be grouped
+ */
+data class ListConfigState(
+	val look: ListLook,
+	val gridSize: Int,
+	val sortOrder: ListSortOrder?,
+	val isGrouped: Boolean?,
+	val isGroupingAvailable: Boolean,
+)
 
 @HiltViewModel
 class ListConfigViewModel @Inject constructor(
@@ -22,96 +53,115 @@ class ListConfigViewModel @Inject constructor(
 	private val favouritesRepository: FavouritesRepository,
 ) : BaseViewModel() {
 
-	val section = savedStateHandle.require<ListConfigSection>(AppRouter.KEY_LIST_SECTION)
+	private val section = savedStateHandle.require<ListConfigSection>(AppRouter.KEY_LIST_SECTION)
+	private val categoryOrder = MutableStateFlow<ListSortOrder?>(null)
 
-	var listMode: ListMode
-		get() = when (section) {
+	/** Empty when there is nothing to choose. */
+	val sortOrders: List<ListSortOrder> = when (section) {
+		is ListConfigSection.Favorites -> ListSortOrder.FAVORITES
+		ListConfigSection.History -> ListSortOrder.HISTORY
+		// Suggestions are always sorted by relevance
+		ListConfigSection.Suggestions,
+		ListConfigSection.General,
+		ListConfigSection.Updated -> emptySet()
+	}.sortedByOrdinal()
+
+	val state: StateFlow<ListConfigState> = combine(
+		settings.observeChanges().onStart { emit(null) },
+		categoryOrder,
+	) { _, order ->
+		readState(order)
+	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, readState(null))
+
+	init {
+		if (section is ListConfigSection.Favorites && section.categoryId != NO_ID) {
+			launchJob(Dispatchers.Default) {
+				categoryOrder.value = runCatchingCancellable {
+					favouritesRepository.getCategory(section.categoryId).order
+				}.getOrElse {
+					settings.allFavoritesSortOrder
+				}
+			}
+		}
+	}
+
+	fun setLook(look: ListLook) {
+		settings.isLibraryGrid = look != ListLook.DECK
+		val mode = look.mode ?: return
+		when (section) {
+			is ListConfigSection.Favorites -> settings.favoritesListMode = mode
+			ListConfigSection.History -> settings.historyListMode = mode
+			ListConfigSection.Suggestions -> settings.suggestionsListMode = mode
+			ListConfigSection.Updated,
+			ListConfigSection.General -> settings.listMode = mode
+		}
+	}
+
+	fun setGridSize(size: Int) {
+		if (size != settings.gridSize) {
+			settings.gridSize = size
+		}
+	}
+
+	fun setGrouped(isGrouped: Boolean) {
+		when (section) {
+			ListConfigSection.History -> settings.isHistoryGroupingEnabled = isGrouped
+			ListConfigSection.Updated -> settings.isUpdatedGroupingEnabled = isGrouped
+			is ListConfigSection.Favorites,
+			ListConfigSection.Suggestions,
+			ListConfigSection.General -> Unit
+		}
+	}
+
+	fun setSortOrder(order: ListSortOrder) {
+		when (section) {
+			is ListConfigSection.Favorites -> if (section.categoryId == NO_ID) {
+				settings.allFavoritesSortOrder = order
+			} else {
+				categoryOrder.value = order
+				launchJob(Dispatchers.Default) {
+					favouritesRepository.setCategoryOrder(section.categoryId, order)
+				}
+			}
+
+			ListConfigSection.History -> settings.historySortOrder = order
+			ListConfigSection.Suggestions,
+			ListConfigSection.General,
+			ListConfigSection.Updated -> Unit
+		}
+	}
+
+	private fun readState(categoryOrder: ListSortOrder?): ListConfigState {
+		val mode = when (section) {
 			is ListConfigSection.Favorites -> settings.favoritesListMode
 			ListConfigSection.History -> settings.historyListMode
 			ListConfigSection.Suggestions -> settings.suggestionsListMode
 			ListConfigSection.General,
 			ListConfigSection.Updated -> settings.listMode
 		}
-		set(value) {
-			when (section) {
-				is ListConfigSection.Favorites -> settings.favoritesListMode = value
-				ListConfigSection.History -> settings.historyListMode = value
-				ListConfigSection.Suggestions -> settings.suggestionsListMode = value
-				ListConfigSection.Updated,
-				ListConfigSection.General -> settings.listMode = value
-			}
-		}
-
-	var gridSize: Int
-		get() = settings.gridSize
-		set(value) {
-			settings.gridSize = value
-		}
-
-	val isGroupingSupported: Boolean
-		get() = section == ListConfigSection.History || section == ListConfigSection.Updated
-
-	val isGroupingAvailable: Boolean
-		get() = when (section) {
-			ListConfigSection.History -> settings.historySortOrder.isGroupingSupported()
-			ListConfigSection.Updated -> true
-			else -> false
-		}
-
-	var isGroupingEnabled: Boolean
-		get() = when (section) {
-			ListConfigSection.History -> settings.isHistoryGroupingEnabled
-			ListConfigSection.Updated -> settings.isUpdatedGroupingEnabled
-			else -> false
-		}
-		set(value) = when (section) {
-			ListConfigSection.History -> settings.isHistoryGroupingEnabled = value
-			ListConfigSection.Updated -> settings.isUpdatedGroupingEnabled = value
-			else -> Unit
-		}
-
-	fun getSortOrders(): List<ListSortOrder>? = when (section) {
-		is ListConfigSection.Favorites -> ListSortOrder.FAVORITES
-		ListConfigSection.General -> null
-		ListConfigSection.History -> ListSortOrder.HISTORY
-		ListConfigSection.Suggestions -> ListSortOrder.SUGGESTIONS
-		ListConfigSection.Updated -> null
-	}?.sortedByOrdinal()
-
-	fun getSelectedSortOrder(): ListSortOrder? = when (section) {
-		is ListConfigSection.Favorites -> getCategorySortOrder(section.categoryId)
-		ListConfigSection.General -> null
-		ListConfigSection.Updated -> null
-		ListConfigSection.History -> settings.historySortOrder
-		ListConfigSection.Suggestions -> ListSortOrder.RELEVANCE
-	}
-
-	fun setSortOrder(position: Int) {
-		val value = getSortOrders()?.getOrNull(position) ?: return
-		when (section) {
-			is ListConfigSection.Favorites -> launchJob {
-				if (section.categoryId == NO_ID) {
-					settings.allFavoritesSortOrder = value
+		return ListConfigState(
+			look = if (settings.isLibraryGrid) ListLook.entries.first { it.mode == mode } else ListLook.DECK,
+			gridSize = settings.gridSize,
+			sortOrder = when (section) {
+				is ListConfigSection.Favorites -> if (section.categoryId == NO_ID) {
+					settings.allFavoritesSortOrder
 				} else {
-					favouritesRepository.setCategoryOrder(section.categoryId, value)
+					categoryOrder
 				}
-			}
 
-			ListConfigSection.General -> Unit
-			ListConfigSection.History -> settings.historySortOrder = value
-
-			ListConfigSection.Suggestions -> Unit
-			ListConfigSection.Updated -> Unit
-		}
-	}
-
-	private fun getCategorySortOrder(id: Long): ListSortOrder = if (id == NO_ID) {
-		settings.allFavoritesSortOrder
-	} else runBlocking {
-		runCatchingCancellable {
-			favouritesRepository.getCategory(id).order
-		}.getOrElse {
-			settings.allFavoritesSortOrder
-		}
+				ListConfigSection.History -> settings.historySortOrder
+				ListConfigSection.Suggestions,
+				ListConfigSection.General,
+				ListConfigSection.Updated -> null
+			},
+			isGrouped = when (section) {
+				ListConfigSection.History -> settings.isHistoryGroupingEnabled
+				ListConfigSection.Updated -> settings.isUpdatedGroupingEnabled
+				is ListConfigSection.Favorites,
+				ListConfigSection.Suggestions,
+				ListConfigSection.General -> null
+			},
+			isGroupingAvailable = section != ListConfigSection.History || settings.historySortOrder.isGroupingSupported(),
+		)
 	}
 }

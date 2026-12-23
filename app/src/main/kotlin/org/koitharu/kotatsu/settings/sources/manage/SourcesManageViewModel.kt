@@ -1,9 +1,15 @@
 package org.koitharu.kotatsu.settings.sources.manage
 
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.db.removeObserverAsync
@@ -13,9 +19,12 @@ import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
+import org.koitharu.kotatsu.explore.data.SourcesSortOrder
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.move
 import org.koitharu.kotatsu.settings.sources.model.SourceConfigItem
+import org.koitharu.kotatsu.settings.sources.model.SourcesManageState
+import org.koitharu.kotatsu.settings.sources.model.moved
 import javax.inject.Inject
 
 @HiltViewModel
@@ -26,7 +35,14 @@ class SourcesManageViewModel @Inject constructor(
 	private val listProducer: SourcesListProducer,
 ) : BaseViewModel() {
 
-	val content = listProducer.list
+	val content: StateFlow<SourcesManageState?> = listProducer.state
+
+	/** By source name, from the last visit to each one. */
+	val covers: StateFlow<Map<String, List<String>>> = repository.observeCards()
+		.map { cards -> cards.associate { it.source.name to it.covers } }
+		.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5000), emptyMap())
+
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 	private var commitJob: Job? = null
 
@@ -41,71 +57,51 @@ class SourcesManageViewModel @Inject constructor(
 		database.invalidationTracker.removeObserverAsync(listProducer)
 	}
 
-	fun saveSourcesOrder(snapshot: List<SourceConfigItem>) {
+	fun saveSourcesOrder(items: List<SourceConfigItem>) {
 		val prevJob = commitJob
 		commitJob = launchJob(Dispatchers.Default) {
 			prevJob?.cancelAndJoin()
-			val newSourcesList = snapshot.mapNotNull { x ->
-				if (x is SourceConfigItem.SourceItem && x.isDraggable) {
-					x.source
-				} else {
-					null
-				}
-			}
-			repository.setPositions(newSourcesList)
+			repository.setPositions(items.map { it.source })
 		}
 	}
 
-	fun canReorder(oldPos: Int, newPos: Int): Boolean {
-		val snapshot = content.value
-		val oldPosItem = snapshot.getOrNull(oldPos) as? SourceConfigItem.SourceItem ?: return false
-		val newPosItem = snapshot.getOrNull(newPos) as? SourceConfigItem.SourceItem ?: return false
-		return oldPosItem.isEnabled && newPosItem.isEnabled && oldPosItem.isPinned == newPosItem.isPinned
+	/** @param offset -1 for one place earlier, 1 for one place later */
+	fun moveBy(source: MangaSource, offset: Int) {
+		val state = content.value?.takeIf { it.canReorder } ?: return
+		val index = state.items.indexOfFirst { it.source.name == source.name }
+		state.items.moved(index, index + offset)?.let(::saveSourcesOrder)
 	}
 
-	fun setEnabled(source: MangaSource, isEnabled: Boolean) {
+	fun bringToTop(source: MangaSource) {
+		val state = content.value?.takeIf { it.canReorder } ?: return
+		val index = state.items.indexOfFirst { it.source.name == source.name }
+		if (index < 0) {
+			return
+		}
+		saveSourcesOrder(state.items.toMutableList().apply { move(index, 0) })
 		launchJob(Dispatchers.Default) {
-			val rollback = repository.setSourcesEnabled(setOf(source), isEnabled)
-			if (!isEnabled) {
-				onActionDone.call(ReversibleAction(R.string.source_disabled, rollback))
-			}
+			commitJob?.join()
+			onActionDone.call(ReversibleAction(R.string.moved_to_top) { saveSourcesOrder(state.items) })
+		}
+	}
+
+	fun setOrder(order: SourcesSortOrder) {
+		settings.sourcesSortOrder = order
+	}
+
+	fun remove(source: MangaSource) {
+		launchJob(Dispatchers.Default) {
+			val rollback = repository.setSourcesEnabled(setOf(source), isEnabled = false)
+			onActionDone.call(ReversibleAction(R.string.source_disabled, rollback))
 		}
 	}
 
 	fun setPinned(source: MangaSource, isPinned: Boolean) {
 		launchJob(Dispatchers.Default) {
-			val rollback = repository.setIsPinned(setOf(source), isPinned)
+			repository.setIsPinned(setOf(source), isPinned)
 			val message = if (isPinned) R.string.source_pinned else R.string.source_unpinned
-			onActionDone.call(ReversibleAction(message, rollback))
-		}
-	}
-
-	fun bringToTop(source: MangaSource) {
-		val snapshot = content.value
-		launchJob(Dispatchers.Default) {
-			var oldPos = -1
-			var newPos = -1
-			for ((i, x) in snapshot.withIndex()) {
-				if (x !is SourceConfigItem.SourceItem) {
-					continue
-				}
-				if (newPos == -1) {
-					newPos = i
-				}
-				if (x.source == source) {
-					oldPos = i
-					break
-				}
-			}
-			@Suppress("KotlinConstantConditions")
-			if (oldPos != -1 && newPos != -1) {
-				reorderSources(oldPos, newPos)
-				val revert = ReversibleAction(R.string.moved_to_top) {
-					reorderSources(newPos, oldPos)
-				}
-				commitJob?.join()
-				onActionDone.call(revert)
-			}
+			// The handle from the repository switches the source on or off instead of undoing the pin
+			onActionDone.call(ReversibleAction(message) { repository.setIsPinned(setOf(source), !isPinned) })
 		}
 	}
 
@@ -119,21 +115,9 @@ class SourcesManageViewModel @Inject constructor(
 		listProducer.setQuery(query?.trim().orEmpty())
 	}
 
-	fun onTipClosed(item: SourceConfigItem.Tip) {
+	fun closeTip() {
 		launchJob(Dispatchers.Default) {
-			settings.closeTip(item.key)
+			settings.closeTip(SourcesListProducer.TIP_REORDER)
 		}
-	}
-
-	private fun reorderSources(oldPos: Int, newPos: Int) {
-		val snapshot = content.value.toMutableList()
-		if ((snapshot[oldPos] as? SourceConfigItem.SourceItem)?.isDraggable != true) {
-			return
-		}
-		if ((snapshot[newPos] as? SourceConfigItem.SourceItem)?.isDraggable != true) {
-			return
-		}
-		snapshot.move(oldPos, newPos)
-		saveSourcesOrder(snapshot)
 	}
 }

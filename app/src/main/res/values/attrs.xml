@@ -205,11 +205,6 @@
 		<attr name="iconSpacing" format="dimension" />
 	</declare-styleable>
 
-	<declare-styleable name="FilterFieldLayout">
-		<attr name="title" />
-		<attr name="showMoreButton" format="boolean" />
-	</declare-styleable>
-
 	<declare-styleable name="BadgeView">
 		<attr name="shapeAppearance" />
 		<attr name="backgroundColor" />

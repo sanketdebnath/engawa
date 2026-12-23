@@ -14,6 +14,7 @@ import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
+import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.list.domain.ListFilterOption
@@ -21,9 +22,11 @@ import org.koitharu.kotatsu.list.domain.QuickFilterListener
 import org.koitharu.kotatsu.list.ui.MangaListViewModel
 import org.koitharu.kotatsu.list.ui.config.ListConfigSection
 import org.koitharu.kotatsu.list.ui.model.EmptyState
+import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.reader.ui.ReaderState
+import org.koitharu.kotatsu.search.ui.MangaListActivity
 
 /** Shows one main section as a Deck or a grid. Sections differ only in their list, menu and actions. */
 abstract class LibraryFragment : SectionFragment(), LibraryListener {
@@ -47,18 +50,47 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener {
 
 	protected abstract fun onRemove(items: List<MangaListModel>)
 
+	/** The header of a list that was opened from another screen. Null in the main sections. */
+	@Composable
+	protected open fun place(): PlaceHeader? = if (libraryHost == null) PlaceHeader(onBack = ::goBack) else null
+
+	/** The line under the title of a card. Null shows how far the reader is. */
+	@Composable
+	protected open fun caption(item: MangaListModel): String? = null
+
+	/** Replaces the usual header while it is not null. */
+	@Composable
+	protected open fun header(): (@Composable () -> Unit)? = null
+
+	/** Replaces the usual message for a list that did not load. */
+	@Composable
+	protected open fun failure(): (@Composable (ErrorState) -> Unit)? = null
+
+	/** Chips above the list. Null keeps those that come with the list itself. */
+	@Composable
+	protected open fun filterChips(): List<ChipsView.ChipModel>? = null
+
+	/** Another value means another list, which starts from its first manga again. */
+	@Composable
+	protected open fun listKey(): Any? = null
+
+	protected fun goBack() = requireActivity().finishAfterTransition()
+
 	@Composable
 	override fun Section() {
 		val listViewModel = viewModel
 		val content by listViewModel.content.collectAsStateWithLifecycle()
-		val state = remember(content) { content.toLibraryState() }
+		val chips = filterChips()
+		val state = remember(content, chips) {
+			content.toLibraryState().let { if (chips == null) it else it.copy(filters = chips) }
+		}
 		val gridScale by listViewModel.gridScale.collectAsStateWithLifecycle()
 		val isGrid by isGridState()
 		val progress by cardViewModel.progress.collectAsStateWithLifecycle()
 		val back by cardViewModel.back.collectAsStateWithLifecycle()
 		EventEffects(listViewModel.onError, listViewModel.onActionDone)
 		// Another list means another deck: place, turned side and selection must not carry over
-		key(listViewModel) {
+		key(listViewModel, listKey()) {
 			LibraryScreen(
 				title = title(),
 				menu = sectionMenu() + LibraryMenuItem(
@@ -80,6 +112,10 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener {
 				onCardChange = { item, isTurned -> cardViewModel.showCard(item?.toMangaWithOverride(), isTurned) },
 				onRetryBack = cardViewModel::retry,
 				listener = this,
+				place = place(),
+				captionOf = { caption(it) },
+				header = header(),
+				failure = failure(),
 			)
 		}
 	}
@@ -107,7 +143,13 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener {
 		)
 	}
 
-	override fun onOpenDetails(item: MangaListModel) = router.openDetails(item.toMangaWithOverride())
+	override fun onOpenDetails(item: MangaListModel) {
+		val manga = item.toMangaWithOverride()
+		// Wide screens have room for the details beside the list
+		if ((activity as? MangaListActivity)?.showPreview(manga) != true) {
+			router.openDetails(manga)
+		}
+	}
 
 	override fun onFavouriteClick(item: MangaListModel) = router.showFavoriteDialog(item.manga)
 
