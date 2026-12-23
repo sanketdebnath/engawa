@@ -39,6 +39,9 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener {
 
 	protected open val isExploreOffered = true
 
+	/** Whether pulling the grid down loads the list again. */
+	protected open val isRefreshable = false
+
 	private val cardViewModel by viewModels<DeckCardViewModel>()
 
 	@Composable
@@ -86,6 +89,7 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener {
 		}
 		val gridScale by listViewModel.gridScale.collectAsStateWithLifecycle()
 		val isGrid by isGridState()
+		val isLoading by listViewModel.isLoading.collectAsStateWithLifecycle()
 		val progress by cardViewModel.progress.collectAsStateWithLifecycle()
 		val back by cardViewModel.back.collectAsStateWithLifecycle()
 		EventEffects(listViewModel.onError, listViewModel.onActionDone)
@@ -116,6 +120,8 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener {
 				captionOf = { caption(it) },
 				header = header(),
 				failure = failure(),
+				isRefreshing = isLoading,
+				onRefresh = if (isRefreshable) listViewModel::onRefresh else null,
 			)
 		}
 	}

@@ -18,6 +18,7 @@ class RelatedListFragment : LibraryFragment() {
 	override val actions = listOf(LibraryAction.FAVOURITE, LibraryAction.DOWNLOAD, LibraryAction.SHARE)
 	override val listConfigSection = ListConfigSection.General
 	override val isExploreOffered = false
+	override val isRefreshable = true
 
 	@Composable
 	override fun title() = stringResource(R.string.browse_related)

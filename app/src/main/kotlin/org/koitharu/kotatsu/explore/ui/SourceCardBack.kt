@@ -214,7 +214,9 @@ private fun OptionsSide(card: SourceCard, account: SourceAccount?, listener: Sou
 		Option(stringResource(R.string.clear_cookies)) { listener.onClearCookiesClick(card) }
 		Option(stringResource(R.string.create_shortcut)) { listener.onShortcutClick(card) }
 		Option(stringResource(R.string.source_more_settings)) { listener.onMoreSettingsClick(card) }
-		Option(stringResource(R.string.source_remove)) { listener.onRemoveClick(card) }
+		if (card.canRemove) {
+			Option(stringResource(R.string.source_remove)) { listener.onRemoveClick(card) }
+		}
 	}
 }
 

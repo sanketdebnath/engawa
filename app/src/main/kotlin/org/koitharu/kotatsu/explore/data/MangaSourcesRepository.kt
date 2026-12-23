@@ -285,7 +285,7 @@ class MangaSourcesRepository @Inject constructor(
 	suspend fun setIsPinned(sources: Collection<MangaSource>, isPinned: Boolean): ReversibleHandle {
 		setSourcesPinnedImpl(sources, isPinned)
 		return ReversibleHandle {
-			setSourcesEnabledImpl(sources, !isPinned)
+			setSourcesPinnedImpl(sources, !isPinned)
 		}
 	}
 
@@ -316,6 +316,7 @@ class MangaSourcesRepository @Inject constructor(
 				libraryCount = counts[info.name] ?: 0,
 				lastUsedAt = entity?.lastUsedAt ?: 0L,
 				needsCheck = entity?.cfState == CloudFlareHelper.PROTECTION_CAPTCHA,
+				canRemove = info.mangaSource is ExternalMangaSource || !settings.isAllSourcesEnabled,
 			)
 		}
 	}.distinctUntilChanged()

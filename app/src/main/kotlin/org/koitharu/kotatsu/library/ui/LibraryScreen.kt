@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.library.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,8 +19,10 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +61,7 @@ private val SelectionBarHeight = 64.dp
  * @param captionOf the line under the title of a card, or null for how far the reader is
  * @param header replaces the usual header, for example with a search field
  * @param failure replaces the usual message when the list did not load
+ * @param onRefresh loads the list again when the grid is pulled down, or null if there is nothing to load
  */
 @Composable
 fun LibraryScreen(
@@ -78,6 +82,8 @@ fun LibraryScreen(
 	captionOf: (@Composable (MangaListModel) -> String?)? = null,
 	header: (@Composable () -> Unit)? = null,
 	failure: (@Composable (ErrorState) -> Unit)? = null,
+	isRefreshing: Boolean = false,
+	onRefresh: (() -> Unit)? = null,
 ) {
 	val covers = state.content as? LibraryContent.Covers
 	val manga = covers?.manga.orEmpty()
@@ -159,7 +165,7 @@ fun LibraryScreen(
 					bottom = insets.calculateBottomPadding() + 16.dp +
 						if (isSelecting && place != null) SelectionBarHeight else 0.dp,
 				)
-				Box {
+				RefreshBox(isRefreshing, onRefresh) {
 					CoverGrid(
 						rows = covers.rows,
 						gridState = gridState,
@@ -244,6 +250,16 @@ fun LibraryScreen(
 				},
 			)
 		}
+	}
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RefreshBox(isRefreshing: Boolean, onRefresh: (() -> Unit)?, content: @Composable BoxScope.() -> Unit) {
+	if (onRefresh == null) {
+		Box(content = content)
+	} else {
+		PullToRefreshBox(isRefreshing, onRefresh, content = content)
 	}
 }
 

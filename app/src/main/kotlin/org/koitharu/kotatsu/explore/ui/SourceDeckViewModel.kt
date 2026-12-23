@@ -82,12 +82,18 @@ class SourceDeckViewModel @Inject constructor(
 		}
 	}
 
-	fun openRandom(source: MangaSource) {
+	/** @param source null looks in all sources */
+	fun openRandom(source: MangaSource?) {
 		if (randomJob?.isActive == true) {
 			return
 		}
 		randomJob = launchLoadingJob(Dispatchers.Default) {
-			onOpenManga.call(exploreRepository.findRandomManga(source, tagsLimit = 16))
+			val manga = if (source == null) {
+				exploreRepository.findRandomManga(tagsLimit = 8)
+			} else {
+				exploreRepository.findRandomManga(source, tagsLimit = 16)
+			}
+			onOpenManga.call(manga)
 		}
 	}
 

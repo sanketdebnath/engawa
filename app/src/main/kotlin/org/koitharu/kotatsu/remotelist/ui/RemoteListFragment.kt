@@ -35,6 +35,7 @@ import org.koitharu.kotatsu.parsers.model.MangaSource
 class RemoteListFragment : FilterableLibraryFragment() {
 
 	override val viewModel by viewModels<RemoteListViewModel>()
+	override val isRefreshable = true
 	override val actions = listOf(LibraryAction.FAVOURITE, LibraryAction.DOWNLOAD, LibraryAction.SHARE)
 	override val listConfigSection = ListConfigSection.General
 
