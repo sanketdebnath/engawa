@@ -46,6 +46,7 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.settings.NotificationSettingsLegacyFragment
 import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.settings.compose.ChoiceRow
+import org.koitharu.kotatsu.settings.compose.DisabledRow
 import org.koitharu.kotatsu.settings.compose.LinkRow
 import org.koitharu.kotatsu.settings.compose.MultiChoiceRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup

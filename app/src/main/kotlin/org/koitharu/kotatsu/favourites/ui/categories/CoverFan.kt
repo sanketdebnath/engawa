@@ -1,0 +1,69 @@
+package org.koitharu.kotatsu.favourites.ui.categories
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
+import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.favourites.domain.model.Cover
+
+private const val SIDE_TILT = 11f
+
+/**
+ * Up to three covers fanned out. Covers in one category come from different sources,
+ * so each one is loaded with its own.
+ *
+ * @param coverRatio width of a cover divided by its height
+ * @param sideDrop how far the two side covers hang below the middle one
+ */
+@Composable
+internal fun CoverFan(covers: List<Cover>, coverWidth: Dp, coverRatio: Float, sideDrop: Dp, cornerRadius: Dp) {
+	val sideShift = coverWidth * 0.48f
+	val cover = Modifier
+		.size(coverWidth, coverWidth / coverRatio)
+		.clip(RoundedCornerShape(cornerRadius))
+		.background(MaterialTheme.colorScheme.secondaryContainer)
+	Box(contentAlignment = Alignment.Center) {
+		covers.getOrNull(1)?.let {
+			FanCover(it, Modifier.offset(-sideShift, sideDrop).rotate(-SIDE_TILT).then(cover))
+		}
+		covers.getOrNull(2)?.let {
+			FanCover(it, Modifier.offset(sideShift, sideDrop).rotate(SIDE_TILT).then(cover))
+		}
+		covers.firstOrNull()?.let { FanCover(it, cover) }
+	}
+}
+
+@Composable
+private fun FanCover(cover: Cover, modifier: Modifier) {
+	val context = LocalContext.current
+	val request = remember(cover) {
+		ImageRequest.Builder(context)
+			.data(cover.url)
+			.mangaSourceExtra(cover.mangaSource)
+			.crossfade(true)
+			.build()
+	}
+	AsyncImage(
+		model = request,
+		contentDescription = null,
+		imageLoader = LocalCoverLoader.current,
+		modifier = modifier,
+		contentScale = ContentScale.Crop,
+	)
+}

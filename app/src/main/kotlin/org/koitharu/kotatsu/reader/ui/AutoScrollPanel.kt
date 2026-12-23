@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -22,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -30,6 +28,7 @@ import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
+import org.koitharu.kotatsu.library.ui.InkSlider
 import kotlin.math.cbrt
 
 internal const val MIN_AUTO_SCROLL_SPEED = 0.000001f
@@ -79,28 +78,16 @@ fun AutoScrollPanel(
 				)
 				ReaderButton(R.drawable.ic_close, stringResource(R.string.close), onClose)
 			}
-			Row(
-				horizontalArrangement = Arrangement.spacedBy(14.dp),
-				verticalAlignment = Alignment.CenterVertically,
-			) {
-				InkSlider(
-					value = position,
-					range = autoScrollPosition(MIN_AUTO_SCROLL_SPEED)..autoScrollPosition(MAX_AUTO_SCROLL_SPEED),
-					label = stringResource(R.string.speed),
-					valueText = speedText,
-					onChange = {
-						position = it
-						settings.readerAutoscrollSpeed = autoScrollSpeed(it)
-					},
-					modifier = Modifier.weight(1f),
-				)
-				Text(
-					text = speedText,
-					modifier = Modifier.widthIn(min = 44.dp),
-					style = MaterialTheme.typography.labelLarge,
-					textAlign = TextAlign.End,
-				)
-			}
+			InkSlider(
+				value = position,
+				range = autoScrollPosition(MIN_AUTO_SCROLL_SPEED)..autoScrollPosition(MAX_AUTO_SCROLL_SPEED),
+				label = stringResource(R.string.speed),
+				valueText = speedText,
+				onChange = {
+					position = it
+					settings.readerAutoscrollSpeed = autoScrollSpeed(it)
+				},
+			)
 			SwitchRow(
 				title = stringResource(R.string.show_floating_control_button),
 				isChecked = isButtonShown,

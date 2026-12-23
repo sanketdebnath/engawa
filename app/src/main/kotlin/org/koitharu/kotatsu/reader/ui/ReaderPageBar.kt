@@ -50,6 +50,7 @@ import org.koitharu.kotatsu.core.prefs.ReaderControl
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.library.ui.InkSlider
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
 import org.koitharu.kotatsu.reader.ui.pager.ReaderUiState
 import kotlin.math.roundToInt
@@ -129,6 +130,7 @@ fun ReaderPageBar(
 								valueText = position,
 								onChange = { draggedPage = it.roundToInt() },
 								isEnabled = isJumpAvailable,
+								isValueShown = false,
 								steps = lastPage - 1,
 								onChangeFinished = {
 									val target = draggedPage

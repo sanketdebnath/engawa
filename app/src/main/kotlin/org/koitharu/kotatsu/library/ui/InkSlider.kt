@@ -18,7 +18,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** @param valueText the chosen value as the reader sees it, beside the slider */
+/**
+ * A slider in ink, because orange is kept for the next action.
+ *
+ * @param valueText the chosen value as the reader sees it
+ * @param isValueShown false where the value already stands elsewhere, so it is only spoken
+ */
 @Composable
 fun InkSlider(
 	value: Float,
@@ -28,20 +33,30 @@ fun InkSlider(
 	onChange: (Float) -> Unit,
 	modifier: Modifier = Modifier,
 	steps: Int = 0,
-	onChangeFinished: () -> Unit = {},
-) = SliderRow(valueText, modifier) { sliderModifier ->
-	Slider(
-		value = value,
-		onValueChange = onChange,
-		modifier = sliderModifier.semantics {
-			contentDescription = label
-			stateDescription = valueText
-		},
-		valueRange = range,
-		steps = steps,
-		onValueChangeFinished = onChangeFinished,
-		colors = inkSliderColors(),
-	)
+	onChangeFinished: (() -> Unit)? = null,
+	isEnabled: Boolean = true,
+	isValueShown: Boolean = true,
+) {
+	val slider: @Composable (Modifier) -> Unit = { sliderModifier ->
+		Slider(
+			value = value,
+			onValueChange = onChange,
+			modifier = sliderModifier.semantics {
+				contentDescription = label
+				stateDescription = valueText
+			},
+			enabled = isEnabled,
+			valueRange = range,
+			steps = steps,
+			onValueChangeFinished = onChangeFinished,
+			colors = inkSliderColors(),
+		)
+	}
+	if (isValueShown) {
+		ValueRow(valueText, modifier, slider)
+	} else {
+		slider(modifier)
+	}
 }
 
 @Composable
@@ -53,7 +68,7 @@ fun InkRangeSlider(
 	onChange: (ClosedFloatingPointRange<Float>) -> Unit,
 	modifier: Modifier = Modifier,
 	onChangeFinished: () -> Unit = {},
-) = SliderRow(valueText, modifier) { sliderModifier ->
+) = ValueRow(valueText, modifier) { sliderModifier ->
 	RangeSlider(
 		value = value,
 		onValueChange = onChange,
@@ -68,7 +83,7 @@ fun InkRangeSlider(
 }
 
 @Composable
-private fun SliderRow(valueText: String, modifier: Modifier, slider: @Composable (Modifier) -> Unit) {
+private fun ValueRow(valueText: String, modifier: Modifier, slider: @Composable (Modifier) -> Unit) {
 	Row(
 		modifier = modifier,
 		horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -91,4 +106,6 @@ private fun inkSliderColors() = SliderDefaults.colors(
 	activeTickColor = Color.Transparent,
 	inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer,
 	inactiveTickColor = Color.Transparent,
+	disabledActiveTickColor = Color.Transparent,
+	disabledInactiveTickColor = Color.Transparent,
 )
