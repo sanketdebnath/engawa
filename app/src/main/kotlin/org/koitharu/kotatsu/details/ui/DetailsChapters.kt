@@ -1,21 +1,17 @@
 package org.koitharu.kotatsu.details.ui
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,22 +22,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.details.ui.dialog.SheetSearchField
+import org.koitharu.kotatsu.details.ui.model.ChapterListItem
+import org.koitharu.kotatsu.details.ui.pager.chapters.ChapterSheetRow
+import org.koitharu.kotatsu.details.ui.pager.chapters.SelectableChapterCell
+import org.koitharu.kotatsu.details.ui.pager.chapters.TabHeader
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.library.ui.LibraryMenu
 import org.koitharu.kotatsu.library.ui.LibraryMenuItem
 import org.koitharu.kotatsu.library.ui.LoadingMark
+
+private val MinCellWidth = 72.dp
+private val CellGap = 6.dp
 
 /** What the reader chose in the chapter list. A null [query] means that the search field is closed. */
 data class ChaptersView(
@@ -49,44 +52,88 @@ data class ChaptersView(
 	val query: String? = null,
 )
 
+/** A grid puts several chapters on one line. A volume header always has a line of its own. */
+fun List<ChapterSheetRow>.toLines(columns: Int): List<List<ChapterSheetRow>> {
+	val result = ArrayList<List<ChapterSheetRow>>(size)
+	var line = ArrayList<ChapterSheetRow>(columns)
+	fun closeLine() {
+		if (line.isNotEmpty()) {
+			result += line
+			line = ArrayList(columns)
+		}
+	}
+	for (row in this) {
+		when (row) {
+			is ChapterSheetRow.Header -> {
+				closeLine()
+				result += listOf(row)
+			}
+
+			is ChapterSheetRow.Chapter -> {
+				line += row
+				if (line.size == columns) {
+					closeLine()
+				}
+			}
+		}
+	}
+	closeLine()
+	return result
+}
+
+/** How many grid cells fit on a line of this width. */
+fun gridColumns(width: Dp): Int = ((width + CellGap) / (MinCellWidth + CellGap)).toInt().coerceAtLeast(1)
+
+/** @param lines the shown chapters and their volume headers, up to [columns] chapters on a line */
 fun LazyListScope.chapterItems(
 	state: DetailsState,
 	groups: ChapterGroups,
+	lines: List<List<ChapterSheetRow>>,
+	columns: Int,
 	view: ChaptersView,
 	onViewChange: (ChaptersView) -> Unit,
 	listener: DetailsListener,
 ) {
 	val isSearching = !view.query.isNullOrBlank()
-	// A search looks through everything, so nothing stays folded away
-	val shown = if (isSearching) state.chapters else groups.shown(view.isReadShown, state.isReversed)
+	val closeSearch = {
+		onViewChange(view.copy(query = null))
+		listener.onChapterSearch("")
+	}
 	item(key = "chapters_header", contentType = "chapters_header") {
 		if (view.query == null) {
 			ChaptersHeader(state, groups.unread.size, { onViewChange(view.copy(query = "")) }, listener)
 		} else {
-			ChapterSearch(
-				query = view.query,
-				onQueryChange = {
-					onViewChange(view.copy(query = it))
-					listener.onChapterSearch(it)
-				},
-				onClose = {
-					onViewChange(view.copy(query = null))
-					listener.onChapterSearch("")
-				},
-			)
+			ChapterSearch(view.query, { onViewChange(view.copy(query = it)) }, closeSearch)
 		}
 	}
-	itemsIndexed(shown, key = { _, it -> it.chapter.id }, contentType = { _, _ -> "chapter" }) { index, chapter ->
-		ChapterRow(
-			item = chapter,
-			isFinished = state.isFinished,
-			currentPage = state.history.history?.page,
-			corners = Corners.column(index, shown.size, 24.dp),
-			onClick = { listener.onChapterClick(chapter) },
-			modifier = Modifier.padding(bottom = 3.dp),
-		)
+	items(
+		items = lines,
+		key = { it.first().key },
+		contentType = { it.first() is ChapterSheetRow.Header },
+	) { line ->
+		val onLongClick = { item: ChapterListItem ->
+			// The sheet searches in the same list, so a search left open here would show unfiltered
+			closeSearch()
+			listener.onChapterLongClick(item)
+		}
+		when (val first = line.first()) {
+			is ChapterSheetRow.Header -> TabHeader(first.header.getText(LocalContext.current))
+			is ChapterSheetRow.Chapter -> if (state.isGrid) {
+				ChapterGridLine(line, columns, listener::onChapterClick, onLongClick)
+			} else {
+				ChapterRow(
+					item = first.item,
+					isFinished = state.isFinished,
+					currentPage = state.history.history?.page,
+					corners = Corners.column(first.index, first.groupSize, 24.dp),
+					onClick = { listener.onChapterClick(first.item) },
+					onLongClick = { onLongClick(first.item) },
+					modifier = Modifier.padding(bottom = 3.dp),
+				)
+			}
+		}
 	}
-	if (shown.isEmpty()) {
+	if (lines.isEmpty()) {
 		item(key = "chapters_empty") { EmptyChapters(state, isSearching) }
 	} else if (!isSearching && groups.read.isNotEmpty() && groups.unread.isNotEmpty()) {
 		item(key = "chapters_read") {
@@ -94,6 +141,26 @@ fun LazyListScope.chapterItems(
 				onViewChange(view.copy(isReadShown = !view.isReadShown))
 			}
 		}
+	}
+}
+
+@Composable
+private fun ChapterGridLine(
+	line: List<ChapterSheetRow>,
+	columns: Int,
+	onClick: (ChapterListItem) -> Unit,
+	onLongClick: (ChapterListItem) -> Unit,
+) {
+	Row(
+		modifier = Modifier.padding(bottom = CellGap),
+		horizontalArrangement = Arrangement.spacedBy(CellGap),
+	) {
+		for (row in line.filterIsInstance<ChapterSheetRow.Chapter>()) {
+			Box(Modifier.weight(1f)) {
+				SelectableChapterCell(row.item, false, { onClick(row.item) }, { onLongClick(row.item) })
+			}
+		}
+		repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
 	}
 }
 
@@ -176,30 +243,16 @@ private fun chapterMenu(state: DetailsState, listener: DetailsListener): List<Li
 @Composable
 private fun ChapterSearch(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
 	val focusRequester = remember { FocusRequester() }
-	val focusManager = LocalFocusManager.current
 	LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
-	BackHandler(onBack = onClose)
-	TextField(
-		value = query,
-		onValueChange = onQueryChange,
+	SheetSearchField(
+		query = query,
+		hint = stringResource(R.string.details_find_chapter_hint),
+		clearLabel = stringResource(R.string.close),
+		onQueryChange = onQueryChange,
+		onClear = onClose,
 		modifier = Modifier
-			.fillMaxWidth()
 			.padding(bottom = 8.dp)
 			.focusRequester(focusRequester),
-		placeholder = { Text(stringResource(R.string.details_find_chapter_hint)) },
-		leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-		trailingIcon = { HeaderButton(R.drawable.ic_close, stringResource(R.string.close), onClick = onClose) },
-		keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-		keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-		singleLine = true,
-		shape = CircleShape,
-		colors = TextFieldDefaults.colors(
-			focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-			unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-			focusedIndicatorColor = Color.Transparent,
-			unfocusedIndicatorColor = Color.Transparent,
-			cursorColor = MaterialTheme.colorScheme.onSurface,
-		),
 	)
 }
 

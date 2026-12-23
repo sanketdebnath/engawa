@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_title">%1$s is locked</string>
+    <string name="unlock">Unlock</string>
+    <string name="discord_sign_in_intro">You sign in on Discord\'s own page. Your key stays on this phone and is left out of backups.</string>
+    <string name="discord_open">Open Discord</string>
+    <string name="sync_server">Server</string>
+</resources>

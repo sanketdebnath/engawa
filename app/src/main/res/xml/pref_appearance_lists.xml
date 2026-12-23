@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/settings_lists">
+
+    <ListPreference
+        android:entries="@array/list_modes"
+        android:key="list_mode_2"
+        android:title="@string/list_mode"
+        app:useSimpleSummaryProvider="true" />
+
+    <org.koitharu.kotatsu.settings.utils.SliderPreference
+        android:key="grid_size"
+        android:stepSize="5"
+        android:title="@string/grid_size"
+        android:valueFrom="50"
+        android:valueTo="150"
+        app:defaultValue="100" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="quick_filter"
+        android:summary="@string/show_quick_filters_summary"
+        android:title="@string/show_quick_filters" />
+
+    <ListPreference
+        android:entries="@array/progress_indicators"
+        android:key="progress_indicators"
+        android:title="@string/show_reading_indicators"
+        app:useSimpleSummaryProvider="true" />
+
+    <MultiSelectListPreference
+        android:defaultValue="@array/values_list_badges"
+        android:entries="@array/list_badges"
+        android:entryValues="@array/values_list_badges"
+        android:key="manga_list_badges"
+        android:title="@string/badges_in_lists" />
+
+</PreferenceScreen>

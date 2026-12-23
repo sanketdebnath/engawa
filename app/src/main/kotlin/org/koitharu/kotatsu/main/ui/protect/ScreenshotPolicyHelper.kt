@@ -17,6 +17,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ScreenshotsPolicy
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.DefaultActivityLifecycleCallbacks
+import org.koitharu.kotatsu.settings.protect.ProtectSetupActivity
 import javax.inject.Inject
 
 class ScreenshotPolicyHelper @Inject constructor(
@@ -24,6 +25,10 @@ class ScreenshotPolicyHelper @Inject constructor(
 ) : DefaultActivityLifecycleCallbacks {
 
 	override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+		if (activity is ProtectActivity || activity is ProtectSetupActivity) {
+			// They always block screenshots, which a policy that allows them would undo
+			return
+		}
 		(activity as? ContentContainer)?.setupScreenshotPolicy(activity)
 	}
 

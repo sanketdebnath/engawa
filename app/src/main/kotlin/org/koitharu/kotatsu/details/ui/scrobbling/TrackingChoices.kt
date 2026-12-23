@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.details.ui.scrobbling
 
+import android.text.SpannableStringBuilder
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +33,8 @@ import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
-import org.koitharu.kotatsu.core.util.ext.sanitize
+import org.koitharu.kotatsu.core.util.ext.isReplacement
+import org.koitharu.kotatsu.details.ui.withSafeLinks
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingStatus
 import org.koitharu.kotatsu.scrobbling.common.ui.selector.TrackerCover
@@ -158,14 +160,23 @@ fun TrackingActions(onSwitchClick: () -> Unit, onRemoveClick: () -> Unit) {
 	}
 }
 
-/** The text comes from the website, so it is shown without its formatting and links. */
+/** The text comes from the website, so only its web links are kept from the formatting. */
 @Composable
-fun TrackedDescription(description: CharSequence?) {
-	val text = description?.sanitize()?.toString()?.trim()
+fun TrackedDescription(description: CharSequence?, onLinkClick: (String) -> Unit) {
+	val text = description?.withoutPlaceholders()?.trim()?.withSafeLinks(onLinkClick)
 	if (text.isNullOrEmpty()) {
 		return
 	}
 	SelectionContainer {
 		Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+	}
+}
+
+/** Pictures leave placeholder characters behind. Deleting them in place keeps the links where they are. */
+private fun CharSequence.withoutPlaceholders(): CharSequence = SpannableStringBuilder(this).also { text ->
+	for (i in text.indices.reversed()) {
+		if (text[i].isReplacement()) {
+			text.delete(i, i + 1)
+		}
 	}
 }

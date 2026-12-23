@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.download.ui.list
 
 import androidx.collection.ArrayMap
-import androidx.collection.LongSet
 import androidx.collection.LongSparseArray
 import androidx.collection.getOrElse
 import androidx.collection.set
@@ -180,10 +179,6 @@ class DownloadsViewModel @Inject constructor(
 			workScheduler.removeCompleted()
 			onActionDone.call(ReversibleAction(R.string.downloads_removed, null))
 		}
-	}
-
-	fun snapshot(ids: LongSet): Collection<DownloadItemModel> {
-		return works.value?.filterTo(ArrayList(ids.size)) { x -> x.id.mostSignificantBits in ids }.orEmpty()
 	}
 
 	fun allIds(): Set<Long> = works.value?.mapToSet {

@@ -1,183 +1,234 @@
 package org.koitharu.kotatsu.settings
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.provider.Settings
-import android.view.View
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.preference.ListPreference
-import androidx.preference.MultiSelectListPreference
-import androidx.preference.Preference
-import androidx.preference.TwoStatePreference
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.prefs.ListMode
-import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
-import org.koitharu.kotatsu.core.prefs.ScreenshotsPolicy
-import org.koitharu.kotatsu.core.prefs.SearchSuggestionType
-import org.koitharu.kotatsu.core.prefs.TriStateOption
-import org.koitharu.kotatsu.core.ui.BasePreferenceFragment
+import org.koitharu.kotatsu.core.ui.compose.ActionRow
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.SectionTitle
+import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
 import org.koitharu.kotatsu.core.ui.util.ActivityRecreationHandle
-import org.koitharu.kotatsu.core.util.LocaleComparator
-import org.koitharu.kotatsu.core.util.ext.getLocalesConfig
 import org.koitharu.kotatsu.core.util.ext.postDelayed
-import org.koitharu.kotatsu.core.util.ext.setDefaultValueCompat
-import org.koitharu.kotatsu.core.util.ext.sortedWithSafe
-import org.koitharu.kotatsu.core.util.ext.toList
-import org.koitharu.kotatsu.parsers.util.mapToSet
-import org.koitharu.kotatsu.parsers.util.names
-import org.koitharu.kotatsu.parsers.util.toTitleCase
-import org.koitharu.kotatsu.settings.protect.ProtectSetupActivity
-import org.koitharu.kotatsu.settings.utils.ActivityListPreference
-import org.koitharu.kotatsu.settings.utils.MultiSummaryProvider
-import org.koitharu.kotatsu.settings.utils.PercentSummaryProvider
-import org.koitharu.kotatsu.settings.utils.SliderPreference
+import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.settings.appearance.DisabledRow
+import org.koitharu.kotatsu.settings.appearance.LanguageDialog
+import org.koitharu.kotatsu.settings.appearance.ListsSettingsFragment
+import org.koitharu.kotatsu.settings.appearance.PrivacySettingsFragment
+import org.koitharu.kotatsu.settings.appearance.SettingSwitch
+import org.koitharu.kotatsu.settings.appearance.openSettingsSubPage
+import org.koitharu.kotatsu.settings.appearance.ownName
+import org.koitharu.kotatsu.settings.compose.ChoiceRow
+import org.koitharu.kotatsu.settings.compose.LinkRow
+import org.koitharu.kotatsu.settings.compose.SettingsGroup
+import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
+import org.koitharu.kotatsu.settings.compose.setting
+import org.koitharu.kotatsu.settings.nav.NavConfigFragment
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class AppearanceSettingsFragment :
-    BasePreferenceFragment(R.string.appearance),
-    SharedPreferences.OnSharedPreferenceChangeListener {
+class AppearanceSettingsFragment : SettingsPageFragment(R.string.appearance) {
 
-    @Inject
-    lateinit var activityRecreationHandle: ActivityRecreationHandle
+	@Inject
+	lateinit var activityRecreationHandle: ActivityRecreationHandle
 
-    @Inject
-    lateinit var appShortcutManager: AppShortcutManager
+	@Composable
+	override fun ColumnScope.Page() {
+		ThemeChoice()
+		GeneralGroup()
+		SettingsGroup(stringResource(R.string.more)) {
+			row { corners ->
+				LinkRow(
+					title = stringResource(R.string.settings_lists),
+					corners = corners,
+					onClick = { openSettingsSubPage(ListsSettingsFragment::class.java) },
+					support = stringResource(R.string.settings_lists_text),
+				)
+			}
+			row { corners ->
+				LinkRow(
+					title = stringResource(R.string.main_screen),
+					corners = corners,
+					onClick = { openSettingsSubPage(NavConfigFragment::class.java) },
+					support = stringResource(R.string.settings_main_screen_text),
+				)
+			}
+			row { corners ->
+				LinkRow(
+					title = stringResource(R.string.privacy),
+					corners = corners,
+					onClick = { openSettingsSubPage(PrivacySettingsFragment::class.java) },
+					support = stringResource(R.string.protect_application),
+				)
+			}
+		}
+		DetailsGroup()
+	}
 
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.pref_appearance)
-        findPreference<SliderPreference>(AppSettings.KEY_GRID_SIZE)?.summaryProvider = PercentSummaryProvider()
-        findPreference<ListPreference>(AppSettings.KEY_LIST_MODE)?.run {
-            entryValues = ListMode.entries.names()
-            setDefaultValueCompat(ListMode.GRID.name)
-        }
-        findPreference<ListPreference>(AppSettings.KEY_PROGRESS_INDICATORS)?.run {
-            entryValues = ProgressIndicatorMode.entries.names()
-            setDefaultValueCompat(ProgressIndicatorMode.PERCENT_READ.name)
-        }
-        findPreference<ActivityListPreference>(AppSettings.KEY_APP_LOCALE)?.run {
-            initLocalePicker(this)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                activityIntent = Intent(
-                    Settings.ACTION_APP_LOCALE_SETTINGS,
-                    Uri.fromParts("package", context.packageName, null),
-                )
-            }
-            summaryProvider = Preference.SummaryProvider<ActivityListPreference> {
-                val locale = AppCompatDelegate.getApplicationLocales().get(0)
-                locale?.getDisplayName(locale)?.toTitleCase(locale) ?: getString(R.string.follow_system)
-            }
-            setDefaultValueCompat("")
-        }
-        findPreference<MultiSelectListPreference>(AppSettings.KEY_MANGA_LIST_BADGES)?.run {
-            summaryProvider = MultiSummaryProvider(R.string.none)
-        }
-        findPreference<Preference>(AppSettings.KEY_SHORTCUTS)?.isVisible =
-            appShortcutManager.isDynamicShortcutsAvailable()
-        findPreference<TwoStatePreference>(AppSettings.KEY_PROTECT_APP)
-            ?.isChecked = !settings.appPassword.isNullOrEmpty()
-        findPreference<ListPreference>(AppSettings.KEY_SCREENSHOTS_POLICY)?.run {
-            entryValues = ScreenshotsPolicy.entries.names()
-            setDefaultValueCompat(ScreenshotsPolicy.ALLOW.name)
-        }
-        findPreference<MultiSelectListPreference>(AppSettings.KEY_SEARCH_SUGGESTION_TYPES)?.let { pref ->
-            pref.entryValues = SearchSuggestionType.entries.names()
-            pref.entries = SearchSuggestionType.entries.map { pref.context.getString(it.titleResId) }.toTypedArray()
-            pref.summaryProvider = MultiSummaryProvider(R.string.none)
-            pref.values = settings.searchSuggestionTypes.mapToSet { it.name }
-        }
-        bindNavSummary()
-    }
+	@Composable
+	private fun ThemeChoice() {
+		val theme = settingOf(AppSettings.KEY_THEME) { theme }
+		val values = resources.getStringArray(R.array.values_theme)
+		val names = stringArrayResource(R.array.themes)
+		Column(Modifier.setting(AppSettings.KEY_THEME), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+			SectionTitle(stringResource(R.string.theme))
+			SegmentedRow(
+				items = values.indices.toList(),
+				isSelected = { values[it] == theme.toString() },
+				nameOf = { names[it] },
+				onClick = {
+					prefs.edit { putString(AppSettings.KEY_THEME, values[it]) }
+					AppCompatDelegate.setDefaultNightMode(settings.theme)
+				},
+			)
+		}
+	}
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        settings.subscribe(this)
-    }
+	@Composable
+	private fun GeneralGroup() {
+		val isAmoled = settingOf(AppSettings.KEY_THEME_AMOLED) { isAmoledTheme }
+		val isGlass = settingOf(AppSettings.KEY_GLASS) { isGlassEnabled }
+		SettingsGroup(title = null) {
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_THEME_AMOLED,
+					title = stringResource(R.string.black_dark_theme),
+					isChecked = isAmoled,
+					corners = corners,
+					onChange = {
+						prefs.edit { putBoolean(AppSettings.KEY_THEME_AMOLED, it) }
+						postRestart()
+					},
+					support = stringResource(R.string.black_dark_theme_summary),
+				)
+			}
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_GLASS,
+					title = stringResource(R.string.glass),
+					isChecked = isGlass,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_GLASS, it) } },
+					support = stringResource(R.string.glass_summary),
+				)
+			}
+			row { corners -> LanguageRow(corners) }
+		}
+	}
 
-    override fun onDestroyView() {
-        settings.unsubscribe(this)
-        super.onDestroyView()
-    }
+	@Composable
+	private fun LanguageRow(corners: Corners) {
+		val selected = settingOf(AppSettings.KEY_APP_LOCALE) { appLocales.toLanguageTags() }
+		var isDialogOpen by rememberSaveable { mutableStateOf(false) }
+		val locale = AppCompatDelegate.getApplicationLocales().get(0)
+		ActionRow(
+			title = stringResource(R.string.language),
+			corners = corners,
+			onClick = { if (!openSystemLanguageSettings()) isDialogOpen = true },
+			modifier = Modifier.setting(AppSettings.KEY_APP_LOCALE),
+			support = locale?.ownName() ?: stringResource(R.string.follow_system),
+			color = MaterialTheme.colorScheme.surfaceContainerLow,
+		)
+		if (isDialogOpen) {
+			LanguageDialog(
+				selected = selected,
+				onSelect = {
+					isDialogOpen = false
+					prefs.edit { putString(AppSettings.KEY_APP_LOCALE, it) }
+					AppCompatDelegate.setApplicationLocales(settings.appLocales)
+				},
+				onDismiss = { isDialogOpen = false },
+			)
+		}
+	}
 
-    override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
-        when (key) {
-            AppSettings.KEY_THEME -> {
-                AppCompatDelegate.setDefaultNightMode(settings.theme)
-            }
+	@Composable
+	private fun DetailsGroup() {
+		val isCollapsed = settingOf(AppSettings.KEY_COLLAPSE_DESCRIPTION) { !isDescriptionExpanded }
+		val isPagesTab = settingOf(AppSettings.KEY_PAGES_TAB) { isPagesTabEnabled }
+		val detailsTab = settingOf(AppSettings.KEY_DETAILS_TAB) {
+			this@AppearanceSettingsFragment.prefs.getString(AppSettings.KEY_DETAILS_TAB, null) ?: "-1"
+		}
+		val values = resources.getStringArray(R.array.details_tabs_values).toList()
+		val names = stringArrayResource(R.array.details_tabs)
+		SettingsGroup(stringResource(R.string.details)) {
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_COLLAPSE_DESCRIPTION,
+					title = stringResource(R.string.collapse_long_description),
+					isChecked = isCollapsed,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_COLLAPSE_DESCRIPTION, it) } },
+				)
+			}
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_PAGES_TAB,
+					title = stringResource(R.string.show_pages_thumbs),
+					isChecked = isPagesTab,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_PAGES_TAB, it) } },
+					support = stringResource(R.string.show_pages_thumbs_summary),
+				)
+			}
+			row { corners ->
+				val title = stringResource(R.string.default_tab)
+				val current = names.getOrNull(values.indexOf(detailsTab)).orEmpty()
+				if (isPagesTab) {
+					ChoiceRow(
+						title = title,
+						items = values,
+						selected = detailsTab,
+						nameOf = { names[values.indexOf(it)] },
+						corners = corners,
+						onSelect = { prefs.edit { putString(AppSettings.KEY_DETAILS_TAB, it) } },
+						modifier = Modifier.setting(AppSettings.KEY_DETAILS_TAB),
+						support = current,
+					)
+				} else {
+					DisabledRow(AppSettings.KEY_DETAILS_TAB, title, current, corners)
+				}
+			}
+		}
+	}
 
-            AppSettings.KEY_THEME_AMOLED -> {
-                postRestart()
-            }
+	/** @return false when the phone has no page for the language of one app */
+	private fun openSystemLanguageSettings(): Boolean {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+			return false
+		}
+		val uri = Uri.fromParts("package", requireContext().packageName, null)
+		return try {
+			startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, uri))
+			true
+		} catch (e: ActivityNotFoundException) {
+			e.printStackTraceDebug()
+			false
+		}
+	}
 
-            AppSettings.KEY_APP_LOCALE -> {
-                AppCompatDelegate.setApplicationLocales(settings.appLocales)
-            }
-
-            AppSettings.KEY_NAV_MAIN -> {
-                bindNavSummary()
-            }
-
-            AppSettings.KEY_APP_PASSWORD -> {
-                findPreference<TwoStatePreference>(AppSettings.KEY_PROTECT_APP)
-                    ?.isChecked = !settings.appPassword.isNullOrEmpty()
-            }
-        }
-    }
-
-    override fun onPreferenceTreeClick(preference: Preference): Boolean {
-        return when (preference.key) {
-            AppSettings.KEY_PROTECT_APP -> {
-                val pref = (preference as? TwoStatePreference ?: return false)
-                if (pref.isChecked) {
-                    pref.isChecked = false
-                    startActivity(Intent(preference.context, ProtectSetupActivity::class.java))
-                } else {
-                    settings.appPassword = null
-                }
-                true
-            }
-
-            else -> super.onPreferenceTreeClick(preference)
-        }
-    }
-
-    private fun postRestart() {
-        viewLifecycleOwner.lifecycle.postDelayed(400) {
-            activityRecreationHandle.recreateAll()
-        }
-    }
-
-    private fun initLocalePicker(preference: ListPreference) {
-        val locales = preference.context.getLocalesConfig()
-            .toList()
-            .sortedWithSafe(LocaleComparator())
-        preference.entries = Array(locales.size + 1) { i ->
-            if (i == 0) {
-                getString(R.string.follow_system)
-            } else {
-                val lc = locales[i - 1]
-                lc.getDisplayName(lc).toTitleCase(lc)
-            }
-        }
-        preference.entryValues = Array(locales.size + 1) { i ->
-            if (i == 0) {
-                ""
-            } else {
-                locales[i - 1].toLanguageTag()
-            }
-        }
-    }
-
-    private fun bindNavSummary() {
-        val pref = findPreference<Preference>(AppSettings.KEY_NAV_MAIN) ?: return
-        pref.summary = settings.mainNavItems.joinToString {
-            getString(it.title)
-        }
-    }
+	private fun postRestart() {
+		viewLifecycleOwner.lifecycle.postDelayed(400) {
+			activityRecreationHandle.recreateAll()
+		}
+	}
 }

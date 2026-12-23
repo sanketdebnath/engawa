@@ -1,144 +1,152 @@
 package org.koitharu.kotatsu.settings.nav
 
-import android.content.DialogInterface
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.core.view.WindowInsetsCompat
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.core.content.edit
 import androidx.fragment.app.viewModels
-import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.RecyclerView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.os.AppShortcutManager
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.NavItem
-import org.koitharu.kotatsu.core.ui.BaseFragment
-import org.koitharu.kotatsu.core.ui.BaseListAdapter
-import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
-import org.koitharu.kotatsu.core.ui.dialog.setRecyclerViewList
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
-import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
-import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.container
-import org.koitharu.kotatsu.core.util.ext.end
-import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.core.util.ext.start
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.databinding.FragmentSettingsSourcesBinding
-import org.koitharu.kotatsu.list.ui.adapter.ListItemType
-import org.koitharu.kotatsu.list.ui.model.ListModel
-import org.koitharu.kotatsu.settings.nav.adapter.navAddAD
-import org.koitharu.kotatsu.settings.nav.adapter.navAvailableAD
-import org.koitharu.kotatsu.settings.nav.adapter.navConfigAD
+import org.koitharu.kotatsu.core.prefs.SearchSuggestionType
+import org.koitharu.kotatsu.core.ui.compose.ActionRow
+import org.koitharu.kotatsu.main.ui.barIcon
+import org.koitharu.kotatsu.settings.appearance.SettingSwitch
+import org.koitharu.kotatsu.settings.compose.MultiChoiceRow
+import org.koitharu.kotatsu.settings.compose.SettingsGroup
+import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
+import org.koitharu.kotatsu.settings.compose.setting
+import javax.inject.Inject
 
+/** The main screen: which sections its bar holds, and how it behaves. */
 @AndroidEntryPoint
-class NavConfigFragment : BaseFragment<FragmentSettingsSourcesBinding>(), RecyclerViewOwner,
-	OnListItemClickListener<NavItem>, View.OnClickListener {
+class NavConfigFragment : SettingsPageFragment(R.string.main_screen) {
 
-	private var reorderHelper: ItemTouchHelper? = null
+	@Inject
+	lateinit var appShortcutManager: AppShortcutManager
+
 	private val viewModel by viewModels<NavConfigViewModel>()
 
-	override val recyclerView: RecyclerView?
-		get() = viewBinding?.recyclerView
-
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	): FragmentSettingsSourcesBinding {
-		return FragmentSettingsSourcesBinding.inflate(inflater, container, false)
+	@Composable
+	override fun ColumnScope.Page() {
+		val items by viewModel.items.collectAsStateWithLifecycle()
+		NavSections(items, viewModel, Modifier.setting(AppSettings.KEY_NAV_MAIN))
+		AvailableSections(items)
+		BehaviourGroup()
 	}
 
-	override fun onViewBindingCreated(
-		binding: FragmentSettingsSourcesBinding,
-		savedInstanceState: Bundle?,
-	) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		val navConfigAdapter = BaseListAdapter<ListModel>()
-			.addDelegate(ListItemType.NAV_ITEM, navConfigAD(this))
-			.addDelegate(ListItemType.FOOTER_LOADING, navAddAD(this))
-		with(binding.recyclerView) {
-			setHasFixedSize(true)
-			adapter = navConfigAdapter
-			reorderHelper = ItemTouchHelper(ReorderCallback()).also {
-				it.attachToRecyclerView(this)
+	@Composable
+	private fun AvailableSections(items: List<NavItem>) {
+		val available = NavItem.entries.filterNot { it in items }
+		if (available.isEmpty()) {
+			return
+		}
+		val canAdd = items.size < viewModel.maxCount
+		SettingsGroup(stringResource(R.string.settings_not_in_bar)) {
+			available.forEach { item ->
+				row { corners ->
+					ActionRow(
+						title = stringResource(item.title),
+						corners = corners,
+						onClick = { viewModel.addItem(item) },
+						color = MaterialTheme.colorScheme.surfaceContainerLow,
+						support = if (canAdd) null else stringResource(R.string.items_limit_exceeded),
+						leading = { SectionIcon(item.barIcon(isSelected = false)) },
+						trailing = { if (canAdd) SectionIcon(R.drawable.ic_add, R.string.add) },
+					)
+				}
 			}
 		}
-		viewModel.content.observe(viewLifecycleOwner, navConfigAdapter)
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val barsInsets = insets.systemBarsInsets
-		val isTablet = !resources.getBoolean(R.bool.is_tablet)
-		val isMaster = container?.id == R.id.container_master
-		v.setPaddingRelative(
-			if (isTablet && !isMaster) 0 else barsInsets.start(v),
-			0,
-			if (isTablet && isMaster) 0 else barsInsets.end(v),
-			barsInsets.bottom,
-		)
-		return insets.consumeAllSystemBarsInsets()
-	}
-
-	override fun onResume() {
-		super.onResume()
-		activity?.setTitle(R.string.main_screen_sections)
-	}
-
-	override fun onDestroyView() {
-		reorderHelper = null
-		super.onDestroyView()
-	}
-
-	override fun onClick(v: View) {
-		var dialog: DialogInterface? = null
-		val listener = OnListItemClickListener<NavItem> { item, _ ->
-			viewModel.addItem(item)
-			dialog?.dismiss()
+	@Composable
+	private fun BehaviourGroup() {
+		val suggestions = settingOf(AppSettings.KEY_SEARCH_SUGGESTION_TYPES) { searchSuggestionTypes }
+		val hasFab = settingOf(AppSettings.KEY_MAIN_FAB) { isMainFabEnabled }
+		val hasLabels = settingOf(AppSettings.KEY_NAV_LABELS) { isNavLabelsVisible }
+		val isPinned = settingOf(AppSettings.KEY_NAV_PINNED) { isNavBarPinned }
+		val isExitConfirmed = settingOf(AppSettings.KEY_EXIT_CONFIRM) { isExitConfirmationEnabled }
+		val hasShortcuts = settingOf(AppSettings.KEY_SHORTCUTS) { isDynamicShortcutsEnabled }
+		val names = SearchSuggestionType.entries.associateWith { stringResource(it.titleResId) }
+		SettingsGroup(stringResource(R.string.settings_behaviour)) {
+			row { corners ->
+				MultiChoiceRow(
+					title = stringResource(R.string.search_suggestions),
+					items = SearchSuggestionType.entries,
+					selected = suggestions,
+					nameOf = { names.getValue(it) },
+					corners = corners,
+					onChange = { types ->
+						val values = types.mapTo(HashSet()) { it.name }
+						prefs.edit { putStringSet(AppSettings.KEY_SEARCH_SUGGESTION_TYPES, values) }
+					},
+					modifier = Modifier.setting(AppSettings.KEY_SEARCH_SUGGESTION_TYPES),
+				)
+			}
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_MAIN_FAB,
+					title = stringResource(R.string.main_screen_fab),
+					isChecked = hasFab,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_MAIN_FAB, it) } },
+					support = stringResource(R.string.main_screen_fab_summary),
+				)
+			}
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_NAV_LABELS,
+					title = stringResource(R.string.show_labels_in_navbar),
+					isChecked = hasLabels,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_NAV_LABELS, it) } },
+				)
+			}
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_NAV_PINNED,
+					title = stringResource(R.string.pin_navigation_ui),
+					isChecked = isPinned,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_NAV_PINNED, it) } },
+					support = stringResource(R.string.pin_navigation_ui_summary),
+				)
+			}
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_EXIT_CONFIRM,
+					title = stringResource(R.string.exit_confirmation),
+					isChecked = isExitConfirmed,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_EXIT_CONFIRM, it) } },
+					support = stringResource(R.string.exit_confirmation_summary),
+				)
+			}
+			if (appShortcutManager.isDynamicShortcutsAvailable()) {
+				row { corners ->
+					SettingSwitch(
+						key = AppSettings.KEY_SHORTCUTS,
+						title = stringResource(R.string.history_shortcuts),
+						isChecked = hasShortcuts,
+						corners = corners,
+						onChange = { prefs.edit { putBoolean(AppSettings.KEY_SHORTCUTS, it) } },
+						support = stringResource(R.string.history_shortcuts_summary),
+					)
+				}
+			}
 		}
-		dialog = buildAlertDialog(v.context) {
-			setTitle(R.string.add)
-			setCancelable(true)
-			setRecyclerViewList(viewModel.availableItems, navAvailableAD(listener))
-			setNegativeButton(android.R.string.cancel, null)
-		}.apply { show() }
 	}
 
-	override fun onItemClick(item: NavItem, view: View) {
-		viewModel.removeItem(item)
-	}
-
-	override fun onItemLongClick(item: NavItem, view: View): Boolean {
-		val holder = viewBinding?.recyclerView?.findContainingViewHolder(view) ?: return false
-		reorderHelper?.startDrag(holder)
-		return true
-	}
-
-	private inner class ReorderCallback : ItemTouchHelper.SimpleCallback(
-		ItemTouchHelper.DOWN or ItemTouchHelper.UP,
-		0,
-	) {
-
-		override fun onMove(
-			recyclerView: RecyclerView,
-			viewHolder: RecyclerView.ViewHolder,
-			target: RecyclerView.ViewHolder,
-		): Boolean = target.itemViewType == ListItemType.NAV_ITEM.ordinal
-
-		override fun onMoved(
-			recyclerView: RecyclerView,
-			viewHolder: RecyclerView.ViewHolder,
-			fromPos: Int,
-			target: RecyclerView.ViewHolder,
-			toPos: Int,
-			x: Int,
-			y: Int,
-		) {
-			super.onMoved(recyclerView, viewHolder, fromPos, target, toPos, x, y)
-			viewModel.reorder(fromPos, toPos)
-		}
-
-		override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
-
-		override fun isLongPressDragEnabled() = false
+	@Composable
+	private fun SectionIcon(icon: Int, label: Int = 0) {
+		Icon(painterResource(icon), contentDescription = if (label == 0) null else stringResource(label))
 	}
 }

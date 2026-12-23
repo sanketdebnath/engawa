@@ -4,13 +4,18 @@ import android.content.DialogInterface
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
@@ -56,7 +62,6 @@ import org.koitharu.kotatsu.details.ui.pager.pages.toThumbRows
 import org.koitharu.kotatsu.details.ui.withVolumeHeaders
 import org.koitharu.kotatsu.download.ui.worker.DownloadStartedObserver
 import org.koitharu.kotatsu.library.ui.FilterChips
-import org.koitharu.kotatsu.library.ui.LibraryMenuItem
 import org.koitharu.kotatsu.library.ui.SelectionHeader
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.model.EmptyState
@@ -122,8 +127,10 @@ class ChaptersPagesSheet : ComposeSheet() {
 		val tabs = remember { SheetTab.entries.filter { it != SheetTab.PAGES || settings.isPagesTabEnabled } }
 		var tab by rememberSaveable { mutableStateOf(initialTab(tabs)) }
 		var query by rememberSaveable { mutableStateOf<String?>(null) }
-		var isSelecting by rememberSaveable { mutableStateOf(false) }
-		var selection by rememberSaveable { mutableStateOf(emptyList<Long>()) }
+		var isSelecting by rememberSaveable { mutableStateOf(initialSelection().isNotEmpty()) }
+		var selection by rememberSaveable { mutableStateOf(initialSelection()) }
+		val gridState = key(tab) { rememberLazyGridState() }
+		val scope = rememberCoroutineScope()
 		val selectedIds = remember(selection) { selection.toSet() }
 		val newChaptersCount by viewModel.newChaptersCount.collectAsStateWithLifecycle()
 
@@ -157,19 +164,32 @@ class ChaptersPagesSheet : ComposeSheet() {
 			if (isSelecting) {
 				SelectionHeader(selection.size, emptyList(), stopSelecting, onSelectAll)
 			} else {
-				SheetTabs(tabs, tab, newChaptersCount) { tab = it }
+				SheetTabs(tabs, tab, newChaptersCount) {
+					if (it == tab) {
+						scope.launch { gridState.animateScrollToItem(0) }
+					} else {
+						tab = it
+					}
+				}
 			}
 		}
-		when (tab) {
-			SheetTab.CHAPTERS -> Chapters(controls, query, { query = it }, header)
-			SheetTab.PAGES -> Pages(controls, header)
-			SheetTab.BOOKMARKS -> Bookmarks(controls, header)
+		// Selected ids and the search belong to one tab, so neither may be swiped away
+		val swipe = Modifier.swipeTabs(isEnabled = !isSelecting && query == null) { step ->
+			tabs.getOrNull(tabs.indexOf(tab) + step)?.let { tab = it }
+		}
+		Box(swipe) {
+			when (tab) {
+				SheetTab.CHAPTERS -> Chapters(controls, gridState, query, { query = it }, header)
+				SheetTab.PAGES -> Pages(controls, gridState, header)
+				SheetTab.BOOKMARKS -> Bookmarks(controls, gridState, header)
+			}
 		}
 	}
 
 	@Composable
 	private fun Chapters(
 		controls: SelectionControls,
+		gridState: LazyGridState,
 		query: String?,
 		onQueryChange: (String?) -> Unit,
 		header: @Composable (onSelectAll: () -> Unit) -> Unit,
@@ -204,7 +224,7 @@ class ChaptersPagesSheet : ComposeSheet() {
 					onClear = { onQueryChange(null) },
 				)
 			} else if (!controls.isSelecting) {
-				ChapterTools(chapters.size, chapterMenu(controls), isDownloadedOnly) { onQueryChange("") }
+				ChapterTools(chapters.size, chapterMenu(viewModel, controls), isDownloadedOnly) { onQueryChange("") }
 				if (branches.isNotEmpty()) {
 					FilterChips(
 						filters = branches.map { chip ->
@@ -226,12 +246,17 @@ class ChaptersPagesSheet : ComposeSheet() {
 				message = message,
 				onClick = { controls.toggleOr(it.chapter.id) { openChapter(it) } },
 				onLongClick = { controls.toggle(it.chapter.id) },
+				gridState = gridState,
 			)
 		}
 	}
 
 	@Composable
-	private fun Pages(controls: SelectionControls, header: @Composable (onSelectAll: () -> Unit) -> Unit) {
+	private fun Pages(
+		controls: SelectionControls,
+		gridState: LazyGridState,
+		header: @Composable (onSelectAll: () -> Unit) -> Unit,
+	) {
 		val content by pagesViewModel.thumbnails.collectAsStateWithLifecycle()
 		val scale by pagesViewModel.gridScale.collectAsStateWithLifecycle()
 		val isLoading by pagesViewModel.isLoading.collectAsStateWithLifecycle()
@@ -268,12 +293,17 @@ class ChaptersPagesSheet : ComposeSheet() {
 				isLoadingAfter = isLoadingAfter,
 				onReachStart = pagesViewModel::loadPrevChapter,
 				onReachEnd = pagesViewModel::loadNextChapter,
+				gridState = gridState,
 			)
 		}
 	}
 
 	@Composable
-	private fun Bookmarks(controls: SelectionControls, header: @Composable (onSelectAll: () -> Unit) -> Unit) {
+	private fun Bookmarks(
+		controls: SelectionControls,
+		gridState: LazyGridState,
+		header: @Composable (onSelectAll: () -> Unit) -> Unit,
+	) {
 		val content by bookmarksViewModel.content.collectAsStateWithLifecycle()
 		val scale by bookmarksViewModel.gridScale.collectAsStateWithLifecycle()
 		val emptyReason by viewModel.emptyReason.collectAsStateWithLifecycle()
@@ -306,6 +336,7 @@ class ChaptersPagesSheet : ComposeSheet() {
 				message = message,
 				onClick = { row -> row.pageId?.let { id -> controls.toggleOr(id) { openThumb(row) } } },
 				onLongClick = { row -> row.pageId?.let(controls.toggle) },
+				gridState = gridState,
 			)
 		}
 	}
@@ -326,28 +357,6 @@ class ChaptersPagesSheet : ComposeSheet() {
 				null
 			},
 		) { content() }
-	}
-
-	@Composable
-	private fun chapterMenu(controls: SelectionControls): List<LibraryMenuItem> {
-		val isReversed by viewModel.isChaptersReversed.collectAsStateWithLifecycle()
-		val isGrid by viewModel.isChaptersInGridView.collectAsStateWithLifecycle()
-		val isDownloadedOnly by viewModel.isDownloadedOnly.collectAsStateWithLifecycle()
-		val details by viewModel.mangaDetails.collectAsStateWithLifecycle()
-		return listOfNotNull(
-			LibraryMenuItem(stringResource(R.string.details_newest_first), R.drawable.ic_sort_desc, isReversed) {
-				viewModel.setChaptersReversed(!isReversed)
-			},
-			LibraryMenuItem(stringResource(R.string.chapters_grid_view), R.drawable.ic_grid, isGrid) {
-				viewModel.setChaptersInGridView(!isGrid)
-			},
-			LibraryMenuItem(stringResource(R.string.details_on_device_only), R.drawable.ic_storage, isDownloadedOnly) {
-				viewModel.isDownloadedOnly.value = !isDownloadedOnly
-			}.takeIf { details?.local != null },
-			LibraryMenuItem(stringResource(R.string.details_select_chapters), R.drawable.ic_select_group) {
-				controls.start()
-			},
-		)
 	}
 
 	@Composable
@@ -391,6 +400,12 @@ class ChaptersPagesSheet : ComposeSheet() {
 		val id = arguments?.getInt(AppRouter.KEY_TAB, settings.defaultDetailsTab) ?: settings.defaultDetailsTab
 		return tabs.find { it.id == id } ?: SheetTab.CHAPTERS
 	}
+
+	/** The chapter held down on the Details page, if that opened the sheet. */
+	private fun initialSelection(): List<Long> = arguments
+		?.takeIf { it.containsKey(AppRouter.KEY_ID) }
+		?.let { arrayListOf(it.getLong(AppRouter.KEY_ID)) }
+		.orEmpty()
 
 	/** Pages come from the network, so they are loaded only when someone wants to see them. */
 	private fun requestPages() {
@@ -473,21 +488,4 @@ class ChaptersPagesSheet : ComposeSheet() {
 		const val TAB_PAGES = 1
 		const val TAB_BOOKMARKS = 2
 	}
-}
-
-private class SelectionControls(
-	val isSelecting: Boolean,
-	val ids: Set<Long>,
-	val set: (Set<Long>) -> Unit,
-	val start: () -> Unit,
-	val toggle: (Long) -> Unit,
-	val stop: () -> Unit,
-) {
-
-	/** A tap selects while selecting, and opens otherwise. */
-	fun toggleOr(id: Long, open: () -> Unit) = if (isSelecting) toggle(id) else open()
-}
-
-private fun List<ThumbRow>.selectedPages(ids: Set<Long>): Set<ReaderPage> = mapNotNullTo(LinkedHashSet()) { row ->
-	(row as? ThumbRow.Page)?.thumbnail?.page?.takeIf { it.id in ids }
 }

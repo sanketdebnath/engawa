@@ -4,28 +4,41 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.hannesdorfmann.adapterdelegates4.AsyncListDifferDelegationAdapter
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.ToastErrorObserver
 import org.koitharu.kotatsu.core.os.OpenDocumentTreeHelper
-import org.koitharu.kotatsu.core.ui.AlertDialogFragment
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
-import org.koitharu.kotatsu.core.util.ext.observe
+import org.koitharu.kotatsu.core.ui.compose.ActionRow
+import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
-import org.koitharu.kotatsu.databinding.DialogDirectorySelectBinding
 
 @AndroidEntryPoint
-class MangaDirectorySelectDialog : AlertDialogFragment<DialogDirectorySelectBinding>(),
-	OnListItemClickListener<DirectoryModel> {
+class MangaDirectorySelectDialog : ComposeSheet() {
 
 	private val viewModel: MangaDirectorySelectViewModel by viewModels()
 	private val pickFileTreeLauncher = OpenDocumentTreeHelper(
@@ -46,43 +59,78 @@ class MangaDirectorySelectDialog : AlertDialogFragment<DialogDirectorySelectBind
 		if (it) {
 			viewModel.refresh()
 			if (!pickFileTreeLauncher.tryLaunch(null)) {
-				Toast.makeText(
-					context ?: return@registerForActivityResult,
-					R.string.operation_not_supported,
-					Toast.LENGTH_SHORT,
-				).show()
+				showNotSupported()
 			}
 		}
 	}
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): DialogDirectorySelectBinding {
-		return DialogDirectorySelectBinding.inflate(inflater, container, false)
-	}
-
-	override fun onViewBindingCreated(binding: DialogDirectorySelectBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		val adapter = AsyncListDifferDelegationAdapter(DirectoryDiffCallback(), directoryAD(this))
-		binding.root.adapter = adapter
-		viewModel.items.observe(viewLifecycleOwner) { adapter.items = it }
 		viewModel.onDismissDialog.observeEvent(viewLifecycleOwner) { dismiss() }
 		viewModel.onPickDirectory.observeEvent(viewLifecycleOwner) { pickCustomDirectory() }
-		viewModel.onError.observeEvent(viewLifecycleOwner, ToastErrorObserver(binding.root, this))
+		viewModel.onError.observeEvent(viewLifecycleOwner, ToastErrorObserver(binding.composeView, this))
 	}
 
-	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
-		return super.onBuildDialog(builder)
-			.setCancelable(true)
-			.setTitle(R.string.manga_save_location)
-			.setNegativeButton(android.R.string.cancel, null)
+	@Composable
+	override fun Content() {
+		val items by viewModel.items.collectAsStateWithLifecycle()
+		val folders = items.filter { it.file != null }
+		val other = items.find { it.file == null }
+		SheetScaffold(
+			title = stringResource(R.string.folders_pick_title),
+			footer = {
+				Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+					TonalButton(
+						title = stringResource(android.R.string.cancel),
+						onClick = ::dismiss,
+						modifier = Modifier.weight(1f),
+					)
+					TonalButton(
+						title = stringResource(R.string.folders_other),
+						onClick = { other?.let(viewModel::onItemClick) },
+						modifier = Modifier.weight(1f),
+						isEnabled = other != null,
+					)
+				}
+			},
+		) {
+			Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+				folders.forEachIndexed { index, item -> FolderRow(item, Corners.column(index, folders.size, 26.dp)) }
+			}
+		}
 	}
 
-	override fun onItemClick(item: DirectoryModel, view: View) {
-		viewModel.onItemClick(item)
+	@Composable
+	private fun FolderRow(item: DirectoryModel, corners: Corners) {
+		val free = stringResource(
+			R.string.available_pattern,
+			FileSize.BYTES.format(LocalContext.current, item.available),
+		)
+		ActionRow(
+			title = item.title ?: stringResource(item.titleRes),
+			corners = corners,
+			onClick = { viewModel.onItemClick(item) },
+			modifier = Modifier
+				.fillMaxWidth()
+				.semantics { selected = item.isChecked },
+			support = listOfNotNull(item.file?.absolutePath, free).joinToString("\n"),
+			color = MaterialTheme.colorScheme.surfaceContainerHigh,
+			leading = { Icon(painterResource(R.drawable.ic_storage), contentDescription = null) },
+			trailing = {
+				if (item.isChecked) {
+					Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+				}
+			},
+		)
 	}
 
 	private fun pickCustomDirectory() {
 		if (!permissionRequestLauncher.tryLaunch(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
-			Toast.makeText(context ?: return, R.string.operation_not_supported, Toast.LENGTH_SHORT).show()
+			showNotSupported()
 		}
+	}
+
+	private fun showNotSupported() {
+		Toast.makeText(context ?: return, R.string.operation_not_supported, Toast.LENGTH_SHORT).show()
 	}
 }

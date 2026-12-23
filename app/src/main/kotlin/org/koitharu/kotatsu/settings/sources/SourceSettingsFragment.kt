@@ -1,15 +1,21 @@
 package org.koitharu.kotatsu.settings.sources
 
+import android.content.Context
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
-import androidx.appcompat.app.AlertDialog
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.viewModels
-import androidx.preference.EditTextPreference
-import androidx.preference.EditTextPreferenceDialogFragmentCompat
-import androidx.preference.Preference
-import androidx.preference.SwitchPreferenceCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.filterNotNull
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.model.getTitle
@@ -19,146 +25,177 @@ import org.koitharu.kotatsu.core.parser.EmptyMangaRepository
 import org.koitharu.kotatsu.core.parser.ParserMangaRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.SourceSettings
-import org.koitharu.kotatsu.core.ui.BasePreferenceFragment
+import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.withArgs
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.settings.compose.LinkRow
+import org.koitharu.kotatsu.settings.compose.SettingsGroup
+import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
+import org.koitharu.kotatsu.settings.compose.setting
+import org.koitharu.kotatsu.settings.tracker.DisabledRow
 import java.io.File
 
 @AndroidEntryPoint
-class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenceChangeListener {
+class SourceSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 
 	private val viewModel: SourceSettingsViewModel by viewModels()
 
-	override fun onResume() {
-		super.onResume()
-		context?.let { ctx ->
-			setTitle(viewModel.source.getTitle(ctx))
-		}
-		viewModel.onResume()
-	}
-
-	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-		preferenceManager.sharedPreferencesName = viewModel.source.name.replace(File.separatorChar, '$')
-		addPreferencesFromResource(R.xml.pref_source)
-		addPreferencesFromRepository(viewModel.repository)
-		val isValidSource = viewModel.repository !is EmptyMangaRepository
-
-		findPreference<SwitchPreferenceCompat>(KEY_ENABLE)?.run {
-			isVisible = isValidSource && !settings.isAllSourcesEnabled
-			onPreferenceChangeListener = this@SourceSettingsFragment
-		}
-		findPreference<Preference>(KEY_AUTH)?.run {
-			val authProvider = (viewModel.repository as? ParserMangaRepository)?.getAuthProvider()
-			isVisible = authProvider != null
-		}
-		findPreference<Preference>(SourceSettings.KEY_SLOWDOWN)?.isVisible = isValidSource
+	/** The parser reads its settings from here, not from the preferences of the app. */
+	private val sourcePrefs: SharedPreferences by lazy {
+		requireContext().getSharedPreferences(
+			viewModel.source.name.replace(File.separatorChar, '$'),
+			Context.MODE_PRIVATE,
+		)
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
-		viewModel.isAuthorized.filterNotNull().observe(viewLifecycleOwner) { isAuthorized ->
-			findPreference<Preference>(KEY_AUTH)?.isEnabled = !isAuthorized
-		}
-		viewModel.username.observe(viewLifecycleOwner) { username ->
-			findPreference<Preference>(KEY_AUTH)?.summary = username?.let {
-				getString(R.string.logged_in_as, it)
-			}
-		}
 		viewModel.onError.observeEvent(
 			viewLifecycleOwner,
-			SnackbarErrorObserver(
-				listView,
-				this,
-				exceptionResolver,
-			) { viewModel.onResume() },
+			SnackbarErrorObserver(view, this, exceptionResolver) { viewModel.onResume() },
 		)
-		viewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-			findPreference<Preference>(KEY_AUTH)?.isEnabled = !isLoading
-		}
-		viewModel.isEnabled.observe(viewLifecycleOwner) { enabled ->
-			findPreference<SwitchPreferenceCompat>(KEY_ENABLE)?.isChecked = enabled
-		}
-		viewModel.browserUrl.observe(viewLifecycleOwner) {
-			findPreference<Preference>(AppSettings.KEY_OPEN_BROWSER)?.run {
-				isVisible = it != null
-				summary = it
-			}
-		}
-		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(listView))
+		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(view))
 	}
 
-	override fun onPreferenceTreeClick(preference: Preference): Boolean {
-		return when (preference.key) {
-			KEY_AUTH -> {
-				router.openSourceAuth(viewModel.source)
-				true
-			}
+	override fun onResume() {
+		super.onResume()
+		activity?.title = context?.let { viewModel.source.getTitle(it) }
+		viewModel.onResume()
+	}
 
-			AppSettings.KEY_OPEN_BROWSER -> {
-				router.openBrowser(
-					url = viewModel.browserUrl.value ?: return false,
-					source = viewModel.source,
-					title = viewModel.source.getTitle(preference.context),
+	@Composable
+	override fun title(): String {
+		val context = LocalContext.current
+		return viewModel.source.getTitle(context)
+	}
+
+	@Composable
+	override fun ColumnScope.Page() {
+		val repository = viewModel.repository
+		val parser = repository as? ParserMangaRepository
+		val isValidSource = repository !is EmptyMangaRepository
+		val isAllEnabled = settingOf(AppSettings.KEY_SOURCES_ENABLED_ALL) { isAllSourcesEnabled }
+		if (isValidSource && !isAllEnabled) {
+			EnableGroup()
+		}
+		if (parser != null) {
+			val keys = remember(parser) { parser.getConfigKeys().filter(::isShownConfigKey) }
+			SettingsGroup(null) {
+				keys.forEach { key -> row { corners -> ConfigKeyRow(key, sourcePrefs, corners) } }
+			}
+			AccountGroup(parser)
+		}
+		SettingsGroup(null) {
+			row { corners ->
+				SourceSwitchRow(
+					title = stringResource(R.string.disable_captcha_notifications),
+					support = stringResource(R.string.disable_captcha_notifications_summary),
+					key = SourceSettings.KEY_NO_CAPTCHA,
+					defaultValue = false,
+					prefs = sourcePrefs,
+					corners = corners,
 				)
-				true
 			}
-
-			AppSettings.KEY_COOKIES_CLEAR -> {
-				viewModel.clearCookies()
-				true
+			if (isValidSource) {
+				row { corners ->
+					SourceSwitchRow(
+						title = stringResource(R.string.download_slowdown),
+						support = stringResource(R.string.download_slowdown_summary),
+						key = SourceSettings.KEY_SLOWDOWN,
+						defaultValue = false,
+						prefs = sourcePrefs,
+						corners = corners,
+					)
+				}
 			}
-
-			else -> super.onPreferenceTreeClick(preference)
+		}
+		BrowserGroup()
+		if (!isValidSource) {
+			Text(
+				text = stringResource(R.string.unsupported_source),
+				style = MaterialTheme.typography.bodyMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
 		}
 	}
 
-	override fun onDisplayPreferenceDialog(preference: Preference) {
-		if (preference.key == SourceSettings.KEY_DOMAIN) {
-			if (parentFragmentManager.findFragmentByTag(DomainDialogFragment.DIALOG_FRAGMENT_TAG) != null) {
-				return
+	@Composable
+	private fun EnableGroup() {
+		val isEnabled by remember { viewModel.isEnabled }.collectAsStateWithLifecycle(false)
+		SettingsGroup(null) {
+			row { corners ->
+				SwitchRow(
+					title = stringResource(R.string.enable_source),
+					isChecked = isEnabled,
+					corners = corners,
+					onChange = viewModel::setEnabled,
+					modifier = Modifier.setting(KEY_ENABLE),
+					color = MaterialTheme.colorScheme.surfaceContainerLow,
+				)
 			}
-			val f = DomainDialogFragment.newInstance(preference.key)
-			@Suppress("DEPRECATION")
-			f.setTargetFragment(this, 0)
-			f.show(parentFragmentManager, DomainDialogFragment.DIALOG_FRAGMENT_TAG)
-			return
 		}
-		super.onDisplayPreferenceDialog(preference)
 	}
 
-	override fun onPreferenceChange(preference: Preference, newValue: Any?): Boolean {
-		when (preference.key) {
-			KEY_ENABLE -> viewModel.setEnabled(newValue == true)
-			else -> return false
+	@Composable
+	private fun AccountGroup(parser: ParserMangaRepository) {
+		val hasAuth = remember(parser) { parser.getAuthProvider() != null }
+		val isAuthorized by viewModel.isAuthorized.collectAsStateWithLifecycle()
+		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+		val username by viewModel.username.collectAsStateWithLifecycle()
+		SettingsGroup(null) {
+			if (hasAuth) {
+				row { corners ->
+					val modifier = Modifier.setting(KEY_AUTH)
+					val title = stringResource(R.string.sign_in)
+					val support = username?.let { stringResource(R.string.logged_in_as, it) }
+					if (!isLoading && isAuthorized != true) {
+						LinkRow(
+							title = title,
+							corners = corners,
+							onClick = { router.openSourceAuth(viewModel.source) },
+							modifier = modifier,
+							support = support,
+						)
+					} else {
+						DisabledRow(title, support, corners, modifier)
+					}
+				}
+			}
+			row { corners ->
+				LinkRow(
+					title = stringResource(R.string.clear_cookies),
+					corners = corners,
+					onClick = viewModel::clearCookies,
+					modifier = Modifier.setting(AppSettings.KEY_COOKIES_CLEAR),
+					support = stringResource(R.string.clear_source_cookies_summary),
+				)
+			}
 		}
-		return true
 	}
 
-	class DomainDialogFragment : EditTextPreferenceDialogFragmentCompat() {
-
-		override fun onPrepareDialogBuilder(builder: AlertDialog.Builder) {
-			super.onPrepareDialogBuilder(builder)
-			builder.setNeutralButton(R.string.reset) { _, _ ->
-				resetValue()
-			}
-		}
-
-		private fun resetValue() {
-			val editTextPreference = preference as EditTextPreference
-			if (editTextPreference.callChangeListener("")) {
-				editTextPreference.text = ""
-			}
-		}
-
-		companion object {
-
-			const val DIALOG_FRAGMENT_TAG: String = "androidx.preference.PreferenceFragment.DIALOG"
-
-			fun newInstance(key: String) = DomainDialogFragment().withArgs(1) {
-				putString(ARG_KEY, key)
+	@Composable
+	private fun BrowserGroup() {
+		val url by viewModel.browserUrl.collectAsStateWithLifecycle()
+		val browserUrl = url ?: return
+		val context = LocalContext.current
+		SettingsGroup(null) {
+			row { corners ->
+				LinkRow(
+					title = stringResource(R.string.open_in_browser),
+					corners = corners,
+					onClick = {
+						router.openBrowser(
+							url = browserUrl,
+							source = viewModel.source,
+							title = viewModel.source.getTitle(context),
+						)
+					},
+					modifier = Modifier.setting(AppSettings.KEY_OPEN_BROWSER),
+					support = browserUrl,
+					icon = R.drawable.ic_open_external,
+				)
 			}
 		}
 	}

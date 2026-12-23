@@ -101,7 +101,8 @@ class SettingsActivity :
 		openFragment(
 			fragmentClass = FragmentFactory.loadFragmentClass(classLoader, fragmentName),
 			args = pref.peekExtras(),
-			isFromRoot = caller is RootSettingsFragment,
+			// The list of pages is drawn in Compose and opens its pages itself
+			isFromRoot = false,
 		)
 		return true
 	}
@@ -191,7 +192,8 @@ class SettingsActivity :
 		override fun onFragmentResumed(fm: FragmentManager, f: Fragment) {
 			if (f.id == R.id.container) {
 				val hasOwnHeader = f is SettingsPageFragment
-				viewBinding.appbar.isGone = hasOwnHeader
+				// On tablets the bar lies over the list of pages only, which brings its own header
+				viewBinding.appbar.isGone = hasOwnHeader || isMasterDetails
 				viewBinding.textViewHeader?.isGone = hasOwnHeader
 			}
 		}

@@ -1,110 +1,95 @@
 package org.koitharu.kotatsu.scrobbling.kitsu.ui
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
-import android.text.Editable
-import android.view.KeyEvent
-import android.view.View
-import android.view.ViewGroup.MarginLayoutParams
-import android.widget.TextView
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.net.toUri
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePadding
+import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.BaseActivity
-import org.koitharu.kotatsu.core.ui.util.DefaultTextWatcher
-import org.koitharu.kotatsu.core.util.ext.consume
-import org.koitharu.kotatsu.databinding.ActivityKitsuAuthBinding
+import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
+import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.parsers.util.urlEncoded
+import org.koitharu.kotatsu.settings.protect.FormField
+import org.koitharu.kotatsu.settings.protect.SignInScreen
+import org.koitharu.kotatsu.settings.protect.canSignInToKitsu
 
-class KitsuAuthActivity : BaseActivity<ActivityKitsuAuthBinding>(),
-	View.OnClickListener,
-	DefaultTextWatcher,
-	TextView.OnEditorActionListener {
+private const val MAX_LENGTH = 512
 
-	private val regexEmail = Regex("^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,6}$", RegexOption.IGNORE_CASE)
+@AndroidEntryPoint
+class KitsuAuthActivity : ComposeActivity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityKitsuAuthBinding.inflate(layoutInflater))
-		viewBinding.buttonCancel.setOnClickListener(this)
-		viewBinding.buttonDone.setOnClickListener(this)
-		viewBinding.editEmail.addTextChangedListener(this)
-		viewBinding.editEmail.setOnEditorActionListener(this)
-		viewBinding.editPassword.addTextChangedListener(this)
-		viewBinding.editPassword.setOnEditorActionListener(this)
+		setScreen { KitsuScreen() }
 	}
 
-	override fun onApplyWindowInsets(
-		v: View,
-		insets: WindowInsetsCompat
-	): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
-		val screenPadding = v.resources.getDimensionPixelOffset(R.dimen.screen_padding)
-		val barsInsets = insets.getInsets(typeMask)
-		viewBinding.root.updatePadding(top = barsInsets.top)
-		viewBinding.dockedToolbarChild.updateLayoutParams<MarginLayoutParams> {
-			leftMargin = barsInsets.left
-			rightMargin = barsInsets.right
-			bottomMargin = barsInsets.bottom
-		}
-		viewBinding.layoutEmail.updateLayoutParams<MarginLayoutParams> {
-			leftMargin = barsInsets.left + screenPadding
-			rightMargin = barsInsets.right + screenPadding
-		}
-		viewBinding.layoutPassword.updateLayoutParams<MarginLayoutParams> {
-			leftMargin = barsInsets.left + screenPadding
-			rightMargin = barsInsets.right + screenPadding
-		}
-		return insets.consume(v, typeMask)
-	}
-
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_cancel -> finish()
-			R.id.button_done -> continueAuth()
-		}
-	}
-
-	override fun onEditorAction(
-		v: TextView,
-		actionId: Int,
-		event: KeyEvent?
-	): Boolean = when (v.id) {
-		R.id.edit_email -> {
-			viewBinding.editPassword.requestFocus()
-			true
-		}
-
-		R.id.edit_password -> {
-			if (viewBinding.buttonDone.isEnabled) {
-				continueAuth()
-				true
-			} else {
-				false
+	@Composable
+	private fun KitsuScreen() {
+		var email by rememberSaveable { mutableStateOf("") }
+		// Not saveable: the password stays out of saved instance state
+		var password by remember { mutableStateOf("") }
+		val passwordFocus = remember { FocusRequester() }
+		val canContinue = canSignInToKitsu(email.trim(), password.trim())
+		val onContinue = {
+			if (canContinue) {
+				continueAuth(email.trim(), password.trim())
 			}
 		}
-
-		else -> false
+		SignInScreen(
+			title = stringResource(R.string.kitsu),
+			icon = R.drawable.ic_kitsu,
+			headline = stringResource(R.string.kitsu),
+			intro = stringResource(R.string.email_password_enter_hint),
+			onBack = ::finish,
+			footer = {
+				PrimaryButton(
+					title = stringResource(R.string._continue),
+					onClick = onContinue,
+					modifier = Modifier.weight(1f),
+					isEnabled = canContinue,
+				)
+			},
+		) {
+			FormField(
+				label = stringResource(R.string.email),
+				value = email,
+				onValueChange = { email = it.take(MAX_LENGTH) },
+				modifier = Modifier.semantics { contentType = ContentType.Username },
+				keyboardType = KeyboardType.Email,
+				imeAction = ImeAction.Next,
+				onImeAction = { passwordFocus.requestFocus() },
+			)
+			FormField(
+				label = stringResource(R.string.password),
+				value = password,
+				onValueChange = { password = it.take(MAX_LENGTH) },
+				modifier = Modifier
+					.focusRequester(passwordFocus)
+					.semantics { contentType = ContentType.Password },
+				isSecret = true,
+				onImeAction = onContinue,
+			)
+		}
 	}
 
-	override fun afterTextChanged(s: Editable?) {
-		val email = viewBinding.editEmail.text?.toString()?.trim()
-		val password = viewBinding.editPassword.text?.toString()?.trim()
-		viewBinding.buttonDone.isEnabled = !email.isNullOrEmpty()
-			&& !password.isNullOrEmpty()
-			&& regexEmail.matches(email)
-			&& password.length >= 3
-	}
-
-	@SuppressLint("UnsafeImplicitIntentLaunch")
-	private fun continueAuth() {
-		val email = viewBinding.editEmail.text?.toString()?.trim().orEmpty()
-		val password = viewBinding.editPassword.text?.toString()?.trim().orEmpty()
+	private fun continueAuth(email: String, password: String) {
 		val url = "kotatsu://kitsu-auth?code=" + "$email;$password".urlEncoded()
-		val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+		// The address carries the password, so no other app may be offered it
+		val intent = Intent(Intent.ACTION_VIEW, url.toUri()).setPackage(packageName)
 		startActivity(intent)
 		finishAfterTransition()
 	}

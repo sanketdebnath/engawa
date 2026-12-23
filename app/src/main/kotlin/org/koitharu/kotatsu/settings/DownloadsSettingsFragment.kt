@@ -1,13 +1,27 @@
 package org.koitharu.kotatsu.settings
 
-import android.content.Context
-import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import androidx.annotation.ArrayRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.documentfile.provider.DocumentFile
-import androidx.preference.ListPreference
-import androidx.preference.Preference
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -19,25 +33,30 @@ import org.koitharu.kotatsu.core.os.OpenDocumentTreeHelper
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.DownloadFormat
 import org.koitharu.kotatsu.core.prefs.TriStateOption
-import org.koitharu.kotatsu.core.ui.BasePreferenceFragment
+import org.koitharu.kotatsu.core.prefs.observeAsFlow
+import org.koitharu.kotatsu.core.ui.compose.DISABLED_ALPHA
+import org.koitharu.kotatsu.core.ui.compose.SectionTitle
+import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
+import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.resolveFile
-import org.koitharu.kotatsu.core.util.ext.setDefaultValueCompat
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
 import org.koitharu.kotatsu.local.data.LocalStorageManager
-import org.koitharu.kotatsu.parsers.util.names
+import org.koitharu.kotatsu.settings.compose.LinkRow
+import org.koitharu.kotatsu.settings.compose.SettingsGroup
+import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
+import org.koitharu.kotatsu.settings.compose.setting
 import org.koitharu.kotatsu.settings.utils.DozeHelper
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class DownloadsSettingsFragment :
-	BasePreferenceFragment(R.string.downloads),
-	SharedPreferences.OnSharedPreferenceChangeListener {
+class DownloadsSettingsFragment : SettingsPageFragment(R.string.downloads) {
 
 	private val dozeHelper = DozeHelper(this)
+	private var isUpdatingConstraints by mutableStateOf(false)
 
 	@Inject
 	lateinit var storageManager: LocalStorageManager
@@ -49,78 +68,163 @@ class DownloadsSettingsFragment :
 		if (it != null) onDirectoryPicked(it)
 	}
 
-	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-		addPreferencesFromResource(R.xml.pref_downloads)
-		findPreference<ListPreference>(AppSettings.KEY_DOWNLOADS_FORMAT)?.run {
-			entryValues = DownloadFormat.entries.names()
-			setDefaultValueCompat(DownloadFormat.AUTOMATIC.name)
-		}
-		findPreference<ListPreference>(AppSettings.KEY_DOWNLOADS_METERED_NETWORK)?.run {
-			entryValues = TriStateOption.entries.names()
-			setDefaultValueCompat(TriStateOption.ASK.name)
-		}
-		dozeHelper.updatePreference()
-	}
-
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
-		findPreference<Preference>(AppSettings.KEY_LOCAL_STORAGE)?.bindStorageName()
-		findPreference<Preference>(AppSettings.KEY_LOCAL_MANGA_DIRS)?.bindDirectoriesCount()
-		findPreference<Preference>(AppSettings.KEY_PAGES_SAVE_DIR)?.bindPagesDirectory()
-		settings.subscribe(this)
+		dozeHelper.update()
 	}
 
 	override fun onDestroyView() {
-		settings.unsubscribe(this)
+		isUpdatingConstraints = false
 		super.onDestroyView()
 	}
 
-	override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
-		when (key) {
-			AppSettings.KEY_LOCAL_STORAGE -> {
-				findPreference<Preference>(key)?.bindStorageName()
-			}
+	@Composable
+	override fun ColumnScope.Page() {
+		val metered = settingOf(AppSettings.KEY_DOWNLOADS_METERED_NETWORK) { allowDownloadOnMeteredNetwork }
+		val format = settingOf(AppSettings.KEY_DOWNLOADS_FORMAT) { preferredDownloadFormat }
 
-			AppSettings.KEY_LOCAL_MANGA_DIRS -> {
-				findPreference<Preference>(key)?.bindDirectoriesCount()
-			}
-
-			AppSettings.KEY_DOWNLOADS_METERED_NETWORK -> {
-				updateDownloadsConstraints()
-			}
-
-			AppSettings.KEY_PAGES_SAVE_DIR -> {
-				findPreference<Preference>(AppSettings.KEY_PAGES_SAVE_DIR)?.bindPagesDirectory()
+		Choices(
+			title = stringResource(R.string.download_over_cellular),
+			names = R.array.metered_network_options,
+			items = TriStateOption.entries,
+			selected = metered,
+			modifier = Modifier
+				.setting(AppSettings.KEY_DOWNLOADS_METERED_NETWORK)
+				.alpha(if (isUpdatingConstraints) DISABLED_ALPHA else 1f),
+			onClick = ::onMeteredNetworkChanged,
+		)
+		Choices(
+			title = stringResource(R.string.preferred_download_format),
+			names = R.array.download_formats,
+			items = DownloadFormat.entries,
+			selected = format,
+			modifier = Modifier.setting(AppSettings.KEY_DOWNLOADS_FORMAT),
+			onClick = { prefs.edit { putString(AppSettings.KEY_DOWNLOADS_FORMAT, it.name) } },
+		)
+		FoldersGroup()
+		PagesGroup()
+		Text(
+			text = stringResource(R.string.downloads_settings_info),
+			modifier = Modifier.setting(KEY_INFO),
+			style = MaterialTheme.typography.bodyMedium,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
+		if (dozeHelper.isAvailable) {
+			SettingsGroup(null) {
+				row { corners ->
+					LinkRow(
+						title = stringResource(R.string.disable_battery_optimization),
+						corners = corners,
+						onClick = { dozeHelper.startIgnoreDoseActivity() },
+						modifier = Modifier.setting(AppSettings.KEY_IGNORE_DOZE),
+						support = stringResource(R.string.disable_battery_optimization_summary_downloads),
+					)
+				}
 			}
 		}
 	}
 
-	override fun onPreferenceTreeClick(preference: Preference): Boolean {
-		return when (preference.key) {
-			AppSettings.KEY_LOCAL_STORAGE -> {
-				router.showDirectorySelectDialog()
-				true
-			}
+	@Composable
+	private fun <T : Enum<T>> Choices(
+		title: String,
+		@ArrayRes names: Int,
+		items: List<T>,
+		selected: T,
+		modifier: Modifier,
+		onClick: (T) -> Unit,
+	) {
+		val titles = stringArrayResource(names)
+		Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+			SectionTitle(title)
+			SegmentedRow(
+				items = items,
+				isSelected = { it == selected },
+				nameOf = { titles.getOrElse(it.ordinal) { _ -> it.name } },
+				onClick = onClick,
+			)
+		}
+	}
 
-			AppSettings.KEY_LOCAL_MANGA_DIRS -> {
-				router.openDirectoriesSettings()
-				true
+	@Composable
+	private fun FoldersGroup() {
+		val storageName = summaryOf(AppSettings.KEY_LOCAL_STORAGE) {
+			val storage = storageManager.getDefaultWriteableDir()
+			if (storage != null) {
+				storageManager.getDirectoryDisplayName(storage, isFullPath = true)
+			} else {
+				getString(R.string.not_available)
 			}
-
-			AppSettings.KEY_IGNORE_DOZE -> {
-				dozeHelper.startIgnoreDoseActivity()
+		}
+		val directoriesCount = summaryOf(AppSettings.KEY_LOCAL_MANGA_DIRS) {
+			val dirs = storageManager.getReadableDirs().size
+			resources.getQuantityStringSafe(R.plurals.items, dirs, dirs)
+		}
+		SettingsGroup(stringResource(R.string.folders)) {
+			row { corners ->
+				LinkRow(
+					title = stringResource(R.string.manga_save_location),
+					corners = corners,
+					onClick = { router.showDirectorySelectDialog() },
+					modifier = Modifier.setting(AppSettings.KEY_LOCAL_STORAGE),
+					support = storageName,
+				)
 			}
-
-			AppSettings.KEY_PAGES_SAVE_DIR -> {
-				if (!pickFileTreeLauncher.tryLaunch(settings.getPagesSaveDir(preference.context)?.uri)) {
-					Snackbar.make(
-						requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT,
-					).show()
-				}
-				true
+			row { corners ->
+				LinkRow(
+					title = stringResource(R.string.local_manga_directories),
+					corners = corners,
+					onClick = { router.openDirectoriesSettings() },
+					modifier = Modifier.setting(AppSettings.KEY_LOCAL_MANGA_DIRS),
+					support = directoriesCount,
+				)
 			}
+		}
+	}
 
-			else -> super.onPreferenceTreeClick(preference)
+	@Composable
+	private fun PagesGroup() {
+		val context = LocalContext.current
+		val notSet = stringResource(androidx.preference.R.string.not_set)
+		val directory = summaryOf(AppSettings.KEY_PAGES_SAVE_DIR) {
+			val file = withContext(Dispatchers.IO) { settings.getPagesSaveDir(context) }
+			file?.let { it.uri.resolveFile(context)?.path ?: it.uri.toString() } ?: notSet
+		}
+		val isAskEnabled = settingOf(AppSettings.KEY_PAGES_SAVE_ASK) { isPagesSavingAskEnabled }
+		SettingsGroup(stringResource(R.string.pages_saving)) {
+			row { corners ->
+				LinkRow(
+					title = stringResource(R.string.default_page_save_dir),
+					corners = corners,
+					onClick = ::pickPagesDirectory,
+					modifier = Modifier.setting(AppSettings.KEY_PAGES_SAVE_DIR),
+					support = directory,
+				)
+			}
+			row { corners ->
+				SwitchRow(
+					title = stringResource(R.string.ask_for_dest_dir_every_time),
+					isChecked = isAskEnabled,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_PAGES_SAVE_ASK, it) } },
+					modifier = Modifier.setting(AppSettings.KEY_PAGES_SAVE_ASK),
+					color = MaterialTheme.colorScheme.surfaceContainerLow,
+				)
+			}
+		}
+	}
+
+	/** A text that takes work to read, and is read again whenever its setting changes. */
+	@Composable
+	private fun summaryOf(key: String, load: suspend () -> String?): String? {
+		val summary by produceState<String?>(null, key) {
+			settings.observeAsFlow(key) { this@DownloadsSettingsFragment.prefs.all[key]?.toString() }.collect { value = load() }
+		}
+		return summary
+	}
+
+	private fun pickPagesDirectory() {
+		if (!pickFileTreeLauncher.tryLaunch(settings.getPagesSaveDir(requireContext())?.uri)) {
+			Snackbar.make(snackbarHost, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
 	}
 
@@ -132,57 +236,32 @@ class DownloadsSettingsFragment :
 		settings.setPagesSaveDir(doc?.uri)
 	}
 
-	private fun Preference.bindStorageName() {
-		viewLifecycleScope.launch {
-			val storage = storageManager.getDefaultWriteableDir()
-			summary = if (storage != null) {
-				storageManager.getDirectoryDisplayName(storage, isFullPath = true)
-			} else {
-				getString(R.string.not_available)
-			}
+	private fun onMeteredNetworkChanged(option: TriStateOption) {
+		if (isUpdatingConstraints) {
+			return
 		}
-	}
-
-	private fun Preference.bindDirectoriesCount() {
-		viewLifecycleScope.launch {
-			val dirs = storageManager.getReadableDirs().size
-			summary = resources.getQuantityStringSafe(R.plurals.items, dirs, dirs)
+		settings.allowDownloadOnMeteredNetwork = option
+		val isAllowed = when (option) {
+			TriStateOption.ENABLED -> true
+			TriStateOption.ASK -> return
+			TriStateOption.DISABLED -> false
 		}
-	}
-
-	private fun Preference.bindPagesDirectory() {
-		viewLifecycleScope.launch {
-			val df = withContext(Dispatchers.IO) {
-				settings.getPagesSaveDir(this@bindPagesDirectory.context)
-			}
-			summary = df?.getDisplayPath(this@bindPagesDirectory.context)
-				?: this@bindPagesDirectory.context.getString(androidx.preference.R.string.not_set)
-		}
-	}
-
-	private fun updateDownloadsConstraints() {
-		val preference = findPreference<Preference>(AppSettings.KEY_DOWNLOADS_METERED_NETWORK)
 		viewLifecycleScope.launch {
 			try {
-				preference?.isEnabled = false
+				isUpdatingConstraints = true
 				withContext(Dispatchers.Default) {
-					val option = when (settings.allowDownloadOnMeteredNetwork) {
-						TriStateOption.ENABLED -> true
-						TriStateOption.ASK -> return@withContext
-						TriStateOption.DISABLED -> false
-					}
-					downloadsScheduler.updateConstraints(option)
+					downloadsScheduler.updateConstraints(isAllowed)
 				}
 			} catch (e: Exception) {
 				e.printStackTraceDebug()
 			} finally {
-				preference?.isEnabled = true
+				isUpdatingConstraints = false
 			}
 		}
 	}
 
-	private fun DocumentFile.getDisplayPath(context: Context): String {
-		return uri.resolveFile(context)?.path ?: uri.toString()
-	}
+	private companion object {
 
+		const val KEY_INFO = "tracker_notifications_info"
+	}
 }

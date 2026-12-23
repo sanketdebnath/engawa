@@ -9,42 +9,63 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
-import android.view.View
-import android.view.ViewGroup.MarginLayoutParams
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.text.buildSpannedString
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePadding
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
-import io.noties.markwon.Markwon
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.github.AppVersion
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
+import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.FileSize
-import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
-import org.koitharu.kotatsu.core.util.ext.setTextAndVisible
-import org.koitharu.kotatsu.core.util.ext.showOrHide
-import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.textAndVisible
-import org.koitharu.kotatsu.databinding.ActivityAppUpdateBinding
+import org.koitharu.kotatsu.library.ui.HeaderButton
 
 @AndroidEntryPoint
-class AppUpdateActivity : BaseActivity<ActivityAppUpdateBinding>(), View.OnClickListener {
+class AppUpdateActivity : ComposeActivity() {
 
 	private val viewModel: AppUpdateViewModel by viewModels()
 	private lateinit var downloadReceiver: UpdateDownloadReceiver
+	private var errorText by mutableStateOf<String?>(null)
 
 	private val permissionRequest = registerForActivityResult(
 		ActivityResultContracts.RequestPermission(),
@@ -58,20 +79,14 @@ class AppUpdateActivity : BaseActivity<ActivityAppUpdateBinding>(), View.OnClick
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContentView(ActivityAppUpdateBinding.inflate(layoutInflater))
+		setScreen { Screen() }
 		downloadReceiver = UpdateDownloadReceiver(viewModel)
-		viewModel.nextVersion.observe(this, ::onNextVersionChanged)
-		viewBinding.buttonCancel.setOnClickListener(this)
-		viewBinding.buttonUpdate.setOnClickListener(this)
-
 		ContextCompat.registerReceiver(
 			this,
 			downloadReceiver,
 			IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
 			ContextCompat.RECEIVER_EXPORTED,
 		)
-		combine(viewModel.isLoading, viewModel.downloadProgress, ::Pair)
-			.observe(this, ::onProgressChanged)
 		viewModel.downloadState.observe(this, ::onDownloadStateChanged)
 		viewModel.onError.observeEvent(this, ::onError)
 		viewModel.onDownloadDone.observeEvent(this) { intent ->
@@ -88,49 +103,103 @@ class AppUpdateActivity : BaseActivity<ActivityAppUpdateBinding>(), View.OnClick
 		super.onDestroy()
 	}
 
-	override fun onApplyWindowInsets(
-		v: View,
-		insets: WindowInsetsCompat
-	): WindowInsetsCompat {
-		val barsInsets = insets.systemBarsInsets
-		viewBinding.root.updatePadding(top = barsInsets.top)
-		viewBinding.dockedToolbarChild.updateLayoutParams<MarginLayoutParams> {
-			leftMargin = barsInsets.left
-			rightMargin = barsInsets.right
-			bottomMargin = barsInsets.bottom
-		}
-		viewBinding.scrollView.updatePadding(
-			left = barsInsets.left,
-			right = barsInsets.right,
-		)
-		return insets.consumeAllSystemBarsInsets()
-	}
-
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_cancel -> finishAfterTransition()
-			R.id.button_update -> doUpdate()
-		}
-	}
-
-	private suspend fun onNextVersionChanged(version: AppVersion?) {
-		viewBinding.buttonUpdate.isEnabled = version != null && !viewModel.isLoading.value
-		if (version == null) {
-			viewBinding.textViewContent.setText(R.string.loading_)
-			return
-		}
-		val markwon = Markwon.create(this)
-		val message = withContext(Dispatchers.Default) {
-			buildSpannedString {
-				append(getString(R.string.new_version_s, version.name))
-				appendLine()
-				append(getString(R.string.size_s, FileSize.BYTES.format(this@AppUpdateActivity, version.apkSize)))
-				appendLine()
-				appendLine()
-				append(markwon.toMarkdown(version.description))
+	@Composable
+	private fun Screen() {
+		val version by viewModel.nextVersion.collectAsStateWithLifecycle()
+		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+		val progress by viewModel.downloadProgress.collectAsStateWithLifecycle()
+		Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+			Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+				Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+					HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back)) {
+						finishAfterTransition()
+					}
+				}
+				Column(
+					modifier = Modifier
+						.weight(1f)
+						.verticalScroll(rememberScrollState())
+						.padding(horizontal = 16.dp),
+					verticalArrangement = Arrangement.spacedBy(16.dp),
+				) {
+					Hero()
+					if (isLoading) {
+						DownloadProgress(progress)
+					}
+					errorText?.let {
+						Text(
+							text = it,
+							modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+							style = MaterialTheme.typography.bodyMedium,
+							color = MaterialTheme.colorScheme.error,
+						)
+					}
+					Details(version)
+				}
+				Row(
+					modifier = Modifier.padding(16.dp),
+					horizontalArrangement = Arrangement.spacedBy(10.dp),
+				) {
+					TonalButton(
+						title = stringResource(android.R.string.cancel),
+						onClick = ::finishAfterTransition,
+						modifier = Modifier.weight(1f),
+					)
+					PrimaryButton(
+						title = stringResource(R.string.update),
+						onClick = ::doUpdate,
+						modifier = Modifier.weight(1f),
+						icon = R.drawable.ic_download,
+						isEnabled = version != null && !isLoading,
+					)
+				}
 			}
 		}
-		markwon.setParsedMarkdown(viewBinding.textViewContent, message)
+	}
+
+	@Composable
+	private fun Hero() {
+		Surface(
+			modifier = Modifier.fillMaxWidth(),
+			shape = MaterialTheme.shapes.extraLarge,
+			color = MaterialTheme.colorScheme.surfaceContainerLow,
+		) {
+			Column(
+				modifier = Modifier.padding(24.dp),
+				horizontalAlignment = Alignment.CenterHorizontally,
+				verticalArrangement = Arrangement.spacedBy(12.dp),
+			) {
+				Icon(painterResource(R.drawable.ic_app_update), contentDescription = null, Modifier.size(48.dp))
+				Text(
+					text = stringResource(R.string.app_update_available),
+					modifier = Modifier.semantics { heading() },
+					style = MaterialTheme.typography.headlineSmall,
+					textAlign = TextAlign.Center,
+				)
+			}
+		}
+	}
+
+	@Composable
+	private fun DownloadProgress(progress: Float) {
+		if (progress > 0f) {
+			LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+		} else {
+			LinearProgressIndicator(Modifier.fillMaxWidth())
+		}
+	}
+
+	@Composable
+	private fun Details(version: AppVersion?) {
+		if (version == null) {
+			Text(stringResource(R.string.loading_), style = MaterialTheme.typography.bodyMedium)
+			return
+		}
+		val context = LocalContext.current
+		val summary = stringResource(R.string.new_version_s, version.name) + "\n" +
+			stringResource(R.string.size_s, FileSize.BYTES.format(context, version.apkSize))
+		Text(summary, style = MaterialTheme.typography.titleSmall)
+		MarkdownText(version.description, onOpenLink = ::openLink)
 	}
 
 	private fun doUpdate() {
@@ -151,33 +220,25 @@ class AppUpdateActivity : BaseActivity<ActivityAppUpdateBinding>(), View.OnClick
 
 	private fun openInBrowser() {
 		val latestVersion = viewModel.nextVersion.value ?: return
-		if (!router.openExternalBrowser(latestVersion.url, getString(R.string.open_in_browser))) {
-			Snackbar.make(viewBinding.scrollView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
-		}
+		openLink(latestVersion.url)
 	}
 
-	private fun onProgressChanged(value: Pair<Boolean, Float>) {
-		val (isLoading, downloadProgress) = value
-		val indicator = viewBinding.progressBar
-		indicator.showOrHide(isLoading)
-		indicator.isIndeterminate = downloadProgress <= 0f
-		if (downloadProgress > 0f) {
-			indicator.setProgressCompat((indicator.max * downloadProgress).toInt(), true)
+	private fun openLink(url: String) {
+		if (!router.openExternalBrowser(url, getString(R.string.open_in_browser))) {
+			Snackbar.make(snackbarHost, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
-		viewBinding.buttonUpdate.isEnabled = !isLoading && viewModel.nextVersion.value != null
 	}
 
 	private fun onDownloadStateChanged(state: Int) {
-		val message = when (state) {
-			DownloadManager.STATUS_FAILED -> R.string.error_occurred
-			DownloadManager.STATUS_PAUSED -> R.string.downloads_paused
-			else -> 0
+		errorText = when (state) {
+			DownloadManager.STATUS_FAILED -> getString(R.string.error_occurred)
+			DownloadManager.STATUS_PAUSED -> getString(R.string.downloads_paused)
+			else -> null
 		}
-		viewBinding.textViewError.setTextAndVisible(message)
 	}
 
 	private fun onError(e: Throwable) {
-		viewBinding.textViewError.textAndVisible = e.getDisplayMessage(resources)
+		errorText = e.getDisplayMessage(resources)
 	}
 
 	private class UpdateDownloadReceiver(

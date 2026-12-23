@@ -1,28 +1,20 @@
 package org.koitharu.kotatsu.settings.nav
 
-import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.plus
+import kotlinx.coroutines.flow.asStateFlow
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.ui.util.ActivityRecreationHandle
-import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.main.ui.MainActivity
 import org.koitharu.kotatsu.main.ui.MainNavigationDelegate
 import org.koitharu.kotatsu.parsers.util.move
-import org.koitharu.kotatsu.settings.nav.model.NavItemAddModel
-import org.koitharu.kotatsu.settings.nav.model.NavItemConfigModel
 import javax.inject.Inject
 
 @HiltViewModel
@@ -31,54 +23,42 @@ class NavConfigViewModel @Inject constructor(
 	private val activityRecreationHandle: ActivityRecreationHandle,
 ) : BaseViewModel() {
 
-	private val items = MutableStateFlow(settings.mainNavItems)
+	private val mutableItems = MutableStateFlow(settings.mainNavItems)
 
-	val content: StateFlow<List<ListModel>> = items.map { snapshot ->
-		buildList(snapshot.size + 1) {
-			snapshot.mapTo(this) {
-				NavItemConfigModel(it, getUnavailabilityHint(it))
-			}
-			if (size < NavItem.entries.size) {
-				add(NavItemAddModel(size < MainNavigationDelegate.MAX_ITEM_COUNT))
-			}
-		}
-	}.stateIn(
-		viewModelScope + Dispatchers.Default,
-		SharingStarted.WhileSubscribed(5000),
-		emptyList(),
-	)
+	/** The sections of the bar, in their order. */
+	val items: StateFlow<List<NavItem>> = mutableItems.asStateFlow()
+
+	val maxCount = MainNavigationDelegate.MAX_ITEM_COUNT
 
 	private var commitJob: Job? = null
 
-	val availableItems
-		get() = items.value.let { snapshot ->
-			NavItem.entries.filterNot { x -> x in snapshot }
-		}
-
 	fun reorder(fromPos: Int, toPos: Int) {
-		items.value = items.value.toMutableList().apply {
-			move(fromPos, toPos)
-			commit(this)
+		val current = mutableItems.value
+		if (fromPos !in current.indices || toPos !in current.indices) {
+			return
 		}
+		commit(current.toMutableList().apply { move(fromPos, toPos) })
 	}
 
 	fun addItem(item: NavItem) {
-		items.value = items.value.plus(item).also {
-			commit(it)
+		val current = mutableItems.value
+		if (current.size < maxCount && item !in current) {
+			commit(current + item)
 		}
 	}
 
-	fun removeItem(item: NavItem) {
-		val newList = items.value.toMutableList()
-		newList.remove(item)
-		if (newList.isEmpty()) {
-			newList.add(NavItem.EXPLORE)
-		}
-		items.value = newList
-		commit(newList)
+	fun removeItem(item: NavItem) = commit(withoutNavItem(mutableItems.value, item))
+
+	fun getUnavailabilityHint(item: NavItem) = if (item.isAvailable(settings)) {
+		0
+	} else when (item) {
+		NavItem.FEED -> R.string.check_for_new_chapters_disabled
+		NavItem.SUGGESTIONS -> R.string.suggestions_unavailable_text
+		else -> 0
 	}
 
 	private fun commit(value: List<NavItem>) {
+		mutableItems.value = value
 		val prevJob = commitJob
 		commitJob = launchJob {
 			prevJob?.cancelAndJoin()
@@ -87,12 +67,9 @@ class NavConfigViewModel @Inject constructor(
 			activityRecreationHandle.recreate(MainActivity::class.java)
 		}
 	}
+}
 
-	private fun getUnavailabilityHint(item: NavItem) = if (item.isAvailable(settings)) {
-		0
-	} else when (item) {
-		NavItem.FEED -> R.string.check_for_new_chapters_disabled
-		NavItem.SUGGESTIONS -> R.string.suggestions_unavailable_text
-		else -> 0
-	}
+/** The bar is never left empty. */
+internal fun withoutNavItem(items: List<NavItem>, item: NavItem): List<NavItem> {
+	return (items - item).ifEmpty { listOf(NavItem.EXPLORE) }
 }

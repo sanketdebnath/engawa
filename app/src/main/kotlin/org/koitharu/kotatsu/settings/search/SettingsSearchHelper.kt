@@ -19,7 +19,13 @@ import org.koitharu.kotatsu.settings.ServicesSettingsFragment
 import org.koitharu.kotatsu.settings.StorageAndNetworkSettingsFragment
 import org.koitharu.kotatsu.settings.SuggestionsSettingsFragment
 import org.koitharu.kotatsu.settings.about.AboutSettingsFragment
+import org.koitharu.kotatsu.settings.appearance.ListsSettingsFragment
+import org.koitharu.kotatsu.settings.appearance.PrivacySettingsFragment
 import org.koitharu.kotatsu.settings.discord.DiscordSettingsFragment
+import org.koitharu.kotatsu.settings.nav.NavConfigFragment
+import org.koitharu.kotatsu.settings.reader.ReaderControlsSettingsFragment
+import org.koitharu.kotatsu.settings.reader.ReaderMoreSettingsFragment
+import org.koitharu.kotatsu.settings.reader.ReaderScreenSettingsFragment
 import org.koitharu.kotatsu.settings.sources.SourcesSettingsFragment
 import org.koitharu.kotatsu.settings.tracker.TrackerSettingsFragment
 import org.koitharu.kotatsu.settings.userdata.BackupsSettingsFragment
@@ -36,8 +42,31 @@ class SettingsSearchHelper @Inject constructor(
         val preferenceManager = PreferenceManager(context)
         val result = ArrayList<SettingsItem>()
         preferenceManager.inflateTo(result, R.xml.pref_appearance, emptyList(), AppearanceSettingsFragment::class.java)
+        val appearance = listOf(context.getString(R.string.appearance))
+        preferenceManager.inflateTo(result, R.xml.pref_appearance_lists, appearance, ListsSettingsFragment::class.java)
+        preferenceManager.inflateTo(result, R.xml.pref_appearance_main, appearance, NavConfigFragment::class.java)
+        preferenceManager.inflateTo(
+            result,
+            R.xml.pref_appearance_privacy,
+            appearance,
+            PrivacySettingsFragment::class.java,
+        )
         preferenceManager.inflateTo(result, R.xml.pref_sources, emptyList(), SourcesSettingsFragment::class.java)
         preferenceManager.inflateTo(result, R.xml.pref_reader, emptyList(), ReaderSettingsFragment::class.java)
+        val reader = listOf(context.getString(R.string.reader_settings))
+        preferenceManager.inflateTo(
+            result,
+            R.xml.pref_reader_controls,
+            reader,
+            ReaderControlsSettingsFragment::class.java,
+        )
+        preferenceManager.inflateTo(
+            result,
+            R.xml.pref_reader_screen,
+            reader,
+            ReaderScreenSettingsFragment::class.java,
+        )
+        preferenceManager.inflateTo(result, R.xml.pref_reader_more, reader, ReaderMoreSettingsFragment::class.java)
         preferenceManager.inflateTo(
             result,
             R.xml.pref_network_storage,
@@ -78,12 +107,6 @@ class SettingsSearchHelper @Inject constructor(
             R.xml.pref_discord,
             listOf(context.getString(R.string.services)),
             DiscordSettingsFragment::class.java,
-        )
-        preferenceManager.inflateTo(
-            result,
-            R.xml.pref_sources,
-            listOf(),
-            SourcesSettingsFragment::class.java,
         )
         return result
     }

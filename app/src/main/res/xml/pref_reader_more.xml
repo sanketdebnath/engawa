@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:title="@string/settings_reader_more">
+
+	<SwitchPreferenceCompat
+		android:defaultValue="true"
+		android:key="webtoon_zoom"
+		android:summary="@string/webtoon_zoom_summary"
+		android:title="@string/webtoon_zoom" />
+
+	<org.koitharu.kotatsu.settings.utils.SliderPreference
+		android:dependency="webtoon_zoom"
+		android:key="webtoon_zoom_out"
+		android:stepSize="10"
+		android:title="@string/default_webtoon_zoom_out"
+		android:valueFrom="0"
+		android:valueTo="50"
+		app:defaultValue="0"
+		app:tickVisible="true" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="false"
+		android:key="webtoon_gaps"
+		android:summary="@string/webtoon_gaps_summary"
+		android:title="@string/webtoon_gaps" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="false"
+		android:key="webtoon_pull_gesture"
+		android:summary="@string/enable_pull_gesture_summary"
+		android:title="@string/enable_pull_gesture_title" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="false"
+		android:key="enhanced_colors"
+		android:summary="@string/enhanced_colors_summary"
+		android:title="@string/enhanced_colors" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="false"
+		android:key="reader_optimize"
+		android:summary="@string/reader_optimize_summary"
+		android:title="@string/reader_optimize" />
+
+	<SwitchPreferenceCompat
+		android:defaultValue="false"
+		android:key="reader_multitask"
+		android:summary="@string/reader_multitask_summary"
+		android:title="@string/reader_multitask" />
+
+	<ListPreference
+		android:defaultValue="2"
+		android:entries="@array/network_policy"
+		android:entryValues="@array/values_network_policy"
+		android:key="pages_preload"
+		android:title="@string/preload_pages"
+		app:useSimpleSummaryProvider="true" />
+
+</PreferenceScreen>

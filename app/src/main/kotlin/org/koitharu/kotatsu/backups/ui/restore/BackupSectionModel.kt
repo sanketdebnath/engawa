@@ -1,16 +1,15 @@
 package org.koitharu.kotatsu.backups.ui.restore
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.backups.domain.BackupSection
-import org.koitharu.kotatsu.list.ui.ListModelDiffCallback
-import org.koitharu.kotatsu.list.ui.model.ListModel
 
 data class BackupSectionModel(
 	val section: BackupSection,
 	val isChecked: Boolean,
 	val isEnabled: Boolean,
-) : ListModel {
+) {
 
 	@get:StringRes
 	val titleResId: Int
@@ -28,20 +27,19 @@ data class BackupSectionModel(
 			BackupSection.SAVED_FILTERS -> R.string.saved_filters
 		}
 
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is BackupSectionModel && other.section == section
-	}
-
-	override fun getChangePayload(previousState: ListModel): Any? {
-		if (previousState !is BackupSectionModel) {
-			return null
+	@get:DrawableRes
+	val iconResId: Int
+		get() = when (section) {
+			BackupSection.INDEX -> 0 // should not appear here
+			BackupSection.HISTORY -> R.drawable.ic_history
+			BackupSection.CATEGORIES -> R.drawable.ic_folder_file
+			BackupSection.FAVOURITES -> R.drawable.ic_heart_outline
+			BackupSection.SETTINGS -> R.drawable.ic_settings
+			BackupSection.SETTINGS_READER_GRID -> R.drawable.ic_tap
+			BackupSection.BOOKMARKS -> R.drawable.ic_bookmark
+			BackupSection.SOURCES -> R.drawable.ic_manga_source
+			BackupSection.SCROBBLING -> R.drawable.ic_sync
+			BackupSection.STATS -> R.drawable.ic_grid
+			BackupSection.SAVED_FILTERS -> R.drawable.ic_filter_menu
 		}
-		return if (previousState.isEnabled != isEnabled) {
-			ListModelDiffCallback.PAYLOAD_ANYTHING_CHANGED
-		} else if (previousState.isChecked != isChecked) {
-			ListModelDiffCallback.PAYLOAD_CHECKED_CHANGED
-		} else {
-			super.getChangePayload(previousState)
-		}
-	}
 }

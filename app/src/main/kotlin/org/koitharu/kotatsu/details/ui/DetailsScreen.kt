@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.details.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,6 +48,7 @@ import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.ui.compose.glassSource
+import org.koitharu.kotatsu.details.ui.pager.chapters.toChapterSheetRows
 import org.koitharu.kotatsu.library.ui.CoverBackdrop
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.library.ui.LoadingMark
@@ -188,24 +191,47 @@ private fun DetailsContent(
 			}
 		}
 	}
-	val chapters: LazyListScope.() -> Unit = {
-		chapterItems(
-			state = state,
-			groups = groups,
-			view = ChaptersView(isReadShown, query),
-			onViewChange = {
-				isReadShown = it.isReadShown
-				query = it.query
-			},
-			listener = listener,
-		)
+	// A search looks through everything, so nothing stays folded away
+	val shown = if (query.isNullOrBlank()) groups.shown(isReadShown, state.isReversed) else state.chapters
+	val context = LocalContext.current
+	val rows = remember(shown, context) { shown.withVolumeHeaders(context).toChapterSheetRows() }
+	// The field keeps its text through process death, while the list below it does not stay filtered
+	LaunchedEffect(query) { query?.let(listener::onChapterSearch) }
+	BackHandler(enabled = query != null) {
+		query = null
+		listener.onChapterSearch("")
 	}
 	val chapterNumbers = remember(state.chapters) {
 		state.chapters.associate { it.chapter.id to it.chapter.numberString() }
 	}
 	BoxWithConstraints(Modifier.fillMaxSize()) {
 		val aboutListState = rememberLazyListState()
-		if (maxWidth < WideScreen) {
+		val isNarrow = maxWidth < WideScreen
+		val direction = LocalLayoutDirection.current
+		val columns = if (!state.isGrid) {
+			1
+		} else if (isNarrow) {
+			gridColumns(maxWidth - padding.calculateStartPadding(direction) - padding.calculateEndPadding(direction))
+		} else {
+			// Half of the screen, without the margins of the panel the chapters are in
+			gridColumns(maxWidth / 2 - padding.calculateEndPadding(direction) - 32.dp)
+		}
+		val lines = remember(rows, columns) { rows.toLines(columns) }
+		val chapters: LazyListScope.() -> Unit = {
+			chapterItems(
+				state = state,
+				groups = groups,
+				lines = lines,
+				columns = columns,
+				view = ChaptersView(isReadShown, query),
+				onViewChange = {
+					isReadShown = it.isReadShown
+					query = it.query
+				},
+				listener = listener,
+			)
+		}
+		if (isNarrow) {
 			LazyColumn(Modifier.fillMaxSize(), aboutListState, contentPadding = padding) {
 				about()
 				chapters()
@@ -213,7 +239,6 @@ private fun DetailsContent(
 			}
 			FastScroller(aboutListState, padding) { _, key -> chapterNumbers[key] }
 		} else {
-			val direction = LocalLayoutDirection.current
 			Row(Modifier.fillMaxSize()) {
 				LazyColumn(
 					modifier = Modifier
@@ -281,6 +306,7 @@ private fun readLabel(state: DetailsState): String {
 	val number = state.currentChapter?.numberString()
 	return when {
 		!state.isReadEnabled && state.isLoading -> stringResource(R.string.loading_)
+		state.history.isIncognitoMode -> stringResource(R.string.incognito)
 		state.isFinished -> stringResource(R.string.deck_read_again)
 		!state.history.canContinue -> stringResource(R.string.deck_start_reading)
 		number != null -> stringResource(R.string.details_continue_chapter, number)
