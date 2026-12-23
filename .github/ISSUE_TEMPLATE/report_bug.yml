@@ -31,7 +31,7 @@ body:
           label: Engawa version
           description: You can find your Engawa version in **Settings → About**.
           placeholder: |
-              Example: "0.1.0"
+              Example: "1.0.0"
       validations:
           required: true
 
