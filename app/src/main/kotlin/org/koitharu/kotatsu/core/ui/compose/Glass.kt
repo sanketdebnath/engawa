@@ -22,8 +22,13 @@ import dev.chrisbanes.haze.hazeSource
 private const val GLASS_FILL = 0.62f
 private const val GLASS_EDGE = 0.14f
 
+/** Text on glass over a page or cover needs a denser fill, as anything can be behind it. */
+const val GLASS_FILL_OVER_PAGES = 0.84f
+
 /** What glass surfaces blur. Null means that they are solid. */
 val LocalGlassState = compositionLocalOf<HazeState?> { null }
+
+val LocalGlassFill = compositionLocalOf { GLASS_FILL }
 
 /** Older versions cannot blur in real time, so they always get solid surfaces. */
 val isGlassSupported: Boolean
@@ -56,12 +61,13 @@ fun GlassSurface(
 		)
 		return
 	}
-	val style = remember(colors.surface, colors.surfaceContainerHigh) {
+	val fill = LocalGlassFill.current
+	val style = remember(colors.surface, colors.surfaceContainerHigh, fill) {
 		HazeBlurStyle {
 			blurRadius(22.dp)
 			noiseFactor(0f)
 			backgroundColor(colors.surface)
-			colorEffects(listOf(HazeColorEffect.tint(colors.surfaceContainerHigh.copy(alpha = GLASS_FILL))))
+			colorEffects(listOf(HazeColorEffect.tint(colors.surfaceContainerHigh.copy(alpha = fill))))
 		}
 	}
 	Surface(

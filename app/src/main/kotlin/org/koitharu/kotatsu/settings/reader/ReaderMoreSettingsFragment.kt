@@ -103,7 +103,8 @@ class ReaderMoreSettingsFragment : SettingsPageFragment(R.string.settings_reader
 	private fun MemoryGroup() {
 		val is32Bit = settingOf(AppSettings.KEY_32BIT_COLOR) { is32BitColorsEnabled }
 		val isOptimized = settingOf(AppSettings.KEY_READER_OPTIMIZE) { isReaderOptimizationEnabled }
-		val isMultiTask = settingOf(AppSettings.KEY_READER_MULTITASK) { isReaderMultiTaskEnabled }
+		val isNewEngine = settingOf(AppSettings.KEY_READER_NEW_ENGINE) { isNewReaderEngine }
+		val isMultiTask =settingOf(AppSettings.KEY_READER_MULTITASK) { isReaderMultiTaskEnabled }
 		val preload = settingOf(AppSettings.KEY_PAGES_PRELOAD) {
 			this@ReaderMoreSettingsFragment.prefs.getString(AppSettings.KEY_PAGES_PRELOAD, null) ?: PRELOAD_DEFAULT
 		}
@@ -128,6 +129,16 @@ class ReaderMoreSettingsFragment : SettingsPageFragment(R.string.settings_reader
 					corners = corners,
 					onChange = { prefs.edit { putBoolean(AppSettings.KEY_READER_OPTIMIZE, it) } },
 					support = stringResource(R.string.reader_optimize_summary),
+				)
+			}
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_READER_NEW_ENGINE,
+					title = stringResource(R.string.reader_new_engine),
+					isChecked = isNewEngine,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_READER_NEW_ENGINE, it) } },
+					support = stringResource(R.string.reader_new_engine_summary),
 				)
 			}
 			row { corners ->

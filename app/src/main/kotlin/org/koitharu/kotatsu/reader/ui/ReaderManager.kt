@@ -1,75 +1,90 @@
 package org.koitharu.kotatsu.reader.ui
 
 import android.content.res.Configuration
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.commit
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderMode
-import org.koitharu.kotatsu.core.util.ext.findKeyByValue
-import org.koitharu.kotatsu.reader.ui.pager.BaseReaderFragment
+import org.koitharu.kotatsu.reader.ui.engine.EngineReaderFragment
 import org.koitharu.kotatsu.reader.ui.pager.doublepage.DoubleReaderFragment
 import org.koitharu.kotatsu.reader.ui.pager.doublereversed.ReversedDoubleReaderFragment
 import org.koitharu.kotatsu.reader.ui.pager.reversed.ReversedReaderFragment
 import org.koitharu.kotatsu.reader.ui.pager.standard.PagerReaderFragment
 import org.koitharu.kotatsu.reader.ui.pager.vertical.VerticalReaderFragment
 import org.koitharu.kotatsu.reader.ui.pager.webtoon.WebtoonReaderFragment
-import java.util.EnumMap
 
+/** Shows the pages with the chosen engine, in the read mode and with as many pages as fit the screen. */
 class ReaderManager(
 	private val fragmentManager: FragmentManager,
 	private val container: FragmentContainerView,
-	settings: AppSettings,
+	private val settings: AppSettings,
 ) {
 
-	private val modeMap = EnumMap<ReaderMode, Class<out BaseReaderFragment<*>>>(ReaderMode::class.java)
+	private var isDouble = isLandscape() && settings.isReaderDoubleOnLandscape
 
-	init {
-		val useDoublePages = isLandscape() && settings.isReaderDoubleOnLandscape
-		invalidateTypesMap(useDoublePages)
-	}
-
-	val currentReader: BaseReaderFragment<*>?
-		get() = fragmentManager.findFragmentById(container.id) as? BaseReaderFragment<*>
+	val currentReader: PageReader?
+		get() = currentFragment as? PageReader
 
 	val currentMode: ReaderMode?
-		get() {
-			val readerClass = currentReader?.javaClass ?: return null
-			return modeMap.findKeyByValue(readerClass)
+		get() = when (val fragment = currentFragment) {
+			is EngineReaderFragment -> fragment.mode
+			is PagerReaderFragment -> ReaderMode.STANDARD
+			// It extends DoubleReaderFragment, so it has to come first
+			is ReversedDoubleReaderFragment, is ReversedReaderFragment -> ReaderMode.REVERSED
+			is DoubleReaderFragment -> ReaderMode.STANDARD
+			is VerticalReaderFragment -> ReaderMode.VERTICAL
+			is WebtoonReaderFragment -> ReaderMode.WEBTOON
+			else -> null
 		}
 
+	/** Whether the pages are in front, and not a sheet or dialog. */
+	val isReaderResumed: Boolean
+		get() = currentFragment?.let { it.isResumed && fragmentManager.fragments.lastOrNull() === it } == true
+
+	private val currentFragment: Fragment?
+		get() = fragmentManager.findFragmentById(container.id)
+
 	fun replace(newMode: ReaderMode) {
-		val readerClass = requireNotNull(modeMap[newMode])
+		val isDoubleMode = isDouble && newMode.canBeDouble
 		fragmentManager.commit {
 			setReorderingAllowed(true)
-			replace(container.id, readerClass, null, null)
+			if (settings.isNewReaderEngine) {
+				val arguments = EngineReaderFragment.arguments(newMode, isDoubleMode)
+				replace(container.id, EngineReaderFragment::class.java, arguments, null)
+			} else {
+				replace(container.id, oldEngineClass(newMode, isDoubleMode), null, null)
+			}
 		}
 	}
 
 	fun setDoubleReaderMode(isEnabled: Boolean) {
 		val mode = currentMode
-		val prevReader = currentReader?.javaClass
-		invalidateTypesMap(isEnabled)
-		val newReader = modeMap[mode]
-		if (mode != null && newReader != prevReader) {
+		isDouble = isEnabled
+		if (mode != null && mode.canBeDouble && isCurrentDouble() != isEnabled) {
 			replace(mode)
 		}
 	}
 
-	private fun invalidateTypesMap(useDoublePages: Boolean) {
-		modeMap[ReaderMode.STANDARD] = if (useDoublePages) {
-			DoubleReaderFragment::class.java
-		} else {
-			PagerReaderFragment::class.java
-		}
-		modeMap[ReaderMode.REVERSED] = if (useDoublePages) {
-			ReversedDoubleReaderFragment::class.java
-		} else {
-			ReversedReaderFragment::class.java
-		}
-		modeMap[ReaderMode.WEBTOON] = WebtoonReaderFragment::class.java
-		modeMap[ReaderMode.VERTICAL] = VerticalReaderFragment::class.java
+	private fun isCurrentDouble(): Boolean = when (val fragment = currentFragment) {
+		is EngineReaderFragment -> fragment.isDouble
+		else -> fragment is DoubleReaderFragment
 	}
+
+	private fun oldEngineClass(mode: ReaderMode, isDoubleMode: Boolean): Class<out Fragment> = when (mode) {
+		ReaderMode.STANDARD ->
+			if (isDoubleMode) DoubleReaderFragment::class.java else PagerReaderFragment::class.java
+
+		ReaderMode.REVERSED ->
+			if (isDoubleMode) ReversedDoubleReaderFragment::class.java else ReversedReaderFragment::class.java
+
+		ReaderMode.VERTICAL -> VerticalReaderFragment::class.java
+		ReaderMode.WEBTOON -> WebtoonReaderFragment::class.java
+	}
+
+	private val ReaderMode.canBeDouble: Boolean
+		get() = this == ReaderMode.STANDARD || this == ReaderMode.REVERSED
 
 	private fun isLandscape() = container.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 }
