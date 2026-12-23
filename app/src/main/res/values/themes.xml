@@ -56,6 +56,7 @@
 		<!-- System components styles -->
 		<item name="android:alertDialogTheme">@style/ThemeOverlay.Kotatsu.AlertDialog</item>
 		<item name="alertDialogTheme">@style/ThemeOverlay.Kotatsu.AlertDialog</item>
+		<item name="materialAlertDialogTheme">@style/ThemeOverlay.Kotatsu.AlertDialog</item>
 		<item name="bottomSheetDialogTheme">@style/ThemeOverlay.Kotatsu.BottomSheetDialog</item>
 		<item name="sideSheetDialogTheme">@style/ThemeOverlay.Kotatsu.SideSheetDialog</item>
 		<item name="recyclerViewStyle">@style/Widget.Kotatsu.RecyclerView</item>
@@ -69,18 +70,11 @@
 		<item name="actionButtonStyle">@style/Widget.AppCompat.ActionButton</item>
 
 		<!-- Custom views -->
-		<item name="fastScrollerStyle">@style/Widget.Kotatsu.FastScroller</item>
-		<item name="listItemTextViewStyle">@style/Widget.Kotatsu.ListItemTextView</item>
-		<item name="dotIndicatorStyle">@style/Widget.Kotatsu.DotIndicator</item>
-		<item name="badgeViewStyle">@style/Widget.Kotatsu.BadgeView</item>
 		<item name="coverImageViewStyle">@style/Widget.Kotatsu.ImageView.Cover</item>
 	</style>
 
 	<!--== Default Theme ==-->
 	<style name="Theme.Kotatsu" parent="Base.Theme.Kotatsu" />
-
-	<!-- Base ThemeOverlay -->
-	<style name="ThemeOverlay.Kotatsu" parent="ThemeOverlay.Material3.Light" />
 
 	<!-- Changes only for night -->
 	<style name="ThemeOverlay.Kotatsu.Amoled" parent="" />
@@ -88,7 +82,9 @@
 	<!-- App Widgets -->
 
 	<style name="Theme.Kotatsu.AppWidgetContainer" parent="@style/Theme.MaterialComponents.Light">
-		<item name="android:colorBackground">@color/kotatsu_background</item>
-		<item name="android:panelColorBackground">@color/kotatsu_primaryContainer</item>
+		<item name="android:colorBackground">@color/engawa_ground</item>
+		<item name="android:panelColorBackground">@color/engawa_raised</item>
+		<!-- The parent is light only, while the backgrounds follow the night mode -->
+		<item name="android:textColorPrimary">@color/engawa_text</item>
 	</style>
 </resources>

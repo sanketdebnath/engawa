@@ -265,12 +265,11 @@ class ChaptersPagesSheet : ComposeSheet() {
 		val emptyReason by viewModel.emptyReason.collectAsStateWithLifecycle()
 		val rows = remember(content) { content.toThumbRows() }
 		// Loading starts only when the details of the manga are known
-		var hasStarted by rememberSaveable { mutableStateOf(false) }
-		LaunchedEffect(isLoading) { hasStarted = hasStarted || isLoading }
+		val isInitFinished by pagesViewModel.isInitFinished.collectAsStateWithLifecycle()
 		val reason = emptyReason
 		val message = when {
 			reason != null -> stringResource(reason.msgResId)
-			isLoading || !hasStarted -> null
+			isLoading || !isInitFinished -> null
 			else -> stringResource(R.string.deck_load_failed)
 		}
 		val save = SelectionAction(stringResource(R.string.save), R.drawable.ic_save) {

@@ -171,7 +171,7 @@ fun SelectionActions(actions: List<SelectionAction>) {
 		verticalArrangement = Arrangement.spacedBy(6.dp),
 	) {
 		for (action in actions) {
-			ChoiceChip(action.title, isSelected = false, onClick = action.onClick, icon = action.icon)
+			ChoiceChip(action.title, isSelected = null, onClick = action.onClick, icon = action.icon)
 		}
 	}
 }

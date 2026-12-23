@@ -10,24 +10,14 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Checkable
 import androidx.annotation.StringRes
-import androidx.appcompat.widget.ActionMenuView
-import androidx.appcompat.widget.Toolbar
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.children
-import androidx.core.view.descendants
-import androidx.core.view.isVisible
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import androidx.swiperefreshlayout.widget.CircularProgressDrawable
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
-import com.google.android.material.progressindicator.BaseProgressIndicator
-import com.google.android.material.slider.RangeSlider
 import com.google.android.material.slider.Slider
-import com.google.android.material.tabs.TabLayout
 import kotlin.math.roundToInt
 
 fun View.hasGlobalPoint(x: Int, y: Int): Boolean {
@@ -37,25 +27,6 @@ fun View.hasGlobalPoint(x: Int, y: Int): Boolean {
 	val rect = Rect()
 	getGlobalVisibleRect(rect)
 	return rect.contains(x, y)
-}
-
-val ViewGroup.hasVisibleChildren: Boolean
-	get() = children.any { it.isVisible }
-
-fun View.measureHeight(): Int {
-	val vh = height
-	return if (vh == 0) {
-		measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
-		measuredHeight
-	} else vh
-}
-
-fun View.measureWidth(): Int {
-	val vw = width
-	return if (vw == 0) {
-		measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
-		measuredWidth
-	} else vw
 }
 
 inline fun ViewPager2.doOnPageChanged(crossinline callback: (Int) -> Unit) {
@@ -75,11 +46,6 @@ val ViewPager2.recyclerView: RecyclerView?
 
 fun ViewPager2.findCurrentViewHolder(): ViewHolder? {
 	return recyclerView?.findViewHolderForAdapterPosition(currentItem)
-}
-
-fun FragmentManager.findCurrentPagerFragment(pager: ViewPager2): Fragment? {
-	val currentId = pager.adapter?.getItemId(pager.currentItem) ?: pager.currentItem
-	return findFragmentByTag("f$currentId")
 }
 
 fun View.resetTransformations() {
@@ -102,23 +68,6 @@ fun Slider.setValueRounded(newValue: Float) {
 		(newValue / step).roundToInt() * step
 	}
 	value = roundedValue.coerceIn(valueFrom, valueTo)
-}
-
-fun RangeSlider.setValuesRounded(vararg newValues: Float) {
-	val step = stepSize
-	values = newValues.map { newValue ->
-		if (step <= 0f) {
-			newValue
-		} else {
-			(newValue / step).roundToInt() * step
-		}.coerceIn(valueFrom, valueTo)
-	}
-}
-
-fun RecyclerView.invalidateNestedItemDecorations() {
-	descendants.filterIsInstance<RecyclerView>().forEach {
-		it.invalidateItemDecorations()
-	}
 }
 
 val View.parentView: ViewGroup?
@@ -154,20 +103,6 @@ var View.isRtl: Boolean
 		layoutDirection = if (value) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
 	}
 
-fun TabLayout.setTabsEnabled(enabled: Boolean) {
-	for (i in 0 until tabCount) {
-		getTabAt(i)?.view?.isEnabled = enabled
-	}
-}
-
-fun BaseProgressIndicator<*>.showOrHide(value: Boolean) {
-	if (value) {
-		show()
-	} else {
-		hide()
-	}
-}
-
 fun View.setTooltipCompat(tooltip: CharSequence?) {
 	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 		tooltipText = tooltip
@@ -178,33 +113,12 @@ fun View.setTooltipCompat(tooltip: CharSequence?) {
 
 fun View.setTooltipCompat(@StringRes tooltipResId: Int) = setTooltipCompat(context.getString(tooltipResId))
 
-val Toolbar.menuView: ActionMenuView?
-	get() {
-		menu // to call ensureMenu()
-		return children.firstNotNullOfOrNull { it as? ActionMenuView }
-	}
-
-fun MaterialButton.setProgressIcon() {
-	val progressDrawable = CircularProgressDrawable(context)
-	progressDrawable.strokeWidth = resources.resolveDp(2f)
-	progressDrawable.setColorSchemeColors(currentTextColor)
-	progressDrawable.setTintList(textColors)
-	icon = progressDrawable
-	progressDrawable.start()
-}
-
 fun Chip.setProgressIcon() {
 	val progressDrawable = CircularProgressDrawable(context)
 	progressDrawable.strokeWidth = resources.resolveDp(2f)
 	progressDrawable.setColorSchemeColors(currentTextColor)
 	chipIcon = progressDrawable
 	progressDrawable.start()
-}
-
-fun View.setContentDescriptionAndTooltip(@StringRes resId: Int) {
-	val text = resources.getString(resId)
-	contentDescription = text
-	setTooltipCompat(text)
 }
 
 fun View.getWindowBounds(): Rect {

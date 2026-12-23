@@ -201,7 +201,7 @@ internal fun BookmarksGrid(
 		val minColumns = if (gridScale > 1f) 1 else MIN_COLUMNS
 		val columns = (maxWidth / (PageWidth * gridScale)).toInt().coerceAtLeast(minColumns)
 		val lines = remember(groups, columns) { groups.toLines(columns) }
-		LazyColumn(Modifier.hidesMainBar(), listState, contentPadding = contentPadding) {
+		LazyColumn(Modifier.hidesMainBar(listState), listState, contentPadding = contentPadding) {
 			items(lines, key = { it.key }, contentType = { it::class }) { line ->
 				when (line) {
 					is BookmarkLine.Title -> PanelTitle(line.group, onMangaClick)

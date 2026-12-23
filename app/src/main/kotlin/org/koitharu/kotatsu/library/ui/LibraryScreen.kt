@@ -48,11 +48,15 @@ import org.koitharu.kotatsu.core.ui.compose.hidesMainBar
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.main.ui.ContinueButton
 
 private const val LOAD_MORE_DISTANCE = 6
 
 /** The bottom inset includes the main bar, and the selection bar takes that bar's place. */
 private val SelectionBarHeight = 64.dp
+
+/** Lets the last row scroll clear of the continue button. */
+private val ContinueButtonSpace = 56.dp
 
 /**
  * @param scrollToStart emits when the open section is tapped again
@@ -62,6 +66,7 @@ private val SelectionBarHeight = 64.dp
  * @param header replaces the usual header, for example with a search field
  * @param failure replaces the usual message when the list did not load
  * @param onRefresh loads the list again when the grid is pulled down, or null if there is nothing to load
+ * @param onContinue opens the last manga from a button over the grid, or null for no button
  */
 @Composable
 fun LibraryScreen(
@@ -84,6 +89,7 @@ fun LibraryScreen(
 	failure: (@Composable (ErrorState) -> Unit)? = null,
 	isRefreshing: Boolean = false,
 	onRefresh: (() -> Unit)? = null,
+	onContinue: (() -> Unit)? = null,
 ) {
 	val covers = state.content as? LibraryContent.Covers
 	val manga = covers?.manga.orEmpty()
@@ -97,12 +103,17 @@ fun LibraryScreen(
 	val showsGrid = isGrid || isSelecting
 
 	LaunchedEffect(isSelecting) { listener.onSelectionModeChanged(isSelecting) }
-	LaunchedEffect(scrollToStart) {
-		scrollToStart.collect {
-			pagerState.animateScrollToPage(0)
-			gridState.animateScrollToItem(0)
+	// Scrolling something that is not laid out suspends for good, and no later request would be heard
+	val hasCovers = covers != null
+	LaunchedEffect(scrollToStart, showsGrid, hasCovers) {
+		if (hasCovers) {
+			scrollToStart.collect {
+				if (showsGrid) gridState.animateScrollToItem(0) else pagerState.animateScrollToPage(0)
+			}
 		}
 	}
+	// The button belongs to the grid, because every card of the Deck has its own
+	val continueAction = onContinue.takeIf { isGrid && !isSelecting && covers != null }
 	LoadMoreEffect(pagerState, gridState, manga.size, listener)
 	val current = manga.getOrNull(pagerState.settledPage)
 	LaunchedEffect(current?.id, isTurned, showsGrid) {
@@ -163,7 +174,8 @@ fun LibraryScreen(
 					end = 16.dp,
 					top = 4.dp,
 					bottom = insets.calculateBottomPadding() + 16.dp +
-						if (isSelecting && place != null) SelectionBarHeight else 0.dp,
+						(if (isSelecting && place != null) SelectionBarHeight else 0.dp) +
+						if (continueAction != null) ContinueButtonSpace else 0.dp,
 				)
 				RefreshBox(isRefreshing, onRefresh) {
 					CoverGrid(
@@ -175,7 +187,7 @@ fun LibraryScreen(
 						onClick = { if (isSelecting) toggle(it) else listener.onOpenDetails(it) },
 						onLongClick = toggle,
 						header = { ListExtras(state, showFilters = true, listener) },
-						modifier = Modifier.hidesMainBar(),
+						modifier = Modifier.hidesMainBar(gridState),
 						footer = state.footer,
 						onFooterClick = listener::onFooterClick,
 					)
@@ -199,7 +211,13 @@ fun LibraryScreen(
 							progress = progress,
 							back = back,
 							onTurnedChange = { isTurned = it },
-							onLongClick = toggle,
+							onLongClick = { item ->
+								// Selecting switches to the grid, which has to open where the card was
+								val row = content.rows.indexOfFirst { it is MangaListModel && it.id == item.id }
+								// The first item of the grid is its header
+								gridState.requestScrollToItem(row + 1)
+								toggle(item)
+							},
 							onRetryBack = onRetryBack,
 							listener = listener,
 							captionOf = captionOf,
@@ -225,6 +243,17 @@ fun LibraryScreen(
 					}
 				}
 			}
+		}
+	}
+	if (continueAction != null) {
+		Box(
+			modifier = Modifier
+				.fillMaxSize()
+				.padding(sidePadding)
+				.padding(end = 16.dp, bottom = insets.calculateBottomPadding() + 12.dp),
+			contentAlignment = Alignment.BottomEnd,
+		) {
+			ContinueButton(continueAction)
 		}
 	}
 	if (isSelecting) {

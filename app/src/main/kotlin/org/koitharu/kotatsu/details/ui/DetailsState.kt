@@ -141,6 +141,8 @@ interface DetailsListener {
 
 	fun onReversedChange(isReversed: Boolean)
 
+	fun onGridChange(isGrid: Boolean)
+
 	fun onDownloadedOnlyChange(isDownloadedOnly: Boolean)
 
 	fun onRelatedClick(item: MangaListModel)

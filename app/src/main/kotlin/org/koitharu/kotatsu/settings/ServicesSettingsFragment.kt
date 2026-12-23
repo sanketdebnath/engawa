@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -28,12 +27,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
@@ -47,7 +44,6 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
 import org.koitharu.kotatsu.core.ui.compose.Corners
-import org.koitharu.kotatsu.core.ui.compose.DISABLED_ALPHA
 import org.koitharu.kotatsu.core.ui.compose.InkSwitch
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
@@ -57,6 +53,7 @@ import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.ui.ScrobblerAuthHelper
+import org.koitharu.kotatsu.settings.compose.DisabledRow
 import org.koitharu.kotatsu.settings.compose.LinkRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
@@ -281,19 +278,11 @@ class ServicesSettingsFragment : SettingsPageFragment(R.string.services) {
 		onClick: () -> Unit,
 		modifier: Modifier,
 	) {
-		LinkRow(
-			title = title,
-			corners = corners,
-			onClick = { if (isEnabled) onClick() },
-			modifier = if (isEnabled) {
-				modifier.fillMaxWidth()
-			} else {
-				modifier
-					.alpha(DISABLED_ALPHA)
-					.semantics { disabled() }
-			},
-			support = support,
-		)
+		if (isEnabled) {
+			LinkRow(title, corners, onClick, modifier, support)
+		} else {
+			DisabledRow(title, support, corners, modifier)
+		}
 	}
 
 	private fun openPage(fragment: Class<out Fragment>) {

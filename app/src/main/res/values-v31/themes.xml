@@ -10,9 +10,10 @@
 	<style name="Theme.Kotatsu" parent="Base.V31.Kotatsu" />
 
 	<style name="Theme.Kotatsu.AppWidgetContainer" parent="@android:style/Theme.DeviceDefault.DayNight">
-		<item name="android:colorBackground">@color/m3_ref_palette_dynamic_secondary95</item>
-		<item name="android:panelColorBackground">@color/m3_ref_palette_dynamic_secondary90</item>
-		<item name="colorTertiary">@color/m3_ref_palette_dynamic_secondary70</item>
+		<item name="android:colorBackground">@color/engawa_ground</item>
+		<item name="android:panelColorBackground">@color/engawa_raised</item>
+		<item name="android:textColorPrimary">@color/engawa_text</item>
+		<item name="colorTertiary">@color/engawa_textMuted</item>
 	</style>
 
 </resources>

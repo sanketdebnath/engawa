@@ -100,7 +100,7 @@ class SourceSettingsViewModel @Inject constructor(
 	}
 
 	private fun loadUsername(authProvider: MangaParserAuthProvider?) {
-		launchLoadingJob(Dispatchers.Default) {
+		usernameLoadJob = launchLoadingJob(Dispatchers.Default) {
 			try {
 				username.value = null
 				isAuthorized.value = null

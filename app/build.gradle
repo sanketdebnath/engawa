@@ -201,9 +201,6 @@ dependencies {
 	implementation libs.okio
 	implementation libs.kotlinx.serialization.json
 
-	implementation libs.adapterdelegates
-	implementation libs.adapterdelegates.viewbinding
-
 	implementation libs.hilt.android
 	ksp libs.hilt.compiler
 	implementation libs.androidx.hilt.work

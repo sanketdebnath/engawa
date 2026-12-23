@@ -50,7 +50,8 @@ abstract class SectionFragment : Fragment(), HeaderListener {
 	protected lateinit var exceptionResolver: ExceptionResolver
 		private set
 
-	private val mainViewModel by activityViewModels<MainViewModel>()
+	/** Only for use where [libraryHost] is set, because creating it starts update checks. */
+	protected val mainViewModel by activityViewModels<MainViewModel>()
 
 	/** Emits when the open section is tapped again. */
 	protected val scrollToStartRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)

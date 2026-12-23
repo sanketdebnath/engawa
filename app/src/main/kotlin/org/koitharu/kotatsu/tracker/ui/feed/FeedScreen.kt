@@ -80,6 +80,8 @@ interface FeedListener : HeaderListener {
 
 	fun onReadClick(item: MangaListModel)
 
+	fun onDetailsClick(item: MangaListModel)
+
 	fun onItemClick(item: FeedItem)
 }
 
@@ -122,7 +124,7 @@ fun FeedScreen(
 				LazyColumn(
 					modifier = Modifier
 						.fillMaxSize()
-						.hidesMainBar(),
+						.hidesMainBar(listState),
 					state = listState,
 					contentPadding = contentPadding,
 				) {
@@ -205,14 +207,18 @@ private fun UpdatedCovers(items: List<MangaListModel>, listener: FeedListener) {
 			horizontalArrangement = Arrangement.spacedBy(10.dp),
 		) {
 			items(items, key = { it.id }) { item ->
-				UpdatedCover(item) { listener.onReadClick(item) }
+				UpdatedCover(
+					item = item,
+					onClick = { listener.onReadClick(item) },
+					onLongClick = { listener.onDetailsClick(item) },
+				)
 			}
 		}
 	}
 }
 
 @Composable
-private fun UpdatedCover(item: MangaListModel, onClick: () -> Unit) {
+private fun UpdatedCover(item: MangaListModel, onClick: () -> Unit, onLongClick: () -> Unit) {
 	val colors = MaterialTheme.colorScheme
 	val label = stringResource(R.string.feed_read, item.title)
 	Column(
@@ -223,6 +229,8 @@ private fun UpdatedCover(item: MangaListModel, onClick: () -> Unit) {
 			onClick = onClick,
 			corners = Corners(36.dp),
 			color = colors.surfaceContainerHigh,
+			onLongClick = onLongClick,
+			onLongClickLabel = stringResource(R.string.details),
 			modifier = Modifier
 				.size(214.dp, 306.dp)
 				.semantics { contentDescription = label },

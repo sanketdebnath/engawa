@@ -71,9 +71,7 @@ fun MainRail(
 			verticalArrangement = Arrangement.spacedBy(8.dp),
 		) {
 			if (onContinue != null) {
-				Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-					HeaderButton(R.drawable.ic_play, stringResource(R.string._continue), onClick = onContinue)
-				}
+				ContinueButton(onContinue)
 			}
 			for (item in state.items) {
 				RailItem(
@@ -85,6 +83,14 @@ fun MainRail(
 				)
 			}
 		}
+	}
+}
+
+/** Opens the last manga. */
+@Composable
+fun ContinueButton(onClick: () -> Unit) {
+	Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+		HeaderButton(R.drawable.ic_play, stringResource(R.string._continue), onClick = onClick)
 	}
 }
 

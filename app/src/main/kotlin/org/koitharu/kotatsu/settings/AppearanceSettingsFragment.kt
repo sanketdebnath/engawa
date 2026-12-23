@@ -30,7 +30,6 @@ import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
 import org.koitharu.kotatsu.core.ui.util.ActivityRecreationHandle
 import org.koitharu.kotatsu.core.util.ext.postDelayed
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
-import org.koitharu.kotatsu.settings.appearance.DisabledRow
 import org.koitharu.kotatsu.settings.appearance.LanguageDialog
 import org.koitharu.kotatsu.settings.appearance.ListsSettingsFragment
 import org.koitharu.kotatsu.settings.appearance.PrivacySettingsFragment
@@ -38,6 +37,7 @@ import org.koitharu.kotatsu.settings.appearance.SettingSwitch
 import org.koitharu.kotatsu.settings.appearance.openSettingsSubPage
 import org.koitharu.kotatsu.settings.appearance.ownName
 import org.koitharu.kotatsu.settings.compose.ChoiceRow
+import org.koitharu.kotatsu.settings.compose.DisabledRow
 import org.koitharu.kotatsu.settings.compose.LinkRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
@@ -205,7 +205,7 @@ class AppearanceSettingsFragment : SettingsPageFragment(R.string.appearance) {
 						support = current,
 					)
 				} else {
-					DisabledRow(AppSettings.KEY_DETAILS_TAB, title, current, corners)
+					DisabledRow(title, current, corners, Modifier.setting(AppSettings.KEY_DETAILS_TAB))
 				}
 			}
 		}

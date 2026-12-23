@@ -7,7 +7,6 @@
 	<string name="source_available">%1$d working sources to choose from</string>
 	<string name="source_open_catalogue">Open the catalogue</string>
 	<string name="source_browse">Browse %1$s</string>
-	<string name="source_do_check">Do the check</string>
 	<string name="source_needs_check">Needs a website check</string>
 	<string name="source_check_hint">It takes a few seconds</string>
 	<string name="source_kept_front">Kept at the front</string>
@@ -32,7 +31,6 @@
 	<string name="source_unpin">Stop keeping at the front</string>
 	<string name="feed_check_now">Check for new chapters</string>
 	<string name="feed_show_covers">Show covers at the top</string>
-	<string name="feed_empty">No new chapters yet</string>
 	<string name="feed_read">Read %1$s</string>
 	<plurals name="source_in_library">
 		<item quantity="one">%1$d in your library</item>

@@ -78,7 +78,7 @@ import org.koitharu.kotatsu.library.ui.LoadingMark
 
 interface ExploreListener : HeaderListener, SourceCardListener {
 
-	/** Opens the source, or its website check when that has to come first. */
+	/** A source that needs a website check offers it from its own error state. */
 	fun onOpenSource(card: SourceCard)
 
 	fun onOpenCatalogue()
@@ -92,16 +92,20 @@ fun ExploreScreen(
 	accountOf: @Composable (SourceCard) -> SourceAccount?,
 	scrollToStart: Flow<Unit>,
 	listener: ExploreListener,
+	isBusy: Boolean = false,
 ) {
 	val sources = items.orEmpty()
 	val latestSources by rememberUpdatedState(sources)
 	val pagerState = rememberPagerState { latestSources.size }
 	val gridState = rememberLazyGridState()
 	var isTurned by rememberSaveable { mutableStateOf(false) }
-	LaunchedEffect(scrollToStart) {
-		scrollToStart.collect {
-			pagerState.animateScrollToPage(0)
-			gridState.animateScrollToItem(0)
+	// Scrolling something that is not laid out suspends for good, and no later request would be heard
+	val isLoaded = items != null
+	LaunchedEffect(scrollToStart, isGrid, isLoaded) {
+		if (isLoaded) {
+			scrollToStart.collect {
+				if (isGrid) gridState.animateScrollToItem(0) else pagerState.animateScrollToPage(0)
+			}
 		}
 	}
 	BackHandler(enabled = isTurned && !isGrid) { isTurned = false }
@@ -131,7 +135,7 @@ fun ExploreScreen(
 				items == null -> LoadingMark(Modifier.fillMaxSize())
 				isGrid -> LazyVerticalGrid(
 					columns = GridCells.Adaptive(160.dp),
-					modifier = Modifier.hidesMainBar(),
+					modifier = Modifier.hidesMainBar(gridState),
 					state = gridState,
 					contentPadding = PaddingValues(
 						start = 16.dp,
@@ -184,6 +188,9 @@ fun ExploreScreen(
 					}
 				}
 			}
+		}
+		if (isBusy) {
+			LoadingMark(Modifier.fillMaxSize())
 		}
 	}
 }
@@ -314,11 +321,7 @@ private fun SourceActions(
 		)
 
 		is SourceDeckItem.Source -> DeckActionRow(
-			label = if (item.card.needsCheck) {
-				stringResource(R.string.source_do_check)
-			} else {
-				stringResource(R.string.source_browse, item.title())
-			},
+			label = stringResource(R.string.source_browse, item.title()),
 			onClick = { listener.onOpenSource(item.card) },
 			turnIcon = if (isTurned) R.drawable.ic_images else R.drawable.ic_info_outline,
 			turnLabel = stringResource(if (isTurned) R.string.source_show_front else R.string.source_about),
@@ -391,9 +394,13 @@ private fun SourceTile(item: SourceDeckItem, listener: ExploreListener) {
 			.clip(shape)
 			.combinedClickable(
 				role = Role.Button,
-				onLongClickLabel = stringResource(R.string.options),
+				onLongClickLabel = if (item is SourceDeckItem.Source) stringResource(R.string.options) else null,
 				// The tile has no back to turn to, so its actions are in a menu
-				onLongClick = { isMenuOpen = item is SourceDeckItem.Source },
+				onLongClick = if (item is SourceDeckItem.Source) {
+					{ isMenuOpen = true }
+				} else {
+					null
+				},
 				onClick = {
 					when (item) {
 						is SourceDeckItem.Source -> listener.onOpenSource(item.card)
@@ -437,6 +444,16 @@ private fun SourceTile(item: SourceDeckItem, listener: ExploreListener) {
 						.align(Alignment.TopCenter)
 						.padding(top = 40.dp)
 						.size(56.dp),
+				)
+			}
+			if (item is SourceDeckItem.Source && item.card.source.isPinned) {
+				Icon(
+					painter = painterResource(R.drawable.ic_pin),
+					contentDescription = stringResource(R.string.source_kept_front),
+					modifier = Modifier
+						.align(Alignment.TopEnd)
+						.padding(14.dp)
+						.size(20.dp),
 				)
 			}
 			Column(

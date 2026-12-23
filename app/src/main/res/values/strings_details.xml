@@ -9,10 +9,8 @@
 	<string name="details_newest_first">Newest first</string>
 	<string name="details_on_device_only">On this device only</string>
 	<string name="details_select_chapters">Select chapters</string>
-	<string name="details_translations">Translations</string>
 	<string name="details_translation_count">%1$s, %2$d</string>
 	<string name="details_all_read">All chapters read</string>
-	<string name="details_favourite">Favourite</string>
 	<string name="details_track">Track it</string>
 	<string name="details_other_names">Other names</string>
 	<string name="details_progress">Progress</string>
@@ -32,7 +30,6 @@
 	<string name="details_forget">Forget progress</string>
 	<string name="details_same_title">Search this title</string>
 	<string name="details_cover_of">Cover of %1$s</string>
-	<string name="details_restricted">This manga is not available in your region or was taken down</string>
 	<plurals name="details_to_read">
 		<item quantity="one">%1$d chapter to read</item>
 		<item quantity="other">%1$d chapters to read</item>

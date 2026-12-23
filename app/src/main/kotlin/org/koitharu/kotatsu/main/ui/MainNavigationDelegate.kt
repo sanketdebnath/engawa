@@ -35,7 +35,6 @@ class MainNavigationDelegate(
 		get() = primaryFragment?.let { fragment -> NavItem.entries.find { it.fragmentClass.isInstance(fragment) } }
 
 	fun visibleItems(): List<NavItem> = settings.mainNavItems
-		.take(MAX_ITEM_COUNT)
 		.filter { it.isAvailable(settings) }
 
 	/** Opens the first section, unless the one that is open is still in the bar. */

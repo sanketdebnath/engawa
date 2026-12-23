@@ -7,10 +7,4 @@
 		<item name="android:windowSplashScreenBackground">@color/engawa_ground</item>
 	</style>
 
-	<style name="Theme.Kotatsu.AppWidgetContainer" parent="@android:style/Theme.DeviceDefault.DayNight">
-		<item name="android:colorBackground">@color/m3_ref_palette_dynamic_secondary20</item>
-		<item name="android:panelColorBackground">@color/m3_ref_palette_dynamic_secondary40</item>
-		<item name="colorTertiary">@color/m3_ref_palette_dynamic_secondary40</item>
-	</style>
-
 </resources>

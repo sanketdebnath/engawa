@@ -114,7 +114,7 @@ abstract class FilterableLibraryFragment : LibraryFragment(), FilterCoordinator.
 	}
 
 	@Composable
-	override fun listKey(): Any? = filterSnapshot().value
+	override fun listKey(): Any? = filterSnapshot().value.toString()
 
 	/** The orders to choose from, and what can be done with the filter that is in effect. */
 	@Composable

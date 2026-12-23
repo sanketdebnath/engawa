@@ -30,11 +30,11 @@ import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.withArgs
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.settings.compose.DisabledRow
 import org.koitharu.kotatsu.settings.compose.LinkRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
 import org.koitharu.kotatsu.settings.compose.setting
-import org.koitharu.kotatsu.settings.tracker.DisabledRow
 import java.io.File
 
 @AndroidEntryPoint

@@ -1,22 +1,24 @@
 package org.koitharu.kotatsu.settings.sources.manage
 
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
-import androidx.appcompat.widget.SearchView
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.view.MenuProvider
-import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
@@ -25,76 +27,109 @@ import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.BaseFragment
-import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
-import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
 import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
-import org.koitharu.kotatsu.core.util.ext.addMenuProvider
-import org.koitharu.kotatsu.core.util.ext.container
-import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.start
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.explore.data.SourcesSortOrder
-import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
+import org.koitharu.kotatsu.library.ui.HeaderButton
+import org.koitharu.kotatsu.library.ui.LibraryMenu
+import org.koitharu.kotatsu.library.ui.LibraryMenuItem
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.settings.SettingsActivity
+import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
 import org.koitharu.kotatsu.settings.sources.SourceSettingsFragment
+import org.koitharu.kotatsu.settings.sources.catalog.SourceSearchField
 import org.koitharu.kotatsu.settings.sources.model.SourceConfigItem
 import javax.inject.Inject
 
-/** The settings screen around it still draws the toolbar, so search and the overflow menu live there. */
 @AndroidEntryPoint
-class SourcesManageFragment : BaseFragment<ComposeBinding>(), SourcesManageListener {
-
-	@Inject
-	lateinit var settings: AppSettings
+class SourcesManageFragment : SettingsPageFragment(R.string.source_arrange), SourcesManageListener {
 
 	@Inject
 	lateinit var shortcutManager: AppShortcutManager
 
-	@Inject
-	lateinit var imageLoader: ImageLoader
+	override val isScrollable = false
 
 	private val viewModel by viewModels<SourcesManageViewModel>()
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?) =
-		ComposeBinding(ComposeView(inflater.context))
+	private var isSearchOpen by mutableStateOf(false)
 
-	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		val canCreateShortcut = ShortcutManagerCompat.isRequestPinShortcutSupported(requireContext())
-		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		binding.composeView.setContent {
-			EngawaTheme(imageLoader) {
-				val state by viewModel.content.collectAsStateWithLifecycle()
-				val covers by viewModel.covers.collectAsStateWithLifecycle()
-				SourcesManageScreen(state, covers, canCreateShortcut, this)
-			}
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		isSearchOpen = savedInstanceState?.getBoolean(STATE_SEARCH) == true
+	}
+
+	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(view, this))
+		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(view))
+	}
+
+	override fun onSaveInstanceState(outState: Bundle) {
+		super.onSaveInstanceState(outState)
+		outState.putBoolean(STATE_SEARCH, isSearchOpen)
+	}
+
+	@Composable
+	override fun Actions() {
+		val isEverySourceOn = settingOf(AppSettings.KEY_SOURCES_ENABLED_ALL) { isAllSourcesEnabled }
+		if (!isEverySourceOn) {
+			HeaderButton(R.drawable.ic_add, stringResource(R.string.sources_catalog), onClick = ::onOpenCatalogue)
 		}
-		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.root, this))
-		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.root))
-		addMenuProvider(SourcesMenuProvider())
+		HeaderButton(R.drawable.ic_search, stringResource(R.string.search), isActive = isSearchOpen) {
+			if (isSearchOpen) closeSearch() else isSearchOpen = true
+		}
+		Box {
+			var isMenuOpen by remember { mutableStateOf(false) }
+			HeaderButton(R.drawable.ic_more_vert, stringResource(R.string.more_options)) { isMenuOpen = true }
+			LibraryMenu(menuItems(isEverySourceOn), isMenuOpen) { isMenuOpen = false }
+		}
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val barsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-		val isTablet = !resources.getBoolean(R.bool.is_tablet)
-		val isMaster = container?.id == R.id.container_master
-		v.setPaddingRelative(
-			if (isTablet && !isMaster) 0 else barsInsets.start(v),
-			0,
-			if (isTablet && isMaster) 0 else barsInsets.end(v),
-			0,
+	@Composable
+	private fun menuItems(isEverySourceOn: Boolean): List<LibraryMenuItem> {
+		val isNsfwDisabled = settingOf(AppSettings.KEY_DISABLE_NSFW) { isNsfwContentDisabled }
+		return listOfNotNull(
+			LibraryMenuItem(stringResource(R.string.disable_nsfw), R.drawable.ic_nsfw, isNsfwDisabled) {
+				settings.isNsfwContentDisabled = !isNsfwDisabled
+			},
+			if (isEverySourceOn) {
+				null
+			} else {
+				LibraryMenuItem(stringResource(R.string.disable_all), R.drawable.ic_disable, onClick = ::confirmRemoveAll)
+			},
 		)
-		// The list draws behind the bottom bar and leaves room for it itself
-		return insets
 	}
 
-	override fun onResume() {
-		super.onResume()
-		activity?.setTitle(R.string.source_arrange)
+	@Composable
+	override fun ColumnScope.Page() {
+		if (isSearchOpen) {
+			SearchRow()
+		}
+		val state by viewModel.content.collectAsStateWithLifecycle()
+		val covers by viewModel.covers.collectAsStateWithLifecycle()
+		val canCreateShortcut = remember { ShortcutManagerCompat.isRequestPinShortcutSupported(requireContext()) }
+		SourcesManageScreen(state, covers, canCreateShortcut, this@SourcesManageFragment)
+	}
+
+	@Composable
+	private fun SearchRow() {
+		var query by rememberSaveable { mutableStateOf("") }
+		LaunchedEffect(query) { viewModel.performSearch(query) }
+		BackHandler { closeSearch() }
+		SourceSearchField(
+			text = query,
+			label = stringResource(R.string.catalogue_find),
+			isIncognito = settings.isIncognitoModeEnabled,
+			onChange = { query = it },
+			modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+		)
+	}
+
+	private fun closeSearch() {
+		isSearchOpen = false
+		viewModel.performSearch(null)
 	}
 
 	override fun onOpenCatalogue() = router.openSourcesCatalog()
@@ -137,62 +172,8 @@ class SourcesManageFragment : BaseFragment<ComposeBinding>(), SourcesManageListe
 		}.show()
 	}
 
-	private inner class SourcesMenuProvider :
-		MenuProvider,
-		MenuItem.OnActionExpandListener,
-		SearchView.OnQueryTextListener {
+	private companion object {
 
-		override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-			menuInflater.inflate(R.menu.opt_sources, menu)
-			val searchMenuItem = menu.findItem(R.id.action_search)
-			searchMenuItem.setOnActionExpandListener(this)
-			val searchView = searchMenuItem.actionView as SearchView
-			searchView.setOnQueryTextListener(this)
-			searchView.setIconifiedByDefault(false)
-			searchView.queryHint = searchMenuItem.title
-		}
-
-		override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
-			R.id.action_catalog -> {
-				router.openSourcesCatalog()
-				true
-			}
-
-			R.id.action_disable_all -> {
-				confirmRemoveAll()
-				true
-			}
-
-			R.id.action_no_nsfw -> {
-				settings.isNsfwContentDisabled = !menuItem.isChecked
-				true
-			}
-
-			else -> false
-		}
-
-		override fun onPrepareMenu(menu: Menu) {
-			super.onPrepareMenu(menu)
-			menu.findItem(R.id.action_no_nsfw).isChecked = settings.isNsfwContentDisabled
-			menu.findItem(R.id.action_disable_all).isVisible = !settings.isAllSourcesEnabled
-			menu.findItem(R.id.action_catalog).isVisible = !settings.isAllSourcesEnabled
-		}
-
-		override fun onMenuItemActionExpand(item: MenuItem): Boolean {
-			(activity as? AppBarOwner)?.appBar?.setExpanded(false, true)
-			return true
-		}
-
-		override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
-			(item.actionView as SearchView).setQuery("", false)
-			return true
-		}
-
-		override fun onQueryTextSubmit(query: String?): Boolean = false
-
-		override fun onQueryTextChange(newText: String?): Boolean {
-			viewModel.performSearch(newText)
-			return true
-		}
+		const val STATE_SEARCH = "is_search_open"
 	}
 }

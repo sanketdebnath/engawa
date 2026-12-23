@@ -51,6 +51,8 @@ class FeedDeckFragment : SectionFragment(), FeedListener {
 
 	override fun onReadClick(item: MangaListModel) = router.openReader(item.toMangaWithOverride())
 
+	override fun onDetailsClick(item: MangaListModel) = router.openDetails(item.toMangaWithOverride())
+
 	override fun onItemClick(item: FeedItem) {
 		viewModel.onItemClick(item)
 		router.openDetails(item.toMangaWithOverride())

@@ -16,10 +16,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
-import okhttp3.Headers
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.AppRouter
@@ -29,7 +26,6 @@ import org.koitharu.kotatsu.core.parser.external.ExternalMangaSource
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.explore.data.SourceCard
 import org.koitharu.kotatsu.library.ui.LibraryMenuItem
 import org.koitharu.kotatsu.library.ui.SectionFragment
@@ -51,9 +47,11 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 		val isGrid by remember {
 			settings.observeAsFlow(AppSettings.KEY_SOURCES_GRID) { isSourcesGridMode }
 		}.collectAsStateWithLifecycle(settings.isSourcesGridMode)
+		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 		EventEffects(viewModel.onError, viewModel.onActionDone)
 		ExploreScreen(
 			items = items,
+			isBusy = isLoading,
 			menu = listOf(
 				LibraryMenuItem(stringResource(R.string.random), R.drawable.ic_dice) { viewModel.openRandom(null) },
 				LibraryMenuItem(stringResource(R.string.on_device), R.drawable.ic_storage) {
@@ -100,16 +98,7 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 		]
 	}
 
-	override fun onOpenSource(card: SourceCard) {
-		val website = viewModel.websiteOf(card.source)
-		if (!card.needsCheck || website == null) {
-			router.openList(card.source, null, null)
-			return
-		}
-		viewLifecycleScope.launch {
-			exceptionResolver.resolve(CloudFlareProtectedException(website, card.source.mangaSource, Headers.EMPTY))
-		}
-	}
+	override fun onOpenSource(card: SourceCard) = router.openList(card.source, null, null)
 
 	override fun onOpenCatalogue() = router.openSourcesCatalog()
 

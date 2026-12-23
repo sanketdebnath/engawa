@@ -1,16 +1,16 @@
 package org.koitharu.kotatsu.core.parser
 
 import android.util.Log
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.core.network.MangaHttpClient
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.util.MultiMutex
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 class MirrorSwitcher @Inject constructor(
@@ -18,8 +18,9 @@ class MirrorSwitcher @Inject constructor(
 	@MangaHttpClient private val okHttpClient: OkHttpClient,
 ) {
 
-	private val blacklist = HashSet<ParserMangaSource>()
-	private val mutex: Mutex = Mutex()
+	// Concurrent, because different sources now switch at the same time
+	private val blacklist: MutableSet<ParserMangaSource> = ConcurrentHashMap.newKeySet()
+	private val mutex = MultiMutex<ParserMangaSource>()
 
 	val isEnabled: Boolean
 		get() = settings.isMirrorSwitchingEnabled
@@ -34,30 +35,38 @@ class MirrorSwitcher @Inject constructor(
 		if (availableMirrors.size <= 1 || currentHost !in availableMirrors) {
 			return null
 		}
-		mutex.withLock {
+		mutex.withLock(source) {
 			if (source in blacklist) {
 				return null
 			}
 			logd { "Looking for mirrors for ${source}..." }
-			findRedirect(repository)?.let { mirror ->
-				repository.domain = mirror
-				runCatchingCancellable {
-					loader()?.takeIfValid()
-				}.getOrNull()?.let {
-					logd { "Found redirect for $source: $mirror" }
-					return it
+			var isSwitched = false
+			try {
+				findRedirect(repository)?.let { mirror ->
+					repository.domain = mirror
+					runCatchingCancellable {
+						loader()?.takeIfValid()
+					}.getOrNull()?.let {
+						logd { "Found redirect for $source: $mirror" }
+						isSwitched = true
+						return it
+					}
+				}
+				for (mirror in availableMirrors) {
+					repository.domain = mirror
+					runCatchingCancellable {
+						loader()?.takeIfValid()
+					}.getOrNull()?.let {
+						logd { "Found mirror for $source: $mirror" }
+						isSwitched = true
+						return it
+					}
+				}
+			} finally {
+				if (!isSwitched) {
+					repository.domain = currentHost // rollback
 				}
 			}
-			for (mirror in availableMirrors) {
-				repository.domain = mirror
-				runCatchingCancellable {
-					loader()?.takeIfValid()
-				}.getOrNull()?.let {
-					logd { "Found mirror for $source: $mirror" }
-					return it
-				}
-			}
-			repository.domain = currentHost // rollback
 			blacklist.add(source)
 			logd { "$source blacklisted" }
 			return null

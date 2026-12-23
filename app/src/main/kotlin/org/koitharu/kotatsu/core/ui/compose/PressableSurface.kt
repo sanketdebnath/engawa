@@ -3,6 +3,8 @@ package org.koitharu.kotatsu.core.ui.compose
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,7 +15,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -58,25 +62,49 @@ fun PressableSurface(
 	modifier: Modifier = Modifier,
 	contentColor: Color = contentColorFor(color),
 	isEnabled: Boolean = true,
+	onLongClick: (() -> Unit)? = null,
+	onLongClickLabel: String? = null,
 	content: @Composable () -> Unit,
 ) {
 	val interactionSource = remember { MutableInteractionSource() }
 	val isPressed by interactionSource.collectIsPressedAsState()
-	Surface(
-		onClick = onClick,
-		modifier = modifier,
-		enabled = isEnabled,
-		shape = RoundedCornerShape(
-			topStart = animatedCorner(corners.topStart, isPressed),
-			topEnd = animatedCorner(corners.topEnd, isPressed),
-			bottomEnd = animatedCorner(corners.bottomEnd, isPressed),
-			bottomStart = animatedCorner(corners.bottomStart, isPressed),
-		),
-		color = color,
-		contentColor = contentColor,
-		interactionSource = interactionSource,
-		content = content,
+	val shape = RoundedCornerShape(
+		topStart = animatedCorner(corners.topStart, isPressed),
+		topEnd = animatedCorner(corners.topEnd, isPressed),
+		bottomEnd = animatedCorner(corners.bottomEnd, isPressed),
+		bottomStart = animatedCorner(corners.bottomStart, isPressed),
 	)
+	if (onLongClick == null) {
+		Surface(
+			onClick = onClick,
+			modifier = modifier,
+			enabled = isEnabled,
+			shape = shape,
+			color = color,
+			contentColor = contentColor,
+			interactionSource = interactionSource,
+			content = content,
+		)
+	} else {
+		// A clickable Surface has no long press
+		Surface(
+			modifier = modifier
+				.clip(shape)
+				.combinedClickable(
+					interactionSource = interactionSource,
+					indication = LocalIndication.current,
+					enabled = isEnabled,
+					role = Role.Button,
+					onLongClickLabel = onLongClickLabel,
+					onLongClick = onLongClick,
+					onClick = onClick,
+				),
+			shape = shape,
+			color = color,
+			contentColor = contentColor,
+			content = content,
+		)
+	}
 }
 
 @Composable

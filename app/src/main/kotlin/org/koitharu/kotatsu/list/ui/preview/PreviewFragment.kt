@@ -4,134 +4,100 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
-import androidx.core.text.method.LinkMovementMethodCompat
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
-import com.google.android.material.chip.Chip
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.ImageLoader
+import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseFragment
+import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
+import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
-import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.core.util.ext.textAndVisible
-import org.koitharu.kotatsu.databinding.FragmentPreviewBinding
+import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
-import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import org.koitharu.kotatsu.search.ui.MangaListActivity
+import javax.inject.Inject
 
 @AndroidEntryPoint
-class PreviewFragment : BaseFragment<FragmentPreviewBinding>(), View.OnClickListener, ChipsView.OnChipClickListener {
+class PreviewFragment : BaseFragment<ComposeBinding>(), PreviewListener {
+
+	@Inject
+	lateinit var imageLoader: ImageLoader
 
 	private val viewModel: PreviewViewModel by viewModels()
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentPreviewBinding {
-		return FragmentPreviewBinding.inflate(inflater, container, false)
-	}
+	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?) =
+		ComposeBinding(ComposeView(inflater.context))
 
-	override fun onViewBindingCreated(binding: FragmentPreviewBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		binding.buttonClose.isVisible = activity is MangaListActivity
-		binding.buttonClose.setOnClickListener(this)
-		binding.textViewDescription.movementMethod = LinkMovementMethodCompat.getInstance()
-		binding.chipsTags.onChipClickListener = this
-		binding.textViewAuthor.setOnClickListener(this)
-		binding.imageViewCover.setOnClickListener(this)
-		binding.buttonOpen.setOnClickListener(this)
-		binding.buttonRead.setOnClickListener(this)
-
-		viewModel.manga.observe(viewLifecycleOwner, ::onMangaUpdated)
-		viewModel.footer.observe(viewLifecycleOwner, ::onFooterUpdated)
-		viewModel.tagsChips.observe(viewLifecycleOwner, ::onTagsChipsChanged)
-		viewModel.description.observe(viewLifecycleOwner, ::onDescriptionChanged)
+		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		binding.composeView.setContent {
+			EngawaTheme(imageLoader) {
+				val manga by viewModel.manga.collectAsStateWithLifecycle()
+				val footer by viewModel.footer.collectAsStateWithLifecycle()
+				val isLoadEnded by viewModel.isLoadEnded.collectAsStateWithLifecycle()
+				val tags by viewModel.tagsChips.collectAsStateWithLifecycle()
+				val description by viewModel.description.collectAsStateWithLifecycle()
+				PreviewScreen(manga, footer, isLoadEnded, tags, description, this)
+			}
+		}
+		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.composeView, this))
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat = insets
 
-	override fun onClick(v: View) {
+	override fun onClose() = closeSelf()
+
+	override fun onCoverClick() {
 		val manga = viewModel.manga.value
-		when (v.id) {
-			R.id.button_close -> closeSelf()
-			R.id.button_open -> router.openDetails(manga)
-			R.id.button_read -> router.openReader(manga)
-
-			R.id.textView_author -> router.showAuthorDialog(
-				author = manga.authors.firstOrNull() ?: return,
-				source = manga.source,
-			)
-
-			R.id.imageView_cover -> router.openImage(
-				url = manga.largeCoverUrl.ifNullOrEmpty { manga.coverUrl } ?: return,
-				source = manga.source,
-				anchor = v,
-			)
-		}
+		router.openImage(
+			url = manga.largeCoverUrl.ifNullOrEmpty { manga.coverUrl } ?: return,
+			source = manga.source,
+			anchor = viewBinding?.composeView,
+		)
 	}
 
-	override fun onChipClick(chip: Chip, data: Any?) {
-		val tag = data as? MangaTag ?: return
+	override fun onAuthorClick() {
+		val manga = viewModel.manga.value
+		router.showAuthorDialog(
+			author = manga.authors.firstOrNull() ?: return,
+			source = manga.source,
+		)
+	}
+
+	override fun onReadClick() = router.openReader(viewModel.manga.value)
+
+	override fun onOpenClick() = router.openDetails(viewModel.manga.value)
+
+	override fun onTagClick(tag: ChipsView.ChipModel) {
+		val mangaTag = tag.data as? MangaTag ?: return
 		val filter = FilterCoordinator.find(this)
 		if (filter == null) {
-			router.openList(tag)
+			router.openList(mangaTag)
 		} else {
-			filter.toggleTag(tag, true)
+			filter.toggleTag(mangaTag, true)
 			closeSelf()
 		}
 	}
 
-	private fun onMangaUpdated(manga: Manga) {
-		with(requireViewBinding()) {
-			// Main
-			loadCover(manga)
-			textViewTitle.text = manga.title
-			textViewSubtitle.textAndVisible = manga.altTitles.firstOrNull()
-			textViewAuthor.textAndVisible = manga.authors.firstOrNull()
-			if (manga.hasRating) {
-				ratingBar.rating = manga.rating * ratingBar.numStars
-				ratingBar.isVisible = true
-			} else {
-				ratingBar.isVisible = false
-			}
+	override fun onLinkClick(url: String) {
+		if (!router.openExternalBrowser(url)) {
+			val host = viewBinding?.composeView ?: return
+			Snackbar.make(host, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
 		}
-	}
-
-	private fun onFooterUpdated(footer: PreviewViewModel.FooterInfo?) {
-		with(requireViewBinding()) {
-			buttonRead.isEnabled = footer != null
-			buttonRead.setText(
-				when {
-					footer == null -> R.string.loading_
-					footer.isIncognito -> R.string.incognito
-					footer.isInProgress() -> R.string._continue
-					else -> R.string.read
-				},
-			)
-		}
-	}
-
-	private fun onDescriptionChanged(description: CharSequence?) {
-		val tv = viewBinding?.textViewDescription ?: return
-		when {
-			description == null -> tv.setText(R.string.loading_)
-			description.isBlank() -> tv.setText(R.string.no_description)
-			else -> tv.setText(description, TextView.BufferType.NORMAL)
-		}
-	}
-
-	private fun loadCover(manga: Manga) {
-		val imageUrl = manga.largeCoverUrl.ifNullOrEmpty { manga.coverUrl }
-		requireViewBinding().imageViewCover.setImageAsync(imageUrl, manga)
-	}
-
-	private fun onTagsChipsChanged(chips: List<ChipsView.ChipModel>) {
-		requireViewBinding().chipsTags.setChips(chips)
 	}
 
 	private fun closeSelf() {
-		((activity as? MangaListActivity)?.hidePreview())
+		(activity as? MangaListActivity)?.hidePreview()
 	}
 }

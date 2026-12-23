@@ -1,5 +1,7 @@
 package org.koitharu.kotatsu.settings
 
+import android.os.Bundle
+import android.view.View
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,8 +16,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
@@ -25,6 +25,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.ViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -63,9 +65,48 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 	@BaseHttpClient
 	lateinit var okHttpClient: OkHttpClient
 
+	private val form by viewModels<ProxyForm>()
+
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		if (!form.isFilled) {
+			form.address = settings.proxyAddress.orEmpty()
+			form.port = prefs.getString(AppSettings.KEY_PROXY_PORT, null).orEmpty()
+			form.login = settings.proxyLogin.orEmpty()
+			form.password = settings.proxyPassword.orEmpty()
+			form.isFilled = true
+		}
+	}
+
+	/** Leaving the page must not lose what was typed. */
+	override fun onStop() {
+		save()
+		super.onStop()
+	}
+
 	override fun onDestroyView() {
 		isTesting = false
 		super.onDestroyView()
+	}
+
+	/** An invalid address or port is left as it was saved before. */
+	private fun save() = prefs.edit {
+		if (isValidProxyAddress(form.address)) {
+			putString(AppSettings.KEY_PROXY_ADDRESS, form.address.trim())
+		}
+		if (isValidProxyPort(form.port)) {
+			putString(AppSettings.KEY_PROXY_PORT, form.port.trim())
+		}
+		putString(AppSettings.KEY_PROXY_LOGIN, form.login)
+		putString(AppSettings.KEY_PROXY_PASSWORD, form.password)
+	}
+
+	/** With two panes there may be no page to go back to, and going back would close the settings. */
+	private fun leave() {
+		val isTwoPane = activity?.findViewById<View>(R.id.container_master) != null
+		if (!isTwoPane || parentFragmentManager.backStackEntryCount > 0) {
+			requireActivity().onBackPressedDispatcher.onBackPressed()
+		}
 	}
 
 	@Composable
@@ -73,20 +114,9 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 		val type = settingOf(AppSettings.KEY_PROXY_TYPE) { proxyType }
 		val isEnabled = type != Proxy.Type.DIRECT
 		val typeNames = stringArrayResource(R.array.proxy_types)
-		var address by rememberSaveable { mutableStateOf(settings.proxyAddress.orEmpty()) }
-		var port by rememberSaveable { mutableStateOf(prefs.getString(AppSettings.KEY_PROXY_PORT, null).orEmpty()) }
-		var login by rememberSaveable { mutableStateOf(settings.proxyLogin.orEmpty()) }
-		// Not saveable: a password must not reach the saved state
-		var password by remember { mutableStateOf(settings.proxyPassword.orEmpty()) }
-		val isAddressValid = isValidProxyAddress(address)
-		val isPortValid = isValidProxyPort(port)
+		val isAddressValid = isValidProxyAddress(form.address)
+		val isPortValid = isValidProxyPort(form.port)
 		val isValid = isAddressValid && isPortValid
-		fun save() = prefs.edit {
-			putString(AppSettings.KEY_PROXY_ADDRESS, address.trim())
-			putString(AppSettings.KEY_PROXY_PORT, port.trim())
-			putString(AppSettings.KEY_PROXY_LOGIN, login)
-			putString(AppSettings.KEY_PROXY_PASSWORD, password)
-		}
 
 		Text(
 			text = stringResource(R.string.proxy_description),
@@ -107,8 +137,8 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 		}
 		Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 			Field(
-				value = address,
-				onChange = { address = it },
+				value = form.address,
+				onChange = { form.address = it },
 				label = R.string.address,
 				isEnabled = isEnabled,
 				error = if (isAddressValid) null else R.string.invalid_domain_message,
@@ -118,8 +148,8 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 					.setting(AppSettings.KEY_PROXY_ADDRESS),
 			)
 			Field(
-				value = port,
-				onChange = { port = it },
+				value = form.port,
+				onChange = { form.port = it },
 				label = R.string.port,
 				isEnabled = isEnabled,
 				error = if (isPortValid) null else R.string.invalid_port_number,
@@ -137,8 +167,8 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 			PrivateTextInput(isPrivate = true) {
 				Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 					Field(
-						value = login,
-						onChange = { login = it },
+						value = form.login,
+						onChange = { form.login = it },
 						label = R.string.username,
 						isEnabled = isEnabled,
 						modifier = Modifier
@@ -146,8 +176,8 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 							.setting(AppSettings.KEY_PROXY_LOGIN),
 					)
 					Field(
-						value = password,
-						onChange = { password = it },
+						value = form.password,
+						onChange = { form.password = it },
 						label = R.string.password,
 						isEnabled = isEnabled,
 						keyboardType = KeyboardType.Password,
@@ -177,7 +207,7 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 				title = stringResource(R.string.save),
 				onClick = {
 					save()
-					requireActivity().onBackPressedDispatcher.onBackPressed()
+					leave()
 				},
 				modifier = Modifier.weight(1f),
 				isEnabled = isValid,
@@ -246,6 +276,15 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 			.setCancelable(true)
 			.show()
 	}
+}
+
+/** Holds what is typed over a rotation. The password must not reach the saved state, so this is not saved. */
+class ProxyForm : ViewModel() {
+	var isFilled = false
+	var address by mutableStateOf("")
+	var port by mutableStateOf("")
+	var login by mutableStateOf("")
+	var password by mutableStateOf("")
 }
 
 /** Empty is allowed, the proxy is then reported as not configured. */

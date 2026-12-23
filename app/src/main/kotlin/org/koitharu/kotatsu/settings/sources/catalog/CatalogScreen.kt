@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.settings.sources.catalog
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,6 +73,7 @@ fun CatalogScreen(
 ) {
 	var query by rememberSaveable { mutableStateOf("") }
 	LaunchedEffect(query) { listener.onSearch(query) }
+	BackHandler(enabled = query.isNotEmpty()) { query = "" }
 	SourceScreen(
 		title = stringResource(R.string.source_add_many),
 		onBack = listener::onBack,

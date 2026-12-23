@@ -191,6 +191,8 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 
 	override fun onReversedChange(isReversed: Boolean) = viewModel.setChaptersReversed(isReversed)
 
+	override fun onGridChange(isGrid: Boolean) = viewModel.setChaptersInGridView(isGrid)
+
 	override fun onDownloadedOnlyChange(isDownloadedOnly: Boolean) {
 		viewModel.isDownloadedOnly.value = isDownloadedOnly
 	}

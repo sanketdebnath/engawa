@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
@@ -65,6 +66,16 @@ class HistoryDeckFragment : LibraryFragment() {
 		)
 	}
 
+	@Composable
+	override fun continueReading(): (() -> Unit)? {
+		val host = libraryHost ?: return null
+		if (host.hasRail) {
+			return null
+		}
+		val canContinue by mainViewModel.isResumeEnabled.collectAsStateWithLifecycle()
+		return if (canContinue) mainViewModel::openLastReader else null
+	}
+
 	override fun onLoadMore() = viewModel.requestMoreItems()
 
 	override fun onRemove(items: List<MangaListModel>) = viewModel.removeFromHistory(items.ids())
@@ -111,6 +122,12 @@ class FavouritesDeckFragment : LibraryFragment() {
 	@Composable
 	override fun sectionMenu(): List<LibraryMenuItem> {
 		val categories by containerViewModel.categories.collectAsStateWithLifecycle()
+		// A hidden category that was opened on purpose, from its own screen, stays
+		if (libraryHost != null) {
+			LaunchedEffect(categories, categoryId) {
+				categoryId = selectedCategory(categories.map { it.id }, categoryId)
+			}
+		}
 		val categoryItems = categories.map { category ->
 			LibraryMenuItem(
 				title = category.title ?: stringResource(R.string.all_favourites),
@@ -121,6 +138,9 @@ class FavouritesDeckFragment : LibraryFragment() {
 			router.openFavoriteCategories()
 		}
 	}
+
+	@Composable
+	override fun listKey(): Any = categoryId
 
 	override fun onLoadMore() = viewModel.requestMoreItems()
 
@@ -249,11 +269,18 @@ class SuggestionsDeckFragment : LibraryFragment() {
 			viewModel.updateSuggestions()
 			Snackbar.make(requireView(), R.string.suggestions_updating, Snackbar.LENGTH_LONG).show()
 		},
+		LibraryMenuItem(stringResource(R.string.settings), R.drawable.ic_settings) {
+			router.openSuggestionsSettings()
+		},
 	)
 
 	override fun onLoadMore() = Unit
 
 	override fun onRemove(items: List<MangaListModel>) = Unit
 }
+
+/** The selected category, or the first one if it is gone. An empty list is one that has not loaded. */
+internal fun selectedCategory(ids: List<Long>, selected: Long): Long =
+	if (ids.isEmpty() || selected in ids) selected else ids.first()
 
 private fun List<MangaListModel>.ids(): Set<Long> = mapTo(HashSet(size)) { it.id }

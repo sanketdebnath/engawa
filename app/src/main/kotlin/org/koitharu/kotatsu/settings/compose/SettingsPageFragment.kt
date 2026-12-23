@@ -72,6 +72,9 @@ abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragm
 	protected val snackbarHost: View
 		get() = requireView()
 
+	/** False for a page with a lazy list of its own, which then also sets its own margins. */
+	protected open val isScrollable = true
+
 	@Composable
 	protected abstract fun ColumnScope.Page()
 
@@ -140,6 +143,10 @@ abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragm
 						style = MaterialTheme.typography.titleLarge,
 					)
 					Actions()
+				}
+				if (!isScrollable) {
+					Page()
+					return@Column
 				}
 				Column(
 					modifier = Modifier

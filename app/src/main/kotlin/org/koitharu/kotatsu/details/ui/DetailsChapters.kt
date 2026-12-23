@@ -230,6 +230,11 @@ private fun chapterMenu(state: DetailsState, listener: DetailsListener): List<Li
 			isSelected = state.isReversed,
 		) { listener.onReversedChange(!state.isReversed) },
 		LibraryMenuItem(
+			title = stringResource(R.string.chapters_grid_view),
+			icon = R.drawable.ic_grid,
+			isSelected = state.isGrid,
+		) { listener.onGridChange(!state.isGrid) },
+		LibraryMenuItem(
 			title = stringResource(R.string.details_on_device_only),
 			icon = R.drawable.ic_storage,
 			isSelected = state.isDownloadedOnly,

@@ -167,11 +167,15 @@ fun <T> SegmentedRow(
 	}
 }
 
-/** A choice that can stand among others in a wrapping row. */
+/**
+ * A choice that can stand among others in a wrapping row.
+ *
+ * @param isSelected null for a link or an action, which has no selection to announce
+ */
 @Composable
 fun ChoiceChip(
 	title: String,
-	isSelected: Boolean,
+	isSelected: Boolean?,
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
 	@DrawableRes icon: Int = 0,
@@ -188,7 +192,7 @@ fun ChoiceChip(
 @Composable
 private fun Choice(
 	title: String,
-	isSelected: Boolean,
+	isSelected: Boolean?,
 	corners: Corners,
 	onClick: () -> Unit,
 	modifier: Modifier,
@@ -200,10 +204,10 @@ private fun Choice(
 	val colors = MaterialTheme.colorScheme
 	PressableSurface(
 		onClick = onClick,
-		corners = if (isSelected) Corners(24.dp) else corners,
-		color = if (isSelected) colors.onSurface else colors.surfaceContainerHigh,
-		contentColor = if (isSelected) colors.surface else colors.onSurface,
-		modifier = modifier.semantics { selected = isSelected },
+		corners = if (isSelected == true) Corners(24.dp) else corners,
+		color = if (isSelected == true) colors.onSurface else colors.surfaceContainerHigh,
+		contentColor = if (isSelected == true) colors.surface else colors.onSurface,
+		modifier = if (isSelected == null) modifier else modifier.semantics { selected = isSelected },
 	) {
 		Column(
 			modifier = Modifier

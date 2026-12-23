@@ -139,6 +139,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), BottomNavOwner, Librar
 		isSearchOpen = true
 	}
 
+	override val hasRail: Boolean
+		get() = viewBinding.mainRail != null
+
 	override fun openExplore() {
 		if (!navigationDelegate.open(NavItem.EXPLORE)) {
 			router.openSourcesCatalog()

@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.favourites.ui.categories.select
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -24,12 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -39,22 +33,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
-import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.sheetScroll
-import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.favourites.domain.model.Cover
+import org.koitharu.kotatsu.favourites.ui.categories.CoverFan
 import org.koitharu.kotatsu.favourites.ui.categories.select.model.KeepInCategory
 import org.koitharu.kotatsu.parsers.model.Manga
 
-private const val SIDE_TILT = 11f
 private const val COVER_RATIO = 60f / 86f
 private val MinTileWidth = 150.dp
 private val TileHeight = 176.dp
@@ -92,7 +80,7 @@ private fun ChosenManga(manga: List<Manga>, titles: String, modifier: Modifier) 
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		Box(Modifier.size(if (covers.size > 1) 84.dp else 44.dp, 72.dp), contentAlignment = Alignment.Center) {
-			CoverFan(covers, coverWidth = 44.dp)
+			CoverFan(covers, 44.dp, COVER_RATIO, sideDrop = 4.dp, cornerRadius = 10.dp)
 		}
 		Text(
 			text = titles,
@@ -134,7 +122,7 @@ private fun CategoryTile(item: KeepInCategory, onClick: () -> Unit) {
 					.clipToBounds(),
 				contentAlignment = Alignment.Center,
 			) {
-				CoverFan(item.covers, coverWidth = 60.dp)
+				CoverFan(item.covers, 60.dp, COVER_RATIO, sideDrop = 4.dp, cornerRadius = 10.dp)
 			}
 			Row(
 				modifier = Modifier.padding(start = 18.dp, end = 14.dp, bottom = 12.dp),
@@ -216,37 +204,4 @@ private fun CreateTile(onClick: () -> Unit) {
 			Text(stringResource(R.string.add_new_category), style = MaterialTheme.typography.labelLarge)
 		}
 	}
-}
-
-/** Covers in one category come from different sources, so each one is loaded with its own. */
-@Composable
-private fun CoverFan(covers: List<Cover>, coverWidth: Dp) {
-	val sideShift = coverWidth * 0.48f
-	Box(contentAlignment = Alignment.Center) {
-		covers.getOrNull(1)?.let { FanCover(it, coverWidth, Modifier.offset(-sideShift, 4.dp).rotate(-SIDE_TILT)) }
-		covers.getOrNull(2)?.let { FanCover(it, coverWidth, Modifier.offset(sideShift, 4.dp).rotate(SIDE_TILT)) }
-		covers.firstOrNull()?.let { FanCover(it, coverWidth, Modifier) }
-	}
-}
-
-@Composable
-private fun FanCover(cover: Cover, width: Dp, modifier: Modifier) {
-	val context = LocalContext.current
-	val request = remember(cover) {
-		ImageRequest.Builder(context)
-			.data(cover.url)
-			.mangaSourceExtra(cover.mangaSource)
-			.crossfade(true)
-			.build()
-	}
-	AsyncImage(
-		model = request,
-		contentDescription = null,
-		imageLoader = LocalCoverLoader.current,
-		modifier = modifier
-			.size(width, width / COVER_RATIO)
-			.clip(RoundedCornerShape(10.dp))
-			.background(MaterialTheme.colorScheme.secondaryContainer),
-		contentScale = ContentScale.Crop,
-	)
 }
