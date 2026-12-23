@@ -43,6 +43,7 @@ data class MainBarState(
 	val selected: NavItem? = null,
 	val feedCount: Int = 0,
 	val isVisible: Boolean = true,
+	val isScrolledAway: Boolean = false,
 )
 
 /** The floating bar of main sections. Only the open section shows its name. */
@@ -57,7 +58,7 @@ fun MainBar(state: MainBarState, onClick: (NavItem) -> Unit) {
 @Composable
 private fun SlidingBar(state: MainBarState, onClick: (NavItem) -> Unit) {
 	AnimatedVisibility(
-		visible = state.isVisible,
+		visible = state.isVisible && !state.isScrolledAway,
 		enter = slideInVertically { it * 2 },
 		exit = slideOutVertically { it * 2 },
 	) {

@@ -6,11 +6,13 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.viewModels
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentFactory
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
 import androidx.fragment.app.commit
 import androidx.preference.Preference
@@ -31,6 +33,7 @@ import org.koitharu.kotatsu.core.util.ext.textAndVisible
 import org.koitharu.kotatsu.databinding.ActivitySettingsBinding
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.settings.about.AboutSettingsFragment
+import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
 import org.koitharu.kotatsu.settings.discord.DiscordSettingsFragment
 import org.koitharu.kotatsu.settings.search.SettingsItem
 import org.koitharu.kotatsu.settings.search.SettingsSearchFragment
@@ -60,6 +63,7 @@ class SettingsActivity :
 		setContentView(ActivitySettingsBinding.inflate(layoutInflater))
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
 		val fm = supportFragmentManager
+		fm.registerFragmentLifecycleCallbacks(PageHeaderCallbacks(), false)
 		val currentFragment = fm.findFragmentById(R.id.container)
 		if (currentFragment == null || (isMasterDetails && currentFragment is RootSettingsFragment)) {
 			openDefaultFragment()
@@ -179,6 +183,18 @@ class SettingsActivity :
 			putString(ARG_PREF_KEY, item.key)
 		}
 		openFragment(item.fragmentClass, args, true)
+	}
+
+	/** Pages in Compose bring their own header. */
+	private inner class PageHeaderCallbacks : FragmentManager.FragmentLifecycleCallbacks() {
+
+		override fun onFragmentResumed(fm: FragmentManager, f: Fragment) {
+			if (f.id == R.id.container) {
+				val hasOwnHeader = f is SettingsPageFragment
+				viewBinding.appbar.isGone = hasOwnHeader
+				viewBinding.textViewHeader?.isGone = hasOwnHeader
+			}
+		}
 	}
 
 	companion object {

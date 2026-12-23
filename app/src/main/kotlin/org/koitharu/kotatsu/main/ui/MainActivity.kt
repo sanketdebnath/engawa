@@ -149,6 +149,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), BottomNavOwner, Librar
 		mainBarState = mainBarState.copy(isVisible = isVisible)
 	}
 
+	override fun setMainBarScrolledAway(isScrolledAway: Boolean) {
+		mainBarState = mainBarState.copy(isScrolledAway = isScrolledAway)
+	}
+
 	private fun initSearch(isOpen: Boolean) {
 		isSearchOpen = isOpen
 		val searchRouter = router

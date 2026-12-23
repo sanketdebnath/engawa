@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -28,11 +29,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.ui.compose.glassSource
@@ -105,23 +108,32 @@ fun SearchResultsScreen(
 					NothingFound(state.canSearchDisabled, listener, Modifier.padding(bottom = bottomInset + 16.dp))
 				}
 			} else {
-				LazyColumn(
-					modifier = Modifier.fillMaxSize(),
-					contentPadding = PaddingValues(
-						start = 16.dp,
-						end = 16.dp,
-						top = 4.dp,
-						bottom = bottomInset + 16.dp + if (isSelecting) SelectionBarSpace else 0.dp,
-					),
-					verticalArrangement = Arrangement.spacedBy(3.dp),
-				) {
-					val onClick = { manga: MergedManga ->
-						if (isSelecting) toggle(manga) else listener.onOpenDetails(manga.lead)
+				val context = LocalContext.current
+				val listState = rememberLazyListState()
+				val listPadding = PaddingValues(
+					start = 16.dp,
+					end = 16.dp,
+					top = 4.dp,
+					bottom = bottomInset + 16.dp + if (isSelecting) SelectionBarSpace else 0.dp,
+				)
+				Box {
+					LazyColumn(
+						modifier = Modifier.fillMaxSize(),
+						state = listState,
+						contentPadding = listPadding,
+						verticalArrangement = Arrangement.spacedBy(3.dp),
+					) {
+						val onClick = { manga: MergedManga ->
+							if (isSelecting) toggle(manga) else listener.onOpenDetails(manga.lead)
+						}
+						bestMatch(state, selection, onClick, toggle, listener)
+						groups(state, selection, onClick, toggle, listener)
+						failures(state, listener)
+						ending(state, listener)
 					}
-					bestMatch(state, selection, onClick, toggle, listener)
-					groups(state, selection, onClick, toggle, listener)
-					failures(state, listener)
-					ending(state, listener)
+					FastScroller(listState, listPadding) { _, key ->
+						state.groups.find { it.itemKey == key }?.result?.getTitle(context)
+					}
 				}
 			}
 		}
@@ -191,6 +203,9 @@ private fun LazyListScope.bestMatch(
 	}
 }
 
+private val ResultGroup.itemKey: String
+	get() = "group/${result.key}"
+
 private fun LazyListScope.groups(
 	state: SearchResultsState,
 	selection: List<Long>,
@@ -207,7 +222,7 @@ private fun LazyListScope.groups(
 	// Places with something to show come before those that only repeat what is above
 	itemsIndexed(
 		items = state.groups.sortedBy { it.manga.isEmpty() },
-		key = { _, group -> "group/${group.result.key}" },
+		key = { _, group -> group.itemKey },
 	) { _, group ->
 		Box(Modifier.padding(bottom = 7.dp)) {
 			GroupPanel(

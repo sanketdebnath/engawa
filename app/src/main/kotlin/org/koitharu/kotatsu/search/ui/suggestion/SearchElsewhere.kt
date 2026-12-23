@@ -40,7 +40,7 @@ fun SearchElsewhere(
 	content: SearchContent,
 	bottomPadding: Dp,
 	onSearchAll: () -> Unit,
-	onQueryClick: (String) -> Unit,
+	onQueryFill: (String) -> Unit,
 	onQueryRemove: (String) -> Unit,
 	onClearRecent: () -> Unit,
 	onSourceToggle: (MangaSource, Boolean) -> Unit,
@@ -96,7 +96,13 @@ fun SearchElsewhere(
 			queries = content.suggestedQueries,
 			onClick = { navigator.submit(it) },
 		)
-		recentQueryRows(content.recentQueries, onQueryClick, onQueryRemove, onClearRecent)
+		recentQueryRows(
+			queries = content.recentQueries,
+			onClick = { navigator.submit(it) },
+			onFill = onQueryFill,
+			onRemove = onQueryRemove,
+			onClear = onClearRecent,
+		)
 		errorRow(content.error)
 	}
 }

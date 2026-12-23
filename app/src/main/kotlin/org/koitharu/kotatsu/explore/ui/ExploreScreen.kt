@@ -66,6 +66,7 @@ import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailWidth
 import org.koitharu.kotatsu.core.ui.compose.FlipCard
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.glassSource
+import org.koitharu.kotatsu.core.ui.compose.hidesMainBar
 import org.koitharu.kotatsu.core.util.ext.getDisplayName
 import org.koitharu.kotatsu.explore.data.SourceCard
 import org.koitharu.kotatsu.library.ui.HeaderListener
@@ -128,6 +129,7 @@ fun ExploreScreen(
 				items == null -> LoadingMark(Modifier.fillMaxSize())
 				isGrid -> LazyVerticalGrid(
 					columns = GridCells.Adaptive(160.dp),
+					modifier = Modifier.hidesMainBar(),
 					state = gridState,
 					contentPadding = PaddingValues(
 						start = 16.dp,
