@@ -5,7 +5,6 @@ import androidx.annotation.IdRes
 import androidx.annotation.Keep
 import androidx.annotation.StringRes
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.main.ui.MainNavigationDelegate
 
 @Keep
 enum class NavItem(
@@ -31,9 +30,12 @@ enum class NavItem(
 	}
 }
 
+/** How many sections the bar holds. */
+const val MAX_NAV_ITEMS = 5
+
 /** A list saved with more sections than the bar holds is cut here, so that the bar and settings agree. */
 internal fun parseNavItems(names: List<String>): List<NavItem> = names
 	.mapNotNull { name -> NavItem.entries.find { it.name == name } }
 	.distinct()
-	.take(MainNavigationDelegate.MAX_ITEM_COUNT)
+	.take(MAX_NAV_ITEMS)
 	.ifEmpty { listOf(NavItem.EXPLORE) }

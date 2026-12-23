@@ -28,6 +28,7 @@ import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.powerManager
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import org.koitharu.kotatsu.core.util.ext.toBitmapOrNull
 import org.koitharu.kotatsu.core.util.ext.withPartialWakeLock
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -87,6 +88,7 @@ class AutoFixService : CoroutineIntentService() {
 		notificationManager.createNotificationChannel(channel)
 
 		val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+			.setEngawaColor(this)
 			.setContentTitle(title)
 			.setPriority(NotificationCompat.PRIORITY_MIN)
 			.setDefaults(0)
@@ -112,6 +114,7 @@ class AutoFixService : CoroutineIntentService() {
 
 	private suspend fun buildNotification(startId: Int, result: Result<Pair<Manga, Manga?>>): Notification {
 		val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+			.setEngawaColor(this)
 			.setPriority(NotificationCompat.PRIORITY_DEFAULT)
 			.setDefaults(0)
 			.setSilent(true)
@@ -159,7 +162,7 @@ class AutoFixService : CoroutineIntentService() {
 				notification
 					.setContentTitle(getString(R.string.fixing_manga))
 					.setContentText(getString(R.string.no_fix_required, seed.title))
-					.setSmallIcon(android.R.drawable.stat_sys_warning)
+					.setSmallIcon(R.drawable.ic_stat_alert)
 			}
 		}.onFailure { error ->
 			notification
@@ -170,7 +173,7 @@ class AutoFixService : CoroutineIntentService() {
 					} else {
 						error.getDisplayMessage(resources)
 					},
-				).setSmallIcon(android.R.drawable.stat_notify_error)
+				).setSmallIcon(R.drawable.ic_stat_alert)
 			ErrorReporterReceiver.getNotificationAction(
 				context = this,
 				e = error,

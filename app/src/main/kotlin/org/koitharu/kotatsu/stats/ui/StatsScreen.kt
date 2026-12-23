@@ -149,7 +149,6 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 							} else {
 								EmptyDeck(
 									state = EmptyState(
-										icon = R.drawable.ic_empty_history,
 										textPrimary = R.string.text_empty_holder_primary,
 										textSecondary = R.string.empty_stats_text,
 										actionStringRes = 0,

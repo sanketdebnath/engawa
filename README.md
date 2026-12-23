@@ -3,14 +3,15 @@
 Engawa is a free and open-source manga reader for Android. It is a modified fork of
 [Kotatsu](https://github.com/KotatsuApp/Kotatsu), which was shut down and archived in 2025.
 
-Engawa is in early development and has no releases yet. To try it, [build it from source](#building).
+Version 1.0.0 is being tested. Get the release candidate from the
+[releases page](https://github.com/sanketdebnath/engawa/releases), or [build it from source](#building).
 
 ## Features
 
 - Browse and search online manga sources, with filters by genre and more
 - Favourites in your own categories, reading history, bookmarks and incognito mode
 - Download manga to read offline, and open CBZ archives from elsewhere
-- Standard and webtoon reading modes with gestures
+- Read left to right, right to left, top to bottom, as a webtoon strip, or two pages side by side
 - A feed of new chapters, with notifications and suggestions
 - Tracking through Shikimori, AniList, MyAnimeList and Kitsu
 - App lock with a password or fingerprint
@@ -26,6 +27,8 @@ Engawa starts from Kotatsu commit
   existing Kotatsu installation.
 - **Sources:** the archived parser library is replaced by its maintained fork,
   [kotatsu-parsers-redo](https://github.com/Kotatsu-Redo/kotatsu-parsers-redo).
+- **Design:** every screen is rebuilt in Jetpack Compose, with one ink, paper and vermilion palette in light, dark and
+  black. The page engine of the reader is new. The old one can be turned on again in the reader settings.
 - **Security:** see [below](#security).
 - **Build:** current versions of Kotlin, the Android build tools and the libraries.
 

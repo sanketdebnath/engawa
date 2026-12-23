@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.library.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -50,6 +51,8 @@ fun Deck(
 	listener: LibraryListener,
 	modifier: Modifier = Modifier,
 	captionOf: (@Composable (MangaListModel) -> String?)? = null,
+	// With the details beside the Deck there is nothing to turn a card over for
+	hasPane: Boolean = false,
 ) {
 	DeckFrame(
 		items = items,
@@ -63,18 +66,12 @@ fun Deck(
 		actions = { item ->
 			val itemProgress = progress?.takeIf { it.mangaId == item.id }
 			DeckActionRow(
-				label = stringResource(
-					when {
-						itemProgress == null -> R.string.deck_start_reading
-						itemProgress.isCompleted -> R.string.deck_read_again
-						else -> R.string._continue
-					},
-				),
+				label = stringResource(deckReadLabel(itemProgress)),
 				icon = R.drawable.ic_play,
 				onClick = { listener.onRead(item, itemProgress) },
 				turnIcon = if (isTurned) R.drawable.ic_images else R.drawable.ic_list,
 				turnLabel = stringResource(if (isTurned) R.string.deck_show_cover else R.string.deck_show_back),
-				onTurn = { onTurnedChange(!isTurned) },
+				onTurn = { onTurnedChange(!isTurned) }.takeUnless { hasPane },
 			)
 		},
 		thumbnail = { item, isCurrent, onClick -> Thumbnail(item, isCurrent, onClick) },
@@ -84,16 +81,31 @@ fun Deck(
 			item = item,
 			isTurned = isTurned && isSettled,
 			back = back,
-			clickLabel = stringResource(
-				if (isCurrent) R.string.deck_turn_over else R.string.deck_show_title,
-				item.title,
-			),
-			onClick = { if (isCurrent) onTurnedChange(true) else show() },
+			clickLabel = when {
+				!isCurrent -> stringResource(R.string.deck_show_title, item.title)
+				hasPane -> stringResource(R.string.deck_open_full)
+				else -> stringResource(R.string.deck_turn_over, item.title)
+			},
+			onClick = {
+				when {
+					!isCurrent -> show()
+					hasPane -> listener.onOpenDetails(item)
+					else -> onTurnedChange(true)
+				}
+			},
 			onLongClick = { onLongClick(item) },
 			onRetry = onRetryBack,
 			listener = listener,
 		)
 	}
+}
+
+/** @param progress null for a manga that was never opened */
+@StringRes
+internal fun deckReadLabel(progress: DeckProgress?): Int = when {
+	progress == null -> R.string.deck_start_reading
+	progress.isCompleted -> R.string.deck_read_again
+	else -> R.string._continue
 }
 
 @Composable

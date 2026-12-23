@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,7 +36,6 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -46,6 +46,7 @@ import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.library.ui.EmptyDeck
 import org.koitharu.kotatsu.library.ui.LoadingMark
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
@@ -93,7 +94,8 @@ fun ScrobblerAccountContent(
 			when (item) {
 				is ScrobblingStatus -> SectionTitle(statuses.getOrElse(item.ordinal) { "" })
 				is ScrobblingInfo -> TrackedManga(item) { onMangaClick(item) }
-				is EmptyState -> EmptyList(item)
+				// A grid item has no height of its own, and the card fills what it is given
+				is EmptyState -> EmptyDeck(item, firstCoverAction = null, onAction = {}, modifier = Modifier.height(480.dp))
 				else -> Unit
 			}
 		}
@@ -204,25 +206,3 @@ private fun StarRow(color: Color, modifier: Modifier = Modifier) {
 	}
 }
 
-@Composable
-private fun EmptyList(state: EmptyState) {
-	Column(
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(vertical = 32.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.spacedBy(8.dp),
-	) {
-		Icon(painterResource(state.icon), contentDescription = null, Modifier.size(64.dp))
-		Text(
-			text = stringResource(state.textPrimary),
-			style = MaterialTheme.typography.headlineSmall,
-			textAlign = TextAlign.Center,
-		)
-		Text(
-			text = stringResource(state.textSecondary),
-			style = MaterialTheme.typography.bodyLarge,
-			textAlign = TextAlign.Center,
-		)
-	}
-}

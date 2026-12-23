@@ -58,7 +58,6 @@ import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.details.ui.pager.chapters.TabHeader
 import org.koitharu.kotatsu.details.ui.pager.chapters.TabMessage
 import org.koitharu.kotatsu.library.ui.LoadingMark
-import kotlin.math.roundToInt
 
 private const val EDGE_ITEMS = 3
 private val MinCellWidth = 104.dp
@@ -245,16 +244,12 @@ private fun rememberThumbRequest(row: ThumbRow): ImageRequest {
 private fun ThumbRow.badge(): String = when (this) {
 	is ThumbRow.Header -> ""
 	is ThumbRow.Page -> thumbnail.number.toString()
-	is ThumbRow.Mark -> percentText()
+	is ThumbRow.Mark -> (bookmark.page + 1).toString()
 }
 
 @Composable
 private fun ThumbRow.label(): String = when (this) {
 	is ThumbRow.Header -> ""
 	is ThumbRow.Page -> stringResource(R.string.deck_page, thumbnail.number)
-	is ThumbRow.Mark -> stringResource(R.string.deck_page, bookmark.page + 1) + ", " + percentText()
+	is ThumbRow.Mark -> stringResource(R.string.deck_page, bookmark.page + 1)
 }
-
-@Composable
-private fun ThumbRow.Mark.percentText(): String =
-	stringResource(R.string.percent_string_pattern, (bookmark.percent * 100f).roundToInt().toString())

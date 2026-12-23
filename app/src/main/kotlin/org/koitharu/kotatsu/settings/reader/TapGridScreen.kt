@@ -15,11 +15,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,10 +36,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
+import org.koitharu.kotatsu.core.ui.compose.DialogButton
+import org.koitharu.kotatsu.core.ui.compose.EngawaDialog
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.reader.domain.TapGridArea
 import org.koitharu.kotatsu.reader.ui.tapgrid.TapAction
+import org.koitharu.kotatsu.settings.sources.catalog.ConfirmDialog
 
 private const val COLUMNS = 3
 
@@ -119,21 +120,15 @@ fun TapGridScreen(viewModel: ReaderTapGridConfigViewModel, onBack: () -> Unit) {
 		)
 	}
 	if (isResetAsked) {
-		AlertDialog(
-			onDismissRequest = { isResetAsked = false },
-			title = { Text(stringResource(R.string.reader_actions)) },
-			text = { Text(stringResource(R.string.config_reset_confirm)) },
-			confirmButton = {
-				TextButton(
-					onClick = {
-						isResetAsked = false
-						viewModel.reset()
-					},
-				) { Text(stringResource(R.string.reset)) }
+		ConfirmDialog(
+			title = stringResource(R.string.reader_actions),
+			text = stringResource(R.string.config_reset_confirm),
+			action = stringResource(R.string.reset),
+			onConfirm = {
+				isResetAsked = false
+				viewModel.reset()
 			},
-			dismissButton = {
-				TextButton(onClick = { isResetAsked = false }) { Text(stringResource(android.R.string.cancel)) }
-			},
+			onDismiss = { isResetAsked = false },
 		)
 	}
 }
@@ -189,21 +184,20 @@ private fun ZoneText(label: String, action: TapAction?) {
 @Composable
 private fun ActionDialog(title: String, selected: TapAction?, onSelect: (TapAction?) -> Unit, onDismiss: () -> Unit) {
 	val choices: List<TapAction?> = listOf(null) + TapAction.entries
-	AlertDialog(
-		onDismissRequest = onDismiss,
-		title = { Text(title) },
-		text = {
-			Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-				choices.forEach { action ->
-					ChoiceChip(
-						title = stringResource(action?.nameStringResId ?: R.string.none),
-						isSelected = action == selected,
-						onClick = { onSelect(action) },
-						modifier = Modifier.fillMaxWidth(),
-					)
-				}
+	EngawaDialog(
+		title = title,
+		onDismiss = onDismiss,
+		buttons = { DialogButton(stringResource(android.R.string.cancel), onClick = onDismiss) },
+	) {
+		Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+			choices.forEach { action ->
+				ChoiceChip(
+					title = stringResource(action?.nameStringResId ?: R.string.none),
+					isSelected = action == selected,
+					onClick = { onSelect(action) },
+					modifier = Modifier.fillMaxWidth(),
+				)
 			}
-		},
-		confirmButton = { TextButton(onDismiss) { Text(stringResource(android.R.string.cancel)) } },
-	)
+		}
+	}
 }

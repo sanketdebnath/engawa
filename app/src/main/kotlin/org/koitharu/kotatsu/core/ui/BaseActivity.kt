@@ -9,10 +9,8 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
-import androidx.annotation.CallSuper
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.Toolbar
 import androidx.core.app.ActivityCompat
 import androidx.core.view.OnApplyWindowInsetsListener
@@ -26,7 +24,6 @@ import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.nav.AppRouter
-import org.koitharu.kotatsu.core.ui.util.ActionModeDelegate
 import org.koitharu.kotatsu.core.util.ext.isWebViewUnavailable
 import org.koitharu.kotatsu.main.ui.protect.ScreenshotPolicyHelper
 import androidx.appcompat.R as appcompatR
@@ -43,9 +40,6 @@ abstract class BaseActivity<B : ViewBinding> :
 
 	protected lateinit var exceptionResolver: ExceptionResolver
 		private set
-
-	@JvmField
-	val actionModeDelegate = ActionModeDelegate()
 
 	private lateinit var entryPoint: BaseActivityEntryPoint
 
@@ -68,11 +62,6 @@ abstract class BaseActivity<B : ViewBinding> :
 		exceptionResolver = entryPoint.exceptionResolverFactory.create(this)
 		enableEdgeToEdge()
 		super.onCreate(savedInstanceState)
-	}
-
-	override fun onPostCreate(savedInstanceState: Bundle?) {
-		super.onPostCreate(savedInstanceState)
-		onBackPressedDispatcher.addCallback(actionModeDelegate)
 	}
 
 	override fun onNewIntent(intent: Intent) {
@@ -132,18 +121,6 @@ abstract class BaseActivity<B : ViewBinding> :
 		val uiMode = resources.configuration.uiMode
 		val isNight = uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 		return isNight && isAmoledTheme
-	}
-
-	@CallSuper
-	override fun onSupportActionModeStarted(mode: ActionMode) {
-		super.onSupportActionModeStarted(mode)
-		actionModeDelegate.onSupportActionModeStarted(mode, window)
-	}
-
-	@CallSuper
-	override fun onSupportActionModeFinished(mode: ActionMode) {
-		super.onSupportActionModeFinished(mode)
-		actionModeDelegate.onSupportActionModeFinished(mode, window)
 	}
 
 	protected open fun dispatchNavigateUp() {

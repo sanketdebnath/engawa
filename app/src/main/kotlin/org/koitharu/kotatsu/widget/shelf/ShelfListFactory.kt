@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.widget.shelf
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
@@ -29,13 +30,13 @@ class ShelfListFactory(
 	private val favouritesRepository: FavouritesRepository,
 	private val coilLazy: Lazy<ImageLoader>,
 	private val settings: AppSettings,
-	widgetId: Int,
+	private val widgetId: Int,
 ) : RemoteViewsService.RemoteViewsFactory {
 
 	private val dataSet = ArrayList<Manga>()
 	private val config = AppWidgetConfig(context, ShelfWidgetProvider::class.java, widgetId)
 	private val transformation = RoundedCornersTransformation(
-		context.resources.getDimension(R.dimen.appwidget_corner_radius_inner),
+		context.resources.getDimension(R.dimen.widget_shelf_cover_radius),
 	)
 	private val coverSize = Size(
 		context.resources.getDimensionPixelSize(R.dimen.widget_cover_width),
@@ -49,19 +50,36 @@ class ShelfListFactory(
 	override fun getItemId(position: Int) = dataSet.getOrNull(position)?.id ?: 0L
 
 	override fun onDataSetChanged() {
-		val data = if (settings.appPassword.isNullOrEmpty()) {
-			runBlocking {
-				val category = config.categoryId
-				if (category == 0L) {
-					favouritesRepository.getAllManga()
-				} else {
-					favouritesRepository.getManga(category)
+		// The system interrupts this thread when it is tired of waiting, which must not crash the app
+		runCatching {
+			if (settings.appPassword.isNullOrEmpty()) {
+				runBlocking {
+					val category = config.categoryId
+					if (category == 0L) {
+						favouritesRepository.getAllManga()
+					} else {
+						favouritesRepository.getManga(category)
+					}
 				}
+			} else {
+				emptyList()
 			}
+		}.onSuccess { dataSet.replaceWith(it) }
+		updateTitle()
+	}
+
+	// Set from here because the provider has no database access, and a rename shows up on refresh
+	private fun updateTitle() {
+		val category = config.categoryId
+		// A locked app must not show a category name on the home screen
+		val title = if (category == 0L || !settings.appPassword.isNullOrEmpty()) {
+			null
 		} else {
-			emptyList()
+			runCatching { runBlocking { favouritesRepository.getCategory(category).title } }.getOrNull()
 		}
-		dataSet.replaceWith(data)
+		val views = RemoteViews(context.packageName, R.layout.widget_shelf)
+		views.setTextViewText(R.id.textView_category, title ?: context.getString(R.string.all_favourites))
+		AppWidgetManager.getInstance(context)?.partiallyUpdateAppWidget(widgetId, views)
 	}
 
 	override fun hasStableIds() = true
@@ -69,14 +87,16 @@ class ShelfListFactory(
 	override fun getViewAt(position: Int): RemoteViews {
 		val views = RemoteViews(context.packageName, R.layout.item_shelf)
 		val item = dataSet.getOrNull(position) ?: return views
-		views.setTextViewText(R.id.textView_title, item.title)
+		// Only the cover is drawn, so the title is what a screen reader has
+		views.setContentDescription(R.id.rootLayout, item.title)
 		runCatching {
 			coilLazy.get().executeBlocking(
 				ImageRequest.Builder(context)
 					.data(item.coverUrl)
 					.size(coverSize)
 					.mangaExtra(item)
-					.transformations(transformation, TrimTransformation())
+					// Trimming after rounding would cut the corners off again
+					.transformations(TrimTransformation(), transformation)
 					.build(),
 			).getDrawableOrThrow().toBitmap()
 		}.onSuccess { cover ->

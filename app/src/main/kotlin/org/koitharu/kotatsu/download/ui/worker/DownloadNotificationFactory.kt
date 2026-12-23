@@ -32,6 +32,7 @@ import org.koitharu.kotatsu.core.util.ext.getNotificationIconSize
 import org.koitharu.kotatsu.core.util.ext.isReportable
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import org.koitharu.kotatsu.download.domain.DownloadState
 import org.koitharu.kotatsu.download.ui.list.DownloadsActivity
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -107,6 +108,7 @@ class DownloadNotificationFactory @AssistedInject constructor(
 	init {
 		createChannels()
 		builder.setOnlyAlertOnce(true)
+		builder.setEngawaColor(context)
 		builder.setDefaults(0)
 		builder.foregroundServiceBehavior = if (isSilent) {
 			NotificationCompat.FOREGROUND_SERVICE_DEFERRED
@@ -128,7 +130,7 @@ class DownloadNotificationFactory @AssistedInject constructor(
 			builder.setContentText(context.getString(R.string.manga_downloading_))
 		}
 		builder.setProgress(1, 0, true)
-		builder.setSmallIcon(android.R.drawable.stat_sys_download)
+		builder.setSmallIcon(R.drawable.ic_stat_download)
 		builder.setContentIntent(queueIntent)
 		builder.setStyle(null)
 		builder.setLargeIcon(if (state != null) getCover(state.manga)?.toBitmap() else null)
@@ -149,7 +151,7 @@ class DownloadNotificationFactory @AssistedInject constructor(
 				builder.setContentText(context.getString(R.string.download_complete))
 				builder.setContentIntent(createMangaIntent(context, state.localManga.manga))
 				builder.setAutoCancel(true)
-				builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
+				builder.setSmallIcon(R.drawable.ic_stat_done)
 				builder.setCategory(null)
 				builder.setStyle(null)
 				builder.setOngoing(false)
@@ -200,7 +202,7 @@ class DownloadNotificationFactory @AssistedInject constructor(
 
 			state.error != null -> { // error, final state
 				builder.setProgress(0, 0, false)
-				builder.setSmallIcon(android.R.drawable.stat_notify_error)
+				builder.setSmallIcon(R.drawable.ic_stat_alert)
 				builder.setSubText(context.getString(R.string.error))
 				builder.setContentText(state.errorMessage)
 				builder.setAutoCancel(true)

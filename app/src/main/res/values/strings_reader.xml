@@ -12,4 +12,12 @@
 	<string name="reader_colors_before">Before</string>
 	<string name="reader_colors_after">After</string>
 	<string name="reader_page_failed">This page did not load</string>
+	<string name="reader_page_number">Page %1$d</string>
+	<string name="reader_chapter_finished">You finished %1$s</string>
+	<string name="reader_next_chapter">Next: %1$s</string>
+	<string name="reader_no_next_chapter">That was the last chapter</string>
+	<string name="reader_read_next">Read next chapter</string>
+	<string name="reader_leave">Leave the reader</string>
+	<string name="reader_new_engine">New page engine</string>
+	<string name="reader_new_engine_summary">Turn this off to go back to the old one if pages feel slow. Applies when a manga is opened</string>
 </resources>

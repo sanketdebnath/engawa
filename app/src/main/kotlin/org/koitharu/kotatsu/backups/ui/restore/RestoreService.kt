@@ -22,6 +22,7 @@ import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
 import org.koitharu.kotatsu.core.util.ext.getSerializableExtraCompat
 import org.koitharu.kotatsu.core.util.ext.powerManager
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import org.koitharu.kotatsu.core.util.ext.toUriOrNull
 import org.koitharu.kotatsu.core.util.ext.withPartialWakeLock
 import org.koitharu.kotatsu.core.util.progress.Progress
@@ -71,6 +72,7 @@ class RestoreService : BaseBackupRestoreService() {
 
 	private fun IntentJobContext.buildNotification(progress: Progress): Notification {
 		return NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+			.setEngawaColor(applicationContext)
 			.setContentTitle(getString(R.string.restoring_backup))
 			.setPriority(NotificationCompat.PRIORITY_HIGH)
 			.setDefaults(0)
@@ -88,7 +90,7 @@ class RestoreService : BaseBackupRestoreService() {
 					getString(R.string.fraction_pattern, progress.progress, progress.total)
 				},
 			)
-			.setSmallIcon(android.R.drawable.stat_sys_upload)
+			.setSmallIcon(R.drawable.ic_stat_backup)
 			.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 			.setCategory(NotificationCompat.CATEGORY_PROGRESS)
 			.addAction(

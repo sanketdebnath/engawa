@@ -88,6 +88,10 @@ class FeedScreenTest {
 			readId = item.id
 		}
 
+		override fun onDetailsClick(item: MangaListModel) {
+			openedId = item.id
+		}
+
 		override fun onItemClick(item: FeedItem) {
 			openedId = item.id
 		}

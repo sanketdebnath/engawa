@@ -1,0 +1,117 @@
+package org.koitharu.kotatsu.reader.ui.engine
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.getLocalizedTitle
+import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.parsers.model.MangaChapter
+
+/** A chapter that was read to its end, and the one after it. */
+data class ChapterEnd(
+	val finished: MangaChapter,
+	val finishedIndex: Int,
+	val next: MangaChapter?,
+	/** 0 while the next chapter is not loaded. */
+	val nextPages: Int,
+)
+
+internal fun findChapterEnd(
+	chapters: Map<String?, List<MangaChapter>>,
+	finishedId: Long,
+	pagesOf: (Long) -> Int,
+): ChapterEnd? {
+	for (branch in chapters.values) {
+		val index = branch.indexOfFirst { it.id == finishedId }
+		if (index >= 0) {
+			val next = branch.getOrNull(index + 1)
+			return ChapterEnd(branch[index], index, next, next?.let { pagesOf(it.id) } ?: 0)
+		}
+	}
+	return null
+}
+
+@Composable
+internal fun ChapterEndCard(
+	info: ChapterEnd,
+	environment: PageEnvironment,
+	onNext: () -> Unit,
+	onLeave: () -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	val resources = LocalResources.current
+	Surface(modifier, color = MaterialTheme.colorScheme.surface) {
+		Box(contentAlignment = Alignment.Center) {
+			Column(
+				modifier = Modifier
+					.verticalScroll(rememberScrollState())
+					.padding(24.dp)
+					.widthIn(max = 480.dp),
+				verticalArrangement = Arrangement.spacedBy(14.dp),
+			) {
+				Text(
+					text = stringResource(
+						R.string.reader_chapter_finished,
+						info.finished.getLocalizedTitle(resources, info.finishedIndex),
+					),
+					style = MaterialTheme.typography.bodyLarge,
+				)
+				Text(
+					text = if (info.next == null) {
+						stringResource(R.string.reader_no_next_chapter)
+					} else {
+						stringResource(
+							R.string.reader_next_chapter,
+							info.next.getLocalizedTitle(resources, info.finishedIndex + 1),
+						)
+					},
+					modifier = Modifier.semantics { heading() },
+					style = MaterialTheme.typography.headlineSmall,
+				)
+				if (info.nextPages > 0) {
+					Text(
+						text = pluralStringResource(R.plurals.reader_pages, info.nextPages, info.nextPages),
+						style = MaterialTheme.typography.bodyLarge,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+				Column(
+					modifier = with(environment.controls) { Modifier.floatingBar() }.padding(top = 10.dp),
+					verticalArrangement = Arrangement.spacedBy(8.dp),
+				) {
+					if (info.next != null) {
+						PrimaryButton(
+							title = stringResource(R.string.reader_read_next),
+							onClick = onNext,
+							modifier = Modifier.fillMaxWidth(),
+						)
+					}
+					TonalButton(
+						title = stringResource(R.string.reader_leave),
+						onClick = onLeave,
+						modifier = Modifier.fillMaxWidth(),
+					)
+				}
+			}
+		}
+	}
+}

@@ -10,6 +10,7 @@ import android.view.View
 import android.view.WindowManager
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
@@ -19,6 +20,7 @@ import androidx.transition.TransitionManager
 import coil3.ImageLoader
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -36,6 +38,9 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderMode
 import org.koitharu.kotatsu.core.ui.BaseFullscreenActivity
 import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
+import org.koitharu.kotatsu.core.ui.compose.GLASS_FILL_OVER_PAGES
+import org.koitharu.kotatsu.core.ui.compose.LocalGlassFill
+import org.koitharu.kotatsu.core.ui.compose.isGlassSupported
 import org.koitharu.kotatsu.core.ui.widgets.ZoomControl
 import org.koitharu.kotatsu.core.util.IdlingDetector
 import org.koitharu.kotatsu.core.util.ext.hasGlobalPoint
@@ -99,6 +104,11 @@ class ReaderActivity :
     private lateinit var controlDelegate: ReaderControlDelegate
     private lateinit var readerManager: ReaderManager
     private lateinit var overlayController: ReaderOverlayController
+
+    /** What the glass bars blur. Only the new page engine can be captured, so with the old one they are solid. */
+    val glassState: HazeState? by lazy {
+        if (settings.isNewReaderEngine && settings.isGlassEnabled && isGlassSupported) HazeState() else null
+    }
 
     // Tracks whether the foldable device is in an unfolded state (half-opened or flat)
     private var isFoldUnfolded: Boolean = false
@@ -234,9 +244,10 @@ class ReaderActivity :
             thumbnails = pageThumbnails,
         )
         viewBinding.chrome.setContent {
-            // The pages are views outside of this composition, which glass cannot blur, so the bars are solid
-            EngawaTheme(imageLoader) {
-                ReaderChrome(overlayController, sources, this)
+            EngawaTheme(imageLoader, glassState) {
+                CompositionLocalProvider(LocalGlassFill provides GLASS_FILL_OVER_PAGES) {
+                    ReaderChrome(overlayController, sources, this)
+                }
             }
         }
     }
@@ -277,7 +288,10 @@ class ReaderActivity :
     }
 
     override fun onProcessTouch(rawX: Int, rawY: Int): Boolean {
-        return if (overlayController.isReserved(rawX, rawY)) {
+        return if (
+            overlayController.isReserved(rawX, rawY) ||
+            readerManager.currentReader?.hasControlAt(rawX, rawY) == true
+        ) {
             false
         } else {
             val touchables = window.peekDecorView()?.touchables
@@ -297,7 +311,9 @@ class ReaderActivity :
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        return controlDelegate.onKeyDown(keyCode, event) || super.onKeyDown(keyCode, event)
+        return (event != null && readerManager.currentReader?.onKeyDown(event) == true) ||
+            controlDelegate.onKeyDown(keyCode, event) ||
+            super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
@@ -393,10 +409,7 @@ class ReaderActivity :
         overlayController.toggleControls()
     }
 
-    override fun isReaderResumed(): Boolean {
-        val reader = readerManager.currentReader ?: return false
-        return reader.isResumed && supportFragmentManager.fragments.lastOrNull() === reader
-    }
+    override fun isReaderResumed(): Boolean = readerManager.isReaderResumed
 
     override fun onBookmarkClick() {
         viewModel.toggleBookmark()

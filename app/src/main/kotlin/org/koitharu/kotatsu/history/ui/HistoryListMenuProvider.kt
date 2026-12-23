@@ -1,10 +1,6 @@
 package org.koitharu.kotatsu.history.ui
 
 import android.content.Context
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
-import androidx.core.view.MenuProvider
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.ui.dialog.RememberSelectionDialogListener
@@ -14,36 +10,13 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
+/** The menu itself is gone, only its dialog is still opened from the library. */
 class HistoryListMenuProvider(
 	private val context: Context,
-	private val router: AppRouter,
+	// Kept until the caller stops passing it
+	@Suppress("unused") private val router: AppRouter,
 	private val viewModel: HistoryListViewModel,
-) : MenuProvider {
-
-	override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-		menuInflater.inflate(R.menu.opt_history, menu)
-	}
-
-	override fun onPrepareMenu(menu: Menu) {
-		super.onPrepareMenu(menu)
-		menu.findItem(R.id.action_stats)?.isVisible = viewModel.isStatsEnabled.value
-	}
-
-	override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-		return when (menuItem.itemId) {
-			R.id.action_clear_history -> {
-				showClearHistoryDialog()
-				true
-			}
-
-			R.id.action_stats -> {
-				router.openStatistic()
-				true
-			}
-
-			else -> false
-		}
-	}
+) {
 
 	fun showClearHistoryDialog() {
 		val selectionListener = RememberSelectionDialogListener(1)

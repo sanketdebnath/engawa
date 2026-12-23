@@ -8,7 +8,6 @@
 	<string name="source_open_catalogue">Open the catalogue</string>
 	<string name="source_browse">Browse %1$s</string>
 	<string name="source_needs_check">Needs a website check</string>
-	<string name="source_check_hint">It takes a few seconds</string>
 	<string name="source_kept_front">Kept at the front</string>
 	<string name="source_caption_used">%1$s. Last used: %2$s</string>
 	<string name="source_not_opened">Not opened yet</string>

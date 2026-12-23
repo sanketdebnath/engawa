@@ -7,12 +7,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.parser.ParserMangaRepository
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
@@ -22,6 +25,8 @@ import org.koitharu.kotatsu.explore.data.SourceCard
 import org.koitharu.kotatsu.explore.domain.ExploreRepository
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
+import org.koitharu.kotatsu.suggestions.domain.SuggestionRepository
 import javax.inject.Inject
 
 sealed interface SourceDeckItem {
@@ -34,7 +39,7 @@ sealed interface SourceDeckItem {
 	}
 
 	/** The last card, which leads to the catalogue. */
-	data class Add(val availableCount: Int) : SourceDeckItem {
+	data class Add(val availableCount: Int, val hasNewSources: Boolean) : SourceDeckItem {
 		override val key: String
 			get() = "add"
 	}
@@ -46,6 +51,8 @@ class SourceDeckViewModel @Inject constructor(
 	private val exploreRepository: ExploreRepository,
 	private val mangaRepositoryFactory: MangaRepository.Factory,
 	private val shortcutManager: AppShortcutManager,
+	private val settings: AppSettings,
+	private val suggestionRepository: SuggestionRepository,
 ) : BaseViewModel() {
 
 	val onOpenManga = MutableEventFlow<Manga>()
@@ -56,23 +63,56 @@ class SourceDeckViewModel @Inject constructor(
 	val items: StateFlow<List<SourceDeckItem>?> = combine(
 		sourcesRepository.observeCards(),
 		sourcesRepository.observeAvailableSourcesCount(),
-	) { cards, availableCount ->
-		cards.map { SourceDeckItem.Source(it) } + SourceDeckItem.Add(availableCount)
+		sourcesRepository.observeHasNewSourcesForBadge(),
+		settings.observeAsFlow(AppSettings.KEY_SOURCES_ENABLED_ALL) { isAllSourcesEnabled },
+	) { cards, availableCount, hasNewSources, isAllEnabled ->
+		// With every source turned on there is nothing to add, so nothing to point at
+		cards.map { SourceDeckItem.Source(it) } +
+			SourceDeckItem.Add(availableCount, hasNewSources && !isAllEnabled)
 	}.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5000), null)
 
-	fun setPinned(source: MangaSource, isPinned: Boolean) {
+	/** Null when there is neither a tip nor a suggestion to show. */
+	val promo: StateFlow<ExplorePromo?> = combine(
+		settings.observeAsFlow(AppSettings.KEY_SUGGESTIONS) { isSuggestionsEnabled }.mapLatest { isEnabled ->
+			val suggestions = if (isEnabled) {
+				runCatchingCancellable {
+					suggestionRepository.getRandomList(SUGGESTIONS_COUNT)
+				}.getOrDefault(emptyList())
+			} else {
+				emptyList()
+			}
+			isEnabled to suggestions
+		},
+		settings.observeAsFlow(AppSettings.KEY_TIPS_CLOSED) { isTipEnabled(TIP_SUGGESTIONS) },
+	) { (isEnabled, suggestions), isTipOpen ->
+		explorePromo(isEnabled, isTipOpen, suggestions)
+	}.withErrorHandling()
+		// Stays subscribed, or coming back would shuffle the suggestions
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, null)
+
+	fun respondSuggestionTip(isAccepted: Boolean) {
+		settings.isSuggestionsEnabled = isAccepted
+		settings.closeTip(TIP_SUGGESTIONS)
+	}
+
+	fun setPinned(sources: Collection<MangaSource>, isPinned: Boolean) {
 		launchJob(Dispatchers.Default) {
-			sourcesRepository.setIsPinned(setOf(source), isPinned)
-			val message = if (isPinned) R.string.source_pinned else R.string.source_unpinned
+			sourcesRepository.setIsPinned(sources, isPinned)
+			val message = if (sources.size == 1) {
+				if (isPinned) R.string.source_pinned else R.string.source_unpinned
+			} else {
+				if (isPinned) R.string.sources_pinned else R.string.sources_unpinned
+			}
 			onActionDone.call(ReversibleAction(message, null))
 		}
 	}
 
-	fun remove(source: MangaSource) {
+	fun disable(sources: Collection<MangaSource>) {
 		launchJob(Dispatchers.Default) {
-			val rollback = sourcesRepository.setSourcesEnabled(setOf(source), isEnabled = false)
-			onActionDone.call(ReversibleAction(R.string.source_disabled, rollback))
+			val rollback = sourcesRepository.setSourcesEnabled(sources, isEnabled = false)
+			val message = if (sources.size == 1) R.string.source_disabled else R.string.sources_disabled
+			onActionDone.call(ReversibleAction(message, rollback))
 		}
 	}
 
@@ -99,4 +139,11 @@ class SourceDeckViewModel @Inject constructor(
 
 	fun websiteOf(source: MangaSource): String? =
 		(mangaRepositoryFactory.create(source) as? ParserMangaRepository)?.let { "https://${it.domain}" }
+
+	private companion object {
+
+		// Kotatsu's name for it, so a tip closed there stays closed after a restore
+		const val TIP_SUGGESTIONS = "suggestions"
+		const val SUGGESTIONS_COUNT = 8
+	}
 }

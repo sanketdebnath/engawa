@@ -7,13 +7,13 @@ import androidx.fragment.app.activityViewModels
 import androidx.viewbinding.ViewBinding
 import org.koitharu.kotatsu.core.prefs.ReaderAnimation
 import org.koitharu.kotatsu.core.ui.BaseFragment
-import org.koitharu.kotatsu.core.ui.widgets.ZoomControl
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.observe
+import org.koitharu.kotatsu.reader.ui.PageReader
 import org.koitharu.kotatsu.reader.ui.ReaderState
 import org.koitharu.kotatsu.reader.ui.ReaderViewModel
 
-abstract class BaseReaderFragment<B : ViewBinding> : BaseFragment<B>(), ZoomControl.ZoomControlListener {
+abstract class BaseReaderFragment<B : ViewBinding> : BaseFragment<B>(), PageReader {
 
 	protected val viewModel by activityViewModels<ReaderViewModel>()
 
@@ -69,13 +69,7 @@ abstract class BaseReaderFragment<B : ViewBinding> : BaseFragment<B>(), ZoomCont
 		return context?.isAnimationsEnabled == true && viewModel.pageAnimation.value != ReaderAnimation.NONE
 	}
 
-	abstract fun switchPageBy(delta: Int)
-
-	abstract fun switchPageTo(position: Int, smooth: Boolean)
-
-	open fun scrollBy(delta: Int, smooth: Boolean): Boolean = false
-
-	abstract fun getCurrentState(): ReaderState?
+	override fun scrollBy(delta: Int, smooth: Boolean): Boolean = false
 
 	protected abstract fun onCreateAdapter(): BaseReaderAdapter<*>
 

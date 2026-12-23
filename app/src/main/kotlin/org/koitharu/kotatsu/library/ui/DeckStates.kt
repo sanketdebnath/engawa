@@ -147,7 +147,7 @@ fun SilentSource(
 }
 
 @Composable
-private fun OutlinedDeck(
+internal fun OutlinedDeck(
 	@DrawableRes icon: Int,
 	title: String,
 	text: String,

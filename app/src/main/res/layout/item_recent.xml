@@ -1,9 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ImageView
+<LinearLayout
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:tools="http://schemas.android.com/tools"
-	android:id="@+id/imageView_cover"
-	android:layout_width="@dimen/widget_cover_width"
-	android:layout_height="@dimen/widget_cover_height"
-	android:scaleType="centerCrop"
-	tools:ignore="ContentDescription" />
+	android:id="@+id/rootLayout"
+	android:layout_width="match_parent"
+	android:layout_height="156dp"
+	android:background="@drawable/bg_appwidget_root"
+	android:baselineAligned="false"
+	android:gravity="center_vertical"
+	android:orientation="horizontal"
+	android:padding="12dp"
+	android:theme="@style/Theme.Kotatsu.AppWidgetContainer">
+
+	<ImageView
+		android:id="@+id/imageView_cover"
+		android:layout_width="0dp"
+		android:layout_height="match_parent"
+		android:layout_weight="2"
+		android:scaleType="fitCenter"
+		tools:ignore="ContentDescription"
+		tools:src="@tools:sample/backgrounds/scenic" />
+
+	<LinearLayout
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="12dp"
+		android:layout_weight="3"
+		android:orientation="vertical">
+
+		<TextView
+			android:id="@+id/textView_title"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:ellipsize="end"
+			android:fontFamily="sans-serif-medium"
+			android:maxLines="2"
+			android:textColor="@color/engawa_text"
+			android:textSize="16sp"
+			tools:text="@tools:sample/lorem" />
+
+		<TextView
+			android:id="@+id/textView_progress"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="4dp"
+			android:ellipsize="end"
+			android:maxLines="1"
+			android:textColor="@color/engawa_textMuted"
+			android:textSize="14sp"
+			tools:text="Chapter 43, page 14" />
+
+		<TextView
+			android:id="@+id/button_continue"
+			android:layout_width="wrap_content"
+			android:layout_height="48dp"
+			android:layout_marginTop="8dp"
+			android:background="@drawable/bg_appwidget_action"
+			android:drawableStart="@drawable/ic_appwidget_action"
+			android:drawablePadding="6dp"
+			android:ellipsize="end"
+			android:fontFamily="sans-serif-medium"
+			android:gravity="center_vertical"
+			android:maxLines="1"
+			android:paddingStart="14dp"
+			android:paddingEnd="18dp"
+			android:text="@string/_continue"
+			android:textColor="@color/engawa_onPrimary"
+			android:textSize="15sp" />
+
+	</LinearLayout>
+
+</LinearLayout>

@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +33,8 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
 import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.DialogButton
+import org.koitharu.kotatsu.core.ui.compose.EngawaDialog
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.settings.compose.DisabledRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
@@ -195,41 +195,40 @@ class SuggestionsSettingsFragment : SettingsPageFragment(R.string.suggestions),
 		val completions by produceState(emptyList<String>(), query) {
 			value = withContext(Dispatchers.Default) { tagsCompletionProvider.getSuggestions(query) }
 		}
-		AlertDialog(
-			onDismissRequest = onDismiss,
-			title = { Text(title) },
-			text = {
-				Column(
-					modifier = Modifier.verticalScroll(rememberScrollState()),
-					verticalArrangement = Arrangement.spacedBy(10.dp),
-				) {
-					TextField(value = text, onValueChange = { text = it })
-					FlowRow(
-						horizontalArrangement = Arrangement.spacedBy(6.dp),
-						verticalArrangement = Arrangement.spacedBy(6.dp),
-					) {
-						completions.forEach { tag ->
-							ChoiceChip(
-								title = tag,
-								isSelected = false,
-								onClick = { text = completeTag(text, tag) },
-							)
-						}
-					}
-				}
-			},
-			confirmButton = {
-				TextButton(
+		EngawaDialog(
+			title = title,
+			onDismiss = onDismiss,
+			buttons = {
+				DialogButton(stringResource(android.R.string.cancel), onClick = onDismiss)
+				DialogButton(
+					title = stringResource(R.string.save),
 					onClick = {
 						onDismiss()
 						prefs.edit { putString(AppSettings.KEY_SUGGESTIONS_EXCLUDE_TAGS, text) }
 					},
-				) { Text(stringResource(R.string.save)) }
+					isPrimary = true,
+				)
 			},
-			dismissButton = {
-				TextButton(onDismiss) { Text(stringResource(android.R.string.cancel)) }
-			},
-		)
+		) {
+			Column(
+				modifier = Modifier.verticalScroll(rememberScrollState()),
+				verticalArrangement = Arrangement.spacedBy(10.dp),
+			) {
+				TextField(value = text, onValueChange = { text = it })
+				FlowRow(
+					horizontalArrangement = Arrangement.spacedBy(6.dp),
+					verticalArrangement = Arrangement.spacedBy(6.dp),
+				) {
+					completions.forEach { tag ->
+						ChoiceChip(
+							title = tag,
+							isSelected = false,
+							onClick = { text = completeTag(text, tag) },
+						)
+					}
+				}
+			}
+		}
 	}
 }
 

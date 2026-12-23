@@ -1,51 +1,20 @@
 package org.koitharu.kotatsu.tracker.ui.feed
 
 import android.content.Context
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
-import androidx.core.view.MenuProvider
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.dialog.RememberCheckListener
 import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.core.ui.dialog.setCheckbox
 
+/** The menu itself is gone, only its dialog is still opened from the feed. */
 class FeedMenuProvider(
 	private val snackbarHost: View,
 	private val viewModel: FeedViewModel,
-) : MenuProvider {
+) {
 
 	private val context: Context
 		get() = snackbarHost.context
-
-	override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-		menuInflater.inflate(R.menu.opt_feed, menu)
-	}
-
-	override fun onPrepareMenu(menu: Menu) {
-		super.onPrepareMenu(menu)
-		menu.findItem(R.id.action_show_updated)?.isChecked = viewModel.isHeaderEnabled.value
-	}
-
-	override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
-		R.id.action_update -> {
-			viewModel.update()
-			true
-		}
-
-		R.id.action_show_updated -> {
-			viewModel.setHeaderEnabled(!menuItem.isChecked)
-			true
-		}
-
-		R.id.action_clear_feed -> {
-			showClearFeedDialog()
-			true
-		}
-
-		else -> false
-	}
 
 	fun showClearFeedDialog() {
 		val checkListener = RememberCheckListener(true)

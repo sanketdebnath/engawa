@@ -50,6 +50,7 @@ class HistoryDeckFragment : LibraryFragment() {
 	override val viewModel by viewModels<HistoryListViewModel>()
 	override val actions = LibraryAction.entries
 	override val listConfigSection = ListConfigSection.History
+	override val hasDetailsPane = true
 
 	@Composable
 	override fun title() = stringResource(R.string.history)
@@ -102,6 +103,7 @@ class FavouritesDeckFragment : LibraryFragment() {
 	override val actions = LibraryAction.entries
 	override val listConfigSection: ListConfigSection
 		get() = ListConfigSection.Favorites(categoryId)
+	override val hasDetailsPane = true
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -168,6 +170,7 @@ class LocalDeckFragment : FilterableLibraryFragment() {
 	override val isRefreshable = true
 	override val actions = listOf(LibraryAction.SHARE, LibraryAction.REMOVE, LibraryAction.EDIT)
 	override val listConfigSection = ListConfigSection.General
+	override val hasDetailsPane = true
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -239,6 +242,7 @@ class UpdatesDeckFragment : LibraryFragment() {
 	override val viewModel by viewModels<UpdatesViewModel>()
 	override val actions = listOf(LibraryAction.DOWNLOAD, LibraryAction.SHARE, LibraryAction.REMOVE)
 	override val listConfigSection = ListConfigSection.Updated
+	override val hasDetailsPane = true
 	override val isExploreOffered = false
 
 	@Composable
@@ -258,6 +262,7 @@ class SuggestionsDeckFragment : LibraryFragment() {
 	override val viewModel by viewModels<SuggestionsViewModel>()
 	override val actions = listOf(LibraryAction.FAVOURITE, LibraryAction.DOWNLOAD, LibraryAction.SHARE)
 	override val listConfigSection = ListConfigSection.Suggestions
+	override val hasDetailsPane = true
 	override val isExploreOffered = false
 
 	@Composable

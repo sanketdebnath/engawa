@@ -202,7 +202,6 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	}
 
 	private fun emptyResultsHint() = ScrobblerHint(
-		icon = R.drawable.ic_empty_history,
 		textPrimary = R.string.nothing_found,
 		textSecondary = R.string.text_search_holder_secondary,
 		error = null,
@@ -212,7 +211,6 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	private fun errorHint(e: Throwable): ScrobblerHint {
 		val resolveAction = ExceptionResolver.getResolveStringId(e)
 		return ScrobblerHint(
-			icon = R.drawable.ic_error_large,
 			textPrimary = R.string.error_occurred,
 			error = e,
 			textSecondary = if (resolveAction == 0) 0 else R.string.try_again,

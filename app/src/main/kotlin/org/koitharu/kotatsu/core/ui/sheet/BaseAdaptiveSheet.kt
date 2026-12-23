@@ -10,10 +10,7 @@ import android.view.ViewGroup.LayoutParams
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedDispatcher
 import androidx.annotation.CallSuper
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDialog
 import androidx.appcompat.app.AppCompatDialogFragment
-import androidx.appcompat.view.ActionMode
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.updateLayoutParams
@@ -26,9 +23,7 @@ import com.google.android.material.sidesheet.SideSheetDialog
 import dagger.hilt.android.EntryPointAccessors
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
-import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
-import org.koitharu.kotatsu.core.ui.util.ActionModeDelegate
 import com.google.android.material.R as materialR
 
 abstract class BaseAdaptiveSheet<B : ViewBinding> : AppCompatDialogFragment(),
@@ -45,9 +40,6 @@ abstract class BaseAdaptiveSheet<B : ViewBinding> : AppCompatDialogFragment(),
 
 	protected val behavior: AdaptiveSheetBehavior?
 		get() = AdaptiveSheetBehavior.from(this)
-
-	var actionModeDelegate: ActionModeDelegate? = null
-		private set
 
 	val isExpanded: Boolean
 		get() = behavior?.state == AdaptiveSheetBehavior.STATE_EXPANDED
@@ -78,40 +70,21 @@ abstract class BaseAdaptiveSheet<B : ViewBinding> : AppCompatDialogFragment(),
 	final override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 		ViewCompat.setOnApplyWindowInsetsListener(view, this)
-		val binding = requireViewBinding()
-		if (actionModeDelegate == null) {
-			actionModeDelegate = (activity as? BaseActivity<*>)?.actionModeDelegate
-		}
-		onViewBindingCreated(binding, savedInstanceState)
+		onViewBindingCreated(requireViewBinding(), savedInstanceState)
 	}
 
 	override fun onDestroyView() {
 		viewBinding = null
-		actionModeDelegate = null
 		super.onDestroyView()
 	}
 
 	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
 		val context = requireContext()
-		val dialog = if (context.resources.getBoolean(R.bool.is_tablet)) {
-			SideSheetDialogImpl(context, theme)
+		return if (context.resources.getBoolean(R.bool.is_tablet)) {
+			SideSheetDialog(context, theme)
 		} else {
-			BottomSheetDialogImpl(context, theme)
+			BottomSheetDialog(context, theme)
 		}
-		actionModeDelegate = ActionModeDelegate().also {
-			dialog.onBackPressedDispatcher.addCallback(it)
-		}
-		return dialog
-	}
-
-	@CallSuper
-	protected open fun dispatchSupportActionModeStarted(mode: ActionMode) {
-		actionModeDelegate?.onSupportActionModeStarted(mode, dialog?.window)
-	}
-
-	@CallSuper
-	protected open fun dispatchSupportActionModeFinished(mode: ActionMode) {
-		actionModeDelegate?.onSupportActionModeFinished(mode, dialog?.window)
 	}
 
 	fun addSheetCallback(callback: AdaptiveSheetCallback, lifecycleOwner: LifecycleOwner): Boolean {
@@ -130,12 +103,6 @@ abstract class BaseAdaptiveSheet<B : ViewBinding> : AppCompatDialogFragment(),
 	protected abstract fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): B
 
 	protected open fun onViewBindingCreated(binding: B, savedInstanceState: Bundle?) = Unit
-
-	fun startSupportActionMode(callback: ActionMode.Callback): ActionMode? {
-		val delegate =
-			(dialog as? AppCompatDialog)?.delegate ?: (activity as? AppCompatActivity)?.delegate ?: return null
-		return delegate.startSupportActionMode(callback)
-	}
 
 	protected fun setExpanded(isExpanded: Boolean, isLocked: Boolean) {
 		this.isLocked = isLocked
@@ -244,40 +211,6 @@ abstract class BaseAdaptiveSheet<B : ViewBinding> : AppCompatDialogFragment(),
 		}
 
 		override fun onSlide(sheet: View, slideOffset: Float) {}
-	}
-
-	private inner class SideSheetDialogImpl(context: Context, theme: Int) : SideSheetDialog(context, theme) {
-
-		override fun onSupportActionModeStarted(mode: ActionMode?) {
-			super.onSupportActionModeStarted(mode)
-			if (mode != null) {
-				dispatchSupportActionModeStarted(mode)
-			}
-		}
-
-		override fun onSupportActionModeFinished(mode: ActionMode?) {
-			super.onSupportActionModeFinished(mode)
-			if (mode != null) {
-				dispatchSupportActionModeFinished(mode)
-			}
-		}
-	}
-
-	private inner class BottomSheetDialogImpl(context: Context, theme: Int) : BottomSheetDialog(context, theme) {
-
-		override fun onSupportActionModeStarted(mode: ActionMode?) {
-			super.onSupportActionModeStarted(mode)
-			if (mode != null) {
-				dispatchSupportActionModeStarted(mode)
-			}
-		}
-
-		override fun onSupportActionModeFinished(mode: ActionMode?) {
-			super.onSupportActionModeFinished(mode)
-			if (mode != null) {
-				dispatchSupportActionModeFinished(mode)
-			}
-		}
 	}
 
 	private class CallbackRemoveObserver(

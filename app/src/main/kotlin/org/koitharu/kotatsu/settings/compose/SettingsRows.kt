@@ -12,12 +12,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.DialogButton
+import org.koitharu.kotatsu.core.ui.compose.EngawaDialog
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.library.ui.InkSlider
@@ -197,34 +197,33 @@ fun TextRow(
 	// Not saveable on purpose: it can be a password, which must not reach the saved state
 	var text by remember { mutableStateOf(value) }
 	val problem = validate(text)
-	AlertDialog(
-		onDismissRequest = { isOpen = false },
-		title = { Text(title) },
-		text = {
-			TextField(
-				value = text,
-				onValueChange = { text = it },
-				placeholder = hint?.let { { Text(it) } },
-				supportingText = problem?.let { { Text(it) } },
-				isError = problem != null,
-				singleLine = true,
-				keyboardOptions = keyboardOptions,
-				visualTransformation = visualTransformation,
-			)
-		},
-		confirmButton = {
-			TextButton(
+	EngawaDialog(
+		title = title,
+		onDismiss = { isOpen = false },
+		buttons = {
+			DialogButton(stringResource(android.R.string.cancel), onClick = { isOpen = false })
+			DialogButton(
+				title = stringResource(R.string.save),
 				onClick = {
 					isOpen = false
 					onSave(text.trim())
 				},
-				enabled = problem == null,
-			) { Text(stringResource(R.string.save)) }
+				isPrimary = true,
+				isEnabled = problem == null,
+			)
 		},
-		dismissButton = {
-			TextButton(onClick = { isOpen = false }) { Text(stringResource(android.R.string.cancel)) }
-		},
-	)
+	) {
+		TextField(
+			value = text,
+			onValueChange = { text = it },
+			placeholder = hint?.let { { Text(it) } },
+			supportingText = problem?.let { { Text(it) } },
+			isError = problem != null,
+			singleLine = true,
+			keyboardOptions = keyboardOptions,
+			visualTransformation = visualTransformation,
+		)
+	}
 }
 
 /** Saves once the finger is lifted. */
@@ -262,11 +261,11 @@ fun SliderSettingRow(
 
 @Composable
 private fun SettingsDialog(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-	AlertDialog(
-		onDismissRequest = onDismiss,
-		title = { Text(title) },
-		text = content,
-		confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.close)) } },
+	EngawaDialog(
+		title = title,
+		onDismiss = onDismiss,
+		buttons = { DialogButton(stringResource(R.string.close), onClick = onDismiss) },
+		content = content,
 	)
 }
 

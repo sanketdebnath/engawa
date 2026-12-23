@@ -15,6 +15,7 @@ import org.koitharu.kotatsu.core.util.CompositeResult
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getFileDisplayName
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import androidx.appcompat.R as appcompatR
 
 abstract class BaseBackupRestoreService : CoroutineIntentService() {
@@ -43,6 +44,7 @@ abstract class BaseBackupRestoreService : CoroutineIntentService() {
 			return
 		}
 		val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+			.setEngawaColor(applicationContext)
 			.setPriority(NotificationCompat.PRIORITY_HIGH)
 			.setDefaults(0)
 			.setSilent(true)
@@ -72,7 +74,7 @@ abstract class BaseBackupRestoreService : CoroutineIntentService() {
 				notification
 					.setContentText(if (isRestoreService) getString(R.string.data_not_restored_text) else message)
 					.setBigText(title, message)
-					.setSmallIcon(android.R.drawable.stat_notify_error)
+					.setSmallIcon(R.drawable.ic_stat_alert)
 				result.failures.firstNotNullOfOrNull { error ->
 					ErrorReporterReceiver.getNotificationAction(applicationContext, error, startId, notificationTag)
 				}?.let { action ->

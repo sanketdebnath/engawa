@@ -54,6 +54,7 @@ import org.koitharu.kotatsu.core.util.ext.awaitUniqueWorkInfoByName
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
 import org.koitharu.kotatsu.core.util.ext.onEachIndexed
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.core.util.ext.setEngawaColor
 import org.koitharu.kotatsu.core.util.ext.trySetForeground
 import org.koitharu.kotatsu.download.ui.worker.DownloadTask
 import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
@@ -199,6 +200,7 @@ class TrackWorker @AssistedInject constructor(
 		applicationContext,
 		WORKER_CHANNEL_ID,
 	).apply {
+		setEngawaColor(applicationContext)
 		setContentTitle(applicationContext.getString(R.string.check_for_new_chapters))
 		setPriority(NotificationCompat.PRIORITY_MIN)
 		setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -221,7 +223,7 @@ class TrackWorker @AssistedInject constructor(
 			workManager.createCancelPendingIntent(id),
 		)
 		setProgress(max, progress, max == 0)
-		setSmallIcon(android.R.drawable.stat_notify_sync)
+		setSmallIcon(R.drawable.ic_stat_sync)
 		setForegroundServiceBehavior(
 			if (TAG_ONESHOT in tags) {
 				NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE

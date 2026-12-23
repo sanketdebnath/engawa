@@ -115,7 +115,6 @@ internal fun CategoriesScreen(content: List<ListModel>, listener: CategoriesList
 
 			empty != null -> EmptyDeck(
 				state = EmptyState(
-					icon = empty.icon,
 					textPrimary = empty.textPrimary,
 					textSecondary = empty.textSecondary,
 					actionStringRes = R.string.create_category,

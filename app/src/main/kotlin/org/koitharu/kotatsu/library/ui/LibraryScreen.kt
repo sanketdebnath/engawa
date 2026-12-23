@@ -67,6 +67,7 @@ private val ContinueButtonSpace = 56.dp
  * @param failure replaces the usual message when the list did not load
  * @param onRefresh loads the list again when the grid is pulled down, or null if there is nothing to load
  * @param onContinue opens the last manga from a button over the grid, or null for no button
+ * @param pane set where the details can stand beside the list
  */
 @Composable
 fun LibraryScreen(
@@ -90,6 +91,7 @@ fun LibraryScreen(
 	isRefreshing: Boolean = false,
 	onRefresh: (() -> Unit)? = null,
 	onContinue: (() -> Unit)? = null,
+	pane: PaneSelection? = null,
 ) {
 	val covers = state.content as? LibraryContent.Covers
 	val manga = covers?.manga.orEmpty()
@@ -116,17 +118,30 @@ fun LibraryScreen(
 	val continueAction = onContinue.takeIf { isGrid && !isSelecting && covers != null }
 	LoadMoreEffect(pagerState, gridState, manga.size, listener)
 	val current = manga.getOrNull(pagerState.settledPage)
-	LaunchedEffect(current?.id, isTurned, showsGrid) {
-		onCardChange(current.takeUnless { showsGrid }, isTurned)
+	val hasPane = pane?.isShown == true
+	val shownItem = if (hasPane) {
+		val ids = remember(manga) { manga.map { it.id } }
+		manga.getOrNull(paneIndex(ids, showsGrid, pane?.tappedId ?: NO_SELECTION, pagerState.settledPage))
+	} else {
+		current.takeUnless { showsGrid }
 	}
-	BackHandler(enabled = isTurned && !showsGrid) { isTurned = false }
+	LaunchedEffect(shownItem?.id, isTurned, showsGrid, hasPane) {
+		// The pane shows what a turned card does, so it loads the same
+		onCardChange(shownItem, if (hasPane) shownItem != null else isTurned)
+	}
+	// So that the pane keeps the card in front when the Deck turns into the grid
+	LaunchedEffect(current?.id, showsGrid) {
+		if (!showsGrid && current != null) pane?.onSelect?.invoke(current.id)
+	}
+	BackHandler(enabled = isTurned && !showsGrid && !hasPane) { isTurned = false }
 	BackHandler(enabled = isSelecting) { selection = emptyList() }
 
 	val insets = WindowInsets.systemBars.asPaddingValues()
 	val direction = LocalLayoutDirection.current
 	val sidePadding = PaddingValues(
 		start = insets.calculateStartPadding(direction),
-		end = insets.calculateEndPadding(direction),
+		// The pane stands at the end of the window and keeps itself clear of it
+		end = if (hasPane) 0.dp else insets.calculateEndPadding(direction),
 	)
 	val toggle = { item: MangaListModel ->
 		selection = if (item.id in selection) selection - item.id else selection + item.id
@@ -184,7 +199,18 @@ fun LibraryScreen(
 						gridScale = gridScale,
 						selectedIds = selection.toSet(),
 						contentPadding = gridPadding,
-						onClick = { if (isSelecting) toggle(it) else listener.onOpenDetails(it) },
+						onClick = { item ->
+							when {
+								isSelecting -> toggle(item)
+								hasPane -> {
+									pane?.onSelect?.invoke(item.id)
+									// So that switching to the Deck opens on the same manga
+									pagerState.requestScrollToPage(manga.indexOfFirst { it.id == item.id })
+								}
+
+								else -> listener.onOpenDetails(item)
+							}
+						},
 						onLongClick = toggle,
 						header = { ListExtras(state, showFilters = true, listener) },
 						modifier = Modifier.hidesMainBar(gridState),
@@ -207,7 +233,8 @@ fun LibraryScreen(
 							items = manga,
 							latestItems = { currentManga },
 							pagerState = pagerState,
-							isTurned = isTurned,
+							isTurned = isTurned && !hasPane,
+							hasPane = hasPane,
 							progress = progress,
 							back = back,
 							onTurnedChange = { isTurned = it },

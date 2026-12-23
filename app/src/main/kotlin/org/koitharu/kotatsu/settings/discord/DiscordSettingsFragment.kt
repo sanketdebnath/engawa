@@ -4,15 +4,12 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,6 +34,8 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.DISABLED_ALPHA
+import org.koitharu.kotatsu.core.ui.compose.DialogButton
+import org.koitharu.kotatsu.core.ui.compose.EngawaDialog
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.scrobbling.discord.ui.DiscordAuthActivity
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
@@ -110,47 +109,45 @@ class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
 	private fun TokenDialog(onDismiss: () -> Unit) {
 		// Not saveable on purpose: the token must not reach the saved state
 		var token by remember { mutableStateOf(settings.discordToken.orEmpty()) }
-		AlertDialog(
-			onDismissRequest = onDismiss,
-			title = { Text(stringResource(R.string.discord_token)) },
-			text = {
-				Column(
-					modifier = Modifier.verticalScroll(rememberScrollState()),
-					verticalArrangement = Arrangement.spacedBy(12.dp),
-				) {
-					Text(stringResource(R.string.discord_token_description, stringResource(R.string.sign_in)))
-					TextField(
-						value = token,
-						onValueChange = { token = it },
-						placeholder = { Text(stringResource(R.string.discord_token_hint)) },
-						singleLine = true,
-						keyboardOptions = KeyboardOptions(
-							keyboardType = KeyboardType.Password,
-							autoCorrectEnabled = false,
-						),
-						visualTransformation = PasswordVisualTransformation(),
-					)
-				}
-			},
-			confirmButton = {
-				TextButton(
+		EngawaDialog(
+			title = stringResource(R.string.discord_token),
+			onDismiss = onDismiss,
+			buttons = {
+				DialogButton(
+					title = stringResource(R.string.sign_in),
+					onClick = {
+						onDismiss()
+						startActivity(Intent(requireContext(), DiscordAuthActivity::class.java))
+					},
+				)
+				DialogButton(stringResource(android.R.string.cancel), onClick = onDismiss)
+				DialogButton(
+					title = stringResource(android.R.string.ok),
 					onClick = {
 						settings.discordToken = token.trim()
 						onDismiss()
 					},
-				) { Text(stringResource(android.R.string.ok)) }
+					isPrimary = true,
+				)
 			},
-			dismissButton = {
-				Row {
-					TextButton(
-						onClick = {
-							onDismiss()
-							startActivity(Intent(requireContext(), DiscordAuthActivity::class.java))
-						},
-					) { Text(stringResource(R.string.sign_in)) }
-					TextButton(onDismiss) { Text(stringResource(android.R.string.cancel)) }
-				}
-			},
-		)
+		) {
+			Column(
+				modifier = Modifier.verticalScroll(rememberScrollState()),
+				verticalArrangement = Arrangement.spacedBy(12.dp),
+			) {
+				Text(stringResource(R.string.discord_token_description, stringResource(R.string.sign_in)))
+				TextField(
+					value = token,
+					onValueChange = { token = it },
+					placeholder = { Text(stringResource(R.string.discord_token_hint)) },
+					singleLine = true,
+					keyboardOptions = KeyboardOptions(
+						keyboardType = KeyboardType.Password,
+						autoCorrectEnabled = false,
+					),
+					visualTransformation = PasswordVisualTransformation(),
+				)
+			}
+		}
 	}
 }

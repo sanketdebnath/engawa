@@ -72,7 +72,7 @@ sealed interface DeckBack {
 	}
 }
 
-/** Loads what the current card shows beyond its cover. Details are only fetched while the card is turned over. */
+/** Loads what the current card shows beyond its cover. Details are only fetched while the card is turned over, or shown in the pane. */
 @HiltViewModel
 class DeckCardViewModel @Inject constructor(
 	private val historyRepository: HistoryRepository,
