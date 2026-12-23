@@ -90,7 +90,8 @@ private class ZoomGestureDetector(
 			val pressed = event.changes.filter { it.pressed }
 			if (pressed.isEmpty()) {
 				last = event.changes.firstOrNull { it.id == last.id } ?: last
-				if (drag != Drag.UNDECIDED || wasPinched || isSecondTap) {
+				// A drag that was left to the pager needs its end too, or it has no speed to turn the page with
+				if (drag == Drag.IMAGE || drag == Drag.QUICK_ZOOM || (isSecondTap && drag == Drag.UNDECIDED)) {
 					last.consume()
 				}
 				break

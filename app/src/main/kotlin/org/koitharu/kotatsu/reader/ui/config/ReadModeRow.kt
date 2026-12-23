@@ -32,7 +32,8 @@ fun ReadModeRow(selected: ReaderMode?, onSelect: (ReaderMode) -> Unit, modifier:
 	SegmentedRow(
 		items = ReaderMode.entries,
 		isSelected = { it == selected },
-		nameOf = { stringResource(it.title) },
+		// Lets "Right-to-left" wrap after a hyphen, and not in the middle of a word
+		nameOf = { stringResource(it.title).replace("-", "-\u200B") },
 		onClick = onSelect,
 		modifier = modifier,
 		iconOf = { it.icon },
