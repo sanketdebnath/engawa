@@ -61,10 +61,6 @@ abstract class BaseActivity<B : ViewBinding> :
 		putDataToExtras(intent)
 		exceptionResolver = entryPoint.exceptionResolverFactory.create(this)
 		enableEdgeToEdge()
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-			// enableEdgeToEdge turns this on, which puts a grey strip under the floating bar with three-button navigation
-			window.isNavigationBarContrastEnforced = false
-		}
 		super.onCreate(savedInstanceState)
 	}
 

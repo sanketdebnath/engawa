@@ -70,8 +70,9 @@ internal fun StripReader(
 	val currentPages by rememberUpdatedState(pages)
 	val list = remember { LazyListState(initialPosition) }
 	val zoom = remember(list, density) { StripZoomState(list, density) }
-	val strip = remember(list, zoom) { StripState(list, zoom) { currentPages } }
-	remember(strip) { strip.restore(initialPosition, initialScroll) }
+	val strip = remember(list, zoom) {
+		StripState(list, zoom) { currentPages }.also { it.restore(initialPosition, initialScroll) }
+	}
 	val controller = remember(strip) { StripController(strip, host, scope) }
 	DisposableEffect(controller) {
 		host.attach(controller)

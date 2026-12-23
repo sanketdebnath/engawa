@@ -69,10 +69,6 @@ class ReaderOverlayController(
 	var safeInsets by mutableStateOf(Insets.NONE)
 		private set
 
-	/** Space of the three navigation buttons. Gesture navigation has none, and picks a readable colour on its own. */
-	var navigationButtons by mutableStateOf(Insets.NONE)
-		private set
-
 	fun toggleControls() = show(if (overlay == ReaderOverlay.NONE) ReaderOverlay.CONTROLS else ReaderOverlay.NONE)
 
 	fun toggleAutoScroll() = show(
@@ -162,8 +158,6 @@ class ReaderOverlayController(
 		gestureInsets = insets.getInsets(WindowInsetsCompat.Type.systemGestures())
 		systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 		safeInsets = Insets.max(systemBars, insets.getInsets(WindowInsetsCompat.Type.displayCutout()))
-		val buttons = insets.getInsets(WindowInsetsCompat.Type.tappableElement())
-		navigationButtons = Insets.of(buttons.left, 0, buttons.right, buttons.bottom)
 		binding.infoBar.updatePadding(top = systemBars.top)
 		updateBottomInset()
 		val topBarHeight = if (overlay.hasControls) root.resources.resolveDp(TOP_BAR_HEIGHT) else 0

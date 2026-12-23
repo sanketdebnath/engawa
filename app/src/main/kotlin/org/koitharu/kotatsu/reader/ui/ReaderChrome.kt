@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionOnScreen
@@ -154,7 +153,7 @@ private fun AnimatedVisibilityScope.Controls(
 	BoxWithConstraints(
 		Modifier
 			.fillMaxSize()
-			.systemBarScrim(this, controller.safeInsets.top, controller.navigationButtons)
+			.statusBarScrim(this, controller.safeInsets.top)
 			.safePadding(controller.safeInsets),
 	) {
 		val isShort = maxHeight < ShortScreen
@@ -292,24 +291,12 @@ private fun AnimatedVisibilityScope.AutoScroll(
 
 /** The clock and icons of the system follow the theme, not the page, so they need a ground of their own. */
 @Composable
-private fun Modifier.systemBarScrim(scope: AnimatedVisibilityScope, statusBar: Int, buttons: Insets): Modifier {
+private fun Modifier.statusBarScrim(scope: AnimatedVisibilityScope, height: Int): Modifier {
 	val color = MaterialTheme.colorScheme.surface
 	val alpha by scope.transition.animateFloat(label = "scrim") { state ->
 		if (state == EnterExitState.Visible) SCRIM_ALPHA else 0f
 	}
-	return drawBehind {
-		val top = statusBar.toFloat()
-		val height = size.height - top
-		drawRect(color, size = size.copy(height = top), alpha = alpha)
-		drawRect(color, Offset(0f, top), Size(buttons.left.toFloat(), height), alpha)
-		drawRect(color, Offset(size.width - buttons.right, top), Size(buttons.right.toFloat(), height), alpha)
-		drawRect(
-			color = color,
-			topLeft = Offset(0f, size.height - buttons.bottom),
-			size = size.copy(height = buttons.bottom.toFloat()),
-			alpha = alpha,
-		)
-	}
+	return drawBehind { drawRect(color, size = size.copy(height = height.toFloat()), alpha = alpha) }
 }
 
 @Composable
