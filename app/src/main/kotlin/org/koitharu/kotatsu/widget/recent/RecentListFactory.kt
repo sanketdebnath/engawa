@@ -28,8 +28,8 @@ import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 
 class RecentListFactory(
 	private val context: Context,
-	private val historyRepository: HistoryRepository,
-	private val mangaDataRepository: MangaDataRepository,
+	private val historyRepository: Lazy<HistoryRepository>,
+	private val mangaDataRepository: Lazy<MangaDataRepository>,
 	private val coilLazy: Lazy<ImageLoader>,
 	private val settings: AppSettings,
 ) : RemoteViewsService.RemoteViewsFactory {
@@ -51,7 +51,7 @@ class RecentListFactory(
 
 	override fun onDataSetChanged() {
 		val data = if (settings.appPassword.isNullOrEmpty()) {
-			runBlocking { historyRepository.getList(0, 10) }
+			runBlocking { historyRepository.get().getList(0, 10) }
 		} else {
 			emptyList()
 		}
@@ -90,8 +90,8 @@ class RecentListFactory(
 
 	// Reads only the database: a widget must not start loading chapters from a source
 	private fun progressOf(mangaId: Long): String? = runBlocking {
-		val history = historyRepository.observeOne(mangaId).first() ?: return@runBlocking null
-		val number = mangaDataRepository.findMangaById(mangaId, withChapters = true)
+		val history = historyRepository.get().observeOne(mangaId).first() ?: return@runBlocking null
+		val number = mangaDataRepository.get().findMangaById(mangaId, withChapters = true)
 			?.chapters
 			?.find { it.id == history.chapterId }
 			?.numberString()

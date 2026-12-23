@@ -13,11 +13,12 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class RecentWidgetService : RemoteViewsService() {
 
+	// Lazy, because a service starts on the main thread, and these create the network client
 	@Inject
-	lateinit var historyRepository: HistoryRepository
+	lateinit var historyRepository: Lazy<HistoryRepository>
 
 	@Inject
-	lateinit var mangaDataRepository: MangaDataRepository
+	lateinit var mangaDataRepository: Lazy<MangaDataRepository>
 
 	@Inject
 	lateinit var settings: AppSettings
