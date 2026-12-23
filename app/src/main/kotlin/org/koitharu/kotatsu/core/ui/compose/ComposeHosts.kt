@@ -39,6 +39,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.viewbinding.ViewBinding
 import coil3.ImageLoader
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import dev.chrisbanes.haze.HazeState
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
@@ -114,6 +116,11 @@ abstract class ComposeSheet : BaseAdaptiveSheet<ComposeBinding>() {
 		super.onStart()
 		// The sheet draws its own shape
 		dialog?.findViewById<View>(materialR.id.design_bottom_sheet)?.background = null
+		// Half open, the footer of a tall sheet would start below the screen
+		(dialog as? BottomSheetDialog)?.behavior?.takeIf { it.isFitToContents }?.let {
+			it.skipCollapsed = true
+			it.state = BottomSheetBehavior.STATE_EXPANDED
+		}
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat = insets

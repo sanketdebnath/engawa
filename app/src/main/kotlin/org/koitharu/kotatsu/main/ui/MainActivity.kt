@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,6 +97,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), BottomNavOwner, Librar
 
 		viewModel.onOpenReader.observeEvent(this) { router.openReader(it) }
 		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.container, null))
+		searchViewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.searchOverlay, null))
 		viewModel.feedCounter.observe(this) { mainBarState = mainBarState.copy(feedCount = it) }
 		viewModel.onFirstStart.observeEvent(this) { router.showWelcomeSheet() }
 	}
@@ -151,11 +153,24 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), BottomNavOwner, Librar
 		isSearchOpen = isOpen
 		val searchRouter = router
 		viewBinding.searchOverlay.setContent {
+			LaunchedEffect(isSearchOpen) { setSectionsAccessible(!isSearchOpen) }
 			if (isSearchOpen) {
 				EngawaTheme(imageLoader) {
 					SearchOverlay(searchViewModel, searchCardViewModel, searchRouter) { isSearchOpen = false }
 				}
 			}
+		}
+	}
+
+	/** Search only covers the sections, so a screen reader would still find them behind it. */
+	private fun setSectionsAccessible(isAccessible: Boolean) {
+		val mode = if (isAccessible) {
+			View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+		} else {
+			View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+		}
+		listOfNotNull(viewBinding.container, viewBinding.mainBar, viewBinding.mainRail).forEach {
+			it.importantForAccessibility = mode
 		}
 	}
 
