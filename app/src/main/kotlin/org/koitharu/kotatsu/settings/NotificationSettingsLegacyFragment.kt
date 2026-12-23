@@ -16,11 +16,11 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
+import org.koitharu.kotatsu.settings.compose.DisabledRow
 import org.koitharu.kotatsu.settings.compose.LinkRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
 import org.koitharu.kotatsu.settings.compose.setting
-import org.koitharu.kotatsu.settings.tracker.DisabledRow
 import org.koitharu.kotatsu.settings.utils.RingtonePickContract
 
 @AndroidEntryPoint

@@ -9,9 +9,9 @@ import androidx.core.content.edit
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.settings.appearance.DisabledRow
 import org.koitharu.kotatsu.settings.appearance.SettingSwitch
 import org.koitharu.kotatsu.settings.compose.ChoiceRow
+import org.koitharu.kotatsu.settings.compose.DisabledRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
 import org.koitharu.kotatsu.settings.compose.SliderSettingRow
@@ -69,10 +69,10 @@ class ReaderMoreSettingsFragment : SettingsPageFragment(R.string.settings_reader
 					)
 				} else {
 					DisabledRow(
-						key = AppSettings.KEY_WEBTOON_ZOOM_OUT,
 						title = title,
-						value = stringResource(R.string.percent_string_pattern, zoomOut.toString()),
+						support = stringResource(R.string.percent_string_pattern, zoomOut.toString()),
 						corners = corners,
+						modifier = Modifier.setting(AppSettings.KEY_WEBTOON_ZOOM_OUT),
 					)
 				}
 			}

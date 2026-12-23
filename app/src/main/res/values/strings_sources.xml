@@ -32,7 +32,6 @@
 	<string name="source_unpin">Stop keeping at the front</string>
 	<string name="feed_check_now">Check for new chapters</string>
 	<string name="feed_show_covers">Show covers at the top</string>
-	<string name="feed_empty">No new chapters yet</string>
 	<string name="feed_read">Read %1$s</string>
 	<plurals name="source_in_library">
 		<item quantity="one">%1$d in your library</item>
