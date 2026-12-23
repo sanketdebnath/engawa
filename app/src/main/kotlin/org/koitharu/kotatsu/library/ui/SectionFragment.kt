@@ -1,0 +1,129 @@
+package org.koitharu.kotatsu.library.ui
+
+import android.content.Context
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.ImageLoader
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
+import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
+import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.observeAsFlow
+import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
+import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
+import org.koitharu.kotatsu.core.ui.util.ReversibleAction
+import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
+import org.koitharu.kotatsu.core.util.ext.EventFlow
+import org.koitharu.kotatsu.main.ui.MainViewModel
+import org.koitharu.kotatsu.main.ui.owners.LibraryHost
+import javax.inject.Inject
+
+/** A main section drawn in Compose, with its own header. */
+abstract class SectionFragment : Fragment(), HeaderListener {
+
+	@Inject
+	lateinit var settings: AppSettings
+
+	@Inject
+	lateinit var imageLoader: ImageLoader
+
+	protected lateinit var exceptionResolver: ExceptionResolver
+		private set
+
+	private val mainViewModel by activityViewModels<MainViewModel>()
+
+	/** Emits when the open section is tapped again. */
+	protected val scrollToStartRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+	protected val libraryHost: LibraryHost?
+		get() = activity as? LibraryHost
+
+	@Composable
+	protected abstract fun Section()
+
+	override fun onAttach(context: Context) {
+		super.onAttach(context)
+		exceptionResolver = EntryPointAccessors.fromApplication<BaseActivityEntryPoint>(context)
+			.exceptionResolverFactory
+			.create(this)
+	}
+
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+		ComposeView(inflater.context).apply {
+			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+			setContent {
+				EngawaTheme(imageLoader, libraryHost?.glassState) { Section() }
+			}
+		}
+
+	override fun onDestroyView() {
+		libraryHost?.setMainBarVisible(true)
+		super.onDestroyView()
+	}
+
+	fun scrollToStart() {
+		scrollToStartRequests.tryEmit(Unit)
+	}
+
+	override fun onSearchClick() {
+		libraryHost?.openSearch()
+	}
+
+	override fun onSettingsClick() = router.openSettings()
+
+	override fun onGridToggle() {
+		settings.isLibraryGrid = !settings.isLibraryGrid
+	}
+
+	@Composable
+	protected fun isGridState(): State<Boolean> = remember {
+		settings.observeAsFlow(AppSettings.KEY_LIBRARY_GRID) { isLibraryGrid }
+	}.collectAsStateWithLifecycle(settings.isLibraryGrid)
+
+	/** Menu entries that every section ends with. */
+	@Composable
+	protected fun commonMenu(): List<LibraryMenuItem> {
+		val isIncognito by mainViewModel.isIncognitoModeEnabled.collectAsStateWithLifecycle()
+		val update by mainViewModel.appUpdate.collectAsStateWithLifecycle()
+		return listOfNotNull(
+			LibraryMenuItem(stringResource(R.string.incognito_mode), R.drawable.ic_incognito, isIncognito) {
+				mainViewModel.setIncognitoMode(!isIncognito)
+			},
+			update?.let {
+				LibraryMenuItem(stringResource(R.string.deck_app_update), R.drawable.ic_app_update) {
+					router.openAppUpdate()
+				}
+			},
+		)
+	}
+
+	/** Shows errors and undoable actions as snackbars. */
+	@Composable
+	protected fun EventEffects(onError: EventFlow<Throwable>, onActionDone: EventFlow<ReversibleAction>) {
+		LaunchedEffect(onError, onActionDone) {
+			val hostView = requireView()
+			val errorObserver = SnackbarErrorObserver(hostView, this@SectionFragment, exceptionResolver, null)
+			val actionObserver = ReversibleActionObserver(hostView)
+			launch { onError.filterNotNull().collect { it.consume(errorObserver) } }
+			launch { onActionDone.filterNotNull().collect { it.consume(actionObserver) } }
+		}
+	}
+}

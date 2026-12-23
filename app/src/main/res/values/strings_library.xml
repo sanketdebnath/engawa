@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="glass">Glass bars</string>
+	<string name="glass_summary">Blur what is behind the floating bars. Needs Android 12 or newer</string>
+	<string name="updated_empty">Nothing new yet</string>
+	<string name="updated_empty_hint">Manga with new chapters show up here</string>
+	<string name="deck_show_grid">Show all as a grid</string>
+	<string name="deck_show_cards">Show one at a time</string>
+	<string name="deck_turn_over">Turn over %1$s</string>
+	<string name="deck_show_title">Show %1$s</string>
+	<string name="deck_show_cover">Show the cover</string>
+	<string name="deck_show_back">Chapters and details</string>
+	<string name="deck_open_full">Open full page</string>
+	<string name="deck_start_reading">Start reading</string>
+	<string name="deck_read_again">Read again</string>
+	<string name="deck_new_count">%1$d new</string>
+	<string name="deck_position">%1$s, page %2$d</string>
+	<string name="deck_page">Page %1$d</string>
+	<string name="deck_select">Select</string>
+	<string name="deck_position_new">%1$s, %2$d new</string>
+	<string name="deck_read_all">Read all %1$s</string>
+	<string name="deck_tracking_value">%1$s, chapter %2$d</string>
+	<string name="deck_first_cover">Your first cover goes here</string>
+	<string name="deck_first_cover_hint">Open a manga and it waits for you here</string>
+	<string name="deck_explore_sources">Explore sources</string>
+	<string name="deck_load_failed">This did not load</string>
+	<string name="deck_no_chapters">No chapters found</string>
+	<string name="deck_stop_selecting">Stop selecting</string>
+	<string name="deck_selected_count">%1$d selected</string>
+	<string name="deck_tracking">Tracking</string>
+	<string name="deck_status">Status</string>
+	<string name="deck_edit_categories">Edit categories</string>
+	<string name="deck_refresh">Refresh</string>
+	<string name="deck_app_update">Update Engawa</string>
+	<plurals name="deck_show_read">
+		<item quantity="one">Show %1$d read chapter</item>
+		<item quantity="other">Show %1$d read chapters</item>
+	</plurals>
+	<plurals name="deck_hide_read">
+		<item quantity="one">Hide %1$d read chapter</item>
+		<item quantity="other">Hide %1$d read chapters</item>
+	</plurals>
+</resources>

@@ -1,0 +1,251 @@
+package org.koitharu.kotatsu.library.ui
+
+import android.Manifest
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.core.net.toFile
+import androidx.core.net.toUri
+import androidx.core.os.bundleOf
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.DEFAULT_ARGS_KEY
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import com.google.android.material.snackbar.Snackbar
+import dagger.hilt.android.AndroidEntryPoint
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.LocalMangaSource
+import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.util.ShareHelper
+import org.koitharu.kotatsu.core.util.ext.observeEvent
+import org.koitharu.kotatsu.core.util.ext.tryLaunch
+import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerViewModel
+import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment.Companion.NO_ID
+import org.koitharu.kotatsu.favourites.ui.list.FavouritesListViewModel
+import org.koitharu.kotatsu.filter.ui.FilterCoordinator
+import org.koitharu.kotatsu.history.ui.HistoryListMenuProvider
+import org.koitharu.kotatsu.history.ui.HistoryListViewModel
+import org.koitharu.kotatsu.list.ui.config.ListConfigSection
+import org.koitharu.kotatsu.list.ui.model.EmptyState
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.local.ui.LocalListViewModel
+import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.remotelist.ui.RemoteListFragment
+import org.koitharu.kotatsu.settings.storage.RequestStorageManagerPermissionContract
+import org.koitharu.kotatsu.suggestions.ui.SuggestionsViewModel
+import org.koitharu.kotatsu.tracker.ui.updates.UpdatesViewModel
+
+private const val STATE_CATEGORY = "category"
+
+@AndroidEntryPoint
+class HistoryDeckFragment : LibraryFragment() {
+
+	override val viewModel by viewModels<HistoryListViewModel>()
+	override val actions = LibraryAction.entries
+	override val listConfigSection = ListConfigSection.History
+
+	@Composable
+	override fun title() = stringResource(R.string.history)
+
+	@Composable
+	override fun sectionMenu(): List<LibraryMenuItem> {
+		val isStatsEnabled by viewModel.isStatsEnabled.collectAsStateWithLifecycle()
+		return listOfNotNull(
+			LibraryMenuItem(stringResource(R.string.statistics), R.drawable.ic_timelapse) { router.openStatistic() }
+				.takeIf { isStatsEnabled },
+			LibraryMenuItem(stringResource(R.string.clear_history), R.drawable.ic_delete_all) {
+				HistoryListMenuProvider(requireContext(), router, viewModel).showClearHistoryDialog()
+			},
+		)
+	}
+
+	override fun onLoadMore() = viewModel.requestMoreItems()
+
+	override fun onRemove(items: List<MangaListModel>) = viewModel.removeFromHistory(items.ids())
+
+	override fun onMarkRead(manga: Set<Manga>) = viewModel.markAsRead(manga)
+}
+
+@AndroidEntryPoint
+class FavouritesDeckFragment : LibraryFragment() {
+
+	private val containerViewModel by viewModels<FavouritesContainerViewModel>()
+	private var categoryId by mutableLongStateOf(NO_ID)
+
+	/** One list per category, kept while the section is open so that switching back is instant. */
+	override val viewModel: FavouritesListViewModel
+		get() {
+			val extras = MutableCreationExtras(defaultViewModelCreationExtras)
+			extras[DEFAULT_ARGS_KEY] = bundleOf(AppRouter.KEY_ID to categoryId)
+			return ViewModelProvider.create(viewModelStore, defaultViewModelProviderFactory, extras)[
+				"favourites_$categoryId", FavouritesListViewModel::class,
+			]
+		}
+
+	override val actions = LibraryAction.entries
+	override val listConfigSection: ListConfigSection
+		get() = ListConfigSection.Favorites(categoryId)
+
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		categoryId = savedInstanceState?.getLong(STATE_CATEGORY) ?: NO_ID
+	}
+
+	override fun onSaveInstanceState(outState: Bundle) {
+		super.onSaveInstanceState(outState)
+		outState.putLong(STATE_CATEGORY, categoryId)
+	}
+
+	@Composable
+	override fun title(): String {
+		val categories by containerViewModel.categories.collectAsStateWithLifecycle()
+		return categories.find { it.id == categoryId }?.title ?: stringResource(R.string.favourites)
+	}
+
+	@Composable
+	override fun sectionMenu(): List<LibraryMenuItem> {
+		val categories by containerViewModel.categories.collectAsStateWithLifecycle()
+		val categoryItems = categories.map { category ->
+			LibraryMenuItem(
+				title = category.title ?: stringResource(R.string.all_favourites),
+				isSelected = category.id == categoryId,
+			) { categoryId = category.id }
+		}
+		return categoryItems + LibraryMenuItem(stringResource(R.string.deck_edit_categories), R.drawable.ic_edit) {
+			router.openFavoriteCategories()
+		}
+	}
+
+	override fun onLoadMore() = viewModel.requestMoreItems()
+
+	override fun onRemove(items: List<MangaListModel>) = viewModel.removeFromFavourites(items.ids())
+
+	override fun onMarkRead(manga: Set<Manga>) = viewModel.markAsRead(manga)
+}
+
+@AndroidEntryPoint
+class LocalDeckFragment : LibraryFragment(), FilterCoordinator.Owner {
+
+	private val permissionRequestLauncher = registerForActivityResult(
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			RequestStorageManagerPermissionContract()
+		} else {
+			ActivityResultContracts.RequestPermission()
+		},
+	) { isGranted ->
+		if (isGranted) {
+			viewModel.onRefresh()
+		}
+	}
+
+	override val viewModel by viewModels<LocalListViewModel>()
+	override val filterCoordinator: FilterCoordinator
+		get() = viewModel.filterCoordinator
+	override val actions = listOf(LibraryAction.SHARE, LibraryAction.REMOVE, LibraryAction.EDIT)
+	override val listConfigSection = ListConfigSection.General
+	override val isExploreOffered = false
+
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		// FilterCoordinator reads its source from the arguments
+		arguments = (arguments ?: Bundle(1)).apply {
+			putString(RemoteListFragment.ARG_SOURCE, LocalMangaSource.name)
+		}
+	}
+
+	override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+		viewModel.onMangaRemoved.observeEvent(viewLifecycleOwner) {
+			Snackbar.make(view, R.string.removal_completed, Snackbar.LENGTH_SHORT).show()
+		}
+	}
+
+	@Composable
+	override fun title() = stringResource(R.string.on_device)
+
+	@Composable
+	override fun sectionMenu() = listOf(
+		LibraryMenuItem(stringResource(R.string._import), R.drawable.ic_add) { router.showImportDialog() },
+		LibraryMenuItem(stringResource(R.string.filter), R.drawable.ic_filter_menu) { router.showFilterSheet() },
+		LibraryMenuItem(stringResource(R.string.directories), R.drawable.ic_folder_file) {
+			router.openDirectoriesSettings()
+		},
+		LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_sync) { viewModel.onRefresh() },
+	)
+
+	override fun onLoadMore() = viewModel.loadNextPage()
+
+	override fun onEmptyActionClick(state: EmptyState) {
+		if (state.actionStringRes == R.string._import) {
+			router.showImportDialog()
+		} else {
+			super.onEmptyActionClick(state)
+		}
+	}
+
+	override fun onNoticePrimaryClick() {
+		if (!permissionRequestLauncher.tryLaunch(Manifest.permission.READ_EXTERNAL_STORAGE)) {
+			Snackbar.make(requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+		}
+	}
+
+	override fun onNoticeSecondaryClick() = router.openDirectoriesSettings()
+
+	override fun onShare(manga: Set<Manga>) =
+		ShareHelper(requireContext()).shareCbz(manga.map { it.url.toUri().toFile() })
+
+	override fun onRemove(items: List<MangaListModel>) =
+		confirm(R.string.delete_manga, R.string.text_delete_local_manga_batch) { viewModel.delete(items.ids()) }
+}
+
+@AndroidEntryPoint
+class UpdatesDeckFragment : LibraryFragment() {
+
+	override val viewModel by viewModels<UpdatesViewModel>()
+	override val actions = listOf(LibraryAction.DOWNLOAD, LibraryAction.SHARE, LibraryAction.REMOVE)
+	override val listConfigSection = ListConfigSection.Updated
+	override val isExploreOffered = false
+
+	@Composable
+	override fun title() = stringResource(R.string.updated)
+
+	@Composable
+	override fun sectionMenu() = emptyList<LibraryMenuItem>()
+
+	override fun onLoadMore() = Unit
+
+	override fun onRemove(items: List<MangaListModel>) = viewModel.remove(items.ids())
+}
+
+@AndroidEntryPoint
+class SuggestionsDeckFragment : LibraryFragment() {
+
+	override val viewModel by viewModels<SuggestionsViewModel>()
+	override val actions = listOf(LibraryAction.FAVOURITE, LibraryAction.DOWNLOAD, LibraryAction.SHARE)
+	override val listConfigSection = ListConfigSection.Suggestions
+	override val isExploreOffered = false
+
+	@Composable
+	override fun title() = stringResource(R.string.suggestions)
+
+	@Composable
+	override fun sectionMenu() = listOf(
+		LibraryMenuItem(stringResource(R.string.update), R.drawable.ic_sync) {
+			viewModel.updateSuggestions()
+			Snackbar.make(requireView(), R.string.suggestions_updating, Snackbar.LENGTH_LONG).show()
+		},
+	)
+
+	override fun onLoadMore() = Unit
+
+	override fun onRemove(items: List<MangaListModel>) = Unit
+}
+
+private fun List<MangaListModel>.ids(): Set<Long> = mapTo(HashSet(size)) { it.id }

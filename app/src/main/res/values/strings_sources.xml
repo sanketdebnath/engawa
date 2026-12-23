@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="source_add">Add a source</string>
+	<string name="source_add_hint">Find one in your language</string>
+	<string name="source_add_many">Add sources</string>
+	<string name="source_arrange">Arrange sources</string>
+	<string name="source_available">%1$d working sources to choose from</string>
+	<string name="source_open_catalogue">Open the catalogue</string>
+	<string name="source_browse">Browse %1$s</string>
+	<string name="source_do_check">Do the check</string>
+	<string name="source_needs_check">Needs a website check</string>
+	<string name="source_check_hint">It takes a few seconds</string>
+	<string name="source_kept_front">Kept at the front</string>
+	<string name="source_caption_used">%1$s. Last used: %2$s</string>
+	<string name="source_not_opened">Not opened yet</string>
+	<string name="source_none_yet">None yet</string>
+	<string name="source_your_manga">Your manga</string>
+	<string name="source_last_used">Last used</string>
+	<string name="source_sign_in_optional">Optional</string>
+	<string name="source_sign_in_not_needed">Not needed</string>
+	<string name="source_about">About this source</string>
+	<string name="source_show_front">Show the front</string>
+	<string name="source_random">Surprise me</string>
+	<string name="source_website">Open the website</string>
+	<string name="source_slow">Download slowly</string>
+	<string name="source_slow_hint">Helps avoid being blocked</string>
+	<string name="source_check_alerts">Website check alerts</string>
+	<string name="source_check_alerts_hint">Tell me when it needs one</string>
+	<string name="source_more_settings">More settings</string>
+	<string name="source_remove">Remove source</string>
+	<string name="source_pin">Keep at the front</string>
+	<string name="source_unpin">Stop keeping at the front</string>
+	<string name="feed_check_now">Check for new chapters</string>
+	<string name="feed_show_covers">Show covers at the top</string>
+	<string name="feed_empty">No new chapters yet</string>
+	<string name="feed_read">Read %1$s</string>
+	<plurals name="source_in_library">
+		<item quantity="one">%1$d in your library</item>
+		<item quantity="other">%1$d in your library</item>
+	</plurals>
+</resources>

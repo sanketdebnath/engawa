@@ -37,13 +37,14 @@ import org.koitharu.kotatsu.core.util.ext.buildBundle
 import org.koitharu.kotatsu.core.util.ext.setContentDescriptionAndTooltip
 import org.koitharu.kotatsu.core.util.ext.smoothScrollToTop
 import org.koitharu.kotatsu.databinding.NavigationRailFabBinding
-import org.koitharu.kotatsu.explore.ui.ExploreFragment
-import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment
-import org.koitharu.kotatsu.history.ui.HistoryListFragment
-import org.koitharu.kotatsu.local.ui.LocalListFragment
-import org.koitharu.kotatsu.suggestions.ui.SuggestionsFragment
-import org.koitharu.kotatsu.tracker.ui.feed.FeedFragment
-import org.koitharu.kotatsu.tracker.ui.updates.UpdatesFragment
+import org.koitharu.kotatsu.explore.ui.ExploreDeckFragment
+import org.koitharu.kotatsu.library.ui.FavouritesDeckFragment
+import org.koitharu.kotatsu.library.ui.HistoryDeckFragment
+import org.koitharu.kotatsu.library.ui.LocalDeckFragment
+import org.koitharu.kotatsu.library.ui.SectionFragment
+import org.koitharu.kotatsu.library.ui.SuggestionsDeckFragment
+import org.koitharu.kotatsu.library.ui.UpdatesDeckFragment
+import org.koitharu.kotatsu.tracker.ui.feed.FeedDeckFragment
 import java.util.LinkedList
 import com.google.android.material.R as materialR
 
@@ -140,6 +141,24 @@ class MainNavigationDelegate(
 		navBar.menu.findItem(it)?.title
 	}
 
+	/** @return false if the section is not in the bar */
+	fun open(item: NavItem): Boolean {
+		if (navBar.menu.findItem(item.id)?.isVisible != true) {
+			return false
+		}
+		navBar.selectedItemId = item.id
+		return true
+	}
+
+	fun visibleItems(): List<NavItem> = settings.mainNavItems.filter {
+		navBar.menu.findItem(it.id) != null && it.isAvailable(settings)
+	}.take(MAX_ITEM_COUNT)
+
+	fun itemOf(fragment: Fragment): NavItem? {
+		val id = getItemId(fragment)
+		return NavItem.entries.find { it.id == id }
+	}
+
 	fun setCounter(item: NavItem, counter: Int) {
 		setCounter(item.id, counter)
 	}
@@ -185,14 +204,14 @@ class MainNavigationDelegate(
 
 	private fun onNavigationItemSelected(@IdRes itemId: Int): Boolean {
 		val newFragment = when (itemId) {
-			R.id.nav_history -> HistoryListFragment::class.java
-			R.id.nav_favorites -> FavouritesContainerFragment::class.java
-			R.id.nav_explore -> ExploreFragment::class.java
-			R.id.nav_feed -> FeedFragment::class.java
-			R.id.nav_local -> LocalListFragment::class.java
-			R.id.nav_suggestions -> SuggestionsFragment::class.java
+			R.id.nav_history -> HistoryDeckFragment::class.java
+			R.id.nav_favorites -> FavouritesDeckFragment::class.java
+			R.id.nav_explore -> ExploreDeckFragment::class.java
+			R.id.nav_feed -> FeedDeckFragment::class.java
+			R.id.nav_local -> LocalDeckFragment::class.java
+			R.id.nav_suggestions -> SuggestionsDeckFragment::class.java
 			R.id.nav_bookmarks -> AllBookmarksFragment::class.java
-			R.id.nav_updated -> UpdatesFragment::class.java
+			R.id.nav_updated -> UpdatesDeckFragment::class.java
 			else -> return false
 		}
 		if (!setPrimaryFragment(newFragment)) {
@@ -203,14 +222,14 @@ class MainNavigationDelegate(
 	}
 
 	private fun getItemId(fragment: Fragment) = when (fragment) {
-		is HistoryListFragment -> R.id.nav_history
-		is FavouritesContainerFragment -> R.id.nav_favorites
-		is ExploreFragment -> R.id.nav_explore
-		is FeedFragment -> R.id.nav_feed
-		is LocalListFragment -> R.id.nav_local
-		is SuggestionsFragment -> R.id.nav_suggestions
+		is HistoryDeckFragment -> R.id.nav_history
+		is FavouritesDeckFragment -> R.id.nav_favorites
+		is ExploreDeckFragment -> R.id.nav_explore
+		is FeedDeckFragment -> R.id.nav_feed
+		is LocalDeckFragment -> R.id.nav_local
+		is SuggestionsDeckFragment -> R.id.nav_suggestions
 		is AllBookmarksFragment -> R.id.nav_bookmarks
-		is UpdatesFragment -> R.id.nav_updated
+		is UpdatesDeckFragment -> R.id.nav_updated
 		else -> 0
 	}
 
@@ -232,8 +251,10 @@ class MainNavigationDelegate(
 	}
 
 	private fun onNavigationItemReselected() {
-		val recyclerView = (primaryFragment as? RecyclerViewOwner)?.recyclerView ?: return
-		recyclerView.smoothScrollToTop()
+		when (val fragment = primaryFragment) {
+			is SectionFragment -> fragment.scrollToStart()
+			is RecyclerViewOwner -> fragment.recyclerView?.smoothScrollToTop()
+		}
 	}
 
 	private fun onFragmentChanged(fragment: Fragment, fromUser: Boolean) {
@@ -332,6 +353,6 @@ class MainNavigationDelegate(
 
 	companion object {
 
-		const val MAX_ITEM_COUNT = 6
+		const val MAX_ITEM_COUNT = 5
 	}
 }

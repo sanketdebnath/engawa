@@ -63,27 +63,20 @@
 
 	</com.google.android.material.search.SearchView>
 
-	<com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-		android:id="@+id/fab"
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:layout_marginHorizontal="16dp"
-		android:text="@string/_continue"
-		android:visibility="gone"
-		app:icon="@drawable/ic_read"
-		app:layout_anchor="@id/bottomNav"
-		app:layout_anchorGravity="top|end"
-		app:layout_behavior="org.koitharu.kotatsu.main.ui.MainActionButtonBehavior"
-		app:layout_dodgeInsetEdges="bottom"
-		app:layout_insetEdge="bottom"
-		tools:ignore="InconsistentLayout"
-		tools:visibility="visible" />
-
+	<!-- Never shown. It holds the sections that mainBar draws, until the tablet rail is rebuilt too. -->
 	<org.koitharu.kotatsu.core.ui.widgets.SlidingBottomNavigationView
 		android:id="@+id/bottomNav"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_gravity="bottom"
-		android:fitsSystemWindows="false" />
+		android:fitsSystemWindows="false"
+		android:visibility="gone" />
+
+	<androidx.compose.ui.platform.ComposeView
+		android:id="@+id/mainBar"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_gravity="bottom"
+		tools:ignore="InconsistentLayout" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

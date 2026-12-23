@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Ink, paper and vermilion. Roles are described in DESIGN.md -->
+	<color name="engawa_primary">#A93A24</color>
+	<color name="engawa_onPrimary">#FAF6EC</color>
+	<color name="engawa_ground">#F1ECDF</color>
+	<color name="engawa_surface">#FAF6EC</color>
+	<color name="engawa_raised">#E4DCC8</color>
+	<color name="engawa_selected">#D3C9B0</color>
+	<color name="engawa_text">#1C1812</color>
+	<color name="engawa_textMuted">#5A5246</color>
+	<color name="engawa_outline">#7A705F</color>
+	<color name="engawa_error">#BA1A1A</color>
+	<color name="engawa_onError">#FFFFFF</color>
+
+	<style name="ThemeOverlay.Engawa" parent="">
+		<item name="colorPrimary">@color/engawa_primary</item>
+		<item name="colorOnPrimary">@color/engawa_onPrimary</item>
+		<item name="colorPrimaryContainer">@color/engawa_selected</item>
+		<item name="colorOnPrimaryContainer">@color/engawa_text</item>
+		<item name="colorPrimaryInverse">@color/engawa_primary</item>
+		<item name="colorSecondary">@color/engawa_text</item>
+		<item name="colorOnSecondary">@color/engawa_ground</item>
+		<item name="colorSecondaryContainer">@color/engawa_selected</item>
+		<item name="colorOnSecondaryContainer">@color/engawa_text</item>
+		<item name="colorTertiary">@color/engawa_textMuted</item>
+		<item name="colorOnTertiary">@color/engawa_ground</item>
+		<item name="colorTertiaryContainer">@color/engawa_raised</item>
+		<item name="colorOnTertiaryContainer">@color/engawa_text</item>
+		<item name="colorError">@color/engawa_error</item>
+		<item name="colorOnError">@color/engawa_onError</item>
+		<item name="android:colorBackground">@color/engawa_ground</item>
+		<item name="colorOnBackground">@color/engawa_text</item>
+		<item name="colorSurface">@color/engawa_ground</item>
+		<item name="colorOnSurface">@color/engawa_text</item>
+		<item name="colorSurfaceVariant">@color/engawa_raised</item>
+		<item name="colorOnSurfaceVariant">@color/engawa_textMuted</item>
+		<item name="colorOutline">@color/engawa_outline</item>
+		<item name="colorOutlineVariant">@color/engawa_selected</item>
+		<item name="colorSurfaceInverse">@color/engawa_text</item>
+		<item name="colorOnSurfaceInverse">@color/engawa_ground</item>
+		<item name="colorSurfaceDim">@color/engawa_raised</item>
+		<item name="colorSurfaceBright">@color/engawa_surface</item>
+		<item name="colorSurfaceContainerLowest">@color/engawa_ground</item>
+		<item name="colorSurfaceContainerLow">@color/engawa_surface</item>
+		<item name="colorSurfaceContainer">@color/engawa_surface</item>
+		<item name="colorSurfaceContainerHigh">@color/engawa_raised</item>
+		<item name="colorSurfaceContainerHighest">@color/engawa_selected</item>
+	</style>
+</resources>

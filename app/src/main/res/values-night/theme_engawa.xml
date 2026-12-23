@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<color name="engawa_primary">#E0623F</color>
+	<color name="engawa_onPrimary">#14110D</color>
+	<color name="engawa_ground">#14110D</color>
+	<color name="engawa_surface">#1F1A14</color>
+	<color name="engawa_raised">#2B251C</color>
+	<color name="engawa_selected">#3D3528</color>
+	<color name="engawa_text">#E9E2D3</color>
+	<color name="engawa_textMuted">#ACA393</color>
+	<color name="engawa_outline">#8A8070</color>
+	<color name="engawa_error">#FFB4AB</color>
+	<color name="engawa_onError">#690005</color>
+</resources>

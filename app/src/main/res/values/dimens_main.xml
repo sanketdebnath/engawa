@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<dimen name="main_bar_margin">12dp</dimen>
+	<!-- The bar is 64dp high -->
+	<dimen name="main_bar_space">76dp</dimen>
+</resources>

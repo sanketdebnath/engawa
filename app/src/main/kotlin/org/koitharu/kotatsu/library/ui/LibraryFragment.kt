@@ -1,0 +1,174 @@
+package org.koitharu.kotatsu.library.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.alternatives.ui.AutoFixService
+import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
+import org.koitharu.kotatsu.core.nav.ReaderIntent
+import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
+import org.koitharu.kotatsu.core.util.ShareHelper
+import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
+import org.koitharu.kotatsu.list.domain.ListFilterOption
+import org.koitharu.kotatsu.list.domain.QuickFilterListener
+import org.koitharu.kotatsu.list.ui.MangaListViewModel
+import org.koitharu.kotatsu.list.ui.config.ListConfigSection
+import org.koitharu.kotatsu.list.ui.model.EmptyState
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.reader.ui.ReaderState
+
+/** Shows one main section as a Deck or a grid. Sections differ only in their list, menu and actions. */
+abstract class LibraryFragment : SectionFragment(), LibraryListener {
+
+	protected abstract val viewModel: MangaListViewModel
+
+	protected abstract val actions: List<LibraryAction>
+
+	protected abstract val listConfigSection: ListConfigSection
+
+	protected open val isExploreOffered = true
+
+	private val cardViewModel by viewModels<DeckCardViewModel>()
+
+	@Composable
+	protected abstract fun title(): String
+
+	/** Entries of this section. The entries every section shares are added after them. */
+	@Composable
+	protected abstract fun sectionMenu(): List<LibraryMenuItem>
+
+	protected abstract fun onRemove(items: List<MangaListModel>)
+
+	@Composable
+	override fun Section() {
+		val listViewModel = viewModel
+		val content by listViewModel.content.collectAsStateWithLifecycle()
+		val state = remember(content) { content.toLibraryState() }
+		val gridScale by listViewModel.gridScale.collectAsStateWithLifecycle()
+		val isGrid by isGridState()
+		val progress by cardViewModel.progress.collectAsStateWithLifecycle()
+		val back by cardViewModel.back.collectAsStateWithLifecycle()
+		EventEffects(listViewModel.onError, listViewModel.onActionDone)
+		// Another list means another deck: place, turned side and selection must not carry over
+		key(listViewModel) {
+			LibraryScreen(
+				title = title(),
+				menu = sectionMenu() + LibraryMenuItem(
+					title = stringResource(R.string.list_options),
+					icon = R.drawable.ic_list_detailed,
+				) { router.showListConfigSheet(listConfigSection) } + commonMenu(),
+				state = state,
+				isGrid = isGrid,
+				gridScale = gridScale,
+				actions = actions,
+				progress = progress,
+				back = back,
+				scrollToStart = scrollToStartRequests,
+				firstCoverAction = if (isExploreOffered && libraryHost != null) {
+					{ libraryHost?.openExplore() }
+				} else {
+					null
+				},
+				onCardChange = { item, isTurned -> cardViewModel.showCard(item?.toMangaWithOverride(), isTurned) },
+				onRetryBack = cardViewModel::retry,
+				listener = this,
+			)
+		}
+	}
+
+	override fun onRead(item: MangaListModel, progress: DeckProgress?) {
+		val firstChapterId = progress?.firstChapterId
+		if (progress?.isCompleted == true && firstChapterId != null) {
+			onChapterClick(item, firstChapterId)
+		} else {
+			router.openReader(item.toMangaWithOverride())
+		}
+	}
+
+	override fun onChapterClick(item: MangaListModel, chapterId: Long) {
+		// Reopening the chapter in progress continues at its page
+		val current = (cardViewModel.back.value as? DeckBack.Ready)
+			?.takeIf { it.mangaId == item.id && !it.isFinished }
+			?.history
+			?.takeIf { it.chapterId == chapterId }
+		router.openReader(
+			ReaderIntent.Builder(requireContext())
+				.manga(item.toMangaWithOverride())
+				.state(current?.let(::ReaderState) ?: ReaderState(chapterId, 0, 0))
+				.build(),
+		)
+	}
+
+	override fun onOpenDetails(item: MangaListModel) = router.openDetails(item.toMangaWithOverride())
+
+	override fun onFavouriteClick(item: MangaListModel) = router.showFavoriteDialog(item.manga)
+
+	override fun onDownloadClick(item: MangaListModel) = router.showDownloadDialog(item.manga, view)
+
+	override fun onFilterClick(option: ListFilterOption) {
+		(viewModel as? QuickFilterListener)?.toggleFilterOption(option)
+	}
+
+	override fun onEmptyActionClick(state: EmptyState) {
+		(viewModel as? QuickFilterListener)?.clearFilter()
+	}
+
+	override fun onRetryClick(error: Throwable) {
+		if (!ExceptionResolver.canResolve(error)) {
+			viewModel.onRetry()
+			return
+		}
+		viewLifecycleScope.launch {
+			if (exceptionResolver.resolve(error)) {
+				viewModel.onRetry()
+			}
+		}
+	}
+
+	override fun onNoticePrimaryClick() = Unit
+
+	override fun onNoticeSecondaryClick() = Unit
+
+	override fun onSelectionModeChanged(isSelecting: Boolean) {
+		libraryHost?.setMainBarVisible(!isSelecting)
+	}
+
+	override fun onSelectionAction(action: LibraryAction, items: List<MangaListModel>) {
+		val manga = items.mapTo(LinkedHashSet(items.size)) { it.manga }
+		when (action) {
+			LibraryAction.FAVOURITE -> router.showFavoriteDialog(manga)
+			LibraryAction.DOWNLOAD -> router.showDownloadDialog(manga, view)
+			LibraryAction.SHARE -> onShare(manga)
+			LibraryAction.REMOVE -> onRemove(items)
+			LibraryAction.EDIT -> router.openMangaOverrideConfig(manga.first())
+			LibraryAction.MARK_READ -> confirm(R.string.mark_as_completed, R.string.mark_as_completed_prompt) {
+				onMarkRead(manga)
+			}
+
+			LibraryAction.FIX -> confirm(R.string.fix, R.string.manga_fix_prompt) {
+				AutoFixService.start(requireContext(), manga.mapTo(HashSet()) { it.id })
+			}
+		}
+	}
+
+	protected open fun onShare(manga: Set<Manga>) = ShareHelper(requireContext()).shareMangaLinks(manga)
+
+	protected open fun onMarkRead(manga: Set<Manga>) = Unit
+
+	protected fun confirm(title: Int, message: Int, onConfirm: () -> Unit) {
+		buildAlertDialog(requireContext(), isCentered = true) {
+			setTitle(title)
+			setMessage(message)
+			setNegativeButton(android.R.string.cancel, null)
+			setPositiveButton(android.R.string.ok) { _, _ -> onConfirm() }
+		}.show()
+	}
+}

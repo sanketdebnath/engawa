@@ -19,6 +19,11 @@ import org.koitharu.kotatsu.explore.data.SourcesSortOrder
 import org.koitharu.kotatsu.parsers.network.CloudFlareHelper
 import org.koitharu.kotatsu.parsers.network.CloudFlareHelper.PROTECTION_CAPTCHA
 
+class SourceLibraryCount(
+	val source: String,
+	val count: Int,
+)
+
 @Dao
 abstract class MangaSourcesDao {
 
@@ -36,6 +41,15 @@ abstract class MangaSourcesDao {
 
 	@Query("SELECT * FROM sources ORDER BY pinned DESC, sort_key")
 	abstract fun observeAll(): Flow<List<MangaSourceEntity>>
+
+	@Query(
+		"""
+		SELECT source, COUNT(*) AS count FROM manga WHERE manga_id IN (
+			SELECT manga_id FROM favourites WHERE deleted_at = 0 UNION SELECT manga_id FROM history WHERE deleted_at = 0
+		) GROUP BY source
+		""",
+	)
+	abstract fun observeLibraryCounts(): Flow<List<SourceLibraryCount>>
 
 	@Query("SELECT enabled FROM sources WHERE source = :source")
 	abstract fun observeIsEnabled(source: String): Flow<Boolean>

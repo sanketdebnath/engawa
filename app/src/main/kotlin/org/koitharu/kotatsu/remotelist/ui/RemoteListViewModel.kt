@@ -58,7 +58,7 @@ open class RemoteListViewModel @Inject constructor(
 	settings: AppSettings,
 	protected val mangaListMapper: MangaListMapper,
 	private val exploreRepository: ExploreRepository,
-	sourcesRepository: MangaSourcesRepository,
+	private val sourcesRepository: MangaSourcesRepository,
 	mangaDataRepository: MangaDataRepository,
 	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>
 ) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges), FilterCoordinator.Owner {
@@ -155,6 +155,7 @@ open class RemoteListViewModel @Inject constructor(
 				val prevList = mangaList.value.orEmpty()
 				if (!append) {
 					mangaList.value = list.distinctById()
+					sourcesRepository.trackCovers(source, list)
 				} else if (list.isNotEmpty()) {
 					mangaList.value = (prevList + list).distinctById()
 				}

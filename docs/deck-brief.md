@@ -28,7 +28,7 @@ One reader, often at night and one-handed, wants to get back into a manga in sec
 ## Rules
 
 - Material 3 Expressive components, Roboto Flex, large rounded shapes, springy motion.
-- Mira's ink, paper and vermilion palette, dark and light.
+- Mira's ink, paper and vermilion palette, dark, light and AMOLED. No other colour themes (decided 2026-12-23).
 - Glass only on floating bars, buttons and sheets. A setting turns it off. Text on glass over a page uses the denser glass.
 - Touch targets are at least 48 dp. Text contrast is at least 4.5:1.
 - With reduced motion, the card changes sides without turning.
@@ -45,5 +45,4 @@ One reader, often at night and one-handed, wants to get back into a manga in sec
 
 - The replacement sync server.
 - How Engawa and Mira connect.
-- Whether the 11 Kotatsu colour themes may go. The mockups keep only Engawa and wallpaper colours.
 - Which five sections show by default. The mockups use History, Favourites, Explore, Feed and On device.
