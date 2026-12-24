@@ -334,9 +334,9 @@ private fun SourceFront(
 					covers = item.card.covers,
 					coverWidth = 142.dp,
 					modifier = Modifier
+						.grayedIf(isBroken)
 						.fillMaxWidth()
-						.padding(top = 44.dp)
-						.grayedIf(isBroken),
+						.padding(top = 44.dp, bottom = 36.dp),
 				)
 			}
 		}

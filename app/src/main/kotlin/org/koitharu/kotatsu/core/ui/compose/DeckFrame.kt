@@ -147,6 +147,7 @@ private fun <T> DeckCards(
 			pageSize = PageSize.Fixed(cardWidth),
 			beyondViewportPageCount = 1,
 			pageSpacing = CardGap,
+			flingBehavior = rememberCardFling(pagerState),
 			verticalAlignment = Alignment.CenterVertically,
 			key = { index -> key(latestItems()[index]) },
 		) { page ->

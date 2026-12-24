@@ -55,6 +55,7 @@ internal fun SourceDeckItem.color(): Color = when (this) {
 private val BrokenSourceColor = Color(0xFF33303A)
 private val GrayFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
+/** The filter cuts off what is drawn outside the element, so the padding for turned covers comes after this. */
 internal fun Modifier.grayedIf(isGray: Boolean): Modifier =
 	if (isGray) graphicsLayer { colorFilter = GrayFilter } else this
 
@@ -157,9 +158,9 @@ internal fun SourceTile(
 						covers = item.card.covers,
 						coverWidth = 74.dp,
 						modifier = Modifier
+							.grayedIf(item.card.isBroken)
 							.fillMaxWidth()
-							.padding(top = 18.dp)
-							.grayedIf(item.card.isBroken),
+							.padding(top = 18.dp, bottom = 20.dp),
 					)
 				}
 

@@ -303,11 +303,15 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 			LibraryAction.SHARE -> onShare(manga)
 			LibraryAction.REMOVE -> onRemove(items)
 			LibraryAction.EDIT -> router.openMangaOverrideConfig(manga.first())
-			LibraryAction.MARK_READ -> confirm(R.string.mark_as_completed, R.string.mark_as_completed_prompt) {
+			LibraryAction.MARK_READ -> confirm(
+				title = R.string.mark_as_completed,
+				message = R.string.mark_as_completed_prompt,
+				action = R.string.mark_as_completed,
+			) {
 				onMarkRead(manga)
 			}
 
-			LibraryAction.FIX -> confirm(R.string.fix, R.string.manga_fix_prompt) {
+			LibraryAction.FIX -> confirm(R.string.fix, R.string.manga_fix_prompt, R.string.move_action) {
 				AutoFixService.start(requireContext(), manga.mapTo(HashSet()) { it.id })
 			}
 		}
@@ -317,13 +321,13 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 
 	protected open fun onMarkRead(manga: Set<Manga>) = Unit
 
-	protected fun confirm(title: Int, message: Int, onConfirm: () -> Unit) {
+	protected fun confirm(title: Int, message: Int, action: Int, onConfirm: () -> Unit) {
 		requireContext().showDialog(
 			title = getString(title),
 			message = getString(message),
 			actions = listOf(
 				DialogAction(getString(android.R.string.cancel)),
-				DialogAction(getString(android.R.string.ok), isPrimary = true, onClick = onConfirm),
+				DialogAction(getString(action), isPrimary = true, onClick = onConfirm),
 			),
 		)
 	}

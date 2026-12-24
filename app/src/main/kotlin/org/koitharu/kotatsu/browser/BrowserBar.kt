@@ -124,7 +124,7 @@ private fun AddressBar(state: BrowserBarState, onClose: () -> Unit, onReload: ()
 					)
 				}
 			}
-			HeaderButton(R.drawable.ic_retry, stringResource(R.string.browser_reload), onClick = onReload)
+			HeaderButton(R.drawable.ic_refresh, stringResource(R.string.browser_reload), onClick = onReload)
 		}
 	}
 }

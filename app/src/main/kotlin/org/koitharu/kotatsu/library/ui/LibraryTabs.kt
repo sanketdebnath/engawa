@@ -236,7 +236,9 @@ class LocalDeckFragment : FilterableLibraryFragment() {
 		ShareHelper(requireContext()).shareCbz(manga.map { it.url.toUri().toFile() })
 
 	override fun onRemove(items: List<MangaListModel>) =
-		confirm(R.string.delete_manga, R.string.text_delete_local_manga_batch) { viewModel.delete(items.ids()) }
+		confirm(R.string.delete_manga, R.string.text_delete_local_manga_batch, R.string.delete) {
+			viewModel.delete(items.ids())
+		}
 }
 
 @AndroidEntryPoint

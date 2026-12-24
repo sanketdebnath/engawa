@@ -388,7 +388,7 @@
     <string name="find_similar">Find similar</string>
     <string name="sync_settings">Sync settings</string>
     <string name="server_address">Server address</string>
-    <string name="sync_host_description">The server that keeps your history and favourites in step. Change it only to use a server of your own.</string>
+    <string name="sync_host_description">The server that keeps your history and favourites in step. The old Kotatsu server did not respond, so sync needs your own server.</string>
     <string name="ignore_ssl_errors">Ignore SSL errors</string>
     <string name="mirror_switching">Switch address by itself</string>
     <string name="mirror_switching_summary">Tries the other addresses of the site when one fails</string>
@@ -729,7 +729,7 @@
     <string name="fixed">Fixed successfully</string>
     <string name="no_fix_required">No fix required for \"%s\"</string>
     <string name="no_alternatives_found">No alternatives found for \"%s\"</string>
-    <string name="manga_fix_prompt">This function will find alternative sources for the selected manga. The task will take some time and will proceed in the background</string>
+    <string name="manga_fix_prompt">Engawa looks for the same manga on other sources and moves it there. Manga that still open stay where they are. This takes a while and runs in the background.</string>
     <string name="content_type_novel">Novel</string>
     <string name="content_type_manhua">Manhua</string>
     <string name="content_type_manhwa">Manhwa</string>

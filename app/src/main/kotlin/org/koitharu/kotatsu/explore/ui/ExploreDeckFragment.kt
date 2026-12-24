@@ -122,7 +122,7 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 				message = getString(R.string.manga_fix_prompt),
 				actions = listOf(
 					DialogAction(getString(android.R.string.cancel)),
-					DialogAction(getString(android.R.string.ok), isPrimary = true) {
+					DialogAction(getString(R.string.move_action), isPrimary = true) {
 						AutoFixService.start(requireContext(), ids)
 					},
 				),
