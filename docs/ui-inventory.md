@@ -15,7 +15,7 @@ A screen is **done** only when the running app was put next to its approved boar
 | Lists and covers | Done | |
 | Main screen | Done | Keeps the remove buttons and the Continue button setting |
 | Privacy | Done | Four screenshot choices |
-| App lock and its setup | Built | Android does not allow pictures of these. The backdrop is a few pixels of the last cover, never of an adult one |
+| App lock and its setup | Built | Setting, unlocking, a wrong password and turning it off work. Android does not allow pictures of these. The backdrop is a few pixels of the last cover, never of an adult one |
 | Sources | Done | No switch for broken sources, because they are always hidden. A sentence says so |
 | New chapters | Done | The real choices are by hand, less often, normal and more often |
 | Check log | Done | Grouped by day, because only the last check of each manga is stored |
@@ -32,29 +32,34 @@ A screen is **done** only when the running app was put next to its approved boar
 | Restore | Built | Needs a real backup file |
 | Suggestions | Done | |
 | Discord | Done | "Watching", because that is what Discord shows |
-| Sign-ins for sync, Kitsu and Discord | Built | Need real accounts |
+| Sign-ins for sync, Kitsu and Discord | Built | Not compared, and they need real accounts |
 | About, what is new, update | Built | No version has been released yet |
 
 ## Everything else
 
-| Screen | State | Missing |
+| Screen | State | Notes |
 |---|---|---|
-| History, Favourites, On device, Feed | Done | Empty states and the number of manga in each category |
-| Turning card, Details | Done | Short labels |
-| Reader | Done | |
-| Chapter end, page error, page loading | Built | |
-| New chapter notifications | Built | "Read" and "Mark as read" were added |
-| Updated, Suggestions, Bookmarks | Open | Why a manga is suggested |
-| Explore and source lists | Open | Broken sources, website check, looking elsewhere |
-| Search, filter, genres, list options | Open | Covers on tiles, fewer orders |
-| Download sheet, downloads | Open | Next 5, sizes, what runs now |
-| Tracking, alternatives, move, delete | Open | Score row, chapter totals, freed space |
-| Statistics, one manga's statistics | Open | Time as the headline, weekday bars |
-| Categories, category editor | Open | Cover fan and delete in the editor |
-| Edit details, cover viewer, share, import | Open | Rating row, share buttons |
+| History, Favorites, On device, Feed | Done | With their empty states and the number of manga in each category |
+| Covers that are slow or cannot be loaded | Done | A plain jacket in the colour of the source with the title, and a retry button on large covers. Not on a board, asked for by the owner |
+| Turning card, Details, its menu | Done | Files of a saved manga can be deleted from the menu |
+| Reader, chapter end, page error | Done | Offline pages load by themselves once there is a connection |
+| Explore | Done | The cards for a broken source and for a website check were only seen with sample data |
+| Source list, offline | Done | The notice for a source that is not added yet was not seen |
+| Search, filter, genres, list options | Done | Genre tiles show one cover where the library has one, else a letter |
+| Add sources, languages | Done | Languages keep their order, yours first, and are not sorted by count |
+| Download sheet, downloads | Done | The queue cannot be reordered. A stopped download was not seen |
+| Alternatives, move, delete, files | Done | |
+| Tracking sheet | Built | Matches the board with sample data. Picking an entry needs a real account |
+| Statistics, one manga's statistics | Done | Five periods instead of four |
+| Categories, category editor, Keep it in | Done | The editor is a full screen instead of a sheet |
+| Edit details, cover viewer, share, import, page picker | Done | The back arrow of the page picker was black on black. The fix was not seen on the emulator yet |
+| Selection, welcome | Done | Welcome has no covers, because there are none at the first start |
+| New chapter notification | Done | "Mark as read" only moves the place of a reader who had nothing else left |
+| Suggestions, Bookmarks | Built | Only the empty states were seen |
+| Updated | Built | Not compared |
 | Recent widget | Done | |
 | Shelf widget | Built | Not seen on a home screen |
-| Tablet | Built | Settings were seen in landscape |
+| Tablet | Done | History, Details and settings |
 | Launcher icon, start screen | Open | Still Kotatsu's cat. Part of the rename |
 
 ## Still Android views, on purpose

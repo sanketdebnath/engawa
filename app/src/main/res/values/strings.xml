@@ -544,7 +544,7 @@
     <string name="genres_search_hint">Start typing the genre name</string>
     <string name="disable_battery_optimization_summary_downloads">Android may stop downloads otherwise</string>
     <string name="welcome_text">Please select which content sources you would like to enable. This can also be configured later in settings</string>
-    <string name="sync_auth">Login to sync account</string>
+    <string name="sync_auth">Sign in to sync</string>
     <string name="restore">Restore</string>
     <string name="backup_date_">Backup date: %s</string>
     <string name="state_upcoming">Upcoming</string>
@@ -565,7 +565,7 @@
     <string name="vertical">Vertical</string>
     <string name="last_read">Last read</string>
     <string name="show_menu">Show menu</string>
-    <string name="toggle_ui">Show/hide UI</string>
+    <string name="toggle_ui">Show controls</string>
     <string name="prev_chapter">Previous chapter</string>
     <string name="next_chapter">Next chapter</string>
     <string name="prev_page">Previous page</string>
@@ -714,7 +714,7 @@
     <string name="by_date">Date</string>
     <string name="popularity">Popularity</string>
     <string name="scrobbler_auth_required">Sign in to %s to continue</string>
-    <string name="scrobbler_auth_intro">Sign in to set up integration with %s. This will allow you to track your manga reading progress and status</string>
+    <string name="scrobbler_auth_intro">Sign in, and Engawa sends your progress to %s when you finish a chapter.</string>
     <string name="unstable_feature">Unstable feature</string>
     <string name="unstable_feature_summary">This function is experimental. Please make sure you have a backup to avoid data loss</string>
     <string name="downloads_background">Background downloads</string>
