@@ -50,7 +50,7 @@ All versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 ```
 
 The second command needs a device or emulator. When you change the database, add a migration and commit the new schema
-from `app/schemas`.
+from `core/schemas`.
 
 ## Signing
 

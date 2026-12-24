@@ -212,7 +212,7 @@ class MangaSourcesRepository @Inject constructor(
 		db.withTransaction {
 			assimilateNewSources()
 			for (s in allMangaSources) {
-				dao.setEnabled(s.name, s in sources)
+				dao.setEnabled(s.name, s in sources, BuildConfig.VERSION_CODE)
 			}
 		}
 	}
@@ -333,12 +333,12 @@ class MangaSourcesRepository @Inject constructor(
 
 	private suspend fun setSourcesEnabledImpl(sources: Collection<MangaSource>, isEnabled: Boolean) {
 		if (sources.size == 1) { // fast path
-			dao.setEnabled(sources.first().name, isEnabled)
+			dao.setEnabled(sources.first().name, isEnabled, BuildConfig.VERSION_CODE)
 			return
 		}
 		db.withTransaction {
 			for (source in sources) {
-				dao.setEnabled(source.name, isEnabled)
+				dao.setEnabled(source.name, isEnabled, BuildConfig.VERSION_CODE)
 			}
 		}
 	}
