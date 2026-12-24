@@ -56,7 +56,7 @@ fun EngawaDialog(
 				}
 				FlowRow(
 					modifier = Modifier.align(Alignment.End),
-					horizontalArrangement = Arrangement.spacedBy(6.dp),
+					horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
 					verticalArrangement = Arrangement.spacedBy(6.dp),
 				) {
 					buttons()
