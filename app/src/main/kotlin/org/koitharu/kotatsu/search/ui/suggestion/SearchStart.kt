@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -30,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.reachIntoMargins
+import org.koitharu.kotatsu.core.ui.compose.shrinkToFit
 import org.koitharu.kotatsu.filter.ui.TILE_INK_ALPHA
 import org.koitharu.kotatsu.library.ui.Cover
 import org.koitharu.kotatsu.library.ui.JacketLetter
@@ -93,7 +96,11 @@ fun SearchStart(
 			if (content.manga.isNotEmpty()) {
 				item(key = "suggestionTitle") { ListSectionTitle(stringResource(R.string.suggestions)) }
 				item(key = "suggestions") {
-					LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+					LazyRow(
+						modifier = Modifier.reachIntoMargins(16.dp),
+						contentPadding = PaddingValues(horizontal = 16.dp),
+						horizontalArrangement = Arrangement.spacedBy(12.dp),
+					) {
 						items(content.manga, key = { it.id }) { manga ->
 							FoundCover(manga, onClick = { navigator.openManga(manga) })
 						}
@@ -116,26 +123,26 @@ private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onClick: () -> Un
 		modifier = modifier.heightIn(min = 96.dp),
 	) {
 		Box(Modifier.heightIn(min = 96.dp)) {
-			if (tile.cover != null) {
-				Cover(
-					manga = tile.cover,
-					coverUrl = tile.cover.coverUrl,
-					modifier = Modifier
-						.align(Alignment.BottomEnd)
-						.offset(x = (-2).dp, y = 30.dp)
-						.rotate(COVER_TILT)
-						.size(72.dp, 103.dp)
-						.clip(RoundedCornerShape(14.dp)),
-				)
-			} else {
-				JacketLetter(
-					letter = tile.tag.title.jacketLetter(),
-					size = 96.dp,
-					color = Color.White.copy(alpha = TILE_INK_ALPHA),
-					modifier = Modifier
-						.align(Alignment.BottomEnd)
-						.offset(x = 4.dp, y = 26.dp),
-				)
+			// Taller than the card, but must not stretch it, or neighbours differ in height
+			Box(Modifier.matchParentSize().wrapContentSize(Alignment.BottomEnd, unbounded = true)) {
+				if (tile.cover != null) {
+					Cover(
+						manga = tile.cover,
+						coverUrl = tile.cover.coverUrl,
+						modifier = Modifier
+							.offset(x = (-2).dp, y = 30.dp)
+							.rotate(COVER_TILT)
+							.size(72.dp, 103.dp)
+							.clip(RoundedCornerShape(14.dp)),
+					)
+				} else {
+					JacketLetter(
+						letter = tile.tag.title.jacketLetter(),
+						size = 96.dp,
+						color = Color.White.copy(alpha = TILE_INK_ALPHA),
+						modifier = Modifier.offset(x = 4.dp, y = 26.dp),
+					)
+				}
 			}
 			Text(
 				text = tile.tag.title,
@@ -145,6 +152,7 @@ private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onClick: () -> Un
 					bottom = 14.dp,
 					end = if (tile.cover != null) 80.dp else 16.dp,
 				),
+				autoSize = shrinkToFit(MaterialTheme.typography.titleSmall),
 				style = MaterialTheme.typography.titleSmall,
 				maxLines = 2,
 				overflow = TextOverflow.Ellipsis,

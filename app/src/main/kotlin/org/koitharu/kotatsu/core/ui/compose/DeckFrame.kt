@@ -36,7 +36,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -289,16 +288,17 @@ fun DeckActionRow(
 	onTurn: (() -> Unit)? = null,
 	isEnabled: Boolean = true,
 ) {
+	val colors = MaterialTheme.colorScheme
 	Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
 		PressableSurface(
 			onClick = onClick,
 			corners = Corners.row(0, if (onTurn == null) 1 else 2, 32.dp, 12.dp),
-			color = MaterialTheme.colorScheme.primary,
+			color = if (isEnabled) colors.primary else colors.surfaceContainerHigh,
+			contentColor = if (isEnabled) colors.onPrimary else colors.onSurfaceVariant,
 			isEnabled = isEnabled,
 			modifier = Modifier
 				.weight(1f)
-				.height(64.dp)
-				.alpha(if (isEnabled) 1f else DISABLED_ALPHA),
+				.height(64.dp),
 		) {
 			Row(
 				modifier = Modifier.padding(horizontal = 16.dp),
@@ -310,6 +310,7 @@ fun DeckActionRow(
 				}
 				Text(
 					text = label,
+					autoSize = shrinkToFit(MaterialTheme.typography.titleMedium),
 					style = MaterialTheme.typography.titleMedium,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,

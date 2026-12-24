@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.keepWordsWhole
 import org.koitharu.kotatsu.favourites.domain.model.Cover
 
 private const val COVER_RATIO = 80f / 115f
@@ -92,6 +93,7 @@ internal fun CategoryTile(
 					Column(Modifier.weight(1f)) {
 						Text(
 							text = title,
+							autoSize = keepWordsWhole(MaterialTheme.typography.titleMedium),
 							style = MaterialTheme.typography.titleMedium,
 							maxLines = 2,
 							overflow = TextOverflow.Ellipsis,

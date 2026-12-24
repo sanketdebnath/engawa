@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,10 +58,12 @@ import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.FactRow
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
+import org.koitharu.kotatsu.core.ui.compose.reachIntoMargins
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.library.ui.Cover
+import org.koitharu.kotatsu.library.ui.CoverTitle
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.list.domain.ReadingProgress
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
@@ -419,12 +422,17 @@ fun DetailsRelated(items: List<MangaListModel>, listener: DetailsListener) {
 				}
 			}
 		}
-		LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+		LazyRow(
+			modifier = Modifier.reachIntoMargins(16.dp),
+			contentPadding = PaddingValues(horizontal = 16.dp),
+			horizontalArrangement = Arrangement.spacedBy(10.dp),
+		) {
 			items(items, key = { it.id }) { item ->
 				Column(
 					modifier = Modifier
 						.width(104.dp)
-						.clip(RoundedCornerShape(22.dp))
+						// Round corners at the bottom would cut into the title
+						.clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
 						.clickable(role = Role.Button) { listener.onRelatedClick(item) },
 					verticalArrangement = Arrangement.spacedBy(8.dp),
 				) {
@@ -435,12 +443,7 @@ fun DetailsRelated(items: List<MangaListModel>, listener: DetailsListener) {
 							.clip(RoundedCornerShape(22.dp)),
 						showTitleOnError = false,
 					)
-					Text(
-						text = item.title,
-						style = MaterialTheme.typography.labelMedium,
-						maxLines = 2,
-						overflow = TextOverflow.Ellipsis,
-					)
+					CoverTitle(item.title)
 				}
 			}
 		}

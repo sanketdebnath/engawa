@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.keepWordsWhole
 import org.koitharu.kotatsu.core.ui.compose.sheetScroll
 import org.koitharu.kotatsu.favourites.domain.model.Cover
 import org.koitharu.kotatsu.favourites.ui.categories.CoverFan
@@ -131,6 +132,7 @@ private fun CategoryTile(item: KeepInCategory, onClick: () -> Unit) {
 				Column(Modifier.weight(1f)) {
 					Text(
 						text = item.category.title,
+						autoSize = keepWordsWhole(MaterialTheme.typography.titleSmall),
 						style = MaterialTheme.typography.titleSmall,
 						maxLines = 2,
 						overflow = TextOverflow.Ellipsis,

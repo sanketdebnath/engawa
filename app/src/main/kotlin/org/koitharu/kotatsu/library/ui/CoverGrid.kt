@@ -47,6 +47,7 @@ import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.ui.compose.fadeBehindButtons
+import org.koitharu.kotatsu.core.ui.compose.keepWordsWhole
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.list.domain.ListFilterOption
@@ -198,14 +199,18 @@ private fun GridCover(
 				}
 			}
 		}
-		Text(
-			text = item.title,
-			style = MaterialTheme.typography.labelMedium,
-			maxLines = 2,
-			overflow = TextOverflow.Ellipsis,
-		)
+		CoverTitle(item.title)
 	}
 }
+
+@Composable
+fun CoverTitle(title: String) = Text(
+	text = title,
+	autoSize = keepWordsWhole(MaterialTheme.typography.labelMedium),
+	style = MaterialTheme.typography.labelMedium,
+	maxLines = 2,
+	overflow = TextOverflow.Ellipsis,
+)
 
 @Composable
 private fun BoxScope.Badge(content: @Composable () -> Unit) {

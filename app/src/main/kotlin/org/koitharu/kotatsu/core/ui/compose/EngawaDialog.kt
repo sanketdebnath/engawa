@@ -16,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -79,9 +78,17 @@ fun DialogButton(
 	PressableSurface(
 		onClick = onClick,
 		corners = Corners(28.dp),
-		color = if (isPrimary) colors.primary else colors.secondaryContainer,
+		color = when {
+			!isEnabled -> colors.surfaceContainerLow
+			isPrimary -> colors.primary
+			else -> colors.secondaryContainer
+		},
+		contentColor = when {
+			!isEnabled -> colors.onSurfaceVariant
+			isPrimary -> colors.onPrimary
+			else -> colors.onSecondaryContainer
+		},
 		isEnabled = isEnabled,
-		modifier = Modifier.alpha(if (isEnabled) 1f else DISABLED_ALPHA),
 	) {
 		Box(
 			modifier = Modifier
