@@ -34,8 +34,10 @@ import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
+import org.koitharu.kotatsu.core.util.ext.getStorageName
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
+import java.io.File
 
 /** Where the files of a manga are, how much space they take, and a way to clear the read ones. */
 @AndroidEntryPoint
@@ -57,11 +59,24 @@ class LocalInfoDialog : ComposeSheet() {
 		val availableSize by viewModel.availableSize.collectAsStateWithLifecycle()
 		val isCleaningUp by viewModel.isCleaningUp.collectAsStateWithLifecycle()
 		SheetScaffold(title = stringResource(R.string.sheet_files_title)) {
-			SelectionContainer {
-				Text(
-					text = path ?: stringResource(R.string.loading_),
-					style = MaterialTheme.typography.bodyLarge,
-				)
+			val file = path?.let(::File)
+			if (file == null) {
+				Text(stringResource(R.string.loading_), style = MaterialTheme.typography.bodyLarge)
+			} else {
+				Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+					Text(
+						text = "${file.getStorageName(LocalContext.current)}, ${file.name}",
+						style = MaterialTheme.typography.titleSmall,
+					)
+					// To find the files with another app
+					SelectionContainer {
+						Text(
+							text = file.path,
+							style = MaterialTheme.typography.bodySmall,
+							color = MaterialTheme.colorScheme.onSurfaceVariant,
+						)
+					}
+				}
 			}
 			if (size >= 0 && availableSize >= 0) {
 				SpaceUsed(size, availableSize)

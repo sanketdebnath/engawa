@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.nav.router
@@ -279,13 +280,11 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 		}
 		deleteQuestion = lifecycleScope.launch {
 			val freed = getFreedSpace(manga)
-			showDialog(
-				title = getString(R.string.delete_manga),
-				message = deleteMangaMessage(manga.title, freed),
-				actions = listOf(
-					DialogAction(getString(android.R.string.cancel)),
-					DialogAction(getString(R.string.delete), isPrimary = true) { viewModel.deleteLocal() },
-				),
+			askToDeleteManga(
+				name = manga.title,
+				isLocal = manga.isLocal && viewModel.remoteManga.value == null,
+				freed = freed,
+				delete = DialogAction(getString(R.string.delete), isPrimary = true) { viewModel.deleteLocal() },
 			)
 		}
 	}
@@ -296,6 +295,9 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 			getString(R.string._s_deleted_from_local_storage, manga.title),
 			Toast.LENGTH_SHORT,
 		).show()
+		// The source still has it, so there is something left to show. This page may have been opened from the
+		// file that is gone now, and could not load itself again
+		viewModel.getMangaOrNull()?.takeUnless { it.isLocal }?.let { router.openDetails(it) }
 		finishAfterTransition()
 	}
 

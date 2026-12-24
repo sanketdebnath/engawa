@@ -46,6 +46,7 @@ import org.koitharu.kotatsu.reader.ui.config.ReaderSettings
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
 import org.koitharu.kotatsu.reader.ui.pager.vm.PageState
 import org.koitharu.kotatsu.reader.ui.pager.vm.PageViewModel
+import java.io.IOException
 
 /** What every page needs to load itself. */
 @Stable
@@ -201,7 +202,14 @@ private fun PageError(handle: PageHandle, environment: PageEnvironment, error: T
 				style = MaterialTheme.typography.headlineSmall.copy(fontSize = 29.sp, lineHeight = 34.sp),
 			)
 			Text(
-				text = remember(error, resources) { error.getDisplayMessage(resources) },
+				text = remember(error, resources) {
+					// The page model waits for a connection and then loads the page itself
+					if (error is IOException && !environment.networkState.value) {
+						resources.getString(R.string.reader_page_offline)
+					} else {
+						error.getDisplayMessage(resources)
+					}
+				},
 				style = MaterialTheme.typography.bodyLarge,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)

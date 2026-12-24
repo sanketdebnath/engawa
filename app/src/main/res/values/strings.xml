@@ -5,7 +5,7 @@
     <string name="favourites">Favorites</string>
     <string name="history">History</string>
     <string name="error_occurred">An error occurred</string>
-    <string name="network_error">Network error</string>
+    <string name="network_error">The website could not be reached. It may be down for a moment.</string>
     <string name="details">Details</string>
     <string name="chapters">Chapters</string>
     <string name="list">Liste</string>
@@ -73,7 +73,7 @@
     <string name="grid_size">Grid size</string>
     <string name="search_on_s">Search on %s</string>
     <string name="delete_manga">Delete manga</string>
-    <string name="text_delete_local_manga">Permanently delete \"%s\" from device?</string>
+    <string name="text_delete_local_manga">Delete the files of %s?</string>
     <string name="reader_settings">Reader settings</string>
     <string name="switch_pages">Switch pages</string>
     <string name="_continue">Continue</string>
@@ -892,7 +892,7 @@
     <string name="unavailable">Unavailable</string>
     <string name="manga_restricted_description">This manga is not available to read in this source. Try searching for it in other sources or opening it in a browser for more information</string>
     <string name="no_chapters_in_manga">This manga does not contain any chapters</string>
-    <string name="chapters_load_failed">Failed to load chapter list</string>
+    <string name="chapters_load_failed">The chapters did not load</string>
     <string name="telegram_integration">Telegram integration</string>
     <string name="test_parser">Test manga source</string>
     <string name="rename">Rename</string>

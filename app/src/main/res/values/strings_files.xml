@@ -57,7 +57,6 @@
 		<item quantity="one">All %1$d chapter</item>
 		<item quantity="other">All %1$d chapters</item>
 	</plurals>
-	<string name="delete_frees">This removes %1$s from this device.</string>
 	<string name="delete_frees_chapters">This removes %1$s from this device. Your reading progress stays, and you can download the chapters again.</string>
 	<string name="delete_frees_forever">This removes %1$s from this device for good. Your reading progress stays.</string>
 	<plurals name="tracking_matches_so_far">
