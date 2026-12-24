@@ -96,6 +96,7 @@
 				<category android:name="android.intent.category.DEFAULT" />
 				<category android:name="android.intent.category.BROWSABLE" />
 
+				<data android:scheme="engawa" />
 				<data android:scheme="kotatsu" />
 				<data android:host="manga" />
 				<data android:host="kotatsu.app" />
@@ -151,6 +152,7 @@
 				<category android:name="android.intent.category.DEFAULT" />
 				<category android:name="android.intent.category.BROWSABLE" />
 
+				<data android:scheme="engawa" />
 				<data android:scheme="kotatsu" />
 				<data android:host="about" />
 				<data android:host="sync-settings" />
