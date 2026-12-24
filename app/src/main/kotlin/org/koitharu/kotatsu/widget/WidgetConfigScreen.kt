@@ -18,9 +18,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,11 +79,11 @@ fun WidgetConfigScreen(
 				HomeScreen(hasBackground, preview)
 				content()
 				SwitchRow(
-					title = stringResource(R.string.widget_dark_background),
+					title = stringResource(R.string.widget_background),
 					isChecked = hasBackground,
 					corners = Corners(26.dp),
 					onChange = onBackgroundChange,
-					support = stringResource(R.string.widget_dark_background_summary),
+					support = stringResource(R.string.widget_background_summary),
 				)
 			}
 			BottomActions {
@@ -107,7 +109,8 @@ private fun HomeScreen(hasBackground: Boolean, preview: @Composable () -> Unit) 
 			)
 			.padding(14.dp),
 	) {
-		preview()
+		val textColor = if (hasBackground) MaterialTheme.colorScheme.onSurface else Color.White
+		CompositionLocalProvider(LocalContentColor provides textColor, content = preview)
 	}
 }
 

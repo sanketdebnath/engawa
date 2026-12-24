@@ -45,7 +45,8 @@ class RecentWidgetConfigActivity : ComposeActivity() {
 		config = AppWidgetConfig(this, RecentWidgetProvider::class.java, appWidgetId)
 		setScreen {
 			var hasBackground by rememberSaveable { mutableStateOf(config.hasBackground) }
-			val lastRead by produceState<Manga?>(null) { value = historyRepository.getLastOrNull() }
+			// Null while it loads, so that the history does not look empty for a moment
+			val history by produceState<List<Manga>?>(null) { value = historyRepository.getList(0, 1) }
 			WidgetConfigScreen(
 				title = stringResource(R.string.widget_recent_setup),
 				hasBackground = hasBackground,
@@ -53,11 +54,11 @@ class RecentWidgetConfigActivity : ComposeActivity() {
 				onBack = { dispatchNavigateUp() },
 				onDone = { save(hasBackground) },
 				preview = {
-					val manga = lastRead
-					if (manga == null) {
-						Text(stringResource(R.string.history_is_empty), Modifier.padding(vertical = 48.dp))
-					} else {
+					val manga = history?.firstOrNull()
+					if (manga != null) {
 						RecentPreview(manga.title.takeIf { hasBackground }, Cover(manga.coverUrl, manga.source.name))
+					} else if (history != null) {
+						Text(stringResource(R.string.history_is_empty), Modifier.padding(vertical = 48.dp))
 					}
 				},
 			)

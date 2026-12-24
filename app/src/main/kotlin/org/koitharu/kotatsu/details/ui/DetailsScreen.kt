@@ -286,7 +286,7 @@ private fun DetailsContent(
 					state = aboutListState,
 					contentPadding = PaddingValues(
 						start = padding.calculateStartPadding(direction),
-						end = 12.dp,
+						end = 16.dp,
 						top = padding.calculateTopPadding(),
 						bottom = padding.calculateBottomPadding(),
 					),
