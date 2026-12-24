@@ -25,6 +25,7 @@ import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.core.util.ext.observeEvent
+import org.koitharu.kotatsu.widget.ShelfPreview
 import org.koitharu.kotatsu.widget.WidgetConfigScreen
 import org.koitharu.kotatsu.widget.shelf.model.CategoryItem
 
@@ -53,12 +54,14 @@ class ShelfWidgetConfigActivity : ComposeActivity() {
 			val covers by viewModel.covers.collectAsStateWithLifecycle()
 			WidgetConfigScreen(
 				title = stringResource(R.string.widget_shelf_setup),
-				name = categories.find { it.isSelected }?.name ?: stringResource(R.string.all_favourites),
-				covers = covers,
 				hasBackground = hasBackground,
 				onBackgroundChange = { hasBackground = it },
 				onBack = { dispatchNavigateUp() },
 				onDone = { save(hasBackground) },
+				preview = {
+					val name = categories.find { it.isSelected }?.name ?: stringResource(R.string.all_favourites)
+					ShelfPreview(name.takeIf { hasBackground }, covers)
+				},
 			) {
 				CategoryChoice(categories)
 			}

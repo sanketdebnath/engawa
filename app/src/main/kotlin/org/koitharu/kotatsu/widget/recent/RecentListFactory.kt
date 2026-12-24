@@ -19,6 +19,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.AppWidgetConfig
 import org.koitharu.kotatsu.core.util.ext.getDrawableOrThrow
 import org.koitharu.kotatsu.core.util.ext.mangaExtra
 import org.koitharu.kotatsu.history.data.HistoryRepository
@@ -31,6 +32,7 @@ class RecentListFactory(
 	private val mangaDataRepository: Lazy<MangaDataRepository>,
 	private val coilLazy: Lazy<ImageLoader>,
 	private val settings: AppSettings,
+	private val config: AppWidgetConfig,
 ) : RemoteViewsService.RemoteViewsFactory {
 
 	private val dataSet = ArrayList<Manga>()
@@ -78,6 +80,9 @@ class RecentListFactory(
 		}.onFailure {
 			views.setImageViewResource(R.id.imageView_cover, R.drawable.ic_placeholder)
 		}
+		// Without the text, a screen reader has only the cover
+		views.setContentDescription(R.id.imageView_cover, if (config.hasBackground) null else item.title)
+		views.setViewVisibility(R.id.layout_text, if (config.hasBackground) View.VISIBLE else View.GONE)
 		views.setTextViewText(R.id.textView_title, item.title)
 		val progress = runCatching { progressOf(item.id) }.getOrNull()
 		views.setTextViewText(R.id.textView_progress, progress)

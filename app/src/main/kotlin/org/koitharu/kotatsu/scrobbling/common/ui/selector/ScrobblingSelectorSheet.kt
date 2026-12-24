@@ -147,7 +147,7 @@ class ScrobblingSelectorSheet : ComposeSheet() {
 					hint = viewModel.manga.title,
 					clearLabel = stringResource(R.string.clear),
 					onQueryChange = { query = it },
-					onClear = { query = "" },
+					onClear = if (query.isEmpty()) null else ({ query = "" }),
 					onSubmit = {
 						val text = query.trim()
 						if (text.length >= MIN_QUERY_LENGTH && !isSaving) {

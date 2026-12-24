@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.main.ui
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
@@ -53,12 +54,15 @@ class MainViewModel @Inject constructor(
 		valueProducer = { isIncognitoModeEnabled },
 	)
 
+	/** Asked once, because the welcome page changes the answer. */
+	val isSetupRequired = viewModelScope.async(Dispatchers.Default) { sourcesRepository.isSetupRequired() }
+
 	init {
 		launchJob {
 			appUpdateRepository.fetchUpdate()
 		}
 		launchJob(Dispatchers.Default) {
-			if (sourcesRepository.isSetupRequired()) {
+			if (isSetupRequired.await()) {
 				onFirstStart.call(Unit)
 			}
 		}

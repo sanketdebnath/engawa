@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.widget.shelf
 
-import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
@@ -30,7 +29,7 @@ class ShelfListFactory(
 	private val favouritesRepository: FavouritesRepository,
 	private val coilLazy: Lazy<ImageLoader>,
 	private val settings: AppSettings,
-	private val widgetId: Int,
+	widgetId: Int,
 ) : RemoteViewsService.RemoteViewsFactory {
 
 	private val dataSet = ArrayList<Manga>()
@@ -65,21 +64,6 @@ class ShelfListFactory(
 				emptyList()
 			}
 		}.onSuccess { dataSet.replaceWith(it) }
-		updateTitle()
-	}
-
-	// Set from here because the provider has no database access, and a rename shows up on refresh
-	private fun updateTitle() {
-		val category = config.categoryId
-		// A locked app must not show a category name on the home screen
-		val title = if (category == 0L || !settings.appPassword.isNullOrEmpty()) {
-			null
-		} else {
-			runCatching { runBlocking { favouritesRepository.getCategory(category).title } }.getOrNull()
-		}
-		val views = RemoteViews(context.packageName, R.layout.widget_shelf)
-		views.setTextViewText(R.id.textView_category, title ?: context.getString(R.string.all_favourites))
-		AppWidgetManager.getInstance(context)?.partiallyUpdateAppWidget(widgetId, views)
 	}
 
 	override fun hasStableIds() = true

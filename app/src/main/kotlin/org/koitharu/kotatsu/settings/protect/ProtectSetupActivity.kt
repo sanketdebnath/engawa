@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,7 +75,9 @@ class ProtectSetupActivity : ComposeActivity() {
 
 	@Composable
 	private fun SetupScreen() {
+		val passwordFocus = remember { FocusRequester() }
 		val repeatFocus = remember { FocusRequester() }
+		LaunchedEffect(passwordFocus) { passwordFocus.requestFocus() }
 		SourceScreen(title = stringResource(R.string.protect_application), onBack = ::finish) {
 			Column(
 				modifier = Modifier
@@ -97,6 +100,7 @@ class ProtectSetupActivity : ComposeActivity() {
 							password = it.take(MAX_PASSWORD_LENGTH)
 							errorMessage = null
 						},
+						modifier = Modifier.focusRequester(passwordFocus),
 						support = stringResource(R.string.lock_length_hint),
 						isSecret = true,
 						imeAction = ImeAction.Next,

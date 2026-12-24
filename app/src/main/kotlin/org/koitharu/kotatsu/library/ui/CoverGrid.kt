@@ -46,6 +46,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.core.ui.compose.fadeBehindButtons
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.list.domain.ListFilterOption
@@ -82,7 +83,7 @@ fun CoverGrid(
 	val hasGridCells = rows.any { it is MangaGridModel }
 	LazyVerticalGrid(
 		columns = GridCells.Adaptive(MinCellWidth * gridScale),
-		modifier = modifier,
+		modifier = modifier.fadeBehindButtons(),
 		state = gridState,
 		contentPadding = contentPadding,
 		horizontalArrangement = Arrangement.spacedBy(10.dp),

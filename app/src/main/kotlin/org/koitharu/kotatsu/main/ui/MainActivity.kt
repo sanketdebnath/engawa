@@ -214,9 +214,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), BottomNavOwner, Librar
 			withContext(Dispatchers.Default) {
 				LocalStorageCleanupWorker.enqueue(applicationContext)
 			}
+			val isWelcomeShown = viewModel.isSetupRequired.await()
 			withResumed {
 				MangaPrefetchService.prefetchLast(this@MainActivity)
-				requestNotificationsPermission()
+				// Would cover the welcome page, which asks for it once it is closed
+				if (!isWelcomeShown) {
+					requestNotificationsPermission()
+				}
 				startService(Intent(this@MainActivity, LocalIndexUpdateService::class.java))
 				startService(Intent(this@MainActivity, PeriodicalBackupService::class.java))
 				if (settings.isAdBlockEnabled) {
@@ -228,7 +232,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), BottomNavOwner, Librar
 		e.printStackTraceDebug()
 	}
 
-	private fun requestNotificationsPermission() {
+	fun requestNotificationsPermission() {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(
 				this,
 				Manifest.permission.POST_NOTIFICATIONS,
