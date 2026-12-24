@@ -32,6 +32,7 @@ data class DownloadItemModel(
 	/** What is on the device after a finished download. */
 	val saved: StateFlow<SavedDownload?> = NothingSaved,
 	val isWaitingForWifi: Boolean = false,
+	val isWaitingForNetwork: Boolean = false,
 	/** Set for a stopped download when the storage it writes to is nearly full. */
 	val lowSpaceBytes: Long? = null,
 ) : ListModel, Comparable<DownloadItemModel> {

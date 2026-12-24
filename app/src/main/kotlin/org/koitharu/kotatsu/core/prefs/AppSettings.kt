@@ -207,9 +207,12 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val trackerDownloadStrategy: TrackerDownloadStrategy
 		get() = prefs.getEnumValue(KEY_TRACKER_DOWNLOAD, TrackerDownloadStrategy.DISABLED)
 
+	/** [Uri.EMPTY] is silence. */
 	var notificationSound: Uri
-		get() = prefs.getString(KEY_NOTIFICATIONS_SOUND, null)?.toUriOrNull()
-			?: Settings.System.DEFAULT_NOTIFICATION_URI
+		get() = when (val sound = prefs.getString(KEY_NOTIFICATIONS_SOUND, null)) {
+			null -> Settings.System.DEFAULT_NOTIFICATION_URI
+			else -> sound.toUriOrNull() ?: Uri.EMPTY
+		}
 		set(value) = prefs.edit { putString(KEY_NOTIFICATIONS_SOUND, value.toString()) }
 
 	val notificationVibrate: Boolean

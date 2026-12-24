@@ -282,6 +282,7 @@ class DownloadsViewModel @Inject constructor(
 			DownloadGroup.UP_NEXT -> copy(
 				isWaitingForWifi = needsUnmetered && !workState.isFinished && !isPaused &&
 					connectivity?.isActiveNetworkMetered == true,
+				isWaitingForNetwork = !workState.isFinished && !isPaused && connectivity?.activeNetwork == null,
 			)
 
 			DownloadGroup.STOPPED -> copy(lowSpaceBytes = lowSpace(id))

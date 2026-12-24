@@ -130,7 +130,7 @@ class SourcesSettingsFragment : SettingsPageFragment(R.string.settings_tile_sour
 			Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 				if (sources.isNotEmpty()) {
 					// Each mark has a ring in the colour of the card, so that the overlap stays readable
-					Row(horizontalArrangement = Arrangement.spacedBy((-18).dp)) {
+					Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
 						for (source in sources.take(MARKS_IN_CARD)) {
 							Box(
 								Modifier

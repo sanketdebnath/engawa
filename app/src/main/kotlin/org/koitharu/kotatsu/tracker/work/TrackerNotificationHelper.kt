@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -190,7 +191,7 @@ class TrackerNotificationHelper @Inject constructor(
 		builder.setCategory(NotificationCompat.CATEGORY_SOCIAL)
 		builder.priority = NotificationCompat.PRIORITY_DEFAULT
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-			builder.setSound(settings.notificationSound)
+			builder.setSound(settings.notificationSound.takeUnless { it == Uri.EMPTY })
 			var defaults = if (settings.notificationLight) {
 				builder.setLights(ContextCompat.getColor(applicationContext, R.color.engawa_primary), 1000, 5000)
 				NotificationCompat.DEFAULT_LIGHTS

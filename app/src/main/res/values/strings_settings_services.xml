@@ -25,7 +25,7 @@
 	<string name="tracker_chapter_of">%1$d of %2$d</string>
 
 	<string name="backup_safe_since">Safe since %s</string>
-	<string name="backup_none_found">No backup to show</string>
+	<string name="backup_none_found">No backup yet</string>
 	<string name="backup_none_found_hint">This list reads your backup folder. A backup saved elsewhere can be opened with Restore.</string>
 	<string name="backup_contents">History, favourites, bookmarks, sources and settings.</string>
 	<string name="backup_now">Back up now</string>
