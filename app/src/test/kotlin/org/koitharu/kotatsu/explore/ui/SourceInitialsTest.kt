@@ -7,16 +7,17 @@ class SourceInitialsTest {
 
 	@Test
 	fun `sources that start alike look different`() {
-		assertEquals("MD", sourceInitials("MangaDex"))
-		assertEquals("MT", sourceInitials("MangaTop"))
-		assertEquals("MP", sourceInitials("MANGA Plus"))
-		assertEquals("3H", sourceInitials("3Hentai"))
+		assertEquals("MFi", sourceInitials("MangaFire"))
+		assertEquals("MFr", sourceInitials("MangaFreak"))
+		assertEquals("MPl", sourceInitials("MANGA Plus"))
+		assertEquals("3He", sourceInitials("3Hentai"))
 	}
 
 	@Test
-	fun `a plain word gives one letter and the language does not count`() {
-		assertEquals("B", sourceInitials("BATO"))
-		assertEquals("WD", sourceInitials("WeebDex (English)"))
+	fun `a plain word gives two letters and the language does not count`() {
+		assertEquals("Ba", sourceInitials("BATO"))
+		assertEquals("X", sourceInitials("X"))
+		assertEquals("WDe", sourceInitials("WeebDex (English)"))
 		assertEquals("", sourceInitials("..."))
 	}
 }

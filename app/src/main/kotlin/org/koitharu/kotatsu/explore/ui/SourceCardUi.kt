@@ -96,8 +96,8 @@ private fun FannedCover(source: MangaSource, url: String, width: Dp, modifier: M
 }
 
 /**
- * Two letters, because so many sources start with the same one: MangaDex is MD and MangaTop is MT. A name without a
- * second word gives one letter.
+ * More than one letter, because so many sources start alike: MangaFire is MFi and MangaFreak is MFr. A name without a
+ * second word gives its first two letters.
  */
 internal fun sourceInitials(title: String): String {
 	// What follows in brackets is the language
@@ -111,7 +111,8 @@ internal fun sourceInitials(title: String): String {
 		name[it].isUpperCase() && (name[it - 1].isLowerCase() || name[it - 1].isDigit())
 	}
 	val second = afterSpace ?: afterSmallLetter
-	return name[first].uppercase() + second?.let { name[it].uppercase() }.orEmpty()
+	val smallLetter = name.getOrNull((second ?: first) + 1)?.takeIf { it.isLetterOrDigit() }
+	return name[first].uppercase() + second?.let { name[it].uppercase() }.orEmpty() + smallLetter?.lowercase().orEmpty()
 }
 
 /** The initials of the source on its colour, for places too small for covers. */
@@ -133,7 +134,7 @@ fun SourceMark(
 	) {
 		Text(
 			text = sourceInitials(title),
-			style = MaterialTheme.typography.titleLarge.copy(fontSize = (size * 0.38f).asFixedText()),
+			style = MaterialTheme.typography.titleLarge.copy(fontSize = (size * 0.34f).asFixedText()),
 			color = textColor,
 			softWrap = false,
 		)
