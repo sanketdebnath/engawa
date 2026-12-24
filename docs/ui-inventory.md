@@ -4,7 +4,7 @@ Date: 2026-12-25. Update this file with every pull request that changes a screen
 
 A screen is **done** only when the running app was put next to its approved board and matches it. **Done, sample data** means the same, but the page was filled with made-up entries, because the real ones need an account or a published version. All of it was seen on Android 17.
 
-On 2026-12-25 the screens that open without an account were compared a second time, in the final build. Not repeated, because their code had not changed since the first comparison: the pages with sample data, app lock, notifications, restore, the loading deck, the page picker, error details, source sign-in and the widgets.
+On 2026-12-25 the screens were compared a second time. Not repeated: the pages with sample data, app lock, notifications, the loading deck, error details and the widgets on a home screen. Their layout had not changed since the first comparison. The covers to swipe through in "Which one is it" follow the new rule of one cover per swipe, which a device test covers.
 
 ## Settings
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /** The Compose twin of the dialog overlay in styles.xml. */
@@ -88,7 +89,7 @@ fun DialogButton(
 				.padding(horizontal = 24.dp),
 			contentAlignment = Alignment.Center,
 		) {
-			Text(title, style = MaterialTheme.typography.titleSmall)
+			Text(title, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
 		}
 	}
 }

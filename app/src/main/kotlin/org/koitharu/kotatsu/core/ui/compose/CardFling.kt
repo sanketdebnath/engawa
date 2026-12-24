@@ -21,9 +21,8 @@ import kotlin.math.roundToInt
 private val MinFlingVelocity = 400.dp
 
 /**
- * One card per swipe. The pager's own behaviour compares the length of the drag with the width of a page, without the
- * gap between pages, and springs back after a drag that is about as long as the card. Cards are narrower than the
- * screen, so a thumb does that easily.
+ * One card per swipe. With the pager's own behaviour the card springs back after a drag that is about as long as a
+ * page. Cards are narrower than the screen, so a thumb does that easily.
  */
 @Composable
 internal fun rememberCardFling(pagerState: PagerState): TargetedFlingBehavior {
