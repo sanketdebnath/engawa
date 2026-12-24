@@ -17,7 +17,6 @@ import androidx.fragment.app.setFragmentResult
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
@@ -26,8 +25,10 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.DownloadFormat
 import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.joinToStringWithLimit
 import org.koitharu.kotatsu.core.util.ext.observeEvent
@@ -125,11 +126,11 @@ class DownloadDialogFragment : ComposeSheet() {
 	}
 
 	private fun onError(e: Throwable) {
-		MaterialAlertDialogBuilder(context ?: return)
-			.setNegativeButton(R.string.close, null)
-			.setTitle(R.string.error)
-			.setMessage(e.getDisplayMessage(resources))
-			.show()
+		(context ?: return).showDialog(
+			title = getString(R.string.error),
+			message = e.getDisplayMessage(resources),
+			actions = listOf(DialogAction(getString(R.string.close))),
+		)
 		dismiss()
 	}
 

@@ -3,13 +3,18 @@ package org.koitharu.kotatsu.settings.userdata.storage
 import android.os.Bundle
 import android.view.View
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,10 +46,12 @@ import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.DISABLED_ALPHA
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.RowTitleStyle
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
-import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
@@ -230,12 +237,11 @@ class DataCleanupSettingsFragment : SettingsPageFragment(R.string.free_up_space)
 		modifier: Modifier,
 	) {
 		val colors = MaterialTheme.colorScheme
-		val isSelected = isChecked == true
 		PressableSurface(
 			onClick = onClick,
 			corners = corners,
-			color = if (isSelected) colors.onSurface else colors.surfaceContainerLow,
-			contentColor = if (isSelected) colors.surface else colors.onSurface,
+			color = colors.surfaceContainerLow,
+			contentColor = colors.onSurface,
 			isEnabled = isEnabled,
 			modifier = modifier
 				.fillMaxWidth()
@@ -258,12 +264,38 @@ class DataCleanupSettingsFragment : SettingsPageFragment(R.string.free_up_space)
 				verticalAlignment = Alignment.CenterVertically,
 			) {
 				Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-					Text(title, style = MaterialTheme.typography.titleSmall)
+					Text(title, style = RowTitleStyle)
 					Text(support, style = MaterialTheme.typography.bodyMedium)
 				}
-				if (isSelected) {
-					Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+				if (isChecked != null) {
+					CheckMark(isChecked)
 				}
+			}
+		}
+	}
+
+	@Composable
+	private fun CheckMark(isChecked: Boolean) {
+		val colors = MaterialTheme.colorScheme
+		Box(
+			modifier = Modifier
+				.size(24.dp)
+				.then(
+					if (isChecked) {
+						Modifier.background(colors.onSurface, CircleShape)
+					} else {
+						Modifier.border(2.dp, colors.onSurfaceVariant, CircleShape)
+					},
+				),
+			contentAlignment = Alignment.Center,
+		) {
+			if (isChecked) {
+				Icon(
+					painter = painterResource(R.drawable.ic_check),
+					contentDescription = null,
+					modifier = Modifier.size(18.dp),
+					tint = colors.surface,
+				)
 			}
 		}
 	}
@@ -308,12 +340,14 @@ class DataCleanupSettingsFragment : SettingsPageFragment(R.string.free_up_space)
 		@StringRes action: Int,
 		onConfirm: () -> Unit,
 	) {
-		buildAlertDialog(context ?: return) {
-			setTitle(title)
-			setMessage(message)
-			setNegativeButton(android.R.string.cancel, null)
-			setPositiveButton(action) { _, _ -> onConfirm() }
-		}.show()
+		(context ?: return).showDialog(
+			title = getString(title),
+			message = getString(message),
+			actions = listOf(
+				DialogAction(getString(android.R.string.cancel)),
+				DialogAction(getString(action), isPrimary = true, onClick = onConfirm),
+			),
+		)
 	}
 
 	private fun onChaptersCleanedUp(result: Pair<Int, Long>) {

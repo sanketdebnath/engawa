@@ -32,6 +32,9 @@
 	<string name="deck_edit_categories">Edit categories</string>
 	<string name="deck_refresh">Refresh</string>
 	<string name="deck_app_update">Update Engawa</string>
+	<string name="deck_favourite">Favourite</string>
+	<string name="deck_favourite_add">Add</string>
+	<string name="deck_in_favourites">In your favourites</string>
 	<plurals name="deck_show_read">
 		<item quantity="one">Show %1$d read chapter</item>
 		<item quantity="other">Show %1$d read chapters</item>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -119,7 +120,7 @@ private fun SpaceUsed(size: Long, availableSize: Long) {
 					.background(colors.onSurface),
 			)
 		}
-		Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+		Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
 			Text(
 				text = stringResource(R.string.sheet_files_used, FileSize.BYTES.format(context, size)),
 				style = MaterialTheme.typography.labelMedium,
@@ -127,7 +128,6 @@ private fun SpaceUsed(size: Long, availableSize: Long) {
 			Text(
 				text = stringResource(R.string.sheet_files_free, FileSize.BYTES.format(context, availableSize)),
 				style = MaterialTheme.typography.labelMedium,
-				color = colors.onSurfaceVariant,
 			)
 		}
 	}

@@ -1,19 +1,27 @@
 package org.koitharu.kotatsu.filter.ui.sheet
 
 import android.content.Context
-import android.text.InputFilter
-import android.view.inputmethod.EditorInfo
 import android.widget.Toast
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
-import org.koitharu.kotatsu.core.ui.dialog.setEditText
+import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.util.AlphanumComparator
 import org.koitharu.kotatsu.filter.data.PersistableFilter
 import org.koitharu.kotatsu.filter.data.PersistableFilter.Companion.MAX_TITLE_LENGTH
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
+import org.koitharu.kotatsu.settings.protect.FormField
 import java.util.TreeSet
-
-private const val NAME_INPUT_TYPE = EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES
 
 /** Asks for the names of saved filters. */
 class SavedFilterDialogs(
@@ -23,55 +31,71 @@ class SavedFilterDialogs(
 
 	fun save(name: String = "") {
 		val existingNames = existingNames()
-		buildAlertDialog(context) {
-			val input = setEditText(entries = existingNames.toList(), inputType = NAME_INPUT_TYPE, singleLine = true)
-			input.setHint(R.string.enter_name)
-			input.setText(name)
-			input.filters += InputFilter.LengthFilter(MAX_TITLE_LENGTH)
-			setTitle(R.string.save_filter)
-			setPositiveButton(R.string.save) { _, _ ->
-				val text = input.text?.toString()?.trim()
-				if (text.isNullOrEmpty()) {
-					showInvalidName()
-					save()
-				} else if (text in existingNames) {
-					confirmOverwrite(text)
-				} else {
-					filter.saveCurrentFilter(text)
-				}
+		askName(R.string.save_filter, name, existingNames.toList()) { text ->
+			if (text.isEmpty()) {
+				showInvalidName()
+				save()
+			} else if (text in existingNames) {
+				confirmOverwrite(text)
+			} else {
+				filter.saveCurrentFilter(text)
 			}
-			setNegativeButton(android.R.string.cancel, null)
-		}.show()
+		}
 	}
 
 	fun rename(preset: PersistableFilter) {
 		// An exact comparison, so that a name can be changed to the same one in other letters
 		val existingNames = existingNames().toSet()
-		buildAlertDialog(context) {
-			val input = setEditText(inputType = NAME_INPUT_TYPE, singleLine = true)
-			input.filters += InputFilter.LengthFilter(MAX_TITLE_LENGTH)
-			input.setHint(R.string.enter_name)
-			input.setText(preset.name)
-			setTitle(R.string.rename)
-			setPositiveButton(R.string.save) { _, _ ->
-				val text = input.text?.toString()?.trim()
-				if (text.isNullOrEmpty() || text in existingNames) {
-					showInvalidName()
-				} else {
-					filter.renameSavedFilter(preset.id, text)
+		askName(R.string.rename, preset.name) { text ->
+			if (text.isEmpty() || text in existingNames) {
+				showInvalidName()
+			} else {
+				filter.renameSavedFilter(preset.id, text)
+			}
+		}
+	}
+
+	/** @param suggestions names that can be picked instead of typing one */
+	private fun askName(
+		@StringRes title: Int,
+		initialName: String,
+		suggestions: List<String> = emptyList(),
+		onSave: (String) -> Unit,
+	) {
+		var name by mutableStateOf(initialName.take(MAX_TITLE_LENGTH))
+		context.showDialog(
+			title = context.getString(title),
+			actions = listOf(
+				DialogAction(context.getString(android.R.string.cancel)),
+				DialogAction(context.getString(R.string.save), isPrimary = true) { onSave(name.trim()) },
+			),
+		) {
+			FormField(
+				label = stringResource(R.string.enter_name),
+				value = name,
+				onValueChange = { name = it.take(MAX_TITLE_LENGTH) },
+				capitalization = KeyboardCapitalization.Sentences,
+				containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+			)
+			if (suggestions.isNotEmpty()) {
+				FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+					suggestions.forEach { entry ->
+						ChoiceChip(title = entry, isSelected = name == entry, onClick = { name = entry })
+					}
 				}
 			}
-			setNegativeButton(android.R.string.cancel, null)
-		}.show()
+		}
 	}
 
 	private fun confirmOverwrite(name: String) {
-		buildAlertDialog(context) {
-			setTitle(R.string.save_filter)
-			setMessage(context.getString(R.string.filter_overwrite_confirm, name))
-			setPositiveButton(R.string.overwrite) { _, _ -> filter.saveCurrentFilter(name) }
-			setNegativeButton(android.R.string.cancel) { _, _ -> save(name) }
-		}.show()
+		context.showDialog(
+			title = context.getString(R.string.save_filter),
+			message = context.getString(R.string.filter_overwrite_confirm, name),
+			actions = listOf(
+				DialogAction(context.getString(android.R.string.cancel)) { save(name) },
+				DialogAction(context.getString(R.string.overwrite), isPrimary = true) { filter.saveCurrentFilter(name) },
+			),
+		)
 	}
 
 	private fun existingNames() = filter.savedFilters.value.availableItems

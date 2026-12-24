@@ -1,10 +1,16 @@
 package org.koitharu.kotatsu.reader.ui
 
 import android.view.KeyEvent
-import org.koitharu.kotatsu.core.ui.widgets.ZoomControl
+
+interface ZoomControlListener {
+
+	fun onZoomIn()
+
+	fun onZoomOut()
+}
 
 /** What the reader screen asks of whichever page engine is showing the pages. */
-interface PageReader : ZoomControl.ZoomControlListener {
+interface PageReader : ZoomControlListener {
 
 	/** Positive moves on in the story, whichever way the pages run. */
 	fun switchPageBy(delta: Int)

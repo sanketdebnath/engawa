@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.ui.compose.Corners
@@ -69,7 +70,7 @@ fun SiteTile(
 			Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
 				Text(
 					text = site.id.title,
-					style = MaterialTheme.typography.titleSmall,
+					style = MaterialTheme.typography.titleSmall.copy(fontSize = 17.sp),
 					maxLines = 2,
 					overflow = TextOverflow.Ellipsis,
 				)

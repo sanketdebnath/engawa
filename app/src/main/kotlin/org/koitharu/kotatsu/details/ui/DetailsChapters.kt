@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
@@ -187,7 +188,7 @@ private fun ChaptersHeader(
 			modifier = Modifier
 				.weight(1f)
 				.semantics { heading() },
-			style = MaterialTheme.typography.titleMedium,
+			style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
 		)
 		HeaderButton(R.drawable.ic_search, stringResource(R.string.details_find_chapter), onClick = onSearchClick)
 		HeaderButton(

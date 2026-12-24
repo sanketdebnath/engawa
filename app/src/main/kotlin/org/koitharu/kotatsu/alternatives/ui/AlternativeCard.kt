@@ -42,6 +42,7 @@ import org.koitharu.kotatsu.list.domain.ReadingProgress
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.settings.sources.catalog.ConfirmDialog
+import kotlin.math.roundToInt
 
 private const val MAX_BARS = 60
 
@@ -240,25 +241,32 @@ private fun ChapterStrip(count: Int, longest: Int, readChapters: Float) {
 	}
 	val colors = MaterialTheme.colorScheme
 	val bars = longest.coerceAtMost(MAX_BARS)
+	// The bar of the chapter the reader is at stands taller than the others
+	val current = if (readChapters > 0f && readChapters < count) {
+		(readChapters * bars / longest).roundToInt()
+	} else {
+		-1
+	}
 	Canvas(
 		Modifier
 			.fillMaxWidth()
-			.height(16.dp),
+			.height(26.dp),
 	) {
 		val step = size.width / bars
-		val barSize = Size(step * 0.75f, size.height)
+		val barHeight = 16.dp.toPx()
 		val corner = CornerRadius(2.dp.toPx())
 		repeat(bars) { index ->
 			val chapter = index.toFloat() * longest / bars
 			val position = if (layoutDirection == LayoutDirection.Rtl) bars - 1 - index else index
+			val height = if (index == current) size.height else barHeight
 			drawRoundRect(
 				color = when {
 					chapter >= count -> colors.outlineVariant
 					chapter < readChapters -> colors.onSurfaceVariant
 					else -> colors.onSurface
 				},
-				topLeft = Offset(position * step, 0f),
-				size = barSize,
+				topLeft = Offset(position * step, (size.height - height) / 2),
+				size = Size(step * 0.75f, height),
 				cornerRadius = corner,
 			)
 		}

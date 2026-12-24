@@ -1,12 +1,15 @@
 package org.koitharu.kotatsu.settings.appearance
 
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +27,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ScreenshotsPolicy
-import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.settings.compose.ChoiceRow
 import org.koitharu.kotatsu.settings.compose.LinkRow
@@ -84,18 +86,25 @@ class PrivacySettingsFragment : SettingsPageFragment(R.string.privacy) {
 			shape = RoundedCornerShape(32.dp),
 			color = MaterialTheme.colorScheme.surfaceContainerLow,
 		) {
-			Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+			Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 				Row(
-					horizontalArrangement = Arrangement.spacedBy(14.dp),
+					horizontalArrangement = Arrangement.spacedBy(16.dp),
 					verticalAlignment = Alignment.CenterVertically,
 				) {
-					Icon(painterResource(R.drawable.ic_lock), contentDescription = null)
-					Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+					Box(
+						modifier = Modifier
+							.size(72.dp)
+							.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(26.dp)),
+						contentAlignment = Alignment.Center,
+					) {
+						Icon(painterResource(R.drawable.ic_lock), contentDescription = null, Modifier.size(36.dp))
+					}
+					Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
 						Text(
 							text = stringResource(
 								if (isLocked) R.string.settings_lock_on else R.string.settings_lock_off,
 							),
-							style = MaterialTheme.typography.titleSmall,
+							style = MaterialTheme.typography.titleMedium,
 						)
 						Text(
 							text = stringResource(
@@ -113,7 +122,7 @@ class PrivacySettingsFragment : SettingsPageFragment(R.string.privacy) {
 						modifier = Modifier.fillMaxWidth(),
 					)
 				} else {
-					PrimaryButton(
+					TonalButton(
 						title = stringResource(R.string.settings_set_password),
 						onClick = { startActivity(Intent(requireContext(), ProtectSetupActivity::class.java)) },
 						modifier = Modifier.fillMaxWidth(),

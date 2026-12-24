@@ -92,6 +92,7 @@ fun LibraryScreen(
 	onRefresh: (() -> Unit)? = null,
 	onContinue: (() -> Unit)? = null,
 	pane: PaneSelection? = null,
+	marksFavourites: Boolean = false,
 ) {
 	val covers = state.content as? LibraryContent.Covers
 	val manga = covers?.manga.orEmpty()
@@ -216,6 +217,7 @@ fun LibraryScreen(
 						modifier = Modifier.hidesMainBar(gridState),
 						footer = state.footer,
 						onFooterClick = listener::onFooterClick,
+						marksFavourites = marksFavourites,
 					)
 					FastScroller(gridState, gridPadding) { index, _ ->
 						// The first item of the grid is its header, so rows are one behind
@@ -266,7 +268,7 @@ fun LibraryScreen(
 							)
 						}
 
-						LibraryContent.Loading -> LoadingMark(Modifier.fillMaxSize())
+						LibraryContent.Loading -> if (isGrid) LoadingMark(Modifier.fillMaxSize()) else LoadingDeck()
 					}
 				}
 			}

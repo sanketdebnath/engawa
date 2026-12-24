@@ -36,7 +36,7 @@
 			android:fontFamily="sans-serif-medium"
 			android:maxLines="2"
 			android:textColor="@color/engawa_text"
-			android:textSize="16sp"
+			android:textSize="18sp"
 			tools:text="@tools:sample/lorem" />
 
 		<TextView

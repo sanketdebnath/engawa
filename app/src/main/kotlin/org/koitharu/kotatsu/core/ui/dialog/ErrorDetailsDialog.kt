@@ -83,7 +83,7 @@ class ErrorDetailsDialog : ComposeSheet() {
 		) {
 			Surface(
 				modifier = Modifier.fillMaxWidth(),
-				shape = RoundedCornerShape(26.dp),
+				shape = RoundedCornerShape(18.dp),
 				color = MaterialTheme.colorScheme.surfaceContainerHigh,
 				contentColor = MaterialTheme.colorScheme.onSurface,
 			) {

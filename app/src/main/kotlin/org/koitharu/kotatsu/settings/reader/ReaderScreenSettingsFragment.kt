@@ -31,7 +31,6 @@ class ReaderScreenSettingsFragment : SettingsPageFragment(R.string.settings_read
 	override fun ColumnScope.Page() {
 		val isFullscreen = settingOf(AppSettings.KEY_READER_FULLSCREEN) { isReaderFullscreenEnabled }
 		val orientation = settingOf(AppSettings.KEY_READER_ORIENTATION) { readerScreenOrientation }
-		val isScreenOn = settingOf(AppSettings.KEY_READER_SCREEN_ON) { isReaderKeepScreenOn }
 		val hasBar = settingOf(AppSettings.KEY_READER_BAR) { isReaderBarEnabled }
 		val isBarTransparent = settingOf(AppSettings.KEY_READER_BAR_TRANSPARENT) { isReaderBarTransparent }
 		val hasChapterToast = settingOf(AppSettings.KEY_READER_CHAPTER_TOAST) { isReaderChapterToastEnabled }
@@ -59,18 +58,6 @@ class ReaderScreenSettingsFragment : SettingsPageFragment(R.string.settings_read
 					modifier = Modifier.setting(AppSettings.KEY_READER_ORIENTATION),
 				)
 			}
-			row { corners ->
-				SettingSwitch(
-					key = AppSettings.KEY_READER_SCREEN_ON,
-					title = stringResource(R.string.keep_screen_on),
-					isChecked = isScreenOn,
-					corners = corners,
-					onChange = { prefs.edit { putBoolean(AppSettings.KEY_READER_SCREEN_ON, it) } },
-					support = stringResource(R.string.keep_screen_on_summary),
-				)
-			}
-		}
-		SettingsGroup(title = null) {
 			row { corners ->
 				SettingSwitch(
 					key = AppSettings.KEY_READER_BAR,

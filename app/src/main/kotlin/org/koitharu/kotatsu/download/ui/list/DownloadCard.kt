@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -36,11 +37,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.download.ui.list.chapters.DownloadChapter
+import org.koitharu.kotatsu.explore.ui.cardColor
 import org.koitharu.kotatsu.library.ui.Cover
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.parsers.util.format
@@ -79,6 +82,14 @@ internal fun DownloadCard(
 	val colors = MaterialTheme.colorScheme
 	val isRunning = item.workState == WorkInfo.State.RUNNING
 	val chapters by item.chapters.collectAsStateWithLifecycle()
+	// The running download takes the colour of its source, with white on top
+	val sourceColor = item.manga?.source?.takeIf { isRunning && !isSelected }?.cardColor()
+	// What all text uses when the card is not on its usual ground
+	val textColor = when {
+		isSelected -> colors.surface
+		sourceColor != null -> Color.White
+		else -> null
+	}
 	Surface(
 		modifier = modifier
 			.fillMaxWidth()
@@ -86,8 +97,8 @@ internal fun DownloadCard(
 			.combinedClickable(onClick = { actions.onClick(item) }, onLongClick = { actions.onLongClick(item) })
 			.semantics { selected = isSelected },
 		shape = shape,
-		color = if (isSelected) colors.onSurface else colors.surfaceContainerLow,
-		contentColor = if (isSelected) colors.surface else colors.onSurface,
+		color = if (isSelected) colors.onSurface else sourceColor ?: colors.surfaceContainerLow,
+		contentColor = textColor ?: colors.onSurface,
 	) {
 		Column(
 			modifier = Modifier.padding(if (isRunning) 18.dp else 10.dp),
@@ -97,19 +108,19 @@ internal fun DownloadCard(
 				horizontalArrangement = Arrangement.spacedBy(if (isRunning) 18.dp else 14.dp),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-				DownloadCover(item, width = if (isRunning) 92.dp else 44.dp, height = if (isRunning) 132.dp else 62.dp)
+				DownloadCover(item, width = if (isRunning) 118.dp else 44.dp, height = if (isRunning) 169.dp else 62.dp)
 				Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
 					Text(
 						text = item.manga?.title ?: stringResource(R.string.unknown),
 						style = if (isRunning) {
-							MaterialTheme.typography.titleMedium
+							MaterialTheme.typography.titleMedium.copy(fontSize = 21.sp, lineHeight = 25.sp)
 						} else {
 							MaterialTheme.typography.titleSmall
 						},
 						maxLines = 2,
 						overflow = TextOverflow.Ellipsis,
 					)
-					DownloadStatus(item, isSelected)
+					DownloadStatus(item, textColor)
 				}
 				if (!chapters.isNullOrEmpty()) {
 					HeaderButton(
@@ -120,7 +131,7 @@ internal fun DownloadCard(
 				}
 			}
 			if (isRunning) {
-				DownloadProgress(item)
+				DownloadProgress(item, textColor ?: colors.onSurfaceVariant)
 			}
 			val shownChapters = chapters
 			if (item.isExpanded && !shownChapters.isNullOrEmpty()) {
@@ -146,9 +157,9 @@ private fun DownloadCover(item: DownloadItemModel, width: Dp, height: Dp) {
 }
 
 @Composable
-private fun DownloadStatus(item: DownloadItemModel, isSelected: Boolean) {
+private fun DownloadStatus(item: DownloadItemModel, textColor: Color?) {
 	val colors = MaterialTheme.colorScheme
-	val muted = if (isSelected) colors.surface else colors.onSurfaceVariant
+	val muted = textColor ?: colors.onSurfaceVariant
 	val status = when (item.workState) {
 		WorkInfo.State.ENQUEUED,
 		WorkInfo.State.BLOCKED -> R.string.queued
@@ -168,7 +179,7 @@ private fun DownloadStatus(item: DownloadItemModel, isSelected: Boolean) {
 		Text(
 			text = error,
 			style = MaterialTheme.typography.titleSmall,
-			color = if (isSelected) colors.surface else colors.error,
+			color = textColor ?: colors.error,
 			maxLines = 4,
 			overflow = TextOverflow.Ellipsis,
 		)
@@ -197,8 +208,7 @@ private fun DownloadStatus(item: DownloadItemModel, isSelected: Boolean) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun DownloadProgress(item: DownloadItemModel) {
-	val color = MaterialTheme.colorScheme.onSurfaceVariant
+private fun DownloadProgress(item: DownloadItemModel, color: Color) {
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
 		verticalAlignment = Alignment.CenterVertically,

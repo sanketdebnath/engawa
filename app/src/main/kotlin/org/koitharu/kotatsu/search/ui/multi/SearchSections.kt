@@ -27,6 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -49,6 +52,8 @@ import org.koitharu.kotatsu.library.ui.LibraryMenu
 import org.koitharu.kotatsu.library.ui.LibraryMenuItem
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.search.ui.FoundCover
+
+private val GrayFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /** Only the history and favourites have no source of their own, and so no list to open. */
 internal val SourceResult.hasList: Boolean
@@ -219,6 +224,12 @@ internal fun FailedRow(result: SourceResult, corners: Corners, onRetry: () -> Un
 			horizontalArrangement = Arrangement.spacedBy(14.dp),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
+			if (result.hasList) {
+				// A source that did not answer loses its colour
+				Box(Modifier.graphicsLayer { colorFilter = GrayFilter }) {
+					SourceMark(result.source, 48.dp)
+				}
+			}
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
 				Text(stringResource(R.string.search_no_answer, title), style = MaterialTheme.typography.titleSmall)
 				Text(

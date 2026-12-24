@@ -333,7 +333,7 @@ private fun SourceFront(
 					coverWidth = 142.dp,
 					modifier = Modifier
 						.fillMaxWidth()
-						.padding(top = 40.dp),
+						.padding(top = 44.dp),
 				)
 			}
 		}
@@ -358,9 +358,10 @@ private fun SourceFront(
 					is SourceDeckItem.Source -> when {
 						item.card.needsCheck -> stringResource(R.string.source_needs_check)
 						item.card.source.isPinned -> stringResource(R.string.source_kept_front)
-						item.card.libraryCount > 0 -> libraryText(item.card)
-						item.card.lastUsedAt == 0L -> stringResource(R.string.source_not_opened)
-						else -> ""
+						item.card.libraryCount == 0 && item.card.lastUsedAt == 0L ->
+							stringResource(R.string.source_not_opened)
+
+						else -> libraryText(item.card)
 					}
 				},
 				style = MaterialTheme.typography.labelLarge,

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -110,10 +111,19 @@ class AppUpdateActivity : ComposeActivity() {
 		val progress by viewModel.downloadProgress.collectAsStateWithLifecycle()
 		Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
 			Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-				Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+				Row(
+					modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+					horizontalArrangement = Arrangement.spacedBy(4.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
 					HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back)) {
 						finishAfterTransition()
 					}
+					Text(
+						text = stringResource(R.string.update),
+						modifier = Modifier.semantics { heading() },
+						style = MaterialTheme.typography.titleLarge,
+					)
 				}
 				Column(
 					modifier = Modifier
@@ -141,9 +151,8 @@ class AppUpdateActivity : ComposeActivity() {
 					horizontalArrangement = Arrangement.spacedBy(10.dp),
 				) {
 					TonalButton(
-						title = stringResource(android.R.string.cancel),
+						title = stringResource(R.string.update_later),
 						onClick = ::finishAfterTransition,
-						modifier = Modifier.weight(1f),
 					)
 					PrimaryButton(
 						title = stringResource(R.string.update),
@@ -161,7 +170,7 @@ class AppUpdateActivity : ComposeActivity() {
 	private fun Hero() {
 		Surface(
 			modifier = Modifier.fillMaxWidth(),
-			shape = MaterialTheme.shapes.extraLarge,
+			shape = RoundedCornerShape(40.dp),
 			color = MaterialTheme.colorScheme.surfaceContainerLow,
 		) {
 			Column(

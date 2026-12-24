@@ -93,8 +93,6 @@ class SuggestionsSettingsFragment : SettingsPageFragment(R.string.suggestions),
 			row { corners ->
 				Toggle(R.string.suggestions_enable, null, AppSettings.KEY_SUGGESTIONS, corners)
 			}
-		}
-		SettingsGroup(null) {
 			row { corners ->
 				Toggle(
 					R.string.only_using_wifi,

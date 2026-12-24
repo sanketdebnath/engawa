@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.ShareCompat
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
@@ -119,7 +120,7 @@ private fun SharedManga(manga: Manga) {
 			Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
 				Text(
 					text = manga.title,
-					style = MaterialTheme.typography.headlineSmall,
+					style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 27.sp),
 					maxLines = 4,
 					overflow = TextOverflow.Ellipsis,
 				)

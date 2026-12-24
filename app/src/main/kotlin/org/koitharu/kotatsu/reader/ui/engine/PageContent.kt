@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.davemorrissey.labs.subscaleview.DefaultOnImageEventListener
 import org.koitharu.kotatsu.R
@@ -187,7 +188,7 @@ private fun PageProgress(progress: Int, text: String, modifier: Modifier) {
 			} else {
 				LinearWavyProgressIndicator(Modifier.width(180.dp), color = color, trackColor = track)
 			}
-			Text(text, style = MaterialTheme.typography.titleMedium)
+			Text(text, style = MaterialTheme.typography.titleSmall)
 		}
 	}
 }
@@ -204,7 +205,7 @@ private fun PageError(handle: PageHandle, environment: PageEnvironment, error: T
 			Text(
 				text = stringResource(R.string.reader_page_failed),
 				modifier = Modifier.semantics { heading() },
-				style = MaterialTheme.typography.headlineSmall,
+				style = MaterialTheme.typography.headlineSmall.copy(fontSize = 29.sp, lineHeight = 34.sp),
 			)
 			Text(
 				text = remember(error, resources) { error.getDisplayMessage(resources) },
@@ -227,7 +228,6 @@ private fun PageError(handle: PageHandle, environment: PageEnvironment, error: T
 					TonalButton(
 						title = stringResource(R.string.details),
 						onClick = { handle.model.showErrorDetails(handle.page.url) },
-						modifier = Modifier.weight(1f),
 					)
 				}
 			}
@@ -239,7 +239,8 @@ private fun PageError(handle: PageHandle, environment: PageEnvironment, error: T
 private fun StatusPanel(modifier: Modifier, content: @Composable () -> Unit) = Surface(
 	modifier = modifier,
 	shape = RoundedCornerShape(32.dp),
-	color = MaterialTheme.colorScheme.surfaceContainerLow,
+	// Only seen as a panel where the page background differs from the theme
+	color = MaterialTheme.colorScheme.surface,
 	contentColor = MaterialTheme.colorScheme.onSurface,
 	content = content,
 )

@@ -209,7 +209,7 @@ private fun OptionsSide(card: SourceCard, account: SourceAccount?, listener: Sou
 			sourceSettings.isCaptchaNotificationsDisabled = !it
 		}
 		if (account?.canSignIn == true && account.username == null) {
-			Option(stringResource(R.string.sign_in)) { listener.onSignInClick(card) }
+			Option(stringResource(R.string.sign_in), R.drawable.ic_chevron_right) { listener.onSignInClick(card) }
 		}
 		Option(stringResource(R.string.clear_cookies)) { listener.onClearCookiesClick(card) }
 		Option(stringResource(R.string.create_shortcut)) { listener.onShortcutClick(card) }
@@ -263,7 +263,7 @@ private fun OptionSwitch(title: String, support: String, isChecked: Boolean, onC
 private val OptionShape = RoundedCornerShape(14.dp)
 
 @Composable
-private fun Option(title: String, onClick: () -> Unit) {
+private fun Option(title: String, @DrawableRes trailingIcon: Int = 0, onClick: () -> Unit) {
 	PressableSurface(
 		onClick = onClick,
 		corners = Corners(14.dp),
@@ -274,7 +274,10 @@ private fun Option(title: String, onClick: () -> Unit) {
 			.heightIn(min = 52.dp),
 	) {
 		Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-			Text(title, style = MaterialTheme.typography.labelLarge)
+			Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+			if (trailingIcon != 0) {
+				Icon(painterResource(trailingIcon), contentDescription = null)
+			}
 		}
 	}
 }

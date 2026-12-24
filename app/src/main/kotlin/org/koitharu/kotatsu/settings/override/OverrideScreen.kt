@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.ui.compose.ActionTile
@@ -182,11 +183,13 @@ private fun CoverPart(manga: Manga, override: MangaOverride, name: String, liste
 		)
 		Text(
 			text = name.ifBlank { manga.title },
-			style = MaterialTheme.typography.headlineSmall,
+			style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 28.sp),
 			textAlign = TextAlign.Center,
 		)
 		Row(
-			modifier = Modifier.height(IntrinsicSize.Max),
+			modifier = Modifier
+				.padding(top = 8.dp)
+				.height(IntrinsicSize.Max),
 			horizontalArrangement = Arrangement.spacedBy(6.dp),
 		) {
 			val tile = Modifier

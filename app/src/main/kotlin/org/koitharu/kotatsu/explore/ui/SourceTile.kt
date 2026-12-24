@@ -84,7 +84,7 @@ internal fun SourceThumbnail(item: SourceDeckItem, isCurrent: Boolean, onClick: 
 					contentDescription = null,
 					modifier = Modifier
 						.size(size)
-						.clip(MaterialTheme.shapes.medium)
+						.clip(RoundedCornerShape(size * 0.37f))
 						.background(AddSourceColor)
 						.padding(6.dp),
 					tint = Color.White,
@@ -149,7 +149,7 @@ internal fun SourceTile(
 						coverWidth = 74.dp,
 						modifier = Modifier
 							.fillMaxWidth()
-							.padding(top = 16.dp),
+							.padding(top = 18.dp),
 					)
 				}
 
@@ -194,7 +194,7 @@ internal fun SourceTile(
 				)
 				Text(
 					text = when (item) {
-						is SourceDeckItem.Add -> stringResource(R.string.source_available, item.availableCount)
+						is SourceDeckItem.Add -> stringResource(R.string.source_available_short, item.availableCount)
 						is SourceDeckItem.Source -> if (item.card.needsCheck) {
 							stringResource(R.string.source_needs_check)
 						} else {

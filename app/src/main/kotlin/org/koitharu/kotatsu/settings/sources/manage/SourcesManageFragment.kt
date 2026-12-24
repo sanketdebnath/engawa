@@ -27,7 +27,8 @@ import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
@@ -163,13 +164,14 @@ class SourcesManageFragment : SettingsPageFragment(R.string.source_arrange), Sou
 	override fun onRemoveClick(source: MangaSource) = viewModel.remove(source)
 
 	private fun confirmRemoveAll() {
-		buildAlertDialog(requireContext(), isCentered = true) {
-			setIcon(R.drawable.ic_disable)
-			setTitle(R.string.arrange_remove_all_question)
-			setMessage(R.string.arrange_remove_all_hint)
-			setNegativeButton(android.R.string.cancel, null)
-			setPositiveButton(R.string.disable_all) { _, _ -> viewModel.disableAll() }
-		}.show()
+		requireContext().showDialog(
+			title = getString(R.string.arrange_remove_all_question),
+			message = getString(R.string.arrange_remove_all_hint),
+			actions = listOf(
+				DialogAction(getString(android.R.string.cancel)),
+				DialogAction(getString(R.string.disable_all), isPrimary = true) { viewModel.disableAll() },
+			),
+		)
 	}
 
 	private companion object {

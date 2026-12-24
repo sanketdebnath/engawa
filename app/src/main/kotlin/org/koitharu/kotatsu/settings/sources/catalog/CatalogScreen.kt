@@ -37,6 +37,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.FastScroller
@@ -177,9 +179,9 @@ private fun LazyGridScope.siteSection(
 private fun Headline(count: Int, locale: String?, onLanguageClick: () -> Unit) {
 	val language = locale?.toLocale().getDisplayName(LocalContext.current)
 	Row(
-		modifier = Modifier.padding(bottom = 8.dp),
+		modifier = Modifier.padding(bottom = 14.dp),
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
-		verticalAlignment = Alignment.CenterVertically,
+		verticalAlignment = Alignment.Bottom,
 	) {
 		Text(
 			text = when {
@@ -188,7 +190,11 @@ private fun Headline(count: Int, locale: String?, onLanguageClick: () -> Unit) {
 				else -> pluralStringResource(R.plurals.catalogue_working_in, count, count, language)
 			},
 			modifier = Modifier.weight(1f),
-			style = MaterialTheme.typography.headlineSmall,
+			style = MaterialTheme.typography.headlineSmall.copy(
+				fontSize = 34.sp,
+				lineHeight = 38.sp,
+				letterSpacing = (-0.02).em,
+			),
 		)
 		PressableSurface(
 			onClick = onLanguageClick,

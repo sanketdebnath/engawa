@@ -221,7 +221,7 @@ private fun DownloadsList(
 				is DownloadItemModel -> DownloadCard(
 					item = item,
 					shape = if (item.workState == WorkInfo.State.RUNNING) {
-						Corners(32.dp).toShape()
+						Corners(40.dp).toShape()
 					} else {
 						val isFirst = items.getOrNull(index - 1) !is DownloadItemModel
 						val isLast = items.getOrNull(index + 1) !is DownloadItemModel
@@ -238,7 +238,8 @@ private fun DownloadsList(
 
 				is ListHeader -> SectionTitle(
 					text = item.getText(context)?.toString().orEmpty(),
-					modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
+					// With the spacing of the list: 22 above the title and 8 below it
+					modifier = Modifier.padding(top = 19.dp, bottom = 5.dp),
 				)
 
 				is LoadingState -> LoadingMark(Modifier.fillParentMaxSize())

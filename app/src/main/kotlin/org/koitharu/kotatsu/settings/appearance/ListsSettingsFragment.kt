@@ -103,7 +103,7 @@ class ListsSettingsFragment : SettingsPageFragment(R.string.settings_lists) {
 		Column(Modifier.setting(AppSettings.KEY_LIST_MODE), verticalArrangement = Arrangement.spacedBy(10.dp)) {
 			SectionTitle(stringResource(R.string.list_mode))
 			SegmentedRow(
-				items = ListMode.entries,
+				items = listOf(ListMode.GRID, ListMode.LIST, ListMode.DETAILED_LIST),
 				isSelected = { it == listMode },
 				nameOf = { names[it.ordinal] },
 				onClick = { settings.listMode = it },

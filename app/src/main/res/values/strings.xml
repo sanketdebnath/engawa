@@ -908,4 +908,17 @@
     <string name="private_app_directory_warning">This directory with all data will be deleted if you uninstall the application</string>
     <string name="available_pattern">%1$s available</string>
     <string name="deck_pane_empty">Choose a manga to see it here</string>
+    <string name="if_downloads_stop">If downloads stop</string>
+    <string name="if_checks_stop">If checks stop working</string>
+    <string name="check_these_categories">Check these categories</string>
+    <string name="your_other_devices">Your other devices</string>
+    <string name="extras">Extras</string>
+    <string name="connect_account">Connect</string>
+    <string name="update_later">Later</string>
+    <string name="sign_in_kitsu_headline">Connect Kitsu</string>
+    <string name="sign_in_sync_headline">Read on all your devices</string>
+    <string name="sign_in_discord_headline">Show what you read</string>
+    <string name="restore_hint">Tap a tile to leave it out. Manga you already have stay.</string>
+    <string name="widget_dark_background">Dark background</string>
+    <string name="widget_dark_background_summary">Off shows only the covers</string>
 </resources>

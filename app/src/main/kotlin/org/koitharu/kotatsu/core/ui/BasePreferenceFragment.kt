@@ -3,17 +3,22 @@ package org.koitharu.kotatsu.core.ui
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceScreen
 import androidx.preference.get
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.appbar.MaterialToolbar
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import org.koitharu.kotatsu.R
@@ -30,6 +35,7 @@ import org.koitharu.kotatsu.core.util.ext.start
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.settings.SettingsActivity
 import javax.inject.Inject
+import androidx.appcompat.R as appcompatR
 import com.google.android.material.R as materialR
 
 @AndroidEntryPoint
@@ -53,6 +59,24 @@ abstract class BasePreferenceFragment(@StringRes private val titleId: Int) :
 		exceptionResolver = entryPoint.exceptionResolverFactory.create(this)
 	}
 
+	/** The settings screen has no bar of its own, so these pages bring theirs. */
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+		val list = super.onCreateView(inflater, container, savedInstanceState)
+		val toolbar = MaterialToolbar(inflater.context).apply {
+			if (titleId != 0) {
+				setTitle(titleId)
+			}
+			setNavigationIcon(appcompatR.drawable.abc_ic_ab_back_material)
+			setNavigationContentDescription(R.string.back)
+			setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
+		}
+		return LinearLayout(inflater.context).apply {
+			orientation = LinearLayout.VERTICAL
+			addView(toolbar, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+			addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+		}
+	}
+
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 		ViewCompat.setOnApplyWindowInsetsListener(view, this)
@@ -71,20 +95,16 @@ abstract class BasePreferenceFragment(@StringRes private val titleId: Int) :
 			if (isTablet && isMaster) 0 else barsInsets.end(v),
 			barsInsets.bottom,
 		)
+		v.updatePadding(top = barsInsets.top)
 		return insets.consumeAllSystemBarsInsets()
 	}
 
 	override fun onResume() {
 		super.onResume()
-		setTitle(if (titleId != 0) getString(titleId) else null)
 		arguments?.getString(SettingsActivity.ARG_PREF_KEY)?.let {
 			focusPreference(it)
 			arguments?.remove(SettingsActivity.ARG_PREF_KEY)
 		}
-	}
-
-	protected open fun setTitle(title: CharSequence?) {
-		(activity as? SettingsActivity)?.setSectionTitle(title)
 	}
 
 	protected fun getWarningIcon(): Drawable? = context?.let { ctx ->

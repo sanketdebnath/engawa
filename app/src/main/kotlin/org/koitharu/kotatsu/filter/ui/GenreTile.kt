@@ -48,7 +48,7 @@ fun GenreTile(genre: MangaTag, choice: GenreChoice, onClick: () -> Unit, modifie
 	val colors = MaterialTheme.colorScheme
 	val isIncluded = choice == GenreChoice.INCLUDED
 	val isExcluded = choice == GenreChoice.EXCLUDED
-	val corner = if (isIncluded) 40.dp else 28.dp
+	val corner = if (isIncluded) 44.dp else 28.dp
 	val choiceName = when (choice) {
 		GenreChoice.ANY -> null
 		GenreChoice.INCLUDED -> stringResource(R.string.browse_genre_included)
@@ -78,7 +78,7 @@ fun GenreTile(genre: MangaTag, choice: GenreChoice, onClick: () -> Unit, modifie
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
-				.heightIn(min = 88.dp)
+				.heightIn(min = 112.dp)
 				.padding(16.dp),
 			contentAlignment = Alignment.TopStart,
 		) {

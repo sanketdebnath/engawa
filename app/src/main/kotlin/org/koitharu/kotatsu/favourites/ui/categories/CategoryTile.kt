@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -91,11 +90,15 @@ internal fun CategoryTile(
 					Column(Modifier.weight(1f)) {
 						Text(
 							text = title,
-							style = MaterialTheme.typography.titleSmall,
+							style = MaterialTheme.typography.titleMedium,
 							maxLines = 2,
 							overflow = TextOverflow.Ellipsis,
 						)
-						TileSupport(mangaCount, marks)
+						TileSupport(
+							mangaCount = mangaCount,
+							marks = marks,
+							color = if (isSelected) colors.surface else colors.onSurfaceVariant,
+						)
 					}
 					handle?.invoke()
 				}
@@ -112,7 +115,7 @@ internal fun CategoryTile(
 }
 
 @Composable
-private fun TileSupport(mangaCount: Int, marks: List<TileMark>) {
+private fun TileSupport(mangaCount: Int, marks: List<TileMark>, color: Color) {
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(6.dp),
 		verticalAlignment = Alignment.CenterVertically,
@@ -124,7 +127,7 @@ private fun TileSupport(mangaCount: Int, marks: List<TileMark>) {
 				pluralStringResource(R.plurals.items, mangaCount, mangaCount)
 			},
 			style = MaterialTheme.typography.bodyMedium,
-			color = LocalContentColor.current,
+			color = color,
 		)
 		for (mark in marks) {
 			Icon(painterResource(mark.icon), contentDescription = mark.label, Modifier.size(16.dp))

@@ -6,14 +6,19 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -94,8 +99,8 @@ class MangaDirectorySelectDialog : ComposeSheet() {
 				}
 			},
 		) {
-			Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-				folders.forEachIndexed { index, item -> FolderRow(item, Corners.column(index, folders.size, 26.dp)) }
+			Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+				folders.forEach { item -> FolderRow(item, Corners(34.dp)) }
 			}
 		}
 	}
@@ -115,7 +120,16 @@ class MangaDirectorySelectDialog : ComposeSheet() {
 				.semantics { selected = item.isChecked },
 			support = listOfNotNull(item.file?.absolutePath, free).joinToString("\n"),
 			color = MaterialTheme.colorScheme.surfaceContainerHigh,
-			leading = { Icon(painterResource(R.drawable.ic_storage), contentDescription = null) },
+			leading = {
+				Box(
+					modifier = Modifier
+						.size(56.dp)
+						.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(20.dp)),
+					contentAlignment = Alignment.Center,
+				) {
+					Icon(painterResource(R.drawable.ic_storage), contentDescription = null, Modifier.size(28.dp))
+				}
+			},
 			trailing = {
 				if (item.isChecked) {
 					Icon(painterResource(R.drawable.ic_check), contentDescription = null)

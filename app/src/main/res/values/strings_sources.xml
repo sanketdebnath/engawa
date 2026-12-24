@@ -5,6 +5,7 @@
 	<string name="source_add_many">Add sources</string>
 	<string name="source_arrange">Arrange sources</string>
 	<string name="source_available">%1$d working sources to choose from</string>
+	<string name="source_available_short">%1$d to choose from</string>
 	<string name="source_open_catalogue">Open the catalogue</string>
 	<string name="source_browse">Browse %1$s</string>
 	<string name="source_needs_check">Needs a website check</string>

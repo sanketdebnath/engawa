@@ -10,13 +10,9 @@ import android.view.View
 import android.view.WindowManager
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.transition.Fade
-import androidx.transition.TransitionManager
 import coil3.ImageLoader
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
@@ -37,11 +33,7 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderMode
 import org.koitharu.kotatsu.core.ui.BaseFullscreenActivity
-import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
-import org.koitharu.kotatsu.core.ui.compose.GLASS_FILL_OVER_PAGES
-import org.koitharu.kotatsu.core.ui.compose.LocalGlassFill
 import org.koitharu.kotatsu.core.ui.compose.isGlassSupported
-import org.koitharu.kotatsu.core.ui.widgets.ZoomControl
 import org.koitharu.kotatsu.core.util.IdlingDetector
 import org.koitharu.kotatsu.core.util.ext.hasGlobalPoint
 import org.koitharu.kotatsu.core.util.ext.observe
@@ -68,7 +60,7 @@ class ReaderActivity :
     ReaderChromeListener,
     ReaderNavigationCallback,
     IdlingDetector.Callback,
-    ZoomControl.ZoomControlListener {
+    ZoomControlListener {
 
     @Inject
     lateinit var settings: AppSettings
@@ -104,6 +96,7 @@ class ReaderActivity :
     private lateinit var controlDelegate: ReaderControlDelegate
     private lateinit var readerManager: ReaderManager
     private lateinit var overlayController: ReaderOverlayController
+    private val hud = ReaderHudState()
 
     /** What the glass bars blur. Only the new page engine can be captured, so with the old one they are solid. */
     val glassState: HazeState? by lazy {
@@ -123,8 +116,6 @@ class ReaderActivity :
         controlDelegate = ReaderControlDelegate(resources, settings, tapGridSettings, this)
         overlayController = ReaderOverlayController(viewBinding, settings, viewModel, scrollTimer, systemUiController)
         setUpChrome()
-        viewBinding.zoomControl.listener = this
-        viewBinding.buttonTimer.setOnClickListener { onScrollTimerClick(isLongClick = false) }
         idlingDetector.bindToLifecycle(this)
         screenOrientationHelper.applySettings()
         scrollTimer.isActive.observe(this) { overlayController.updateViews() }
@@ -163,16 +154,9 @@ class ReaderActivity :
         ).flowOn(Dispatchers.Default)
             .observe(this, this::onLoadingStateChanged)
         viewModel.isKeepScreenOnEnabled.observe(this, this::setKeepScreenOn)
-        viewModel.isInfoBarTransparent.observe(this) { viewBinding.infoBar.drawBackground = !it }
         viewModel.isInfoBarEnabled.observe(this) { overlayController.updateViews() }
         viewModel.onAskNsfwIncognito.observeEvent(this) { askForIncognitoMode(viewModel::setIncognitoMode) }
         viewModel.onShowToast.observeEvent(this, this::showMessage)
-        viewModel.readerSettingsProducer.observe(this) {
-            viewBinding.infoBar.applyColorScheme(isBlackOnWhite = it.background.isLight(this))
-        }
-        viewModel.isZoomControlsEnabled.observe(this) {
-            viewBinding.zoomControl.isVisible = it
-        }
 
         // Auto-enable double-page on foldables if configured
         observeUnfolded().observe(this) { isUnfolded ->
@@ -243,13 +227,16 @@ class ReaderActivity :
             orientationHelper = screenOrientationHelper,
             thumbnails = pageThumbnails,
         )
-        viewBinding.chrome.setContent {
-            EngawaTheme(imageLoader, glassState) {
-                CompositionLocalProvider(LocalGlassFill provides GLASS_FILL_OVER_PAGES) {
-                    ReaderChrome(overlayController, sources, this)
-                }
-            }
-        }
+        viewBinding.setUpReaderViews(
+            imageLoader = imageLoader,
+            glassState = glassState,
+            sources = sources,
+            controller = overlayController,
+            state = hud,
+            listener = this,
+            onZoomIn = ::onZoomIn,
+            onZoomOut = ::onZoomOut,
+        )
     }
 
     private fun onInitReader(mode: ReaderMode?) {
@@ -264,16 +251,11 @@ class ReaderActivity :
 
     private fun onLoadingStateChanged(value: Pair<Boolean, Boolean>) {
         val (isLoading, hasPages) = value
-        val showLoadingLayout = isLoading && !hasPages
-        if (viewBinding.layoutLoading.isVisible != showLoadingLayout) {
-            val transition = Fade().addTarget(viewBinding.layoutLoading)
-            TransitionManager.beginDelayedTransition(viewBinding.root, transition)
-            viewBinding.layoutLoading.isVisible = showLoadingLayout
-        }
+        hud.isLoading = isLoading && !hasPages
         if (isLoading && hasPages) {
-            viewBinding.toastView.show(R.string.loading_)
+            hud.showToast(getString(R.string.loading_))
         } else {
-            viewBinding.toastView.hide()
+            hud.hideToast()
         }
     }
 
@@ -463,7 +445,6 @@ class ReaderActivity :
     private fun onUiStateChanged(pair: Pair<ReaderUiState?, ReaderUiState?>) {
         val (previous: ReaderUiState?, uiState: ReaderUiState?) = pair
         title = uiState?.mangaName ?: getString(R.string.loading_)
-        viewBinding.infoBar.update(uiState)
         if (uiState == null) {
             return
         }
@@ -473,7 +454,7 @@ class ReaderActivity :
             chapterTitle != previous?.getChapterTitle(resources) &&
             chapterTitle.isNotEmpty()
         ) {
-            viewBinding.toastView.showTemporary(chapterTitle, TOAST_DURATION)
+            hud.showToast(chapterTitle, TOAST_DURATION)
         }
     }
 

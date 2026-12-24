@@ -265,7 +265,7 @@ class TrackerSettingsFragment : SettingsPageFragment(R.string.check_for_new_chap
 
 	@Composable
 	private fun DebugGroup(isEnabled: Boolean) {
-		SettingsGroup(stringResource(R.string.debug)) {
+		SettingsGroup(stringResource(R.string.if_checks_stop)) {
 			row { corners ->
 				val modifier = Modifier.setting(AppSettings.KEY_TRACKER_DEBUG)
 				val title = stringResource(R.string.tracker_debug_info)

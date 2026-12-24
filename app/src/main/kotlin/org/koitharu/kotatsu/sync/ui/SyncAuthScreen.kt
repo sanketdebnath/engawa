@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
@@ -72,8 +73,9 @@ fun SyncAuthScreen(
 	SignInScreen(
 		title = stringResource(R.string.sync),
 		icon = R.drawable.ic_sync,
-		headline = stringResource(R.string.sync_title),
+		headline = stringResource(R.string.sign_in_sync_headline),
 		intro = stringResource(R.string.sync_auth_hint),
+		brand = Color(0xFF1D6B4D),
 		onBack = onBack,
 		footer = {
 			if (isPasswordStep) {

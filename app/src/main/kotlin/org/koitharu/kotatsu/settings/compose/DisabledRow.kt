@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.DISABLED_ALPHA
+import org.koitharu.kotatsu.core.ui.compose.RowTitleStyle
 
 /** Stands for a row that another setting has turned off, for the rows that cannot be disabled. */
 @Composable
@@ -34,7 +35,7 @@ fun DisabledRow(title: String, support: String?, corners: Corners, modifier: Mod
 				.padding(horizontal = 16.dp, vertical = 11.dp),
 			verticalArrangement = Arrangement.spacedBy(2.dp),
 		) {
-			Text(title, style = MaterialTheme.typography.titleSmall)
+			Text(title, style = RowTitleStyle)
 			if (support != null) {
 				Text(support, style = MaterialTheme.typography.bodyMedium)
 			}

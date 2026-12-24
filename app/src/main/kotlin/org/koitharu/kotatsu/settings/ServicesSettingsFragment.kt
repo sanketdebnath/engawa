@@ -44,10 +44,11 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
 import org.koitharu.kotatsu.core.ui.compose.InkSwitch
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
-import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
@@ -112,43 +113,57 @@ class ServicesSettingsFragment : SettingsPageFragment(R.string.services) {
 					}
 				}
 			}
-			others.chunked(2).forEach { pair ->
+			// Discord is the last tile, so it has no service of its own here
+			(others + null).chunked(2).forEach { pair ->
 				Row(
-					modifier = Modifier.height(IntrinsicSize.Max),
-					horizontalArrangement = Arrangement.spacedBy(3.dp),
+					modifier = Modifier
+						.height(IntrinsicSize.Max)
+						.padding(top = 5.dp),
+					horizontalArrangement = Arrangement.spacedBy(8.dp),
 				) {
 					pair.forEach { service ->
-						TrackerTile(
-							title = stringResource(service.titleResId),
-							icon = service.iconResId,
-							onClick = { onTrackerClick(service) },
-							modifier = Modifier
-								.weight(1f)
-								.fillMaxHeight()
-								.setting(keyOf(service)),
-						)
+						val modifier = Modifier
+							.weight(1f)
+							.fillMaxHeight()
+						if (service != null) {
+							TrackerTile(
+								title = stringResource(service.titleResId),
+								icon = service.iconResId,
+								onClick = { onTrackerClick(service) },
+								modifier = modifier.setting(keyOf(service)),
+							)
+						} else {
+							val isDiscordOn = settingOf(AppSettings.KEY_DISCORD_RPC) { isDiscordRpcEnabled }
+							TrackerTile(
+								title = stringResource(R.string.discord),
+								icon = R.drawable.ic_discord,
+								onClick = { openPage(DiscordSettingsFragment::class.java) },
+								modifier = modifier.setting(AppSettings.KEY_DISCORD_RPC),
+								support = stringResource(
+									if (isDiscordOn) R.string.enabled else R.string.connect_account,
+								),
+							)
+						}
 					}
 					if (pair.size == 1) {
 						Spacer(Modifier.weight(1f))
 					}
 				}
 			}
-			LinkRow(
-				title = stringResource(R.string.discord_rpc),
-				corners = Corners(26.dp),
-				onClick = { openPage(DiscordSettingsFragment::class.java) },
-				modifier = Modifier.setting(AppSettings.KEY_DISCORD_RPC),
-				support = stringResource(R.string.discord_rpc_summary),
-				icon = R.drawable.ic_discord,
-			)
 		}
 	}
 
 	@Composable
-	private fun TrackerTile(title: String, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier) {
+	private fun TrackerTile(
+		title: String,
+		@DrawableRes icon: Int,
+		onClick: () -> Unit,
+		modifier: Modifier,
+		support: String = stringResource(R.string.connect_account),
+	) {
 		PressableSurface(
 			onClick = onClick,
-			corners = Corners(26.dp),
+			corners = Corners(30.dp),
 			color = MaterialTheme.colorScheme.surfaceContainerLow,
 			modifier = modifier,
 		) {
@@ -162,7 +177,7 @@ class ServicesSettingsFragment : SettingsPageFragment(R.string.services) {
 				Column {
 					Text(title, style = MaterialTheme.typography.titleSmall)
 					Text(
-						text = stringResource(R.string.disabled),
+						text = support,
 						style = MaterialTheme.typography.bodyMedium,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
@@ -174,7 +189,7 @@ class ServicesSettingsFragment : SettingsPageFragment(R.string.services) {
 	@Composable
 	private fun SyncGroup() {
 		val isSyncAvailable = resources.getBoolean(R.bool.is_sync_enabled)
-		SettingsGroup(null) {
+		SettingsGroup(stringResource(R.string.your_other_devices)) {
 			row { corners ->
 				DisableableRow(
 					title = stringResource(R.string.sync),
@@ -204,7 +219,7 @@ class ServicesSettingsFragment : SettingsPageFragment(R.string.services) {
 		val isRelatedEnabled = settingOf(AppSettings.KEY_RELATED_MANGA) { isRelatedMangaEnabled }
 		val isStatsEnabled = settingOf(AppSettings.KEY_STATS_ENABLED) { isStatsEnabled }
 		val isReadingTimeEnabled = settingOf(AppSettings.KEY_READING_TIME) { isReadingTimeEstimationEnabled }
-		SettingsGroup(null) {
+		SettingsGroup(stringResource(R.string.extras)) {
 			row { corners ->
 				LinkRow(
 					title = stringResource(R.string.suggestions),
@@ -355,17 +370,17 @@ class ServicesSettingsFragment : SettingsPageFragment(R.string.services) {
 	}
 
 	private fun confirmScrobblerAuth(service: ScrobblerService) {
-		buildAlertDialog(context ?: return, isCentered = true) {
-			setIcon(service.iconResId)
-			setTitle(service.titleResId)
-			setMessage(context.getString(R.string.scrobbler_auth_intro, context.getString(service.titleResId)))
-			setPositiveButton(R.string.sign_in) { _, _ ->
-				scrobblerAuthHelper.startAuth(context, service).onFailure {
-					Snackbar.make(snackbarHost, it.getDisplayMessage(resources), Snackbar.LENGTH_LONG).show()
-				}
+		val context = context ?: return
+		val signIn = DialogAction(getString(R.string.sign_in), isPrimary = true) {
+			scrobblerAuthHelper.startAuth(context, service).onFailure {
+				Snackbar.make(snackbarHost, it.getDisplayMessage(resources), Snackbar.LENGTH_LONG).show()
 			}
-			setNegativeButton(android.R.string.cancel, null)
-		}.show()
+		}
+		context.showDialog(
+			title = getString(service.titleResId),
+			message = getString(R.string.scrobbler_auth_intro, getString(service.titleResId)),
+			actions = listOf(DialogAction(getString(android.R.string.cancel)), signIn),
+		)
 	}
 
 	private companion object {

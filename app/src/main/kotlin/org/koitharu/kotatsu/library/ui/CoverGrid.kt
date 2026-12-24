@@ -76,6 +76,8 @@ fun CoverGrid(
 	modifier: Modifier = Modifier,
 	footer: ListModel? = null,
 	onFooterClick: () -> Unit = {},
+	// Only a catalogue needs it: in the reader's own lists a heart on most covers says nothing
+	marksFavourites: Boolean = false,
 ) {
 	val hasGridCells = rows.any { it is MangaGridModel }
 	LazyVerticalGrid(
@@ -100,6 +102,7 @@ fun CoverGrid(
 					is MangaGridModel -> GridCover(
 						item = row,
 						isSelected = row.id in selectedIds,
+						isMarkedFavourite = marksFavourites && row.isFavorite,
 						onClick = { onClick(row) },
 						onLongClick = { onLongClick(row) },
 					)
@@ -144,6 +147,7 @@ fun CoverGrid(
 private fun GridCover(
 	item: MangaListModel,
 	isSelected: Boolean,
+	isMarkedFavourite: Boolean,
 	onClick: () -> Unit,
 	onLongClick: () -> Unit,
 ) {
@@ -181,6 +185,14 @@ private fun GridCover(
 						text = item.counter.toString(),
 						modifier = Modifier.padding(horizontal = 8.dp),
 						style = MaterialTheme.typography.labelMedium,
+					)
+				}
+
+				isMarkedFavourite -> Badge {
+					Icon(
+						painter = painterResource(R.drawable.ic_heart),
+						contentDescription = stringResource(R.string.deck_in_favourites),
+						modifier = Modifier.size(20.dp),
 					)
 				}
 			}

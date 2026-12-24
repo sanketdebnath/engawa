@@ -157,7 +157,7 @@ class ProtectActivity :
 					Text(
 						text = stringResource(R.string.lock_title, stringResource(R.string.app_name)),
 						modifier = Modifier.semantics { heading() },
-						style = MaterialTheme.typography.headlineSmall,
+						style = MaterialTheme.typography.headlineMedium,
 					)
 					FormField(
 						label = stringResource(R.string.enter_password),

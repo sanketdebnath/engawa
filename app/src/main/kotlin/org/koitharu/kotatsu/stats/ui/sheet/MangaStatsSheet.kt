@@ -60,7 +60,7 @@ class MangaStatsSheet : ComposeSheet() {
 				} else {
 					Text(
 						text = totalPages.format(),
-						style = MaterialTheme.typography.headlineSmall.copy(fontSize = 52.sp, lineHeight = 56.sp),
+						style = MaterialTheme.typography.displaySmall.copy(fontSize = 52.sp, lineHeight = 56.sp),
 					)
 				}
 				Text(

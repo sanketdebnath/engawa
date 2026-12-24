@@ -18,7 +18,8 @@ import org.koitharu.kotatsu.alternatives.ui.AutoFixService
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
@@ -52,6 +53,9 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 
 	/** Whether pulling the grid down loads the list again. */
 	protected open val isRefreshable = false
+
+	/** Whether covers in the grid show that they are favourites already. */
+	protected open val marksFavourites = false
 
 	private val cardViewModel by viewModels<DeckCardViewModel>()
 
@@ -167,6 +171,7 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 					onRefresh = if (isRefreshable) listViewModel::onRefresh else null,
 					onContinue = continueReading(),
 					pane = PaneSelection(isPaneShown, tappedId) { tappedId = it },
+					marksFavourites = marksFavourites,
 				)
 			}
 		}
@@ -286,11 +291,13 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 	protected open fun onMarkRead(manga: Set<Manga>) = Unit
 
 	protected fun confirm(title: Int, message: Int, onConfirm: () -> Unit) {
-		buildAlertDialog(requireContext(), isCentered = true) {
-			setTitle(title)
-			setMessage(message)
-			setNegativeButton(android.R.string.cancel, null)
-			setPositiveButton(android.R.string.ok) { _, _ -> onConfirm() }
-		}.show()
+		requireContext().showDialog(
+			title = getString(title),
+			message = getString(message),
+			actions = listOf(
+				DialogAction(getString(android.R.string.cancel)),
+				DialogAction(getString(android.R.string.ok), isPrimary = true, onClick = onConfirm),
+			),
+		)
 	}
 }

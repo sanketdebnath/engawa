@@ -74,7 +74,6 @@ class ScrobblingInfoSheet : ComposeSheet() {
 					TonalButton(
 						title = stringResource(R.string.sheet_track_website),
 						onClick = { openWebsite(info) },
-						modifier = Modifier.weight(1f),
 					)
 					PrimaryButton(stringResource(R.string.done), ::dismiss, Modifier.weight(1f))
 				}

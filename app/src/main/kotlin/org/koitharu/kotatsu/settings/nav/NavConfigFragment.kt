@@ -1,13 +1,27 @@
 package org.koitharu.kotatsu.settings.nav
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,9 +52,46 @@ class NavConfigFragment : SettingsPageFragment(R.string.main_screen) {
 	@Composable
 	override fun ColumnScope.Page() {
 		val items by viewModel.items.collectAsStateWithLifecycle()
+		BarPreview(items)
 		NavSections(items, viewModel, Modifier.setting(AppSettings.KEY_NAV_MAIN))
 		AvailableSections(items)
 		BehaviourGroup()
+	}
+
+	/** The bar as it will look, with the first section open. It only shows, the rows below change it. */
+	@Composable
+	private fun BarPreview(items: List<NavItem>) {
+		val colors = MaterialTheme.colorScheme
+		Row(
+			modifier = Modifier
+				.fillMaxWidth()
+				.background(colors.surfaceContainerLow, RoundedCornerShape(40.dp))
+				.padding(horizontal = 14.dp, vertical = 26.dp)
+				.clearAndSetSemantics {}
+				.height(64.dp)
+				.background(colors.surfaceContainerHigh, CircleShape)
+				.padding(horizontal = 8.dp),
+			horizontalArrangement = Arrangement.SpaceBetween,
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			items.forEachIndexed { index, item ->
+				val isOpen = index == 0
+				Row(
+					modifier = Modifier
+						.height(48.dp)
+						.widthIn(min = 48.dp)
+						.background(if (isOpen) colors.secondaryContainer else Color.Transparent, CircleShape)
+						.padding(horizontal = if (isOpen) 14.dp else 0.dp),
+					horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					SectionIcon(item.barIcon(isSelected = isOpen))
+					if (isOpen) {
+						Text(stringResource(item.title), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+					}
+				}
+			}
+		}
 	}
 
 	@Composable

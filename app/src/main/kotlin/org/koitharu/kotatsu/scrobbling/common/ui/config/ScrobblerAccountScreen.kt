@@ -50,6 +50,7 @@ import org.koitharu.kotatsu.library.ui.EmptyDeck
 import org.koitharu.kotatsu.library.ui.LoadingMark
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingStatus
@@ -57,9 +58,19 @@ import kotlin.math.roundToInt
 
 private const val STARS = 5
 
+/** Each service has its own colour, with white on it. */
+val ScrobblerService.brandColor: Color
+	get() = when (this) {
+		ScrobblerService.MAL -> Color(0xFF2B4A86)
+		ScrobblerService.ANILIST -> Color(0xFF1F6F9C)
+		ScrobblerService.KITSU -> Color(0xFFA4502F)
+		ScrobblerService.SHIKIMORI -> Color(0xFF4A4A55)
+	}
+
 /** @param items statuses as headers with their manga below, or one [EmptyState] */
 @Composable
 fun ScrobblerAccountContent(
+	service: ScrobblerService,
 	user: ScrobblerUser?,
 	items: List<ListModel>,
 	isLoading: Boolean,
@@ -78,7 +89,7 @@ fun ScrobblerAccountContent(
 		verticalArrangement = Arrangement.spacedBy(16.dp),
 	) {
 		item(key = "account", span = { GridItemSpan(maxLineSpan) }) {
-			AccountCard(user, onAccountClick)
+			AccountCard(service, user, onAccountClick)
 		}
 		if (isLoading) {
 			item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
@@ -110,11 +121,12 @@ fun ScrobblerAccountContent(
 }
 
 @Composable
-private fun AccountCard(user: ScrobblerUser?, onClick: () -> Unit) {
+private fun AccountCard(service: ScrobblerService, user: ScrobblerUser?, onClick: () -> Unit) {
 	PressableSurface(
 		onClick = onClick,
 		corners = Corners(38.dp),
-		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		color = service.brandColor,
+		contentColor = Color.White,
 		modifier = Modifier.fillMaxWidth(),
 	) {
 		Row(
@@ -126,10 +138,10 @@ private fun AccountCard(user: ScrobblerUser?, onClick: () -> Unit) {
 				modifier = Modifier
 					.size(56.dp)
 					.clip(RoundedCornerShape(20.dp))
-					.background(MaterialTheme.colorScheme.surfaceContainerHighest),
+					.background(Color.White),
 				contentAlignment = Alignment.Center,
 			) {
-				Icon(painterResource(R.drawable.ic_user), contentDescription = null)
+				Icon(painterResource(service.iconResId), contentDescription = null, tint = service.brandColor)
 				AsyncImage(
 					model = user?.avatar,
 					contentDescription = null,

@@ -23,6 +23,8 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.parsers.util.urlEncoded
+import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
+import org.koitharu.kotatsu.scrobbling.common.ui.config.brandColor
 import org.koitharu.kotatsu.settings.protect.FormField
 import org.koitharu.kotatsu.settings.protect.SignInScreen
 import org.koitharu.kotatsu.settings.protect.canSignInToKitsu
@@ -52,12 +54,13 @@ class KitsuAuthActivity : ComposeActivity() {
 		SignInScreen(
 			title = stringResource(R.string.kitsu),
 			icon = R.drawable.ic_kitsu,
-			headline = stringResource(R.string.kitsu),
+			headline = stringResource(R.string.sign_in_kitsu_headline),
 			intro = stringResource(R.string.email_password_enter_hint),
+			brand = ScrobblerService.KITSU.brandColor,
 			onBack = ::finish,
 			footer = {
 				PrimaryButton(
-					title = stringResource(R.string._continue),
+					title = stringResource(R.string.connect_account),
 					onClick = onContinue,
 					modifier = Modifier.weight(1f),
 					isEnabled = canContinue,

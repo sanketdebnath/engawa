@@ -39,8 +39,9 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
-import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.findParentCallback
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
@@ -463,22 +464,22 @@ class ChaptersPagesSheet : ComposeSheet() {
 	private fun confirmDelete(ids: Set<Long>, onConfirmed: () -> Unit) {
 		val manga = viewModel.getMangaOrNull() ?: return
 		val activityContext = requireContext()
-		buildAlertDialog(activityContext) {
-			setTitle(resources.getQuantityStringSafe(R.plurals.sheet_delete_chapters, ids.size, ids.size))
-			setMessage(if (manga.isLocal) R.string.sheet_delete_forever else R.string.sheet_delete_hint)
-			setNegativeButton(android.R.string.cancel, null)
-			setPositiveButton(R.string.delete) { _, _ ->
-				onConfirmed()
-				if (ids.size == manga.chapters?.size) {
-					viewModel.deleteLocal()
-				} else {
-					LocalChaptersRemoveService.start(activityContext, manga, ids)
-					view?.let { host ->
-						Snackbar.make(host, R.string.chapters_will_removed_background, Snackbar.LENGTH_LONG).show()
-					}
+		val delete = DialogAction(getString(R.string.delete), isPrimary = true) {
+			onConfirmed()
+			if (ids.size == manga.chapters?.size) {
+				viewModel.deleteLocal()
+			} else {
+				LocalChaptersRemoveService.start(activityContext, manga, ids)
+				view?.let { host ->
+					Snackbar.make(host, R.string.chapters_will_removed_background, Snackbar.LENGTH_LONG).show()
 				}
 			}
-		}.show()
+		}
+		activityContext.showDialog(
+			title = resources.getQuantityStringSafe(R.plurals.sheet_delete_chapters, ids.size, ids.size),
+			message = getString(if (manga.isLocal) R.string.sheet_delete_forever else R.string.sheet_delete_hint),
+			actions = listOf(DialogAction(getString(android.R.string.cancel)), delete),
+		)
 	}
 
 	companion object {

@@ -52,6 +52,7 @@ class ScrobblerConfigActivity : ComposeActivity() {
 		val title = stringResource(viewModel.titleResId)
 		SourceScreen(title = title, onBack = { dispatchNavigateUp() }) {
 			ScrobblerAccountContent(
+				service = viewModel.service,
 				user = user,
 				items = content,
 				isLoading = isLoading,

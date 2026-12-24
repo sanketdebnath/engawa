@@ -3,14 +3,29 @@ package org.koitharu.kotatsu.settings.sources
 import android.os.Bundle
 import android.view.View
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,18 +36,22 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.TriStateOption
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.explore.data.SourcesSortOrder
+import org.koitharu.kotatsu.explore.ui.SourceMark
 import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.settings.compose.ChoiceRow
 import org.koitharu.kotatsu.settings.compose.DisabledRow
-import org.koitharu.kotatsu.settings.compose.LinkRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
 import org.koitharu.kotatsu.settings.compose.setting
 import org.koitharu.kotatsu.settings.sources.manage.SourcesManageFragment
+
+private const val MARKS_IN_CARD = 6
 
 @AndroidEntryPoint
 class SourcesSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
@@ -69,34 +88,19 @@ class SourcesSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 			availableCount > 0 -> stringResource(R.string.available_d, availableCount)
 			else -> null
 		}
+		ManageCard(enabledSummary)
+		val catalogModifier = Modifier.setting(AppSettings.KEY_SOURCES_CATALOG)
+		if (isAllEnabled) {
+			DisabledRow(stringResource(R.string.sources_catalog), availableSummary, Corners(26.dp), catalogModifier)
+		} else {
+			TonalButton(
+				title = stringResource(R.string.source_add_many),
+				onClick = { router.openSourcesCatalog() },
+				modifier = catalogModifier.fillMaxWidth(),
+				icon = R.drawable.ic_add,
+			)
+		}
 		SettingsGroup(null) {
-			row { corners ->
-				LinkRow(
-					title = stringResource(R.string.manage_sources),
-					corners = corners,
-					onClick = {
-						(activity as? SettingsActivity)?.openFragment(SourcesManageFragment::class.java, null, false)
-					},
-					modifier = Modifier.setting(AppSettings.KEY_REMOTE_SOURCES),
-					support = enabledSummary,
-				)
-			}
-			row { corners ->
-				val modifier = Modifier.setting(AppSettings.KEY_SOURCES_CATALOG)
-				val title = stringResource(R.string.sources_catalog)
-				if (isAllEnabled) {
-					DisabledRow(title, availableSummary, corners, modifier)
-				} else {
-					LinkRow(
-						title = title,
-						corners = corners,
-						onClick = { router.openSourcesCatalog() },
-						modifier = modifier,
-						support = availableSummary,
-						icon = R.drawable.ic_add,
-					)
-				}
-			}
 			row { corners ->
 				ChoiceRow(
 					title = stringResource(R.string.sort_order),
@@ -110,6 +114,58 @@ class SourcesSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 			}
 			row { corners ->
 				Toggle(R.string.show_in_grid_view, null, AppSettings.KEY_SOURCES_GRID, isGrid, corners)
+			}
+		}
+	}
+
+	/** The added sources at a glance. Tapping it opens the screen that arranges them. */
+	@Composable
+	private fun ManageCard(countText: String?) {
+		val sources by viewModel.enabledSources.collectAsStateWithLifecycle()
+		val cardColor = MaterialTheme.colorScheme.surfaceContainerLow
+		PressableSurface(
+			onClick = {
+				(activity as? SettingsActivity)?.openFragment(SourcesManageFragment::class.java, null, false)
+			},
+			corners = Corners(32.dp),
+			color = cardColor,
+			contentColor = MaterialTheme.colorScheme.onSurface,
+			modifier = Modifier
+				.setting(AppSettings.KEY_REMOTE_SOURCES)
+				.fillMaxWidth(),
+		) {
+			Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+				if (sources.isNotEmpty()) {
+					// Each mark has a ring in the colour of the card, so that the overlap stays readable
+					Row(horizontalArrangement = Arrangement.spacedBy((-18).dp)) {
+						for (source in sources.take(MARKS_IN_CARD)) {
+							Box(
+								Modifier
+									.clip(RoundedCornerShape(24.dp))
+									.background(cardColor)
+									.padding(4.dp),
+							) {
+								SourceMark(source, 56.dp)
+							}
+						}
+					}
+				}
+				Row(verticalAlignment = Alignment.CenterVertically) {
+					Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+						Text(
+							text = stringResource(R.string.manage_sources),
+							style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
+						)
+						if (countText != null) {
+							Text(
+								text = countText,
+								style = MaterialTheme.typography.bodyMedium,
+								color = MaterialTheme.colorScheme.onSurfaceVariant,
+							)
+						}
+					}
+					Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+				}
 			}
 		}
 	}

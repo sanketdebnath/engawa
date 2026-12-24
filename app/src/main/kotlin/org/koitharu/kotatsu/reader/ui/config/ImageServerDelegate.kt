@@ -1,13 +1,18 @@
 package org.koitharu.kotatsu.reader.ui.config
 
 import android.content.Context
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.parser.ParserMangaRepository
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.DialogChoices
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.parsers.config.ConfigKey
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.mapToArray
@@ -54,28 +59,30 @@ class ImageServerDelegate(
 		val entryValues = key.presetValues.keys.toTypedArray()
 		val config = repository.getConfig()
 		val initialValue = config[key]
-		var currentValue = initialValue
-		val changed = suspendCancellableCoroutine { cont ->
-			val dialog = MaterialAlertDialogBuilder(context)
-				.setTitle(R.string.image_server)
-				.setCancelable(true)
-				.setSingleChoiceItems(entries, entryValues.indexOf(initialValue)) { _, i ->
-					currentValue = entryValues[i]
-				}.setNegativeButton(android.R.string.cancel) { dialog, _ ->
-					dialog.cancel()
-				}.setPositiveButton(android.R.string.ok) { _, _ ->
-					if (currentValue != initialValue) {
-						config[key] = currentValue
-						cont.resume(true)
-					} else {
-						cont.resume(false)
-					}
-				}.setOnCancelListener {
-					cont.resume(false)
-				}.create()
-			dialog.show()
+		var currentValue by mutableStateOf(initialValue)
+		val changed = suspendCancellableCoroutine<Boolean> { cont ->
+			val onCancel = { cont.resume(false) }
+			val close = context.showDialog(
+				title = context.getString(R.string.image_server),
+				actions = listOf(
+					DialogAction(context.getString(android.R.string.cancel), onClick = onCancel),
+					DialogAction(context.getString(android.R.string.ok), isPrimary = true) {
+						if (currentValue != initialValue) {
+							config[key] = currentValue
+							cont.resume(true)
+						} else {
+							cont.resume(false)
+						}
+					},
+				),
+				onCancel = onCancel,
+			) {
+				DialogChoices(entries.toList(), entryValues.indexOf(currentValue)) {
+					currentValue = entryValues[it]
+				}
+			}
 			cont.invokeOnCancellation {
-				dialog.cancel()
+				close()
 			}
 		}
 		if (changed) {

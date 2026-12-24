@@ -18,7 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
@@ -48,11 +51,17 @@ fun WelcomeContent(
 	onStartClick: () -> Unit,
 ) {
 	SheetScaffold(
-		title = stringResource(R.string.welcome_engawa),
+		title = null,
 		footer = {
 			PrimaryButton(stringResource(R.string.deck_start_reading), onStartClick, Modifier.fillMaxWidth())
 		},
 	) {
+		// Larger than the title of an ordinary sheet, because it greets the reader
+		Text(
+			text = stringResource(R.string.welcome_engawa),
+			modifier = Modifier.semantics { heading() },
+			style = MaterialTheme.typography.headlineSmall.copy(fontSize = 34.sp, lineHeight = 38.sp),
+		)
 		Text(stringResource(R.string.welcome_languages_hint), style = MaterialTheme.typography.bodyLarge)
 		val context = LocalContext.current
 		var isEveryLanguageShown by rememberSaveable { mutableStateOf(false) }
