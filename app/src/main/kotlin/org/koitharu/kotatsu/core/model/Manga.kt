@@ -30,6 +30,10 @@ fun Collection<Manga>.ids() = mapToSet { it.id }
 
 fun Collection<Manga>.distinctById() = distinctBy { it.id }
 
+/** Each genre once. Sources repeat them in other letters, and so does a manga saved from two of them. */
+val Manga.genreNames: List<String>
+	get() = tags.map { it.title.trim() }.distinctBy { it.lowercase() }
+
 @JvmName("chaptersIds")
 fun Collection<MangaChapter>.ids() = mapToSet { it.id }
 

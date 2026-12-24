@@ -22,6 +22,7 @@ class ListConfigBottomSheet : ComposeSheet() {
 			onGridSizeChange = viewModel::setGridSize,
 			onSortOrderChange = viewModel::setSortOrder,
 			onGroupedChange = viewModel::setGrouped,
+			onQuickFilterChange = viewModel::setQuickFilter,
 		)
 	}
 }

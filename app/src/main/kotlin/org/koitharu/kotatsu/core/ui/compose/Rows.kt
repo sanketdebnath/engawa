@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.core.ui.compose
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -142,7 +144,12 @@ fun InkSwitch(isChecked: Boolean, modifier: Modifier = Modifier) {
 	)
 }
 
-/** A row of joined choices of equal width. With [iconOf] each one also gets an icon above its name. */
+private const val LARGE_FONT_SCALE = 1.3f
+
+/**
+ * A row of joined choices of equal width. With [iconOf] each one also gets an icon above its name.
+ * With large letters equal widths would break words, so the choices wrap instead.
+ */
 @Composable
 fun <T> SegmentedRow(
 	items: List<T>,
@@ -152,6 +159,18 @@ fun <T> SegmentedRow(
 	modifier: Modifier = Modifier,
 	iconOf: ((T) -> Int)? = null,
 ) {
+	if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
+		FlowRow(
+			modifier = modifier.fillMaxWidth(),
+			horizontalArrangement = Arrangement.spacedBy(6.dp),
+			verticalArrangement = Arrangement.spacedBy(6.dp),
+		) {
+			items.forEach { item ->
+				ChoiceChip(nameOf(item), isSelected(item), onClick = { onClick(item) }, icon = iconOf?.invoke(item) ?: 0)
+			}
+		}
+		return
+	}
 	Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
 		items.forEachIndexed { index, item ->
 			Choice(

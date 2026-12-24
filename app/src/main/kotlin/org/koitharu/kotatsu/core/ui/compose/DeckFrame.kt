@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -44,7 +45,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -56,6 +59,8 @@ private const val NEIGHBOUR_SCALE = 0.92f
 private val CardGap = 12.dp
 private val MaxCardHeight = 560.dp
 private val ShortScreen = 440.dp
+private val TitleHeight = 42.sp
+private val MaxTitleHeight = 60.dp
 
 val DeckCardShape = RoundedCornerShape(40.dp)
 val DeckThumbnailWidth = 48.dp
@@ -243,13 +248,19 @@ fun DeckCaption(title: String, support: String) {
 		horizontalAlignment = Alignment.CenterHorizontally,
 		verticalArrangement = Arrangement.spacedBy(6.dp),
 	) {
-		Text(
-			text = title,
-			style = MaterialTheme.typography.headlineSmall,
-			textAlign = TextAlign.Center,
-			maxLines = 1,
-			overflow = TextOverflow.Ellipsis,
-		)
+		// Always the same height, so that the Deck stays still while titles of one and two lines pass by
+		val height = with(LocalDensity.current) { TitleHeight.toDp().coerceAtMost(MaxTitleHeight) }
+		Box(Modifier.height(height), contentAlignment = Alignment.Center) {
+			val style = MaterialTheme.typography.headlineSmall.copy(lineHeight = 1.15.em)
+			Text(
+				text = title,
+				autoSize = shrinkToFit(style, smallest = 16.dp),
+				style = style,
+				textAlign = TextAlign.Center,
+				maxLines = 2,
+				overflow = TextOverflow.Ellipsis,
+			)
+		}
 		Text(
 			text = support,
 			style = MaterialTheme.typography.bodyLarge,
@@ -327,7 +338,8 @@ fun CardTab(title: String, index: Int, isSelected: Boolean, modifier: Modifier, 
 			.semantics { selected = isSelected },
 	) {
 		Box(contentAlignment = Alignment.Center) {
-			Text(title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+			val style = MaterialTheme.typography.labelLarge
+			Text(title, Modifier.padding(horizontal = 6.dp), autoSize = shrinkToFit(style), style = style, maxLines = 1)
 		}
 	}
 }

@@ -95,13 +95,12 @@ class DetailsMenuSheet : ComposeSheet() {
 				DetailsAction.DOWNLOAD, DetailsAction.MOVE -> !manga.isLocal
 				DetailsAction.SHARE -> AppRouter.isShareSupported(manga)
 				DetailsAction.STATISTICS -> hasStats
-				DetailsAction.FILES -> details?.local != null
+				DetailsAction.FILES, DetailsAction.DELETE -> details?.local != null
 				DetailsAction.WEBSITE -> manga.publicUrl.isHttpUrl()
 				DetailsAction.ONLINE -> remoteManga != null
 				DetailsAction.HOME_SCREEN -> ShortcutManagerCompat.isRequestPinShortcutSupported(requireContext())
 				DetailsAction.TRACKING -> viewModel.isScrobblingAvailable
 				DetailsAction.FORGET -> history.history != null
-				DetailsAction.DELETE -> manga.isLocal
 				DetailsAction.CATEGORIES,
 				DetailsAction.RELATED,
 				DetailsAction.SEARCH,

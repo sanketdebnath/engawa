@@ -16,8 +16,8 @@
 	<string name="catalogue_kind">Kind</string>
 	<string name="catalogue_find">Find a source by name</string>
 	<string name="catalogue_section_many">Read in many languages</string>
-	<string name="catalogue_section_versions">One tile per site</string>
-	<string name="catalogue_section_versions_hint">Pick the language when you add one of these.</string>
+	<string name="catalogue_section_versions">One source, one tile per site</string>
+	<string name="catalogue_section_versions_hint">Sites with several language versions appear once. Pick the language when you add them.</string>
 	<string name="catalogue_section_single">A to Z</string>
 	<string name="catalogue_section_broken">Not working</string>
 	<plurals name="catalogue_broken">
@@ -38,6 +38,9 @@
 		<item quantity="other">%1$d language versions</item>
 	</plurals>
 	<string name="catalogue_look_inside">Look inside %1$s</string>
+	<string name="catalogue_shows_now">What it shows right now</string>
+	<string name="catalogue_add_it_in">Add it in</string>
+	<string name="catalogue_more_versions">%1$d more</string>
 	<string name="catalogue_new_only">Only new sources</string>
 	<string name="catalogue_new_only_hint">The ones that came with the last update</string>
 	<plurals name="catalogue_count">

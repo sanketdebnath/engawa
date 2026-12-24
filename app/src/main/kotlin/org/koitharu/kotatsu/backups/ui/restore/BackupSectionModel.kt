@@ -9,6 +9,8 @@ data class BackupSectionModel(
 	val section: BackupSection,
 	val isChecked: Boolean,
 	val isEnabled: Boolean,
+	/** What the file holds of this section, or null when it is not a countable list. */
+	val count: Int? = null,
 ) {
 
 	@get:StringRes
@@ -16,7 +18,7 @@ data class BackupSectionModel(
 		get() = when (section) {
 			BackupSection.INDEX -> 0 // should not appear here
 			BackupSection.HISTORY -> R.string.history
-			BackupSection.CATEGORIES -> R.string.favourites_categories
+			BackupSection.CATEGORIES -> R.string.categories
 			BackupSection.FAVOURITES -> R.string.favourites
 			BackupSection.SETTINGS -> R.string.settings
 			BackupSection.SETTINGS_READER_GRID -> R.string.reader_actions

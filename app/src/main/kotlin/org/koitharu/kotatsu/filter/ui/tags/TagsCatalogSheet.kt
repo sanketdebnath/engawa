@@ -47,6 +47,7 @@ class TagsCatalogSheet : ComposeSheet() {
 		LaunchedEffect(query) { viewModel.searchQuery.value = query }
 		TagsCatalogScreen(
 			catalog = catalog,
+			covers = viewModel.covers.collectAsStateWithLifecycle().value,
 			selection = snapshot.listFilter,
 			canExclude = filter.capabilities.isTagsExclusionSupported,
 			query = query,

@@ -19,6 +19,7 @@ import org.koitharu.kotatsu.core.LocalizedAppContext
 import org.koitharu.kotatsu.core.model.getLocalizedTitle
 import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
@@ -94,6 +95,22 @@ class TrackerNotificationHelper @Inject constructor(
 					PendingIntent.FLAG_UPDATE_CURRENT,
 					false,
 				),
+			)
+			addAction(
+				R.drawable.ic_play,
+				applicationContext.getString(R.string.read),
+				PendingIntentCompat.getActivity(
+					applicationContext,
+					id,
+					ReaderIntent.Builder(applicationContext).manga(manga).build().intent,
+					PendingIntent.FLAG_UPDATE_CURRENT,
+					false,
+				),
+			)
+			addAction(
+				R.drawable.ic_check,
+				applicationContext.getString(R.string.mark_as_read),
+				MarkReadReceiver.createPendingIntent(applicationContext, manga.id, id),
 			)
 			setVisibility(if (manga.isNsfw()) VISIBILITY_SECRET else VISIBILITY_PRIVATE)
 			setShortcutId(manga.id.toString())

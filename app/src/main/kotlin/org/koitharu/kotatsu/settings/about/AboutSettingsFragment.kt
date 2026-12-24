@@ -112,7 +112,6 @@ class AboutSettingsFragment : SettingsPageFragment(R.string.about) {
 					corners = corners,
 					onClick = { openSourceCode(title) },
 					modifier = Modifier.setting(AppSettings.KEY_LINK_GITHUB),
-					support = stringResource(R.string.url_github),
 				)
 			}
 		}

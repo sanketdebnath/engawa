@@ -94,6 +94,7 @@ private fun PickerCover(item: MangaListModel, onClick: () -> Unit) {
 				.fillMaxWidth()
 				.aspectRatio(30f / 43f)
 				.clip(RoundedCornerShape(22.dp)),
+			showTitleOnError = false,
 		)
 		Text(
 			text = item.title,

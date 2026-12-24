@@ -22,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.documentfile.provider.DocumentFile
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +57,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class DownloadsSettingsFragment : SettingsPageFragment(R.string.downloads) {
 
+	private val viewModel by viewModels<StorageAndNetworkSettingsViewModel>()
 	private val dozeHelper = DozeHelper(this)
 	private var isUpdatingConstraints by mutableStateOf(false)
 
@@ -82,7 +85,10 @@ class DownloadsSettingsFragment : SettingsPageFragment(R.string.downloads) {
 	override fun ColumnScope.Page() {
 		val metered = settingOf(AppSettings.KEY_DOWNLOADS_METERED_NETWORK) { allowDownloadOnMeteredNetwork }
 		val format = settingOf(AppSettings.KEY_DOWNLOADS_FORMAT) { preferredDownloadFormat }
+		val saved by viewModel.savedManga.collectAsStateWithLifecycle()
+		val usage by viewModel.storageUsage.collectAsStateWithLifecycle()
 
+		SavedCard(saved, usage?.available?.bytes)
 		Choices(
 			title = stringResource(R.string.download_over_cellular),
 			names = R.array.metered_network_options,
@@ -157,7 +163,7 @@ class DownloadsSettingsFragment : SettingsPageFragment(R.string.downloads) {
 		}
 		val directoriesCount = summaryOf(AppSettings.KEY_LOCAL_MANGA_DIRS) {
 			val dirs = storageManager.getReadableDirs().size
-			resources.getQuantityStringSafe(R.plurals.items, dirs, dirs)
+			resources.getQuantityStringSafe(R.plurals.folder_count, dirs, dirs)
 		}
 		SettingsGroup(stringResource(R.string.folders)) {
 			row { corners ->

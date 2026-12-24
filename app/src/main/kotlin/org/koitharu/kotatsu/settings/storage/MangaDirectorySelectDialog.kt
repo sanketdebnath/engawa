@@ -12,10 +12,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,10 +36,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.ToastErrorObserver
 import org.koitharu.kotatsu.core.os.OpenDocumentTreeHelper
-import org.koitharu.kotatsu.core.ui.compose.ActionRow
 import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.FileSize
@@ -99,43 +103,62 @@ class MangaDirectorySelectDialog : ComposeSheet() {
 				}
 			},
 		) {
-			Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-				folders.forEach { item -> FolderRow(item, Corners(34.dp)) }
+			Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+				folders.forEach { item -> FolderCard(item) }
 			}
 		}
 	}
 
+	/** The bar is how full the storage is, which decides between two of them. */
 	@Composable
-	private fun FolderRow(item: DirectoryModel, corners: Corners) {
-		val free = stringResource(
-			R.string.available_pattern,
-			FileSize.BYTES.format(LocalContext.current, item.available),
-		)
-		ActionRow(
-			title = item.title ?: stringResource(item.titleRes),
-			corners = corners,
+	private fun FolderCard(item: DirectoryModel) {
+		val colors = MaterialTheme.colorScheme
+		PressableSurface(
 			onClick = { viewModel.onItemClick(item) },
+			corners = Corners(34.dp),
+			color = colors.surfaceContainerHigh,
+			contentColor = colors.onSurface,
 			modifier = Modifier
 				.fillMaxWidth()
 				.semantics { selected = item.isChecked },
-			support = listOfNotNull(item.file?.absolutePath, free).joinToString("\n"),
-			color = MaterialTheme.colorScheme.surfaceContainerHigh,
-			leading = {
-				Box(
-					modifier = Modifier
-						.size(56.dp)
-						.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(20.dp)),
-					contentAlignment = Alignment.Center,
-				) {
-					Icon(painterResource(R.drawable.ic_storage), contentDescription = null, Modifier.size(28.dp))
+		) {
+			Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+				Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+					Box(
+						modifier = Modifier
+							.size(56.dp)
+							.background(colors.secondaryContainer, RoundedCornerShape(20.dp)),
+						contentAlignment = Alignment.Center,
+					) {
+						Icon(painterResource(R.drawable.ic_storage), contentDescription = null, Modifier.size(28.dp))
+					}
+					Column(Modifier.weight(1f)) {
+						Text(item.title ?: stringResource(item.titleRes), style = MaterialTheme.typography.titleSmall)
+						val free = FileSize.BYTES.format(LocalContext.current, item.available)
+						val path = item.file?.absolutePath?.takeUnless { item.isAppPrivate }
+						Text(
+							text = listOfNotNull(stringResource(R.string.size_free, free), path).joinToString("\n"),
+							style = MaterialTheme.typography.bodyMedium,
+							color = colors.onSurfaceVariant,
+						)
+					}
+					if (item.isChecked) {
+						Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+					}
 				}
-			},
-			trailing = {
-				if (item.isChecked) {
-					Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+				if (item.total > 0) {
+					LinearProgressIndicator(
+						progress = { 1f - item.available.toFloat() / item.total },
+						modifier = Modifier
+							.fillMaxWidth()
+							.height(12.dp),
+						color = colors.onSurface,
+						trackColor = colors.secondaryContainer,
+						drawStopIndicator = {},
+					)
 				}
-			},
-		)
+			}
+		}
 	}
 
 	private fun pickCustomDirectory() {

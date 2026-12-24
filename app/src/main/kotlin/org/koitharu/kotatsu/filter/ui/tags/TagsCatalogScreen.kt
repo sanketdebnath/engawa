@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -27,6 +27,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -39,6 +40,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
+import org.koitharu.kotatsu.favourites.domain.model.Cover
 import org.koitharu.kotatsu.filter.ui.GenreTile
 import org.koitharu.kotatsu.filter.ui.choiceOf
 import org.koitharu.kotatsu.library.ui.HeaderButton
@@ -59,11 +61,15 @@ fun TagsCatalogScreen(
 	onQueryChange: (String) -> Unit,
 	onTagClick: (MangaTag) -> Unit,
 	onClose: () -> Unit,
+	covers: Map<String, Cover> = emptyMap(),
 ) {
+	// Large letters need wider tiles, or long genre names break inside a word
+	val columnWidth = 150.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)
 	Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
 		Column(
 			Modifier
-				.systemBarsPadding()
+				// The sheet stays clear of the status bar itself
+				.navigationBarsPadding()
 				.imePadding(),
 		) {
 			Row(
@@ -87,7 +93,7 @@ fun TagsCatalogScreen(
 			Box(Modifier.weight(1f)) {
 				val gridState = rememberLazyGridState()
 				LazyVerticalGrid(
-					columns = GridCells.Adaptive(150.dp),
+					columns = GridCells.Adaptive(columnWidth),
 					modifier = Modifier.fillMaxSize(),
 					state = gridState,
 					contentPadding = PaddingValues(16.dp),
@@ -105,6 +111,7 @@ fun TagsCatalogScreen(
 							choice = selection.choiceOf(tag),
 							onClick = { onTagClick(tag) },
 							modifier = Modifier.heightIn(min = 132.dp),
+							cover = covers[tag.title.lowercase()],
 						)
 					}
 					when {

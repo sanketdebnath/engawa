@@ -64,6 +64,7 @@ private val SlotWidth = 48.dp
  *
  * @param pages the pages of the open chapter
  * @param thumbnails null where small pictures of the pages do not help
+ * @param isSlim everything in one row, for a screen on its side where the page needs the height
  */
 @Composable
 fun ReaderPageBar(
@@ -74,13 +75,20 @@ fun ReaderPageBar(
 	thumbnails: PageThumbnails?,
 	listener: ReaderChromeListener,
 	modifier: Modifier = Modifier,
+	isSlim: Boolean = false,
 ) {
 	val currentPage = uiState?.currentPage ?: 0
 	var draggedPage by remember(uiState?.chapter?.id, currentPage) { mutableStateOf<Int?>(null) }
-	val position = if (uiState != null && uiState.totalPages > 0) {
-		stringResource(R.string.reader_page_position, (draggedPage ?: currentPage) + 1, uiState.totalPages)
-	} else {
-		stringResource(R.string.loading_)
+	val position = when {
+		uiState == null || uiState.totalPages <= 0 -> stringResource(R.string.loading_)
+		draggedPage == null && uiState.secondPage > currentPage -> stringResource(
+			R.string.reader_pages_position,
+			currentPage + 1,
+			uiState.secondPage + 1,
+			uiState.totalPages,
+		)
+
+		else -> stringResource(R.string.reader_page_position, (draggedPage ?: currentPage) + 1, uiState.totalPages)
 	}
 	val isJumpAvailable = uiState?.isSliderAvailable() == true
 	val hasSlider = ReaderControl.SLIDER in controls
@@ -88,7 +96,7 @@ fun ReaderPageBar(
 		Column(
 			modifier = Modifier
 				.fillMaxWidth()
-				.padding(horizontal = 8.dp, vertical = 10.dp),
+				.padding(horizontal = 8.dp, vertical = if (isSlim) 0.dp else 10.dp),
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(6.dp),
 		) {
@@ -97,7 +105,7 @@ fun ReaderPageBar(
 					ThumbnailStrip(uiState, pages, thumbnails, listener::switchPageTo)
 				}
 			}
-			if (hasSlider) {
+			if (hasSlider && !isSlim) {
 				PagePosition(position)
 			}
 			Row(
@@ -113,6 +121,9 @@ fun ReaderPageBar(
 						onClick = { listener.switchChapterBy(-1) },
 						isEnabled = uiState?.hasPreviousChapter() == true,
 					)
+				}
+				if (hasSlider && isSlim) {
+					PagePosition(position, Modifier.padding(horizontal = 8.dp))
 				}
 				Box(
 					modifier = Modifier
@@ -160,9 +171,10 @@ fun ReaderPageBar(
 }
 
 @Composable
-private fun PagePosition(text: String) {
+private fun PagePosition(text: String, modifier: Modifier = Modifier) {
 	Text(
 		text = text,
+		modifier = modifier,
 		style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
 		textAlign = TextAlign.Center,
 	)

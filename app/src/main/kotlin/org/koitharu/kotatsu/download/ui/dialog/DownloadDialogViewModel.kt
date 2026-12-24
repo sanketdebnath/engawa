@@ -10,6 +10,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runInterruptible
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getPreferredBranch
 import org.koitharu.kotatsu.core.model.parcelable.ParcelableManga
@@ -28,7 +29,6 @@ import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.local.data.LocalMangaRepository
 import org.koitharu.kotatsu.local.data.LocalStorageManager
 import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.util.mapToSet
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.parsers.util.sizeOrZero
@@ -45,6 +45,7 @@ class DownloadDialogViewModel @Inject constructor(
 	private val mangaRepositoryFactory: MangaRepository.Factory,
 	private val historyRepository: HistoryRepository,
 	private val settings: AppSettings,
+	private val estimateChapterSize: EstimateChapterSizeUseCase,
 ) : BaseViewModel() {
 
 	val manga = savedStateHandle.require<Array<ParcelableManga>>(AppRouter.KEY_MANGA).map {
@@ -65,15 +66,24 @@ class DownloadDialogViewModel @Inject constructor(
 			wholeManga = ChaptersSelectMacro.WholeManga(0),
 			wholeBranch = null,
 			firstChapters = null,
+			nextChapters = null,
 			unreadChapters = null,
 		),
 	)
 	val isOptionsLoading = MutableStateFlow(true)
 
-	/** The chapters of the manga, for showing which ones are chosen. Empty when there are several manga. */
-	val chapters = MutableStateFlow<List<MangaChapter>>(emptyList())
+	/** The manga with their chapters, once they are loaded. */
+	val loadedManga = MutableStateFlow<List<Manga>>(emptyList())
+
+	/** Expected bytes of one chapter. Null hides every size, also when there are several manga. */
+	val chapterSize = MutableStateFlow<Long?>(null)
 
 	init {
+		manga.singleOrNull()?.let {
+			launchJob(Dispatchers.Default) {
+				chapterSize.value = estimateChapterSize(it)
+			}
+		}
 		launchJob(Dispatchers.Default) {
 			defaultFormat.value = settings.preferredDownloadFormat
 		}
@@ -126,10 +136,10 @@ class DownloadDialogViewModel @Inject constructor(
 		)
 	}
 
-	fun setUnreadChaptersCount(count: Int) {
+	fun setNextChaptersCount(count: Int) {
 		val snapshot = chaptersSelectOptions.value
 		chaptersSelectOptions.value = snapshot.copy(
-			unreadChapters = snapshot.unreadChapters?.copy(count),
+			nextChapters = snapshot.nextChapters?.copy(count),
 		)
 	}
 
@@ -144,25 +154,29 @@ class DownloadDialogViewModel @Inject constructor(
 
 	private suspend fun loadAvailableOptions() {
 		val details = mangaDetails.get()
-		chapters.value = details.singleOrNull()?.chapters.orEmpty()
 		var totalChapters = 0
 		val branches = ArrayMap<String?, Int>()
 		var maxChapters = 0
 		var maxUnreadChapters = 0
 		val preferredBranches = ArraySet<String?>(details.size)
 		val currentChaptersIds = MutableLongLongMap(details.size)
+		var hasHistory = false
 
 		details.forEach { m ->
 			val history = historyRepository.getOne(m)
+			val preferredBranch = m.getPreferredBranch(history)
 			if (history != null) {
+				hasHistory = true
 				currentChaptersIds[m.id] = history.chapterId
 				val unreadChaptersCount = m.chapters?.dropWhile { it.id != history.chapterId }.sizeOrZero()
 				maxUnreadChapters = maxOf(maxUnreadChapters, unreadChaptersCount)
 			} else {
+				// Otherwise the next chapters would start in whichever translation is listed first
+				m.chapters?.firstOrNull { it.branch == preferredBranch }?.let { currentChaptersIds[m.id] = it.id }
 				maxUnreadChapters = maxOf(maxUnreadChapters, m.chapters.sizeOrZero())
 			}
 			maxChapters = maxOf(maxChapters, m.chapters.sizeOrZero())
-			preferredBranches.add(m.getPreferredBranch(history))
+			preferredBranches.add(preferredBranch)
 			m.chapters?.forEach { c ->
 				totalChapters++
 				branches.increment(c.branch)
@@ -188,7 +202,7 @@ class DownloadDialogViewModel @Inject constructor(
 			} else {
 				null
 			},
-			unreadChapters = if (currentChaptersIds.isNotEmpty()) {
+			nextChapters = if (maxUnreadChapters > 0) {
 				ChaptersSelectMacro.UnreadChapters(
 					chaptersCount = minOf(5, maxUnreadChapters),
 					maxAvailableCount = maxUnreadChapters,
@@ -197,7 +211,17 @@ class DownloadDialogViewModel @Inject constructor(
 			} else {
 				null
 			},
+			unreadChapters = if (hasHistory) {
+				ChaptersSelectMacro.UnreadChapters(
+					chaptersCount = Int.MAX_VALUE,
+					maxAvailableCount = maxUnreadChapters,
+					currentChaptersIds = currentChaptersIds,
+				)
+			} else {
+				null
+			},
 		)
+		loadedManga.value = details
 	}
 
 	private fun loadAvailableDestinations() = launchJob(Dispatchers.Default) {
@@ -230,6 +254,19 @@ class DownloadDialogViewModel @Inject constructor(
 					isRemovable = false,
 				)
 			}
+		}.describe()
+	}
+
+	/** Adds the free space, and tells folders of the same name apart by their parent. */
+	private suspend fun List<DirectoryModel>.describe(): List<DirectoryModel> = runInterruptible(Dispatchers.IO) {
+		val repeated = groupingBy { it.title }.eachCount().filterValues { it > 1 }.keys
+		map { item ->
+			val file = item.file ?: return@map item
+			val parent = file.parentFile?.name
+			item.copy(
+				title = if (item.title in repeated && parent != null) "${item.title} ($parent)" else item.title,
+				available = file.freeSpace,
+			)
 		}
 	}
 

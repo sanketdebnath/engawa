@@ -12,15 +12,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
-import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
+import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.explore.ui.cardColor
 import org.koitharu.kotatsu.favourites.domain.model.Cover
+import org.koitharu.kotatsu.library.ui.CoverImage
+import org.koitharu.kotatsu.library.ui.jacketLetter
 
 private const val SIDE_TILT = 11f
 
@@ -40,17 +41,22 @@ internal fun CoverFan(covers: List<Cover>, coverWidth: Dp, coverRatio: Float, si
 		.background(MaterialTheme.colorScheme.secondaryContainer)
 	Box(contentAlignment = Alignment.Center) {
 		covers.getOrNull(1)?.let {
-			FanCover(it, Modifier.offset(-sideShift, sideDrop).rotate(-SIDE_TILT).then(cover))
+			PlainCover(it, Modifier.offset(-sideShift, sideDrop).rotate(-SIDE_TILT).then(cover), hasLetter = false)
 		}
 		covers.getOrNull(2)?.let {
-			FanCover(it, Modifier.offset(sideShift, sideDrop).rotate(SIDE_TILT).then(cover))
+			PlainCover(it, Modifier.offset(sideShift, sideDrop).rotate(SIDE_TILT).then(cover), hasLetter = false)
 		}
-		covers.firstOrNull()?.let { FanCover(it, cover) }
+		covers.firstOrNull()?.let { PlainCover(it, cover) }
 	}
 }
 
+/**
+ * A cover of a manga that is not known otherwise.
+ *
+ * @param hasLetter false where another cover would hide half of the letter that stands in for a missing picture
+ */
 @Composable
-private fun FanCover(cover: Cover, modifier: Modifier) {
+internal fun PlainCover(cover: Cover, modifier: Modifier, hasLetter: Boolean = true) {
 	val context = LocalContext.current
 	val request = remember(cover) {
 		ImageRequest.Builder(context)
@@ -59,11 +65,7 @@ private fun FanCover(cover: Cover, modifier: Modifier) {
 			.crossfade(true)
 			.build()
 	}
-	AsyncImage(
-		model = request,
-		contentDescription = null,
-		imageLoader = LocalCoverLoader.current,
-		modifier = modifier,
-		contentScale = ContentScale.Crop,
-	)
+	val source = cover.mangaSource
+	val letter = if (hasLetter) source.getTitle(context).jacketLetter() else ""
+	CoverImage(request, source.cardColor(), letter, modifier)
 }

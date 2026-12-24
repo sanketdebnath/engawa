@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.core.ui.compose
 import android.content.Context
 import androidx.annotation.AttrRes
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -41,7 +42,12 @@ fun EngawaTheme(
 	val context = LocalContext.current
 	val configuration = LocalConfiguration.current
 	val colors = remember(context, configuration) { context.themeColorScheme() }
-	CompositionLocalProvider(LocalCoverLoader provides imageLoader, LocalGlassState provides glassState) {
+	CompositionLocalProvider(
+		LocalCoverLoader provides imageLoader,
+		LocalGlassState provides glassState,
+		// Black unless a surface sets it, and content that lies on a view has no surface
+		LocalContentColor provides colors.onSurface,
+	) {
 		MaterialTheme(colorScheme = colors, typography = EngawaTypography, content = content)
 	}
 }

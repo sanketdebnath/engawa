@@ -61,9 +61,7 @@ class SourcesCatalogViewModel @Inject constructor(
 			.filterNot { skipNsfw && it == ContentType.HENTAI }
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, emptyList())
 
-	val languages: StateFlow<List<CatalogLanguage>> = isNsfwDisabled.map { skipNsfw ->
-		buildLanguages(repository.allMangaSources.filterNot { skipNsfw && it.isNsfw() })
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, emptyList())
+	val languages: StateFlow<List<CatalogLanguage>> = isNsfwDisabled.map { buildLanguages(it) }.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, emptyList())
 
 	/** Null while loading. */
 	val content: StateFlow<CatalogState?> = combine(
@@ -153,11 +151,26 @@ class SourcesCatalogViewModel @Inject constructor(
 				(it.title.contains(query, ignoreCase = true) || it.name.contains(query, ignoreCase = true))
 		}.map { CatalogSource(it, isAdded = false) }
 
-	private fun buildLanguages(sources: List<ParserMangaSource>): List<CatalogLanguage> {
-		val siteIds = sources.groupBy({ it.locale }, { siteOf(it.name, it.title, it.locale) })
-		val byLocale = siteIds.map { (locale, ids) -> CatalogLanguage(locale, ids.toSet().size) }
-			.sortedWith(compareBy(LocaleComparator()) { it.locale.orEmpty().toLocale() })
-		val total = siteIds.values.flatten().toSet().size
-		return listOf(CatalogLanguage(locale = null, count = total)) + byLocale
+	/** Only languages with something to add are offered. */
+	private fun buildLanguages(skipNsfw: Boolean): List<CatalogLanguage> {
+		val working = siteIdsByLocale(repository.allMangaSources, skipNsfw)
+		val all = siteIdsByLocale(
+			builtInParsers.sources.filter { it.contentType != ContentType.NOVEL && it.contentType != ContentType.BOOK },
+			skipNsfw,
+		)
+		val byLocale = working.map { (locale, ids) ->
+			CatalogLanguage(locale, total = all[locale]?.size ?: ids.size, working = ids.size)
+		}.sortedWith(compareBy(LocaleComparator()) { it.locale.orEmpty().toLocale() })
+		val everything = CatalogLanguage(
+			locale = null,
+			total = all.values.flatten().toSet().size,
+			working = working.values.flatten().toSet().size,
+		)
+		return listOf(everything) + byLocale
 	}
+
+	private fun siteIdsByLocale(sources: Collection<ParserMangaSource>, skipNsfw: Boolean): Map<String, Set<SiteId>> =
+		sources.filterNot { skipNsfw && it.isNsfw() }
+			.groupBy({ it.locale }, { siteOf(it.name, it.title, it.locale) })
+			.mapValues { it.value.toSet() }
 }

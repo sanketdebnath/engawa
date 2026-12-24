@@ -219,7 +219,7 @@ private fun PreviewPane(
 		when (state) {
 			is AsyncImagePainter.State.Success -> Unit
 			is AsyncImagePainter.State.Error -> Text(
-				text = stringResource(R.string.reader_page_failed),
+				text = stringResource(R.string.reader_preview_failed),
 				modifier = Modifier
 					.align(Alignment.Center)
 					.padding(16.dp),

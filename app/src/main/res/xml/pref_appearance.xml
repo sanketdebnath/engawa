@@ -28,7 +28,7 @@
         android:key="app_locale"
         android:title="@string/language" />
 
-    <PreferenceCategory android:title="@string/details">
+    <PreferenceCategory android:title="@string/appearance_details_page">
 
         <SwitchPreferenceCompat
             android:defaultValue="true"

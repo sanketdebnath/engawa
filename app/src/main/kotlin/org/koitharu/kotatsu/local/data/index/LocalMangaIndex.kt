@@ -73,6 +73,11 @@ class LocalMangaIndex @Inject constructor(
 		}.getOrNull()
 	}
 
+	suspend fun count(): Int {
+		updateIfRequired()
+		return db.getLocalMangaIndexDao().count()
+	}
+
 	suspend operator fun contains(mangaId: Long): Boolean {
 		return db.getLocalMangaIndexDao().findPath(mangaId) != null
 	}

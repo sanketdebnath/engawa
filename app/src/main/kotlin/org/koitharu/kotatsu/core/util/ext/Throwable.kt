@@ -107,8 +107,9 @@ private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = w
     is ParseException -> shortMessage
     is ConnectException,
     is UnknownHostException,
-    is NoRouteToHostException,
-    is SocketTimeoutException -> resources.getString(R.string.network_error)
+    is NoRouteToHostException -> resources.getString(R.string.network_error)
+
+    is SocketTimeoutException -> resources.getString(R.string.error_website_slow)
 
     is ImageDecodeException -> {
         val type = format?.substringBefore('/')

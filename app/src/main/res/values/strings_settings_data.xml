@@ -7,9 +7,97 @@
 	<string name="ready_to_clear">Ready to clear. Your manga, history and settings stay.</string>
 	<string name="clear_size_pattern">Clear %1$s</string>
 	<string name="more_to_remove">More to remove</string>
-	<string name="proxy_description">Send the traffic of this app through another server.</string>
+	<string name="proxy_description">Send Engawa’s traffic through another server.</string>
+	<string name="proxy_test">Test</string>
+	<string name="proxy_address_placeholder">proxy.example.com</string>
+	<string name="proxy_login">User name, if needed</string>
+	<string name="proxy_password">Password, if needed</string>
 	<string name="folders">Folders</string>
 	<string name="what_to_check">What to check</string>
 	<string name="when_something_is_new">When there is something new</string>
 	<string name="adult_manga">Adult manga</string>
+	<!-- Overview -->
+	<string name="settings_tile_reader">Reader</string>
+	<string name="settings_tile_sources">Sources</string>
+	<string name="settings_tile_storage">Storage</string>
+	<string name="settings_tile_backup">Backup</string>
+	<string name="sources_added_count">%1$d added</string>
+	<string name="off">Off</string>
+	<string name="on_any_network">On any network</string>
+	<string name="asks_on_mobile_data">Asks on mobile data</string>
+	<string name="on_wifi">On Wi-Fi</string>
+	<string name="size_saved">%1$s saved</string>
+	<string name="size_can_be_cleared">%1$s can be cleared</string>
+	<string name="not_connected">Not connected</string>
+	<string name="service_connected">%1$s connected</string>
+	<string name="keep_library_copy">Keep a copy of your library</string>
+	<string name="time_this_week">%1$s this week</string>
+	<string name="nothing_read_this_week">Nothing read this week</string>
+	<string name="import_from_files">Import from files</string>
+	<string name="about_engawa">About Engawa</string>
+	<string name="no_release_notes">Notes will appear here when a version is released.</string>
+	<!-- Time, for the middle of a sentence -->
+	<string name="today_at">today at %1$s</string>
+	<string name="yesterday_at">yesterday at %1$s</string>
+	<string name="date_at">%1$s at %2$s</string>
+	<!-- New chapters -->
+	<string name="checked_at">Checked %1$s</string>
+	<string name="not_checked_yet">Not checked yet</string>
+	<string name="checks_are_off">Checks are off</string>
+	<string name="check_now">Check now</string>
+	<string name="checking">Checking…</string>
+	<string name="how_often">How often</string>
+	<string name="check_by_hand">By hand</string>
+	<string name="check_less_often">Less often</string>
+	<string name="check_normal">Normal</string>
+	<string name="check_more_often">More often</string>
+	<string name="only_these_categories">Only these categories</string>
+	<string name="sound_and_notifications">Sound and notifications</string>
+	<string name="no_categories">No categories</string>
+	<plurals name="manga_checked">
+		<item quantity="one">%1$d manga checked</item>
+		<item quantity="other">%1$d manga checked</item>
+	</plurals>
+	<plurals name="manga_count">
+		<item quantity="one">%1$d manga</item>
+		<item quantity="other">%1$d manga</item>
+	</plurals>
+	<plurals name="folder_count">
+		<item quantity="one">%1$d folder</item>
+		<item quantity="other">%1$d folders</item>
+	</plurals>
+	<plurals name="source_count">
+		<item quantity="one">%1$d source</item>
+		<item quantity="other">%1$d sources</item>
+	</plurals>
+	<!-- Check log -->
+	<string name="nothing_new">Nothing new</string>
+	<string name="problems">Problems</string>
+	<string name="problem_not_found">Its page is gone from the source</string>
+	<string name="problem_refused">The source refused the request</string>
+	<string name="problem_site">The source has a problem right now</string>
+	<string name="problem_no_answer">Its source did not answer</string>
+	<!-- Free up space -->
+	<string name="cleanup_pages">Pages</string>
+	<string name="cleanup_covers">Covers</string>
+	<string name="cleanup_network">Network data</string>
+	<string name="cleanup_searches">Search history</string>
+	<!-- Downloads and storage -->
+	<string name="size_on_this_phone">%1$s on this phone</string>
+	<string name="nothing_saved_yet">Nothing saved yet</string>
+	<string name="size_free">%1$s free</string>
+	<string name="download_multiple_files">CBZ per chapter</string>
+	<string name="metered_allow">Allow</string>
+	<string name="metered_ask">Ask</string>
+	<string name="metered_never">Never</string>
+	<string name="format_choose_for_me">Choose for me</string>
+	<string name="format_one_file">One CBZ</string>
+	<string name="saved_manga_size">Saved manga %1$s</string>
+	<string name="temporary_size">Temporary %1$s</string>
+	<string name="biggest_manga">Biggest manga</string>
+	<string name="no_manga_found">No manga found</string>
+	<!-- Sources -->
+	<string name="sources_manage_hint">Arrange, keep at the front or remove</string>
+	<string name="source_trouble">When a source has trouble</string>
+	<string name="broken_sources_hidden">Sources that stop working are hidden. They come back when they are fixed.</string>
 </resources>

@@ -54,6 +54,7 @@ fun FormField(
 	onImeAction: (() -> Unit)? = null,
 	capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
 	containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+	placeholder: String? = null,
 ) {
 	val colors = MaterialTheme.colorScheme
 	var isRevealed by remember { mutableStateOf(false) }
@@ -98,7 +99,16 @@ fun FormField(
 						Modifier
 							.weight(1f)
 							.padding(vertical = 8.dp),
-					) { input() }
+					) {
+						if (value.isEmpty() && placeholder != null) {
+							Text(
+								text = placeholder,
+								style = MaterialTheme.typography.bodyLarge,
+								color = colors.onSurfaceVariant,
+							)
+						}
+						input()
+					}
 					if (isSecret && value.isNotEmpty()) {
 						HeaderButton(
 							icon = if (isRevealed) R.drawable.ic_eye_off else R.drawable.ic_eye,

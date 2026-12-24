@@ -1,55 +1,99 @@
 package org.koitharu.kotatsu.stats.ui.sheet
 
-import androidx.collection.MutableIntList
-import androidx.collection.emptyIntList
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koitharu.kotatsu.core.model.parcelable.ParcelableManga
 import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.ui.model.DateTimeAgo
 import org.koitharu.kotatsu.core.util.ext.calculateTimeAgo
 import org.koitharu.kotatsu.core.util.ext.require
+import org.koitharu.kotatsu.history.data.HistoryRepository
+import org.koitharu.kotatsu.list.domain.ReadingProgress
+import org.koitharu.kotatsu.stats.data.StatsEntity
 import org.koitharu.kotatsu.stats.data.StatsRepository
+import org.koitharu.kotatsu.stats.data.sumByDay
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+
+private const val CHART_DAYS = 7
+
+/** The estimate on the details page assumes the same, so that both say the same. */
+private const val PAGES_PER_CHAPTER = 20
+
+/** A figure that is null cannot be told from what was recorded. */
+data class MangaStats(
+	val duration: Long,
+	val week: List<Long>,
+	/** Pages read on each day since the first session, for a manga not read in the last week. */
+	val pagesByDay: List<Int>,
+	val startDate: DateTimeAgo?,
+	val pages: Int?,
+	val chaptersRead: Int?,
+	val firstOpened: Instant?,
+	val timeLeft: Long?,
+)
 
 @HiltViewModel
 class MangaStatsViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
 	private val repository: StatsRepository,
+	private val historyRepository: HistoryRepository,
+	private val settings: AppSettings,
 ) : BaseViewModel() {
 
 	val manga = savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga
 
-	val stats = MutableStateFlow(emptyIntList())
-	val startDate = MutableStateFlow<DateTimeAgo?>(null)
-	val totalPagesRead = MutableStateFlow(0)
+	/** Null until loaded. */
+	val stats = MutableStateFlow<MangaStats?>(null)
 
 	init {
 		launchLoadingJob(Dispatchers.Default) {
-			val timeline = repository.getMangaTimeline(manga.id)
-			if (timeline.isEmpty()) {
-				startDate.value = null
-				stats.value = emptyIntList()
-			} else {
-				val startDay = TimeUnit.MILLISECONDS.toDays(timeline.firstKey())
-				val endDay = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis())
-				val res = MutableIntList((endDay - startDay).toInt() + 1)
-				for (day in startDay..endDay) {
-					val from = TimeUnit.DAYS.toMillis(day)
-					val to = TimeUnit.DAYS.toMillis(day + 1)
-					res.add(timeline.subMap(from, true, to, false).values.sum())
-				}
-				stats.value = res
-				startDate.value = calculateTimeAgo(Instant.ofEpochMilli(timeline.firstKey()))
-			}
+			stats.value = load()
 		}
-		launchLoadingJob(Dispatchers.Default) {
-			totalPagesRead.value = repository.getTotalPagesRead(manga.id)
+	}
+
+	private suspend fun load(): MangaStats {
+		val sessions = repository.getSessions(manga.id)
+		val history = historyRepository.getOne(manga)
+		val zone = ZoneId.systemDefault()
+		val today = LocalDate.now(zone)
+		val first = sessions.firstOrNull()?.let { Instant.ofEpochMilli(it.startedAt) }
+		val chapters = history
+			?.takeIf { it.chaptersCount > 0 && ReadingProgress.isValid(it.percent) }
+			?.let { ReadingProgress(it.percent, it.chaptersCount, settings.progressIndicatorMode) }
+		val chaptersRead = chapters?.chapters
+		return MangaStats(
+			duration = sessions.sumOf { it.duration },
+			week = sessions.sumByDay(today, CHART_DAYS, zone),
+			pagesByDay = first?.let { pagesByDay(sessions, it, today, zone) }.orEmpty(),
+			startDate = first?.let { calculateTimeAgo(it) },
+			pages = sessions.sumOf { it.pages }.takeIf { it > 0 },
+			chaptersRead = chaptersRead?.takeIf { it > 0 },
+			firstOpened = history?.createdAt,
+			timeLeft = chapters?.let { timeLeft(it.totalChapters - it.chapters) },
+		)
+	}
+
+	private fun pagesByDay(sessions: List<StatsEntity>, first: Instant, today: LocalDate, zone: ZoneId): List<Int> {
+		val start = first.atZone(zone).toLocalDate()
+		val days = ChronoUnit.DAYS.between(start, today).toInt().coerceAtLeast(0) + 1
+		return sessions.sumByDay(today, days, zone) { it.pages.toLong() }.map { it.toInt() }
+	}
+
+	private suspend fun timeLeft(chaptersLeft: Int): Long? {
+		if (!settings.isReadingTimeEstimationEnabled || chaptersLeft <= 0) {
+			return null
 		}
+		val secondsPerPage = TimeUnit.MILLISECONDS.toSeconds(repository.getTimePerPage(manga.id))
+		return TimeUnit.SECONDS.toMillis(secondsPerPage * PAGES_PER_CHAPTER * chaptersLeft)
+			.takeIf { it >= TimeUnit.MINUTES.toMillis(1) }
 	}
 }

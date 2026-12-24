@@ -15,7 +15,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.ui.BaseViewModel
+import org.koitharu.kotatsu.favourites.domain.model.Cover
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
+import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 
@@ -30,9 +32,15 @@ data class TagsCatalog(
 class TagsCatalogViewModel @AssistedInject constructor(
 	@Assisted val filter: FilterCoordinator,
 	private val mangaDataRepository: MangaDataRepository,
+	historyRepository: HistoryRepository,
 ) : BaseViewModel() {
 
 	val searchQuery = MutableStateFlow("")
+
+	/** By genre name in lower case. */
+	val covers: StateFlow<Map<String, Cover>> = flow { emit(historyRepository.getGenreCovers()) }
+		.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, emptyMap())
 
 	private val allTags = combine(
 		filter.getAllTags(),

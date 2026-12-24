@@ -20,8 +20,30 @@ import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.domain.ReadingProgress.Companion.PROGRESS_COMPLETED
 
+/** A cover of a manga that has the genre [title]. */
+data class GenreCover(
+	val title: String,
+	val coverUrl: String,
+	val source: String,
+)
+
 @Dao
 abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
+
+	// Adult covers are left out, because a genre tile gives no warning before showing one
+	@Query(
+		"""
+		SELECT tags.title AS title, manga.cover_url AS coverUrl, manga.source AS source
+		FROM manga
+		INNER JOIN manga_tags ON manga_tags.manga_id = manga.manga_id
+		INNER JOIN tags ON tags.tag_id = manga_tags.tag_id
+		LEFT JOIN history ON history.manga_id = manga.manga_id AND history.deleted_at = 0
+		WHERE manga.nsfw = 0 AND manga.cover_url != ''
+		ORDER BY history.updated_at DESC
+		LIMIT 2000
+		""",
+	)
+	abstract suspend fun findGenreCovers(): List<GenreCover>
 
 	@Transaction
 	@Query("SELECT * FROM history WHERE deleted_at = 0 ORDER BY updated_at DESC LIMIT :limit OFFSET :offset")

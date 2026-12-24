@@ -17,8 +17,9 @@ class TrackerCategoriesConfigViewModel @Inject constructor(
 	private val favouritesRepository: FavouritesRepository,
 ) : BaseViewModel() {
 
-	val content = favouritesRepository.observeCategories()
-		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
+	val content = favouritesRepository.observeCategoriesWithCovers()
+		.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyMap())
 
 	private var updateJob: Job? = null
 

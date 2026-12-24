@@ -53,7 +53,7 @@ class SettingsSearchHelper @Inject constructor(
         )
         preferenceManager.inflateTo(result, R.xml.pref_sources, emptyList(), SourcesSettingsFragment::class.java)
         preferenceManager.inflateTo(result, R.xml.pref_reader, emptyList(), ReaderSettingsFragment::class.java)
-        val reader = listOf(context.getString(R.string.reader_settings))
+        val reader = listOf(context.getString(R.string.settings_tile_reader))
         preferenceManager.inflateTo(
             result,
             R.xml.pref_reader_controls,
@@ -87,7 +87,7 @@ class SettingsSearchHelper @Inject constructor(
         preferenceManager.inflateTo(
             result,
             R.xml.pref_backup_periodic,
-            listOf(context.getString(R.string.backup_restore)),
+            listOf(context.getString(R.string.settings_tile_backup)),
             PeriodicalBackupSettingsFragment::class.java,
         )
         preferenceManager.inflateTo(

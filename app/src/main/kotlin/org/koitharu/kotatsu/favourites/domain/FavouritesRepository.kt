@@ -96,6 +96,13 @@ class FavouritesRepository @Inject constructor(
 			.distinctUntilChanged()
 	}
 
+	/** The number of manga in each category that has any. */
+	fun observeCategorySizes(): Flow<Map<Long, Int>> {
+		return db.getFavouritesDao().observeCategorySizes()
+			.map { sizes -> sizes.associate { it.categoryId to it.size } }
+			.distinctUntilChanged()
+	}
+
 	fun observeCategories(): Flow<List<FavouriteCategory>> {
 		return db.getFavouriteCategoriesDao().observeAll().mapItems {
 			it.toFavouriteCategory()
@@ -131,6 +138,10 @@ class FavouritesRepository @Inject constructor(
 
 	suspend fun getAllFavoritesCovers(order: ListSortOrder, limit: Int): List<Cover> {
 		return db.getFavouritesDao().findCovers(order, limit)
+	}
+
+	suspend fun getCategoryCovers(category: FavouriteCategory, limit: Int): List<Cover> {
+		return db.getFavouritesDao().findCovers(category.id, category.order).take(limit)
 	}
 
 	fun observeCategory(id: Long): Flow<FavouriteCategory?> {

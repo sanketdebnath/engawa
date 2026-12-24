@@ -2,11 +2,20 @@ package org.koitharu.kotatsu.core.ui.compose
 
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -39,6 +48,28 @@ val isGlassSupported: Boolean
 fun Modifier.glassSource(): Modifier {
 	val state = LocalGlassState.current ?: return this
 	return hazeSource(state)
+}
+
+/** The actions of a form, at the bottom of the screen where the thumb is. The form ends above them. */
+@Composable
+fun BottomActions(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+	// Nothing passes below, so glass would have nothing to blur and be empty
+	CompositionLocalProvider(LocalGlassState provides null) {
+		GlassSurface(
+			shape = RoundedCornerShape(40.dp),
+			modifier = modifier
+				.padding(12.dp)
+				.widthIn(max = 480.dp)
+				.fillMaxWidth(),
+		) {
+			Row(
+				modifier = Modifier.padding(8.dp),
+				horizontalArrangement = Arrangement.spacedBy(4.dp),
+				verticalAlignment = Alignment.CenterVertically,
+				content = content,
+			)
+		}
+	}
 }
 
 /** A floating bar: glass when it is on and supported, otherwise the same bar in a solid colour. */

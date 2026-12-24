@@ -22,12 +22,13 @@ class StatsActivity : ComposeActivity(), StatsListener {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setScreen {
-			val records by viewModel.readingStats.collectAsStateWithLifecycle()
+			val stats by viewModel.stats.collectAsStateWithLifecycle()
 			val period by viewModel.period.collectAsStateWithLifecycle()
 			val categories by viewModel.favoriteCategories.collectAsStateWithLifecycle(emptyList())
 			val selected by viewModel.selectedCategories.collectAsStateWithLifecycle()
 			val isLoading by viewModel.isLoading.collectAsStateWithLifecycle(false)
-			StatsScreen(StatsState(records, period, categories, selected, isLoading), this)
+			val isEnabled by viewModel.isStatsEnabled.collectAsStateWithLifecycle()
+			StatsScreen(StatsState(stats, period, categories, selected, isLoading, isEnabled), this)
 		}
 		viewModel.onError.observeEvent(this, SnackbarErrorObserver(snackbarHost, null))
 		viewModel.onActionDone.observeEvent(this, ReversibleActionObserver(snackbarHost))
@@ -45,4 +46,6 @@ class StatsActivity : ComposeActivity(), StatsListener {
 	override fun onMangaClick(manga: Manga) = router.showStatisticSheet(manga)
 
 	override fun onClearClick() = viewModel.clearStats()
+
+	override fun onEnableClick() = viewModel.enableStats()
 }

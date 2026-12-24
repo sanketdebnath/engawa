@@ -3,30 +3,25 @@ package org.koitharu.kotatsu.library.ui
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
 import org.koitharu.kotatsu.core.util.ext.mangaExtra
+import org.koitharu.kotatsu.explore.ui.cardColor
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 
@@ -50,7 +45,6 @@ fun Cover(
 	titleOnError: String? = null,
 ) {
 	val context = LocalContext.current
-	var isFailed by remember(coverUrl) { mutableStateOf(false) }
 	val request = remember(manga.id, coverUrl) {
 		ImageRequest.Builder(context)
 			.data(coverUrl)
@@ -58,31 +52,7 @@ fun Cover(
 			.crossfade(true)
 			.build()
 	}
-	Box(
-		modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-		contentAlignment = Alignment.Center,
-	) {
-		AsyncImage(
-			model = request,
-			contentDescription = null,
-			imageLoader = LocalCoverLoader.current,
-			modifier = Modifier.fillMaxSize(),
-			contentScale = ContentScale.Crop,
-			onError = { isFailed = true },
-			onSuccess = { isFailed = false },
-		)
-		if (isFailed && titleOnError != null) {
-			Text(
-				text = titleOnError,
-				modifier = Modifier.padding(16.dp),
-				style = MaterialTheme.typography.titleSmall,
-				color = MaterialTheme.colorScheme.onSurfaceVariant,
-				textAlign = TextAlign.Center,
-				maxLines = 5,
-				overflow = TextOverflow.Ellipsis,
-			)
-		}
-	}
+	CoverImage(request, manga.source.cardColor(), manga.title.jacketLetter(), modifier, titleOnError)
 }
 
 /**
@@ -111,14 +81,18 @@ fun CoverBackdrop(manga: Manga?, coverUrl: String?, modifier: Modifier = Modifie
 					.size(BACKDROP_PIXELS)
 					.build()
 			}
+			var isFailed by remember(targetUrl) { mutableStateOf(false) }
 			AsyncImage(
 				model = request,
 				contentDescription = null,
 				imageLoader = LocalCoverLoader.current,
 				modifier = Modifier
 					.fillMaxSize()
+					// Same colour as the jacket that stands in for the cover
+					.background(if (isFailed) manga.source.cardColor() else Color.Transparent)
 					.blur(48.dp),
 				contentScale = ContentScale.Crop,
+				onError = { isFailed = true },
 			)
 		}
 	}

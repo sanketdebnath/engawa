@@ -122,6 +122,12 @@ class TrackingRepository @Inject constructor(
 
 	suspend fun markAsRead(trackLogId: Long) = db.getTrackLogsDao().markAsRead(trackLogId)
 
+	/** Takes every sign of new chapters off a manga, in the feed too. */
+	suspend fun dismissUpdates(mangaId: Long) = db.withTransaction {
+		db.getTracksDao().clearCounter(mangaId)
+		db.getTrackLogsDao().markMangaAsRead(mangaId)
+	}
+
 	suspend fun gc() = db.withTransaction {
 		db.getTracksDao().gc()
 		db.getTrackLogsDao().run {
@@ -170,14 +176,6 @@ class TrackingRepository @Inject constructor(
 			lastError = null,
 		)
 		db.getTracksDao().upsert(entity)
-	}
-
-	suspend fun getCategoriesCount(): IntArray {
-		val categories = db.getFavouriteCategoriesDao().findAll()
-		return intArrayOf(
-			categories.count { it.track },
-			categories.size,
-		)
 	}
 
 	suspend fun updateTracks() = db.withTransaction {

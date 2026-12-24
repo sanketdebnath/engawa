@@ -13,6 +13,8 @@ import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
+import org.koitharu.kotatsu.core.model.LocalMangaSource
+import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.nav.router
@@ -24,17 +26,20 @@ import org.koitharu.kotatsu.library.ui.FailedDeck
 import org.koitharu.kotatsu.library.ui.FilterableLibraryFragment
 import org.koitharu.kotatsu.library.ui.LibraryAction
 import org.koitharu.kotatsu.library.ui.LibraryMenuItem
+import org.koitharu.kotatsu.library.ui.OfflineSource
 import org.koitharu.kotatsu.library.ui.SilentSource
 import org.koitharu.kotatsu.list.ui.config.ListConfigSection
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.search.domain.SearchKind
 
 /** What one source offers. */
 @AndroidEntryPoint
 class RemoteListFragment : FilterableLibraryFragment() {
 
 	override val viewModel by viewModels<RemoteListViewModel>()
+	private val offlineViewModel by viewModels<OfflineViewModel>()
 	override val isRefreshable = true
 	override val marksFavourites = true
 	override val actions = listOf(LibraryAction.FAVOURITE, LibraryAction.DOWNLOAD, LibraryAction.SHARE)
@@ -65,12 +70,12 @@ class RemoteListFragment : FilterableLibraryFragment() {
 		},
 	)
 
-	/** Most sources only tell how many chapters there are once the manga is opened. */
+	/** Most sources only tell how many chapters there are once the manga is opened. Its genres say more than the source. */
 	@Composable
 	override fun caption(item: MangaListModel): String? {
 		val chapters = item.manga.chapters?.size ?: 0
 		if (chapters == 0) {
-			return null
+			return item.manga.genreNames.take(3).joinToString().ifEmpty { null }
 		}
 		val count = pluralStringResource(R.plurals.chapters, chapters, chapters)
 		val state = item.manga.state?.let { stringResource(it.titleResId).lowercase() } ?: return count
@@ -80,19 +85,39 @@ class RemoteListFragment : FilterableLibraryFragment() {
 	@Composable
 	override fun failure(): @Composable (ErrorState) -> Unit {
 		val covers by viewModel.covers.collectAsStateWithLifecycle()
+		val savedOffline by offlineViewModel.savedCount.collectAsStateWithLifecycle()
 		return { state ->
 			val onRetry = { onRetryClick(state.exception) }
 			val onSecondary = { onErrorSecondaryClick(state.exception) }
-			// The site did answer when it asks for a check or a sign-in
-			if (ExceptionResolver.canResolve(state.exception)) {
+			val savedCount = savedOffline
+			if (savedCount != null) {
+				val onReadSaved = { router.openList(LocalMangaSource, null, null) }
+				OfflineSource(viewModel.source, covers, savedCount, onReadSaved, onRetry)
+			} else if (ExceptionResolver.canResolve(state.exception)) {
+				// The site did answer when it asks for a check or a sign-in
 				FailedDeck(state, onRetry, onSecondary = onSecondary)
 			} else {
-				SilentSource(viewModel.source, covers, state, onRetry, onSecondary)
+				// Only a search names a title that could be looked for in other sources
+				val query = filterCoordinator.snapshot().listFilter.query
+				SilentSource(
+					source = viewModel.source,
+					covers = covers,
+					state = state,
+					onRetry = onRetry,
+					onSecondary = onSecondary,
+					onFindElsewhere = query?.takeIf { it.isNotBlank() }?.let {
+						{ router.openSearch(it, SearchKind.SIMPLE) }
+					},
+				)
 			}
 		}
 	}
 
 	override fun onLoadMore() = viewModel.loadNextPage()
+
+	override fun onNoticePrimaryClick() = viewModel.addSource()
+
+	override fun onNoticeSecondaryClick() = openInBrowser(viewModel.website)
 
 	override fun onErrorSecondaryClick(error: Throwable) = openInBrowser(error.getCauseUrl())
 

@@ -50,7 +50,7 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 
 @AndroidEntryPoint
-class PeriodicalBackupSettingsFragment : SettingsPageFragment(R.string.periodic_backups),
+class PeriodicalBackupSettingsFragment : SettingsPageFragment(R.string.backup_by_itself),
 	ActivityResultCallback<Uri?> {
 
 	@Inject
@@ -72,7 +72,7 @@ class PeriodicalBackupSettingsFragment : SettingsPageFragment(R.string.periodic_
 			row { corners ->
 				Toggle(
 					key = AppSettings.KEY_BACKUP_PERIODICAL_ENABLED,
-					title = stringResource(R.string.periodic_backups_enable),
+					title = stringResource(R.string.backup_by_itself),
 					isChecked = isEnabled,
 					corners = corners,
 				)
@@ -100,21 +100,10 @@ class PeriodicalBackupSettingsFragment : SettingsPageFragment(R.string.periodic_
 		val lastBackup by viewModel.lastBackupDate.collectAsStateWithLifecycle()
 		val frequencyNames = stringArrayResource(R.array.backup_frequency)
 		val frequencies = stringArrayResource(R.array.values_backup_frequency).toList()
+		val hasFolder = settingOf(AppSettings.KEY_BACKUP_PERIODICAL_OUTPUT) { periodicalBackupDirectory != null }
 		SettingsGroup(null) {
 			row { corners ->
-				val path = directory
-				Item(
-					title = stringResource(R.string.backups_output_directory),
-					support = path ?: stringResource(R.string.invalid_value_message),
-					corners = corners,
-					isEnabled = isEnabled,
-					onClick = { showNotSupportedUnless(outputSelectCall.tryLaunch(null)) },
-					modifier = Modifier.setting(AppSettings.KEY_BACKUP_PERIODICAL_OUTPUT),
-					icon = if (path == null) R.drawable.ic_alert_outline else 0,
-				)
-			}
-			row { corners ->
-				val title = stringResource(R.string.backup_frequency)
+				val title = stringResource(R.string.backup_how_often)
 				val modifier = Modifier.setting(AppSettings.KEY_BACKUP_PERIODICAL_FREQUENCY)
 				val nameOf = { value: String -> frequencyNames.getOrElse(frequencies.indexOf(value)) { value } }
 				if (isEnabled) {
@@ -130,6 +119,25 @@ class PeriodicalBackupSettingsFragment : SettingsPageFragment(R.string.periodic_
 				} else {
 					Item(title, nameOf(frequency), corners, isEnabled = false, onClick = {}, modifier = modifier)
 				}
+			}
+		}
+		SettingsGroup(null) {
+			row { corners ->
+				val path = directory
+				Item(
+					title = stringResource(R.string.backup_save_in),
+					// The model names the app's own folder here, but nothing is written until one is chosen
+					support = if (!hasFolder) {
+						stringResource(R.string.backup_no_folder)
+					} else {
+						path ?: stringResource(R.string.invalid_value_message)
+					},
+					corners = corners,
+					isEnabled = isEnabled,
+					onClick = { showNotSupportedUnless(outputSelectCall.tryLaunch(null)) },
+					modifier = Modifier.setting(AppSettings.KEY_BACKUP_PERIODICAL_OUTPUT),
+					icon = if (!hasFolder || path == null) R.drawable.ic_alert_outline else 0,
+				)
 			}
 			row { corners ->
 				Toggle(
@@ -151,7 +159,7 @@ class PeriodicalBackupSettingsFragment : SettingsPageFragment(R.string.periodic_
 
 	@Composable
 	private fun CountRow(count: Int, isEnabled: Boolean, corners: Corners) {
-		val title = stringResource(R.string.max_backups_count)
+		val title = stringResource(R.string.backup_keep_this_many)
 		val modifier = Modifier.setting(AppSettings.KEY_BACKUP_PERIODICAL_COUNT)
 		if (!isEnabled) {
 			Item(title, count.toString(), corners, isEnabled = false, onClick = {}, modifier = modifier)
@@ -206,7 +214,7 @@ class PeriodicalBackupSettingsFragment : SettingsPageFragment(R.string.periodic_
 			row { corners ->
 				Toggle(
 					key = AppSettings.KEY_BACKUP_TG_ENABLED,
-					title = stringResource(R.string.send_backups_telegram),
+					title = stringResource(R.string.backup_send_telegram),
 					isChecked = isSendEnabled,
 					corners = corners,
 					isEnabled = isEnabled,
@@ -231,7 +239,7 @@ class PeriodicalBackupSettingsFragment : SettingsPageFragment(R.string.periodic_
 			}
 			row { corners ->
 				Item(
-					title = stringResource(R.string.open_telegram_bot),
+					title = stringResource(R.string.backup_open_bot),
 					support = stringResource(R.string.open_telegram_bot_summary),
 					corners = corners,
 					isEnabled = isUsable,

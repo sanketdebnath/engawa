@@ -37,6 +37,7 @@ enum class ListLook(@StringRes val title: Int, val mode: ListMode?) {
 /**
  * @param sortOrder null when the list has no order of its own, or while it is loading
  * @param isGrouped null when the list cannot be grouped
+ * @param isQuickFilter null for lists without quick filters
  */
 data class ListConfigState(
 	val look: ListLook,
@@ -44,6 +45,7 @@ data class ListConfigState(
 	val sortOrder: ListSortOrder?,
 	val isGrouped: Boolean?,
 	val isGroupingAvailable: Boolean,
+	val isQuickFilter: Boolean?,
 )
 
 @HiltViewModel
@@ -113,6 +115,10 @@ class ListConfigViewModel @Inject constructor(
 		}
 	}
 
+	fun setQuickFilter(isEnabled: Boolean) {
+		settings.isQuickFilterEnabled = isEnabled
+	}
+
 	fun setSortOrder(order: ListSortOrder) {
 		when (section) {
 			is ListConfigSection.Favorites -> if (section.categoryId == NO_ID) {
@@ -162,6 +168,7 @@ class ListConfigViewModel @Inject constructor(
 				ListConfigSection.General -> null
 			},
 			isGroupingAvailable = section != ListConfigSection.History || settings.historySortOrder.isGroupingSupported(),
+			isQuickFilter = settings.isQuickFilterEnabled.takeIf { section != ListConfigSection.General },
 		)
 	}
 }

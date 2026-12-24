@@ -71,13 +71,15 @@ fun AlternativesScreen(manga: Manga, state: AlternativesState, listener: Alterna
 				MovedManga(manga, state.current?.mangaModel?.title ?: manga.title, state.current?.mangaModel?.coverUrl)
 			}
 			state.current?.let { current ->
-				item(key = "current") { CurrentSource(current, state.longest()) }
+				item(key = "current") { CurrentSource(current, state.longest(), state.place) }
 			}
 			items(state.results, key = { it.manga.id }, contentType = { "result" }) { item ->
 				AlternativeCard(
 					item = item,
 					longest = state.longest(),
 					readChapters = state.current?.readChapters() ?: 0f,
+					place = state.place,
+					movedTitle = state.current?.mangaModel?.title ?: manga.title,
 					listener = listener,
 					onMoveClick = { targetId = item.manga.id },
 				)
@@ -85,14 +87,15 @@ fun AlternativesScreen(manga: Manga, state: AlternativesState, listener: Alterna
 			footer(state, listener)
 		}
 	}
-	val target = state.results.find { it.manga.id == targetId }?.manga
+	val target = state.results.find { it.manga.id == targetId }
 	if (target != null && !state.isMoving) {
 		MoveDialog(
 			manga = manga,
 			target = target,
+			place = state.place,
 			onConfirm = {
 				targetId = null
-				listener.onMove(target)
+				listener.onMove(target.manga)
 			},
 			onDismiss = { targetId = null },
 		)

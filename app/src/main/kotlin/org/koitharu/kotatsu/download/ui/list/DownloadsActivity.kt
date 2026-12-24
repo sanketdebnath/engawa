@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
+import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
@@ -52,6 +53,13 @@ class DownloadsActivity : ComposeActivity(), DownloadsListener {
 	override fun onSkip(item: DownloadItemModel) = scheduler.skip(item.id)
 
 	override fun onSkipAll(item: DownloadItemModel) = scheduler.skipAll(item.id)
+
+	override fun onRead(item: DownloadItemModel) {
+		router.openReader(item.manga ?: return)
+	}
+
+	// Deleting saved manga is what frees the most, and this list offers it
+	override fun onFreeSpace() = router.openList(LocalMangaSource, null, null)
 
 	override fun onBack() = onBackPressedDispatcher.onBackPressed()
 

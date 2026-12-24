@@ -80,6 +80,7 @@ fun TrackerMatches(
 				val item = latest.getOrNull(page) ?: return@HorizontalPager
 				TrackerCover(
 					url = item.cover,
+					title = item.name,
 					modifier = Modifier
 						.size(MatchWidth, MatchesHeight)
 						.graphicsLayer {

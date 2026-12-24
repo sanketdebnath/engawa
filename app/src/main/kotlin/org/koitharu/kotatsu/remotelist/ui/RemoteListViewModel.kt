@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -27,6 +29,7 @@ import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.parser.ParserMangaRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
+import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.core.util.ext.getCauseUrl
@@ -41,6 +44,7 @@ import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingFooter
 import org.koitharu.kotatsu.list.ui.model.LoadingState
+import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.list.ui.model.toErrorFooter
 import org.koitharu.kotatsu.list.ui.model.toErrorState
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
@@ -90,12 +94,22 @@ open class RemoteListViewModel @Inject constructor(
 	private var loadingJob: Job? = null
 	private var randomJob: Job? = null
 
+	/** False for a source that is only being looked at, which offers to add it. */
+	private val isSourceAdded: Flow<Boolean> =
+		if (source is ParserMangaSource && !source.isBroken && !settings.isAllSourcesEnabled) {
+			// A source the database does not know yet has no row to read
+			sourcesRepository.observeIsEnabled(source).catch { emit(true) }
+		} else {
+			flowOf(true)
+		}
+
 	override val content = combine(
 		mangaList.map { it?.skipNsfwIfNeeded() },
 		observeListModeWithTriggers(),
 		listError,
 		hasNextPage,
-	) { list, mode, error, hasNext ->
+		isSourceAdded,
+	) { list, mode, error, hasNext, isAdded ->
 		buildList(list?.size?.plus(2) ?: 2) {
 			when {
 				list.isNullOrEmpty() && error != null -> add(
@@ -115,6 +129,9 @@ open class RemoteListViewModel @Inject constructor(
 						else -> getFooter()?.let(::add)
 					}
 				}
+			}
+			if (!isAdded) {
+				add(0, notAddedNotice())
 			}
 			onBuildList(this)
 		}
@@ -208,6 +225,22 @@ open class RemoteListViewModel @Inject constructor(
 
 	private fun getFooter(): ButtonFooter? =
 		filterCoordinator.snapshot().listFilter.globalSearch()?.let { ButtonFooter(R.string.global_search) }
+
+	fun addSource() {
+		launchJob(Dispatchers.Default) {
+			val rollback = sourcesRepository.setSourcesEnabled(setOf(source), isEnabled = true)
+			onActionDone.call(ReversibleAction(R.string.source_enabled, rollback))
+		}
+	}
+
+	private fun notAddedNotice() = TipModel(
+		key = "not_added",
+		title = R.string.source_not_added,
+		text = R.string.source_not_added_hint,
+		icon = R.drawable.ic_add,
+		primaryButtonText = R.string.add,
+		secondaryButtonText = R.string.source_website,
+	)
 
 	fun openRandom() {
 		if (randomJob?.isActive == true) {

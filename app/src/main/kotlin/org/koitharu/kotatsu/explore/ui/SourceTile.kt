@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -32,11 +35,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailHeight
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailWidth
-import org.koitharu.kotatsu.core.util.ext.getDisplayName
+import org.koitharu.kotatsu.core.ui.compose.shrinkToFit
 
 @Composable
 internal fun SourceDeckItem.title(): String = when (this) {
@@ -45,9 +47,16 @@ internal fun SourceDeckItem.title(): String = when (this) {
 }
 
 internal fun SourceDeckItem.color(): Color = when (this) {
-	is SourceDeckItem.Source -> card.source.cardColor()
+	// A source that is not working loses its colour
+	is SourceDeckItem.Source -> if (card.isBroken) BrokenSourceColor else card.source.cardColor()
 	is SourceDeckItem.Add -> AddSourceColor
 }
+
+private val BrokenSourceColor = Color(0xFF33303A)
+private val GrayFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
+internal fun Modifier.grayedIf(isGray: Boolean): Modifier =
+	if (isGray) graphicsLayer { colorFilter = GrayFilter } else this
 
 /** Marks the way to the catalogue after an update brought new sources. */
 @Composable
@@ -77,7 +86,7 @@ internal fun SourceThumbnail(item: SourceDeckItem, isCurrent: Boolean, onClick: 
 		contentAlignment = Alignment.Center,
 	) {
 		when (item) {
-			is SourceDeckItem.Source -> SourceMark(item.card.source, size)
+			is SourceDeckItem.Source -> SourceMark(item.card.source, size, background = item.color())
 			is SourceDeckItem.Add -> Box {
 				Icon(
 					painter = painterResource(R.drawable.ic_add),
@@ -149,7 +158,8 @@ internal fun SourceTile(
 						coverWidth = 74.dp,
 						modifier = Modifier
 							.fillMaxWidth()
-							.padding(top = 18.dp),
+							.padding(top = 18.dp)
+							.grayedIf(item.card.isBroken),
 					)
 				}
 
@@ -188,6 +198,7 @@ internal fun SourceTile(
 			) {
 				Text(
 					text = item.title(),
+					autoSize = shrinkToFit(MaterialTheme.typography.titleSmall),
 					style = MaterialTheme.typography.titleSmall,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,
@@ -195,10 +206,10 @@ internal fun SourceTile(
 				Text(
 					text = when (item) {
 						is SourceDeckItem.Add -> stringResource(R.string.source_available_short, item.availableCount)
-						is SourceDeckItem.Source -> if (item.card.needsCheck) {
-							stringResource(R.string.source_needs_check)
-						} else {
-							item.card.source.getLocale().getDisplayName(LocalContext.current)
+						is SourceDeckItem.Source -> when {
+							item.card.isBroken -> stringResource(R.string.source_not_working_short)
+							item.card.needsCheck -> stringResource(R.string.source_needs_check)
+							else -> item.card.source.languageName()
 						}
 					},
 					style = MaterialTheme.typography.bodySmall,

@@ -30,7 +30,6 @@ fun DiscordSignInIntro(
 	var isSkipChecked by remember { mutableStateOf(isSkipNsfw) }
 	Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
 		SignInScreen(
-			title = stringResource(R.string.discord),
 			icon = R.drawable.ic_discord,
 			headline = stringResource(R.string.sign_in_discord_headline),
 			intro = stringResource(R.string.discord_sign_in_intro),

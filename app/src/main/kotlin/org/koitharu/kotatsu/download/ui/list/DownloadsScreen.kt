@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.work.WorkInfo
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
@@ -218,23 +217,30 @@ private fun DownloadsList(
 			},
 		) { index, item ->
 			when (item) {
-				is DownloadItemModel -> DownloadCard(
-					item = item,
-					shape = if (item.workState == WorkInfo.State.RUNNING) {
-						Corners(40.dp).toShape()
-					} else {
-						val isFirst = items.getOrNull(index - 1) !is DownloadItemModel
-						val isLast = items.getOrNull(index + 1) !is DownloadItemModel
-						Corners(
-							topStart = if (isFirst) 26.dp else 10.dp,
-							topEnd = if (isFirst) 26.dp else 10.dp,
-							bottomEnd = if (isLast) 26.dp else 10.dp,
-							bottomStart = if (isLast) 26.dp else 10.dp,
-						).toShape()
-					},
-					isSelected = item.selectionId in selection,
-					actions = actions,
-				)
+				is DownloadItemModel -> {
+					val group = item.group
+					// A running or stopped download stands alone, the others are joined with their neighbors
+					val isAlone = group == DownloadGroup.ACTIVE || group == DownloadGroup.STOPPED
+					val isFirst = isAlone || (items.getOrNull(index - 1) as? DownloadItemModel)?.group != group
+					val isLast = isAlone || (items.getOrNull(index + 1) as? DownloadItemModel)?.group != group
+					DownloadCard(
+						item = item,
+						shape = if (group == DownloadGroup.ACTIVE) {
+							Corners(40.dp).toShape()
+						} else {
+							Corners(
+								topStart = if (isFirst) 26.dp else 10.dp,
+								topEnd = if (isFirst) 26.dp else 10.dp,
+								bottomEnd = if (isLast) 26.dp else 10.dp,
+								bottomStart = if (isLast) 26.dp else 10.dp,
+							).toShape()
+						},
+						isSelected = item.selectionId in selection,
+						actions = actions,
+						// With the spacing of the list this makes the gap between cards
+						modifier = Modifier.padding(top = if (isAlone && index > 0) 9.dp else 0.dp),
+					)
+				}
 
 				is ListHeader -> SectionTitle(
 					text = item.getText(context)?.toString().orEmpty(),

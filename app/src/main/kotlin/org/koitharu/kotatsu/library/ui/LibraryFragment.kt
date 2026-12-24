@@ -245,7 +245,12 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 	}
 
 	override fun onEmptyActionClick(state: EmptyState) {
-		(viewModel as? QuickFilterListener)?.clearFilter()
+		if (state.actionStringRes == R.string.deck_explore_sources) {
+			// Screens opened from another one have no Explore section to switch to
+			libraryHost?.openExplore() ?: router.openSourcesCatalog()
+		} else {
+			(viewModel as? QuickFilterListener)?.clearFilter()
+		}
 	}
 
 	override fun onRetryClick(error: Throwable) {

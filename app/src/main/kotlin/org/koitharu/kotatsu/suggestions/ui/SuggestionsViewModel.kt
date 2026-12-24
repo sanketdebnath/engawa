@@ -4,6 +4,8 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import org.koitharu.kotatsu.history.data.HistoryRepository
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -28,9 +30,12 @@ import org.koitharu.kotatsu.local.data.LocalStorageChanges
 import org.koitharu.kotatsu.local.domain.model.LocalManga
 import kotlinx.coroutines.flow.SharedFlow
 
+private const val HISTORY_SAMPLE = 50
+
 @HiltViewModel
 class SuggestionsViewModel @Inject constructor(
 	repository: SuggestionRepository,
+	historyRepository: HistoryRepository,
 	settings: AppSettings,
 	private val mangaListMapper: MangaListMapper,
 	private val quickFilter: SuggestionsListQuickFilter,
@@ -46,23 +51,18 @@ class SuggestionsViewModel @Inject constructor(
 		quickFilter.appliedOptions.combineWithSettings().flatMapLatest { repository.observeAll(0, it) },
 		quickFilter.appliedOptions,
 		observeListModeWithTriggers(),
-	) { list, filters, mode ->
+		settings.observeAsFlow(AppSettings.KEY_SUGGESTIONS) { isSuggestionsEnabled },
+	) { list, filters, mode, isEnabled ->
 		when {
 			list.isEmpty() -> if (filters.isEmpty()) {
-				listOf(
-					EmptyState(
-						textPrimary = R.string.nothing_found,
-						textSecondary = R.string.text_suggestion_holder,
-						actionStringRes = 0,
-					),
-				)
+				listOf(emptyState(isEnabled))
 			} else {
 				listOfNotNull(
 					quickFilter.filterItem(filters),
 					EmptyState(
 						textPrimary = R.string.nothing_found,
 						textSecondary = R.string.text_empty_holder_secondary_filtered,
-						actionStringRes = 0,
+						actionStringRes = R.string.reset_filter,
 					),
 				)
 			}
@@ -80,9 +80,31 @@ class SuggestionsViewModel @Inject constructor(
 		emit(listOf(it.toErrorState(canRetry = false)))
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
 
+	/** Why each manga is suggested: up to two genres it shares with what was read lately, the commonest first. */
+	val sharedGenres: StateFlow<Map<Long, List<String>>> = combine(
+		repository.observeAll(),
+		historyRepository.observeAll(HISTORY_SAMPLE),
+	) { suggestions, history ->
+		val read = history.flatMap { it.tags }.groupingBy { it.title.lowercase() }.eachCount()
+		suggestions.associate { manga ->
+			manga.id to manga.tags.map { it.title }
+				.filter { it.lowercase() in read }
+				.sortedByDescending { read[it.lowercase()] }
+				.take(2)
+		}
+	}.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5000), emptyMap())
+
 	override fun onRefresh() = Unit
 
 	override fun onRetry() = Unit
+
+	private fun emptyState(isEnabled: Boolean) = EmptyState(
+		textPrimary = if (isEnabled) R.string.empty_suggestions_title else R.string.empty_suggestions_off_title,
+		textSecondary = if (isEnabled) R.string.empty_suggestions_hint else R.string.empty_suggestions_off_hint,
+		actionStringRes = if (isEnabled) R.string.empty_suggestions_find else R.string.empty_suggestions_turn_on,
+		icon = R.drawable.ic_suggestion,
+	)
 
 	fun updateSuggestions() {
 		launchJob(Dispatchers.Default) {

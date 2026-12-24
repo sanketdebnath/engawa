@@ -1,51 +1,43 @@
 package org.koitharu.kotatsu.settings.tracker
 
-import androidx.room.InvalidationTracker
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import okio.Closeable
-import org.koitharu.kotatsu.core.db.MangaDatabase
-import org.koitharu.kotatsu.core.db.TABLE_FAVOURITE_CATEGORIES
-import org.koitharu.kotatsu.core.db.removeObserverAsync
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.ui.BaseViewModel
-import org.koitharu.kotatsu.tracker.domain.TrackingRepository
+import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
+import org.koitharu.kotatsu.tracker.domain.ObserveLastCheckUseCase
+import org.koitharu.kotatsu.tracker.work.TrackWorker
 import javax.inject.Inject
 
 @HiltViewModel
 class TrackerSettingsViewModel @Inject constructor(
-	private val repository: TrackingRepository,
-	private val database: MangaDatabase,
+	observeLastCheckUseCase: ObserveLastCheckUseCase,
+	favouritesRepository: FavouritesRepository,
+	private val scheduler: TrackWorker.Scheduler,
 ) : BaseViewModel() {
 
-	val categoriesCount = MutableStateFlow<IntArray?>(null)
+	/** Null until it is read. */
+	val lastCheck = observeLastCheckUseCase()
+		.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
-	init {
-		updateCategoriesCount()
-		val databaseObserver = DatabaseObserver(this)
-		addCloseable(databaseObserver)
-		launchJob(Dispatchers.Default) {
-			database.invalidationTracker.addObserver(databaseObserver)
-		}
-	}
+	val isChecking = scheduler.observeIsRunning()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
 
-	private fun updateCategoriesCount() {
-		launchJob(Dispatchers.Default) {
-			categoriesCount.value = repository.getCategoriesCount()
-		}
-	}
+	/** Names of the categories that are checked. Null until they are read. */
+	val categories = favouritesRepository.observeCategories()
+		.map { list -> list.filter { it.isTrackingEnabled }.map { it.title } }
+		.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
-	private class DatabaseObserver(private var vm: TrackerSettingsViewModel?) :
-		InvalidationTracker.Observer(arrayOf(TABLE_FAVOURITE_CATEGORIES)),
-		Closeable {
+	fun checkNow() = scheduler.startNow()
 
-		override fun onInvalidated(tables: Set<String>) {
-			vm?.updateCategoriesCount()
-		}
+	private companion object {
 
-		override fun close() {
-			(vm ?: return).database.invalidationTracker.removeObserverAsync(this)
-			vm = null
-		}
+		const val STOP_TIMEOUT = 5_000L
 	}
 }

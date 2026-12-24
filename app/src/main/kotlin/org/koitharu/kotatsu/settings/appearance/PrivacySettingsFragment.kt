@@ -16,19 +16,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ScreenshotsPolicy
+import org.koitharu.kotatsu.core.ui.compose.SectionTitle
+import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
-import org.koitharu.kotatsu.settings.compose.ChoiceRow
 import org.koitharu.kotatsu.settings.compose.LinkRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
@@ -40,30 +45,57 @@ import org.koitharu.kotatsu.settings.userdata.storage.DataCleanupSettingsFragmen
 @AndroidEntryPoint
 class PrivacySettingsFragment : SettingsPageFragment(R.string.privacy) {
 
+	private val viewModel by viewModels<PrivacyViewModel>()
+
 	@Composable
 	override fun ColumnScope.Page() {
 		AppLockCard()
+		ScreenshotsChoice()
+		AlsoPrivateGroup()
+	}
+
+	@Composable
+	private fun ScreenshotsChoice() {
 		val policy = settingOf(AppSettings.KEY_SCREENSHOTS_POLICY) { screenshotsPolicy }
-		val policyNames = stringArrayResource(R.array.screenshots_policy)
-		SettingsGroup(title = null) {
-			row { corners ->
-				ChoiceRow(
-					title = stringResource(R.string.screenshots_policy),
-					items = ScreenshotsPolicy.entries,
-					selected = policy,
-					nameOf = { policyNames[it.ordinal] },
-					corners = corners,
-					onSelect = { prefs.edit { putString(AppSettings.KEY_SCREENSHOTS_POLICY, it.name) } },
-					modifier = Modifier.setting(AppSettings.KEY_SCREENSHOTS_POLICY),
-				)
-			}
+		val nameOf: @Composable (ScreenshotsPolicy) -> String = {
+			stringResource(
+				when (it) {
+					ScreenshotsPolicy.ALLOW -> R.string.screenshots_allow
+					ScreenshotsPolicy.BLOCK_NSFW -> R.string.privacy_screenshots_not_adult
+					ScreenshotsPolicy.BLOCK_INCOGNITO -> R.string.privacy_screenshots_not_incognito
+					ScreenshotsPolicy.BLOCK_ALL -> R.string.privacy_screenshots_never
+				},
+			)
 		}
+		val select: (ScreenshotsPolicy) -> Unit = {
+			prefs.edit { putString(AppSettings.KEY_SCREENSHOTS_POLICY, it.name) }
+		}
+		Column(
+			Modifier.setting(AppSettings.KEY_SCREENSHOTS_POLICY),
+			verticalArrangement = Arrangement.spacedBy(10.dp),
+		) {
+			SectionTitle(stringResource(R.string.screenshots_policy))
+			SegmentedRow(
+				items = ScreenshotsPolicy.entries,
+				isSelected = { it == policy },
+				nameOf = nameOf,
+				onClick = select,
+			)
+		}
+	}
+
+	@Composable
+	private fun AlsoPrivateGroup() {
+		val incognito = settingOf(AppSettings.KEY_INCOGNITO_NSFW) { incognitoModeForNsfw }
+		val incognitoNames = stringArrayResource(R.array.incognito_nsfw_options)
+		val searches by viewModel.searchCount.collectAsStateWithLifecycle()
 		SettingsGroup(stringResource(R.string.settings_also_private)) {
 			row { corners ->
 				LinkRow(
-					title = stringResource(R.string.incognito_for_nsfw),
+					title = stringResource(R.string.privacy_incognito_nsfw),
 					corners = corners,
 					onClick = { openSettingsSubPage(SourcesSettingsFragment::class.java) },
+					support = incognitoNames[incognito.ordinal],
 				)
 			}
 			row { corners ->
@@ -71,6 +103,7 @@ class PrivacySettingsFragment : SettingsPageFragment(R.string.privacy) {
 					title = stringResource(R.string.clear_search_history),
 					corners = corners,
 					onClick = { openSettingsSubPage(DataCleanupSettingsFragment::class.java) },
+					support = searches?.let { pluralStringResource(R.plurals.privacy_searches, it, it) },
 				)
 			}
 		}

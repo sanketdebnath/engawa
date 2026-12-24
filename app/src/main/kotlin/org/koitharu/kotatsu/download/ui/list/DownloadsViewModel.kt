@@ -1,13 +1,18 @@
 package org.koitharu.kotatsu.download.ui.list
 
+import android.content.Context
+import android.net.ConnectivityManager
 import androidx.collection.ArrayMap
 import androidx.collection.LongSparseArray
 import androidx.collection.getOrElse
 import androidx.collection.set
 import androidx.lifecycle.viewModelScope
+import androidx.work.NetworkType
 import androidx.work.WorkInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,11 +29,10 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.ui.BaseViewModel
-import org.koitharu.kotatsu.core.ui.model.DateTimeAgo
 import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
-import org.koitharu.kotatsu.core.util.ext.calculateTimeAgo
 import org.koitharu.kotatsu.core.util.ext.call
+import org.koitharu.kotatsu.core.util.ext.computeSize
 import org.koitharu.kotatsu.core.util.ext.isEmpty
 import org.koitharu.kotatsu.download.domain.DownloadState
 import org.koitharu.kotatsu.download.ui.list.chapters.DownloadChapter
@@ -39,13 +43,18 @@ import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.local.data.LocalMangaRepository
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
+import org.koitharu.kotatsu.local.data.LocalStorageManager
 import org.koitharu.kotatsu.local.domain.model.LocalManga
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.mapToSet
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
-import java.util.LinkedList
+import java.io.File
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+
+/** Below this there is little room left for even a few chapters. */
+private const val LOW_SPACE_BYTES = 500L * 1024 * 1024
 
 @HiltViewModel
 class DownloadsViewModel @Inject constructor(
@@ -54,12 +63,17 @@ class DownloadsViewModel @Inject constructor(
 	private val mangaRepositoryFactory: MangaRepository.Factory,
 	@LocalStorageChanges private val localStorageChanges: MutableSharedFlow<LocalManga?>,
 	private val localMangaRepository: LocalMangaRepository,
+	private val localStorageManager: LocalStorageManager,
+	@ApplicationContext context: Context,
 ) : BaseViewModel() {
 
+	private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 	private val mangaCache = LongSparseArray<Manga>()
 	private val cacheMutex = Mutex()
 	private val expanded = MutableStateFlow(emptySet<UUID>())
 	private val chaptersCache = ArrayMap<UUID, StateFlow<List<DownloadChapter>?>>()
+	private val savedCache = ArrayMap<UUID, StateFlow<SavedDownload?>>()
+	private val destinations = ConcurrentHashMap<UUID, File>()
 
 	private val works = combine(
 		workScheduler.observeWorks(),
@@ -208,39 +222,25 @@ class DownloadsViewModel @Inject constructor(
 		if (isEmpty()) {
 			return emptyStateList()
 		}
-		val queued = LinkedList<ListModel>()
-		val running = LinkedList<ListModel>()
-		val destination = ArrayDeque<ListModel>((size * 1.4).toInt())
-		var prevDate: DateTimeAgo? = null
-		for (item in this) {
-			when (item.workState) {
-				WorkInfo.State.RUNNING -> running += item
-				WorkInfo.State.BLOCKED,
-				WorkInfo.State.ENQUEUED -> queued += item
+		val groups = groupBy { it.group }
+		return buildList {
+			for (group in DownloadGroup.entries) {
+				val items = groups[group] ?: continue
+				val header = when (group) {
+					DownloadGroup.ACTIVE,
+					DownloadGroup.STOPPED -> null
 
-				else -> {
-					val date = calculateTimeAgo(item.timestamp)
-					if (prevDate != date) {
-						destination += if (date != null) {
-							ListHeader(date)
-						} else {
-							ListHeader(R.string.unknown)
-						}
-					}
-					prevDate = date
-					destination += item
+					DownloadGroup.UP_NEXT -> R.string.downloads_up_next
+					DownloadGroup.READY -> R.string.downloads_ready
+					DownloadGroup.CANCELLED -> R.string.canceled
 				}
+				if (header != null) {
+					add(ListHeader(header))
+				}
+				// What waits starts in the order it was added
+				addAll(if (group == DownloadGroup.UP_NEXT) items.asReversed() else items)
 			}
 		}
-		if (running.isNotEmpty()) {
-			running.addFirst(ListHeader(R.string.in_progress))
-		}
-		destination.addAll(0, running)
-		if (queued.isNotEmpty()) {
-			queued.addFirst(ListHeader(R.string.queued))
-		}
-		destination.addAll(0, queued)
-		return destination
 	}
 
 	private suspend fun WorkInfo.toUiModel(isExpanded: Boolean): DownloadItemModel? {
@@ -271,8 +271,50 @@ class DownloadsViewModel @Inject constructor(
 			chaptersDownloaded = DownloadState.getDownloadedChapters(workData),
 			isExpanded = isExpanded,
 			chapters = chapters,
-		)
+		).withDetails(manga, constraints.requiredNetworkType == NetworkType.UNMETERED)
 	}
+
+	private suspend fun DownloadItemModel.withDetails(manga: Manga, needsUnmetered: Boolean): DownloadItemModel =
+		when (group) {
+			DownloadGroup.ACTIVE,
+			DownloadGroup.CANCELLED -> this
+
+			DownloadGroup.UP_NEXT -> copy(
+				isWaitingForWifi = needsUnmetered && !workState.isFinished && !isPaused &&
+					connectivity?.isActiveNetworkMetered == true,
+			)
+
+			DownloadGroup.STOPPED -> copy(lowSpaceBytes = lowSpace(id))
+			DownloadGroup.READY -> copy(
+				saved = synchronized(savedCache) {
+					savedCache.getOrPut(id) { observeSaved(manga) }
+				},
+			)
+		}
+
+	private suspend fun lowSpace(workId: UUID): Long? {
+		// The folder of a download never changes, while its free space does
+		val dir = destinations[workId]
+			?: (workScheduler.getTask(workId)?.destination ?: localStorageManager.getDefaultWriteableDir())
+				?.also { destinations[workId] = it }
+			?: return null
+		return runInterruptible(Dispatchers.IO) { dir.usableSpace }.takeIf { it < LOW_SPACE_BYTES }
+	}
+
+	// Measuring reads every file, so it waits until a card asks for it
+	private fun observeSaved(manga: Manga): StateFlow<SavedDownload?> = flow {
+		suspend fun measure(): SavedDownload? {
+			val local = localMangaRepository.findSavedManga(manga) ?: return null
+			return SavedDownload(local.manga.chapters?.size ?: 0, local.file.computeSize())
+		}
+		emit(measure())
+		localStorageChanges.collect {
+			// Null stands for a deletion, which does not say which manga it was
+			if (it == null || it.manga.id == manga.id) {
+				emit(measure())
+			}
+		}
+	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, null)
 
 	private fun emptyStateList() = listOf(
 		EmptyState(

@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.explore.data
 
 import org.koitharu.kotatsu.core.model.MangaSourceInfo
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 
 /**
  * What Explore shows about a source.
@@ -16,4 +17,9 @@ data class SourceCard(
 	val lastUsedAt: Long,
 	val needsCheck: Boolean,
 	val canRemove: Boolean,
-)
+) {
+
+	/** The parser library has given up on the site. */
+	val isBroken: Boolean
+		get() = (source.mangaSource as? ParserMangaSource)?.isBroken == true
+}

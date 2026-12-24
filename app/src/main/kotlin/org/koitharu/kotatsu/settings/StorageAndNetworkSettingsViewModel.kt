@@ -11,13 +11,22 @@ import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.local.data.CacheDir
 import org.koitharu.kotatsu.local.data.LocalStorageManager
+import org.koitharu.kotatsu.settings.userdata.storage.GetSavedMangaSizesUseCase
+import org.koitharu.kotatsu.settings.userdata.storage.SavedMangaSize
 import org.koitharu.kotatsu.settings.userdata.storage.StorageUsage
 import javax.inject.Inject
 
 @HiltViewModel
 class StorageAndNetworkSettingsViewModel @Inject constructor(
     private val storageManager: LocalStorageManager,
+    private val getSavedMangaSizesUseCase: GetSavedMangaSizesUseCase,
 ) : BaseViewModel() {
+
+    /** Null until it is counted. */
+    val savedManga: StateFlow<List<SavedMangaSize>?> = flow {
+        emit(getSavedMangaSizesUseCase())
+    }.withErrorHandling()
+        .stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(1000), null)
 
     val storageUsage: StateFlow<StorageUsage?> = flow {
         emit(loadStorageUsage())

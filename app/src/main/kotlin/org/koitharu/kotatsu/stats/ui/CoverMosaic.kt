@@ -60,7 +60,7 @@ fun CoverMosaic(records: List<StatsRecord>, onClick: (Manga) -> Unit, modifier: 
 @Composable
 private fun MosaicTile(record: StatsRecord, height: Dp, onClick: (Manga) -> Unit) {
 	val manga = record.manga ?: return
-	val time = record.time.format(LocalResources.current)
+	val time = formatReadingDuration(record.duration, LocalResources.current)
 	val label = "${manga.title}, $time"
 	Box(
 		Modifier

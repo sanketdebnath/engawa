@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.details.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -52,7 +52,9 @@ import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.GLASS_FILL_OVER_PAGES
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.LocalGlassFill
+import org.koitharu.kotatsu.core.ui.compose.SearchBackHandler
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.core.ui.compose.TopFade
 import org.koitharu.kotatsu.core.ui.compose.glassSource
 import org.koitharu.kotatsu.details.ui.pager.chapters.ChapterSheetRow
 import org.koitharu.kotatsu.details.ui.pager.chapters.toChapterSheetRows
@@ -232,7 +234,7 @@ private fun DetailsContent(
 	}
 	// The field keeps its text through process death, while the list below it does not stay filtered
 	LaunchedEffect(query) { query?.let(listener::onChapterSearch) }
-	BackHandler(enabled = query != null) {
+	SearchBackHandler(enabled = query != null) {
 		query = null
 		listener.onChapterSearch("")
 	}
@@ -317,6 +319,7 @@ private fun DetailsContent(
 				}
 			}
 		}
+		TopFade(aboutListState, padding.calculateTopPadding())
 	}
 }
 
@@ -338,6 +341,8 @@ private fun ReadBar(state: DetailsState, listener: DetailsListener) {
 	}
 }
 
+private const val MAX_CHAPTER_FONT_SCALE = 1.5f
+
 @Composable
 private fun readLabel(state: DetailsState): String {
 	val number = state.currentChapter?.numberString()
@@ -346,7 +351,10 @@ private fun readLabel(state: DetailsState): String {
 		state.history.isIncognitoMode -> stringResource(R.string.incognito)
 		state.isFinished -> stringResource(R.string.deck_read_again)
 		!state.history.canContinue -> stringResource(R.string.deck_start_reading)
-		number != null -> stringResource(R.string.details_continue_chapter, number)
+		// With large letters the number would be cut off
+		number != null && LocalDensity.current.fontScale <= MAX_CHAPTER_FONT_SCALE ->
+			stringResource(R.string.details_continue_chapter, number)
+
 		else -> stringResource(R.string._continue)
 	}
 }

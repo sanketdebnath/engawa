@@ -23,6 +23,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -35,7 +36,9 @@ import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.asFixedText
 
+private const val MAX_LABEL_FONT_SCALE = 1.5f
 private val BarHeight = 64.dp
 
 @Immutable
@@ -117,7 +120,8 @@ private fun MainBarItem(
 			verticalAlignment = Alignment.CenterVertically,
 		) {
 			CountBadge(count) { Icon(painterResource(item.barIcon(isSelected)), contentDescription = null) }
-			if (isSelected) {
+			// Large letters would be cut off here, and the title of the section says the same
+			if (isSelected && LocalDensity.current.fontScale <= MAX_LABEL_FONT_SCALE) {
 				Text(
 					text = title,
 					style = MaterialTheme.typography.labelMedium,
@@ -136,7 +140,10 @@ fun CountBadge(count: Int, icon: @Composable () -> Unit) = BadgedBox(
 			Badge(
 				containerColor = MaterialTheme.colorScheme.onSurface,
 				contentColor = MaterialTheme.colorScheme.surface,
-			) { Text(count.toString()) }
+			) {
+				// The badge cannot grow with large text, it would cover the icon
+				Text(count.toString(), fontSize = 11.dp.asFixedText(), lineHeight = 16.dp.asFixedText())
+			}
 		}
 	},
 ) {

@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,7 +50,6 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.ui.compose.DeckActionRow
 import org.koitharu.kotatsu.core.ui.compose.DeckCaption
 import org.koitharu.kotatsu.core.ui.compose.DeckCardShape
@@ -59,7 +57,6 @@ import org.koitharu.kotatsu.core.ui.compose.DeckFrame
 import org.koitharu.kotatsu.core.ui.compose.FlipCard
 import org.koitharu.kotatsu.core.ui.compose.glassSource
 import org.koitharu.kotatsu.core.ui.compose.hidesMainBar
-import org.koitharu.kotatsu.core.util.ext.getDisplayName
 import org.koitharu.kotatsu.explore.data.SourceCard
 import org.koitharu.kotatsu.library.ui.HeaderListener
 import org.koitharu.kotatsu.library.ui.LibraryHeader
@@ -69,8 +66,12 @@ import org.koitharu.kotatsu.library.ui.SelectionHeader
 
 interface ExploreListener : HeaderListener, SourceCardListener, ExplorePromoListener {
 
-	/** A source that needs a website check offers it from its own error state. */
 	fun onOpenSource(card: SourceCard)
+
+	fun onCheckClick(card: SourceCard)
+
+	/** Offered for a source that stopped working, to take its manga to other sources. */
+	fun onMoveClick(card: SourceCard)
 
 	fun onOpenCatalogue()
 
@@ -300,6 +301,7 @@ private fun SourceFront(
 				onClick = onClick,
 			),
 	) {
+		val isBroken = item is SourceDeckItem.Source && item.card.isBroken
 		when (item) {
 			is SourceDeckItem.Add -> {
 				Icon(
@@ -333,7 +335,8 @@ private fun SourceFront(
 					coverWidth = 142.dp,
 					modifier = Modifier
 						.fillMaxWidth()
-						.padding(top = 44.dp),
+						.padding(top = 44.dp)
+						.grayedIf(isBroken),
 				)
 			}
 		}
@@ -356,6 +359,7 @@ private fun SourceFront(
 				text = when (item) {
 					is SourceDeckItem.Add -> stringResource(R.string.source_available, item.availableCount)
 					is SourceDeckItem.Source -> when {
+						item.card.isBroken -> stringResource(R.string.source_not_working)
 						item.card.needsCheck -> stringResource(R.string.source_needs_check)
 						item.card.source.isPinned -> stringResource(R.string.source_kept_front)
 						item.card.libraryCount == 0 && item.card.lastUsedAt == 0L ->
@@ -378,13 +382,15 @@ private fun SourceCaption(item: SourceDeckItem) {
 		support = when (item) {
 			is SourceDeckItem.Add -> stringResource(R.string.source_add_hint)
 			is SourceDeckItem.Source -> when {
+				item.card.isBroken -> stringResource(R.string.source_move_hint)
+				item.card.needsCheck -> stringResource(R.string.source_check_hint)
 				item.card.lastUsedAt > 0L -> stringResource(
 					R.string.source_caption_used,
-					item.card.source.getLocale().getDisplayName(LocalContext.current),
-					lastUsedText(item.card),
+					item.card.source.languageName(),
+					lastUsedText(item.card).replaceFirstChar { it.lowercase() },
 				)
 
-				else -> item.card.source.getLocale().getDisplayName(LocalContext.current)
+				else -> item.card.source.languageName()
 			}
 		},
 	)
@@ -404,8 +410,18 @@ private fun SourceActions(
 		)
 
 		is SourceDeckItem.Source -> DeckActionRow(
-			label = stringResource(R.string.source_browse, item.title()),
-			onClick = { listener.onOpenSource(item.card) },
+			label = when {
+				item.card.isBroken -> stringResource(R.string.source_move_manga)
+				item.card.needsCheck -> stringResource(R.string.source_do_check)
+				else -> stringResource(R.string.source_browse, item.title())
+			},
+			onClick = {
+				when {
+					item.card.isBroken -> listener.onMoveClick(item.card)
+					item.card.needsCheck -> listener.onCheckClick(item.card)
+					else -> listener.onOpenSource(item.card)
+				}
+			},
 			turnIcon = if (isTurned) R.drawable.ic_images else R.drawable.ic_info_outline,
 			turnLabel = stringResource(if (isTurned) R.string.source_show_front else R.string.source_about),
 			onTurn = onTurn,

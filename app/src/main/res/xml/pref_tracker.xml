@@ -2,7 +2,7 @@
 <PreferenceScreen
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
-	android:title="@string/check_for_new_chapters">
+	android:title="@string/new_chapters">
 
 	<SwitchPreferenceCompat
 		android:defaultValue="true"
@@ -37,13 +37,13 @@
 
 	<Preference
 		android:key="track_categories"
-		android:title="@string/favourites_categories" />
+		android:title="@string/only_these_categories" />
 
 	<Preference
 		android:dependency="tracker_enabled"
 		android:fragment="org.koitharu.kotatsu.settings.NotificationSettingsLegacyFragment"
 		android:key="notifications_settings"
-		android:title="@string/notifications_settings" />
+		android:title="@string/sound_and_notifications" />
 
 	<SwitchPreferenceCompat
 		android:defaultValue="false"

@@ -13,8 +13,8 @@
 	<string name="settings_turn_lock_off">Turn app lock off</string>
 	<string name="settings_also_private">Also private</string>
 	<string name="settings_lists">Lists and covers</string>
-	<string name="settings_lists_text">List mode, cover size, badges</string>
-	<string name="settings_main_screen_text">Sections, search, app icon</string>
+	<string name="settings_lists_text">Deck or grid, cover size, badges</string>
+	<string name="settings_main_screen_text">Bottom bar, search, app icon</string>
 	<string name="settings_behaviour">Behaviour</string>
 	<string name="settings_in_bar">In the bar, %1$d of %2$d</string>
 	<string name="settings_not_in_bar">Not in the bar</string>
@@ -29,4 +29,42 @@
 	<string name="settings_memory">Memory and quality</string>
 	<string name="settings_tap_hint">Tap a zone to change it. Hold it to set what a long press does.</string>
 	<string name="settings_tap_zones">Tap zones</string>
+
+	<string name="reader_preview">Preview</string>
+	<string name="reader_zoom_fit">Fit</string>
+	<string name="reader_zoom_width">Width</string>
+	<string name="reader_zoom_height">Height</string>
+	<string name="reader_zoom_zoomed">Zoomed</string>
+	<string name="reader_behind_theme">Theme</string>
+	<string name="reader_turn_slide">Slide</string>
+	<string name="reader_turn_cover">Cover</string>
+	<string name="reader_trim_off">Off</string>
+	<string name="reader_tap_hold">Hold: %1$s</string>
+
+	<string name="settings_explore_menu_note">Suggestions and Bookmarks are always in the Explore menu.</string>
+
+	<string name="privacy_screenshots_not_adult">Not adult manga</string>
+	<string name="privacy_screenshots_not_incognito">Not incognito</string>
+	<string name="privacy_screenshots_never">Never</string>
+	<string name="privacy_incognito_nsfw">Private reading for adult manga</string>
+	<plurals name="privacy_searches">
+		<item quantity="one">%1$d search</item>
+		<item quantity="other">%1$d searches</item>
+	</plurals>
+	<string name="lock_new_password">New password</string>
+	<string name="lock_repeat_password">Repeat password</string>
+	<string name="lock_length_hint">At least 4 characters.</string>
+	<string name="lock_turn_on">Turn on app lock</string>
+	<string name="sign_in_email_placeholder" translatable="false">you@example.com</string>
+
+	<string name="about_update_size">%1$s. Your library and settings stay as they are.</string>
+	<string name="error_headline_page">The page did not load</string>
+	<string name="error_timeout">%1$s took too long to answer.</string>
+
+	<string name="appearance_like_phone">Like the phone</string>
+	<string name="appearance_details_page">Details page</string>
+	<string name="appearance_cover_size">Cover size in the grid</string>
+	<string name="appearance_new_count">%1$d new</string>
+	<string name="appearance_left">%1$s left</string>
+	<string name="appearance_chapters_read">%1$d read</string>
 </resources>

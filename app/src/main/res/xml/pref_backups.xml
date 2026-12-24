@@ -2,13 +2,13 @@
 <PreferenceScreen
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:title="@string/backup_restore">
+    android:title="@string/settings_tile_backup">
 
     <Preference
         android:key="backup"
         android:persistent="false"
         android:summary="@string/backup_information"
-        android:title="@string/create_backup" />
+        android:title="@string/backup_now" />
 
     <Preference
         android:key="restore"
@@ -20,6 +20,6 @@
         android:fragment="org.koitharu.kotatsu.backups.ui.periodical.PeriodicalBackupSettingsFragment"
         android:key="backup_periodic"
         android:persistent="false"
-        android:title="@string/periodic_backups" />
+        android:title="@string/backup_by_itself" />
 
 </PreferenceScreen>

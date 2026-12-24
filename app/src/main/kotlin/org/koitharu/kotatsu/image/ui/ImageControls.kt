@@ -46,6 +46,7 @@ fun ImageControls(
 	onBack: () -> Unit,
 	onRetry: () -> Unit,
 	onSave: () -> Unit,
+	onShare: () -> Unit,
 	onOpenBrowser: (() -> Unit)?,
 ) {
 	Box(
@@ -69,6 +70,7 @@ fun ImageControls(
 				} else {
 					HeaderButton(R.drawable.ic_save, stringResource(R.string.sheet_image_save), onClick = onSave)
 				}
+				HeaderButton(R.drawable.ic_share, stringResource(R.string.share), onClick = onShare)
 				if (onOpenBrowser != null) {
 					HeaderButton(
 						icon = R.drawable.ic_open_external,

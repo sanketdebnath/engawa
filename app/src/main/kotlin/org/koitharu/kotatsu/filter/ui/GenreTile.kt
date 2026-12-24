@@ -6,15 +6,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -22,9 +29,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.favourites.domain.model.Cover
+import org.koitharu.kotatsu.library.ui.CoverImage
+import org.koitharu.kotatsu.library.ui.INK_ALPHA
+import org.koitharu.kotatsu.library.ui.JacketLetter
+import org.koitharu.kotatsu.library.ui.jacketLetter
 import org.koitharu.kotatsu.parsers.model.MangaTag
 
 /** Fixed colours from the design. White text is readable on each of them. */
@@ -40,11 +55,41 @@ private val GenreColors = listOf(
 	Color(0xFFA34A1C),
 )
 
+private const val COVER_TILT = 11f
+
 /** The same genre has the same colour in every source. */
 private fun MangaTag.tileColor(): Color = GenreColors[title.lowercase().hashCode().mod(GenreColors.size)]
 
 @Composable
-fun GenreTile(genre: MangaTag, choice: GenreChoice, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun GenreTileCover(cover: Cover, modifier: Modifier) {
+	val context = LocalContext.current
+	val request = remember(cover) {
+		ImageRequest.Builder(context)
+			.data(cover.url)
+			.mangaSourceExtra(cover.mangaSource)
+			.crossfade(true)
+			.build()
+	}
+	CoverImage(
+		request = request,
+		jacketColor = Color.Black.copy(alpha = 0.3f),
+		letter = "",
+		modifier = modifier
+			.offset(x = (-12).dp, y = 12.dp)
+			.rotate(COVER_TILT)
+			.size(46.dp, 66.dp)
+			.clip(RoundedCornerShape(8.dp)),
+	)
+}
+
+@Composable
+fun GenreTile(
+	genre: MangaTag,
+	choice: GenreChoice,
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+	cover: Cover? = null,
+) {
 	val colors = MaterialTheme.colorScheme
 	val isIncluded = choice == GenreChoice.INCLUDED
 	val isExcluded = choice == GenreChoice.EXCLUDED
@@ -78,11 +123,27 @@ fun GenreTile(genre: MangaTag, choice: GenreChoice, onClick: () -> Unit, modifie
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
-				.heightIn(min = 112.dp)
-				.padding(16.dp),
+				.heightIn(min = 112.dp),
 			contentAlignment = Alignment.TopStart,
 		) {
-			Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+			if (cover != null) {
+				GenreTileCover(cover, Modifier.align(Alignment.BottomEnd))
+			} else {
+				JacketLetter(
+					letter = genre.title.jacketLetter(),
+					size = 96.dp,
+					color = LocalContentColor.current.copy(alpha = INK_ALPHA),
+					modifier = Modifier
+						.align(Alignment.BottomEnd)
+						.offset(x = 4.dp, y = 26.dp),
+				)
+			}
+			Row(
+				// The cover stays clear of the name, however many lines that takes
+				modifier = Modifier.padding(16.dp).padding(bottom = if (cover != null) 44.dp else 0.dp),
+				horizontalArrangement = Arrangement.spacedBy(6.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
 				when (choice) {
 					GenreChoice.ANY -> Unit
 					GenreChoice.INCLUDED -> Icon(painterResource(R.drawable.ic_check), contentDescription = null)

@@ -46,6 +46,7 @@ import org.koitharu.kotatsu.reader.ui.config.ReaderSettings
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
 import org.koitharu.kotatsu.reader.ui.pager.vm.PageState
 import org.koitharu.kotatsu.reader.ui.pager.vm.PageViewModel
+import java.io.IOException
 
 /** What every page needs to load itself. */
 @Stable
@@ -149,22 +150,15 @@ internal fun PageImage(
 /** Progress or the reason why there is no page, in the place of the page. */
 @Composable
 internal fun PageStatus(handle: PageHandle, environment: PageEnvironment, state: PageState, modifier: Modifier = Modifier) {
+	// The bar shows how far it is, so the text can say which page it is
+	val loading = stringResource(R.string.reader_page_loading, handle.page.index + 1)
 	when (state) {
 		is PageState.Shown -> Unit
 		is PageState.Error -> PageError(handle, environment, state.error, modifier)
-		is PageState.Loading -> PageProgress(
-			progress = state.progress,
-			text = if (state.progress in 0..100) {
-				stringResource(R.string.percent_string_pattern, state.progress.toString())
-			} else {
-				stringResource(R.string.loading_)
-			},
-			modifier = modifier,
-		)
-
+		is PageState.Loading -> PageProgress(state.progress, loading, modifier)
 		is PageState.Converting -> PageProgress(-1, stringResource(R.string.processing_), modifier)
 		is PageState.Loaded -> PageProgress(-1, stringResource(R.string.preparing_), modifier)
-		is PageState.Empty -> PageProgress(-1, stringResource(R.string.loading_), modifier)
+		is PageState.Empty -> PageProgress(-1, loading, modifier)
 	}
 }
 
@@ -203,12 +197,19 @@ private fun PageError(handle: PageHandle, environment: PageEnvironment, error: T
 	) {
 		Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 			Text(
-				text = stringResource(R.string.reader_page_failed),
+				text = stringResource(R.string.reader_page_failed, handle.page.index + 1),
 				modifier = Modifier.semantics { heading() },
 				style = MaterialTheme.typography.headlineSmall.copy(fontSize = 29.sp, lineHeight = 34.sp),
 			)
 			Text(
-				text = remember(error, resources) { error.getDisplayMessage(resources) },
+				text = remember(error, resources) {
+					// The page model waits for a connection and then loads the page itself
+					if (error is IOException && !environment.networkState.value) {
+						resources.getString(R.string.reader_page_offline)
+					} else {
+						error.getDisplayMessage(resources)
+					}
+				},
 				style = MaterialTheme.typography.bodyLarge,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)

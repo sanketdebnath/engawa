@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.scrobbling.common.ui.config
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -36,6 +39,7 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -46,10 +50,12 @@ import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.library.ui.Cover
 import org.koitharu.kotatsu.library.ui.EmptyDeck
 import org.koitharu.kotatsu.library.ui.LoadingMark
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
@@ -77,9 +83,14 @@ fun ScrobblerAccountContent(
 	onAccountClick: () -> Unit,
 	onLogoutClick: () -> Unit,
 	onMangaClick: (ScrobblingInfo) -> Unit,
+	untracked: List<Manga>,
+	chapterTotals: Map<Long, Int>,
+	onTrackClick: (Manga) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	val statuses = stringArrayResource(R.array.scrobbling_statuses)
+	// With manga waiting to be matched, the big empty card would only push them off the screen
+	val shown = if (untracked.isEmpty()) items else items.filterNot { it is EmptyState }
 	val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 	LazyVerticalGrid(
 		columns = GridCells.Adaptive(104.dp),
@@ -96,18 +107,29 @@ fun ScrobblerAccountContent(
 				LoadingMark(Modifier.fillMaxWidth())
 			}
 		}
+		// Links without a status come first and have no status header of their own
+		if (shown.firstOrNull() is ScrobblingInfo) {
+			item(key = "tracked", span = { GridItemSpan(maxLineSpan) }) {
+				SectionTitle(stringResource(R.string.tracker_tracked_manga))
+			}
+		}
 		itemsIndexed(
-			items = items,
+			items = shown,
 			// The same title can be tracked by more than one record, so the position is part of the key
 			key = { index, item -> if (item is ScrobblingInfo) "${item.mangaId}:${item.targetId}:$index" else "$index" },
 			span = { _, item -> GridItemSpan(if (item is ScrobblingInfo) 1 else maxLineSpan) },
 		) { _, item ->
 			when (item) {
 				is ScrobblingStatus -> SectionTitle(statuses.getOrElse(item.ordinal) { "" })
-				is ScrobblingInfo -> TrackedManga(item) { onMangaClick(item) }
+				is ScrobblingInfo -> TrackedManga(item, chapterTotals[item.mangaId]) { onMangaClick(item) }
 				// A grid item has no height of its own, and the card fills what it is given
 				is EmptyState -> EmptyDeck(item, firstCoverAction = null, onAction = {}, modifier = Modifier.height(480.dp))
 				else -> Unit
+			}
+		}
+		if (untracked.isNotEmpty()) {
+			item(key = "untracked", span = { GridItemSpan(maxLineSpan) }) {
+				NotTracked(untracked, onTrackClick)
 			}
 		}
 		item(key = "logout", span = { GridItemSpan(maxLineSpan) }) {
@@ -150,20 +172,54 @@ private fun AccountCard(service: ScrobblerService, user: ScrobblerUser?, onClick
 					contentScale = ContentScale.Crop,
 				)
 			}
-			Text(
-				text = user?.let { stringResource(R.string.logged_in_as, it.nickname) }.orEmpty(),
-				modifier = Modifier.weight(1f),
-				style = MaterialTheme.typography.titleMedium,
-			)
+			Column(Modifier.weight(1f)) {
+				if (user != null) {
+					Text(stringResource(R.string.tracker_connected), style = MaterialTheme.typography.titleMedium)
+					Text(
+						text = stringResource(R.string.logged_in_as, user.nickname),
+						style = MaterialTheme.typography.bodyMedium,
+					)
+					Text(
+						text = stringResource(R.string.tracker_updated_as_you_read),
+						style = MaterialTheme.typography.bodyMedium,
+					)
+				}
+			}
 		}
 	}
 }
 
 @Composable
-private fun TrackedManga(item: ScrobblingInfo, onClick: () -> Unit) {
+private fun NotTracked(manga: List<Manga>, onClick: (Manga) -> Unit) {
+	Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+		SectionTitle(stringResource(R.string.tracker_not_tracked_yet))
+		LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+			items(manga, key = { it.id }) { item ->
+				Cover(
+					manga = item,
+					coverUrl = item.coverUrl,
+					modifier = Modifier
+						.size(58.dp, 92.dp)
+						.clip(RoundedCornerShape(18.dp))
+						.clickable { onClick(item) }
+						.semantics { contentDescription = item.title },
+				)
+			}
+		}
+		TonalButton(
+			title = stringResource(R.string.tracker_match_them),
+			onClick = { onClick(manga.first()) },
+			modifier = Modifier.fillMaxWidth(),
+		)
+	}
+}
+
+@Composable
+private fun TrackedManga(item: ScrobblingInfo, totalChapters: Int?, onClick: () -> Unit) {
 	PressableSurface(
 		onClick = onClick,
-		corners = Corners(24.dp),
+		// Round at the bottom would cut the first star
+		corners = Corners(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 4.dp, bottomStart = 4.dp),
 		color = Color.Transparent,
 		contentColor = MaterialTheme.colorScheme.onSurface,
 	) {
@@ -179,13 +235,26 @@ private fun TrackedManga(item: ScrobblingInfo, onClick: () -> Unit) {
 					.background(MaterialTheme.colorScheme.surfaceContainerHigh),
 				contentScale = ContentScale.Crop,
 			)
+			if (item.chapter > 0) {
+				Text(
+					text = if (totalChapters != null && totalChapters >= item.chapter) {
+						stringResource(R.string.tracker_chapter_of, item.chapter, totalChapters)
+					} else {
+						stringResource(R.string.chapter_number, item.chapter.toString())
+					},
+					style = MaterialTheme.typography.labelLarge,
+				)
+			}
 			Text(
 				text = item.title,
 				style = MaterialTheme.typography.labelMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
 				maxLines = 2,
 				overflow = TextOverflow.Ellipsis,
 			)
-			Stars(item.rating)
+			if (item.rating > 0f) {
+				Stars(item.rating)
+			}
 		}
 	}
 }

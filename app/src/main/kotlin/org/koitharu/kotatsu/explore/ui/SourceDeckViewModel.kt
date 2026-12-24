@@ -10,7 +10,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
+import okhttp3.Headers
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
+import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler
 import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.parser.ParserMangaRepository
@@ -53,6 +56,7 @@ class SourceDeckViewModel @Inject constructor(
 	private val shortcutManager: AppShortcutManager,
 	private val settings: AppSettings,
 	private val suggestionRepository: SuggestionRepository,
+	private val captchaHandler: CaptchaHandler,
 ) : BaseViewModel() {
 
 	val onOpenManga = MutableEventFlow<Manga>()
@@ -139,6 +143,12 @@ class SourceDeckViewModel @Inject constructor(
 
 	fun websiteOf(source: MangaSource): String? =
 		(mangaRepositoryFactory.create(source) as? ParserMangaRepository)?.let { "https://${it.domain}" }
+
+	/** The address to check is forgotten when the app closes, and then the front page has to do. */
+	suspend fun checkOf(source: MangaSource): CloudFlareProtectedException? = captchaHandler.findPending(source)
+		?: websiteOf(source)?.let { CloudFlareProtectedException(it, source, Headers.headersOf()) }
+
+	suspend fun libraryMangaOf(source: MangaSource): List<Long> = sourcesRepository.getLibraryMangaIds(source)
 
 	private companion object {
 

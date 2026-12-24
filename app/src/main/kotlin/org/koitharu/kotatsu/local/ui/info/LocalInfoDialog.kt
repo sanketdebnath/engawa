@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -32,8 +34,10 @@ import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
+import org.koitharu.kotatsu.core.util.ext.getStorageName
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
+import java.io.File
 
 /** Where the files of a manga are, how much space they take, and a way to clear the read ones. */
 @AndroidEntryPoint
@@ -55,29 +59,43 @@ class LocalInfoDialog : ComposeSheet() {
 		val availableSize by viewModel.availableSize.collectAsStateWithLifecycle()
 		val isCleaningUp by viewModel.isCleaningUp.collectAsStateWithLifecycle()
 		SheetScaffold(title = stringResource(R.string.sheet_files_title)) {
-			SelectionContainer {
-				Text(
-					text = path ?: stringResource(R.string.loading_),
-					style = MaterialTheme.typography.bodyLarge,
-				)
+			val file = path?.let(::File)
+			if (file == null) {
+				Text(stringResource(R.string.loading_), style = MaterialTheme.typography.bodyLarge)
+			} else {
+				Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+					Text(
+						text = "${file.getStorageName(LocalContext.current)}, ${file.name}",
+						style = MaterialTheme.typography.titleSmall,
+					)
+					// To find the files with another app
+					SelectionContainer {
+						Text(
+							text = file.path,
+							style = MaterialTheme.typography.bodySmall,
+							color = MaterialTheme.colorScheme.onSurfaceVariant,
+						)
+					}
+				}
 			}
 			if (size >= 0 && availableSize >= 0) {
 				SpaceUsed(size, availableSize)
 			}
-			Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+			FlowRow(
+				modifier = Modifier.fillMaxWidth(),
+				horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+				verticalArrangement = Arrangement.spacedBy(6.dp),
+			) {
 				TonalButton(
 					title = stringResource(
 						if (isCleaningUp) R.string.sheet_files_deleting else R.string.delete_read_chapters,
 					),
 					onClick = viewModel::cleanup,
-					modifier = Modifier.fillMaxWidth(),
-					icon = R.drawable.ic_delete,
 					isEnabled = !isCleaningUp && path != null,
 				)
 				TonalButton(
 					title = stringResource(R.string.close),
 					onClick = ::dismiss,
-					modifier = Modifier.fillMaxWidth(),
 					isEnabled = !isCleaningUp,
 				)
 			}

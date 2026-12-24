@@ -15,17 +15,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ShareCompat
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.util.FileSize
+import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.model.appUrl
 import org.koitharu.kotatsu.core.model.parcelable.ParcelableManga
 import org.koitharu.kotatsu.core.nav.AppRouter
@@ -53,8 +59,12 @@ class ShareSheet : ComposeSheet() {
 		manga = requireArguments().requireParcelable<ParcelableManga>(AppRouter.KEY_MANGA).manga
 	}
 
+	private val viewModel: ShareViewModel by viewModels()
+
 	@Composable
 	override fun Content() {
+		val files by viewModel.files.collectAsStateWithLifecycle()
+		val context = LocalContext.current
 		SheetScaffold(title = stringResource(R.string.share)) {
 			SharedManga(manga)
 			Row(
@@ -76,6 +86,17 @@ class ShareSheet : ComposeSheet() {
 					onClick = { shareLink(manga.appUrl.toString()) },
 					modifier = tile,
 				)
+				files?.let { saved ->
+					ActionTile(
+						title = stringResource(R.string.sheet_share_files, FileSize.BYTES.format(context, saved.size)),
+						icon = R.drawable.ic_file_zip,
+						onClick = {
+							ShareHelper(requireContext()).shareCbz(saved.files)
+							dismiss()
+						},
+						modifier = tile,
+					)
+				}
 			}
 		}
 	}

@@ -71,6 +71,12 @@ abstract class Scrobbler(
 		repository.createRate(mangaId, targetId)
 	}
 
+	/** Sends a chapter count the user set by hand, unlike [scrobble], which follows the reader. */
+	suspend fun setChapter(mangaId: Long, chapter: Int) {
+		val entity = db.getScrobblingDao().find(scrobblerService.id, mangaId) ?: return
+		repository.updateRate(entity.id, entity.mangaId, chapter)
+	}
+
 	suspend fun scrobble(manga: Manga, chapterId: Long) {
 		var chapters = manga.chapters
 		if (chapters.isNullOrEmpty()) {

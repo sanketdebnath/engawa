@@ -84,12 +84,14 @@ class ImageActivity : BaseActivity<ActivityImageBinding>(), ImageRequest.Listene
 					onBack = ::dispatchNavigateUp,
 					onRetry = ::loadImage,
 					onSave = ::saveImage,
+					onShare = viewModel::shareImage,
 					onOpenBrowser = if (intent.dataString?.isHttpUrl() == true) ::openBrowser else null,
 				)
 			}
 		}
 		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.root, null))
 		viewModel.onImageSaved.observeEvent(this, ::onImageSaved)
+		viewModel.onImageReadyToShare.observeEvent(this) { ShareHelper(this).shareImage(it) }
 		loadImage()
 	}
 

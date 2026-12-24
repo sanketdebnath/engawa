@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.details.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,8 +35,10 @@ import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.details.ui.dialog.SheetSearchField
 import org.koitharu.kotatsu.details.ui.model.ChapterListItem
+import org.koitharu.kotatsu.details.ui.pager.EmptyMangaReason
 import org.koitharu.kotatsu.details.ui.pager.chapters.ChapterSheetRow
 import org.koitharu.kotatsu.details.ui.pager.chapters.SelectableChapterCell
 import org.koitharu.kotatsu.details.ui.pager.chapters.TabHeader
@@ -135,7 +138,7 @@ fun LazyListScope.chapterItems(
 		}
 	}
 	if (lines.isEmpty()) {
-		item(key = "chapters_empty") { EmptyChapters(state, isSearching) }
+		item(key = "chapters_empty") { EmptyChapters(state, isSearching, listener::onRefresh) }
 	} else if (!isSearching && groups.read.isNotEmpty() && groups.unread.isNotEmpty()) {
 		item(key = "chapters_read") {
 			ReadToggle(view.isReadShown, groups.read.size) {
@@ -263,7 +266,7 @@ private fun ChapterSearch(query: String, onQueryChange: (String) -> Unit, onClos
 }
 
 @Composable
-private fun EmptyChapters(state: DetailsState, isSearching: Boolean) {
+private fun EmptyChapters(state: DetailsState, isSearching: Boolean, onRetry: () -> Unit) {
 	val message = when {
 		isSearching -> stringResource(R.string.details_find_nothing)
 		state.emptyReason != null -> stringResource(state.emptyReason.msgResId)
@@ -280,7 +283,15 @@ private fun EmptyChapters(state: DetailsState, isSearching: Boolean) {
 		if (message == null) {
 			LoadingMark()
 		} else {
-			Text(message, style = MaterialTheme.typography.bodyLarge)
+			Column(
+				verticalArrangement = Arrangement.spacedBy(14.dp),
+				horizontalAlignment = Alignment.CenterHorizontally,
+			) {
+				Text(message, style = MaterialTheme.typography.bodyLarge)
+				if (!isSearching && state.emptyReason == EmptyMangaReason.LOADING_ERROR) {
+					TonalButton(stringResource(R.string.try_again), onRetry)
+				}
+			}
 		}
 	}
 }

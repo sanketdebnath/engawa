@@ -48,6 +48,8 @@ class ScrobblerConfigActivity : ComposeActivity() {
 		val user by viewModel.user.collectAsStateWithLifecycle()
 		val content by viewModel.content.collectAsStateWithLifecycle()
 		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+		val untracked by viewModel.untracked.collectAsStateWithLifecycle()
+		val chapterTotals by viewModel.chapterTotals.collectAsStateWithLifecycle()
 		var isLogoutAsked by rememberSaveable { mutableStateOf(false) }
 		val title = stringResource(viewModel.titleResId)
 		SourceScreen(title = title, onBack = { dispatchNavigateUp() }) {
@@ -59,6 +61,9 @@ class ScrobblerConfigActivity : ComposeActivity() {
 				onAccountClick = { isLogoutAsked = true },
 				onLogoutClick = { isLogoutAsked = true },
 				onMangaClick = { router.openDetails(it.mangaId) },
+				untracked = untracked,
+				chapterTotals = chapterTotals,
+				onTrackClick = { router.showScrobblingSelectorSheet(it, viewModel.service) },
 			)
 		}
 		if (isLogoutAsked) {

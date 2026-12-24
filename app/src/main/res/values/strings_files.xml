@@ -7,6 +7,70 @@
 	<string name="folders_other">Other folder</string>
 	<string name="import_title">Bring in your own</string>
 	<string name="pick_page_hint">Choose a page to use as the cover.</string>
+	<string name="download_next">Next %1$d</string>
+	<string name="download_next_chapters">Next</string>
+	<string name="download_unread">Unread, %1$d</string>
+	<string name="download_unread_chapters">Unread</string>
+	<string name="download_all">All, %1$d</string>
+	<string name="download_first">First %1$d</string>
+	<string name="download_next_here">Next %1$d from where you are</string>
+	<string name="download_which">Other chapters</string>
+	<string name="download_which_hint">Another count, from the start or one translation</string>
+	<string name="download_from_here">Next chapters</string>
+	<string name="download_from_start">From the first chapter</string>
+	<string name="download_one_translation">One translation</string>
+	<string name="download_about_size">About %1$s</string>
+	<string name="download_range_about_size">%1$s, about %2$s</string>
+	<string name="download_with_size">Download %1$s</string>
+	<string name="download_folder_free">%1$s, %2$s</string>
+	<string name="download_format_auto">Choose for me</string>
+	<string name="downloads_up_next">Up next</string>
+	<string name="downloads_ready">Ready to read</string>
+	<string name="downloads_stopped">%1$s stopped</string>
+	<string name="downloads_position">Chapter %1$s, page %2$d of %3$d</string>
+	<string name="downloads_position_of">Chapter %1$d of %2$d, page %3$d of %4$d</string>
+	<string name="downloads_left_soon">Less than a minute left</string>
+	<string name="downloads_waits_wifi">Waits for Wi-Fi</string>
+	<string name="downloads_low_space">Only %1$s free on this device.</string>
+	<string name="downloads_free_space">Free up space</string>
+	<string name="tracking_chapter_less">One chapter less</string>
+	<string name="tracking_chapter_more">One chapter more</string>
+	<string name="tracking_search_label">Search by another title</string>
+	<plurals name="tracking_of_chapters">
+		<item quantity="one">of %1$d chapter</item>
+		<item quantity="other">of %1$d chapters</item>
+	</plurals>
+	<plurals name="tracking_matches">
+		<item quantity="one">%2$s has %1$d close match.</item>
+		<item quantity="other">%2$s has %1$d close matches.</item>
+	</plurals>
+	<string name="move_you_are_at">You are at %1$s</string>
+	<string name="move_nothing_missing">Nothing missing</string>
+	<string name="move_missing_one">Chapter %1$s is missing</string>
+	<string name="move_missing_range">Chapters %1$s to %2$s are missing</string>
+	<string name="move_place_kept">Your place, chapter %1$s, page %2$d, is kept.</string>
+	<plurals name="move_missing_count">
+		<item quantity="one">%1$d chapter is missing</item>
+		<item quantity="other">%1$d chapters are missing</item>
+	</plurals>
+	<plurals name="move_all_chapters">
+		<item quantity="one">All %1$d chapter</item>
+		<item quantity="other">All %1$d chapters</item>
+	</plurals>
+	<string name="delete_frees_chapters">This removes %1$s from this device. Your reading progress stays, and you can download the chapters again.</string>
+	<string name="delete_frees_forever">This removes %1$s from this device for good. Your reading progress stays.</string>
+	<plurals name="tracking_matches_so_far">
+		<item quantity="one">%2$s has at least %1$d close match.</item>
+		<item quantity="other">%2$s has at least %1$d close matches.</item>
+	</plurals>
+	<plurals name="downloads_left_minutes">
+		<item quantity="one">About %1$d minute left</item>
+		<item quantity="other">About %1$d minutes left</item>
+	</plurals>
+	<plurals name="downloads_left_hours">
+		<item quantity="one">About %1$d hour left</item>
+		<item quantity="other">About %1$d hours left</item>
+	</plurals>
 	<plurals name="stats_in_last_days">
 		<item quantity="one">In the last day</item>
 		<item quantity="other">In the last %1$d days</item>

@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -26,8 +31,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -39,32 +46,49 @@ import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
+import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.favourites.domain.model.Cover
+import org.koitharu.kotatsu.favourites.ui.categories.CoverFan
 import org.koitharu.kotatsu.list.domain.ListSortOrder
+import org.koitharu.kotatsu.settings.sources.catalog.ConfirmDialog
 import org.koitharu.kotatsu.settings.sources.catalog.SourceScreen
 
 private const val MAX_NAME_LENGTH = 120
+private const val COVER_RATIO = 80f / 115f
+private const val JOINED_MAX_FONT_SCALE = 1.3f
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The orders offered at once. The others are behind a button, or open when one of them is chosen. */
+private val MainOrders = listOf(
+	ListSortOrder.LAST_READ,
+	ListSortOrder.ALPHABETIC,
+	ListSortOrder.NEW_CHAPTERS,
+	ListSortOrder.PROGRESS,
+)
+
 @Composable
 internal fun CategoryEditScreen(
 	category: FavouriteCategory?,
+	covers: List<Cover>,
 	sortOrders: List<ListSortOrder>,
 	isTrackerAvailable: Boolean,
 	isLoading: Boolean,
 	error: String?,
 	onBack: () -> Unit,
 	onSave: (CategoryForm) -> Unit,
+	onDelete: () -> Unit,
 ) {
 	var name by rememberSaveable { mutableStateOf<String?>(null) }
 	var sortOrder by rememberSaveable { mutableStateOf<ListSortOrder?>(null) }
 	var isTracked by rememberSaveable { mutableStateOf<Boolean?>(null) }
 	var isOnShelf by rememberSaveable { mutableStateOf<Boolean?>(null) }
+	var isDeleteAsked by rememberSaveable { mutableStateOf(false) }
 	val form = categoryForm(category, name, sortOrder, isTracked, isOnShelf)
 	val focus = LocalFocusManager.current
 
 	SourceScreen(
-		title = stringResource(if (category == null) R.string.create_category else R.string.edit_category),
+		title = category?.title ?: stringResource(R.string.create_category),
 		onBack = onBack,
 	) {
 		Column(
@@ -74,40 +98,35 @@ internal fun CategoryEditScreen(
 				.padding(horizontal = 20.dp, vertical = 8.dp),
 			verticalArrangement = Arrangement.spacedBy(20.dp),
 		) {
-			TextField(
-				value = form.name,
-				onValueChange = { name = it.take(MAX_NAME_LENGTH) },
-				modifier = Modifier.fillMaxWidth(),
-				enabled = !isLoading,
-				label = { Text(stringResource(R.string.name)) },
-				singleLine = true,
-				keyboardOptions = KeyboardOptions(
-					capitalization = KeyboardCapitalization.Sentences,
-					imeAction = ImeAction.Done,
-				),
-				keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-				shape = RoundedCornerShape(18.dp),
-				colors = TextFieldDefaults.colors(
-					focusedIndicatorColor = Color.Transparent,
-					unfocusedIndicatorColor = Color.Transparent,
-					disabledIndicatorColor = Color.Transparent,
-				),
-			)
-			Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-				SectionTitle(stringResource(R.string.sort_order))
-				FlowRow(
-					horizontalArrangement = Arrangement.spacedBy(6.dp),
-					verticalArrangement = Arrangement.spacedBy(6.dp),
-				) {
-					for (order in sortOrders) {
-						ChoiceChip(
-							title = stringResource(order.titleResId),
-							isSelected = order == form.sortOrder,
-							onClick = { if (!isLoading) sortOrder = order },
-						)
-					}
-				}
+			if (covers.isNotEmpty()) {
+				FanCard(covers)
 			}
+			Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+				Text(stringResource(R.string.name), style = MaterialTheme.typography.labelLarge)
+				TextField(
+					value = form.name,
+					onValueChange = { name = it.take(MAX_NAME_LENGTH) },
+					modifier = Modifier.fillMaxWidth(),
+					enabled = !isLoading,
+					singleLine = true,
+					keyboardOptions = KeyboardOptions(
+						capitalization = KeyboardCapitalization.Sentences,
+						imeAction = ImeAction.Done,
+					),
+					keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+					shape = RoundedCornerShape(18.dp),
+					colors = TextFieldDefaults.colors(
+						focusedIndicatorColor = Color.Transparent,
+						unfocusedIndicatorColor = Color.Transparent,
+						disabledIndicatorColor = Color.Transparent,
+					),
+				)
+			}
+			OrderChoice(
+				orders = sortOrders,
+				selected = form.sortOrder,
+				onClick = { if (!isLoading) sortOrder = it },
+			)
 			Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
 				val count = if (isTrackerAvailable) 2 else 1
 				if (isTrackerAvailable) {
@@ -131,18 +150,108 @@ internal fun CategoryEditScreen(
 				Text(error, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
 			}
 		}
-		// Includes the keyboard, so that it never covers the button
-		Box(
-			Modifier
+		// Includes the keyboard, so that it never covers the buttons
+		Row(
+			modifier = Modifier
 				.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
 				.padding(horizontal = 20.dp, vertical = 12.dp),
+			horizontalArrangement = Arrangement.spacedBy(6.dp),
 		) {
+			if (category != null) {
+				TonalButton(
+					title = stringResource(R.string.delete),
+					onClick = { isDeleteAsked = true },
+					modifier = Modifier
+						.widthIn(min = 96.dp)
+						.heightIn(min = 64.dp),
+					isEnabled = !isLoading,
+				)
+			}
 			PrimaryButton(
 				title = stringResource(R.string.save),
 				onClick = { onSave(form) },
-				modifier = Modifier.fillMaxWidth(),
+				modifier = Modifier.weight(1f),
 				isEnabled = !isLoading && form.isValid,
 			)
 		}
 	}
+	if (isDeleteAsked) {
+		ConfirmDialog(
+			title = stringResource(R.string.remove_category),
+			text = stringResource(R.string.categories_delete_confirm),
+			action = stringResource(R.string.remove),
+			onConfirm = {
+				isDeleteAsked = false
+				onDelete()
+			},
+			onDismiss = { isDeleteAsked = false },
+		)
+	}
+}
+
+/** The first covers of the category, cut off by the edge of their card. */
+@Composable
+private fun FanCard(covers: List<Cover>) {
+	Surface(
+		modifier = Modifier
+			.fillMaxWidth()
+			.height(150.dp),
+		shape = RoundedCornerShape(32.dp),
+		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+	) {
+		Box(Modifier.padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
+			CoverFan(covers, 96.dp, COVER_RATIO, sideDrop = 12.dp, cornerRadius = 16.dp)
+		}
+	}
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OrderChoice(orders: List<ListSortOrder>, selected: ListSortOrder, onClick: (ListSortOrder) -> Unit) {
+	var isExpanded by rememberSaveable { mutableStateOf(false) }
+	val others = orders.filterNot { it in MainOrders }
+	val isAllShown = isExpanded || selected in others
+	val isJoined = LocalDensity.current.fontScale <= JOINED_MAX_FONT_SCALE
+	Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+		SectionTitle(stringResource(R.string.category_order))
+		if (isJoined) {
+			SegmentedRow(
+				items = MainOrders,
+				isSelected = { it == selected },
+				nameOf = { stringResource(shortNameOf(it)) },
+				onClick = onClick,
+			)
+		}
+		FlowRow(
+			horizontalArrangement = Arrangement.spacedBy(6.dp),
+			verticalArrangement = Arrangement.spacedBy(6.dp),
+		) {
+			// At large font the joined row would cut names off, so its orders join the chips
+			val chips = when {
+				!isJoined -> orders
+				isAllShown -> others
+				else -> emptyList()
+			}
+			for (order in chips) {
+				ChoiceChip(
+					title = stringResource(order.titleResId),
+					isSelected = order == selected,
+					onClick = { onClick(order) },
+				)
+			}
+			if (isJoined && !isAllShown) {
+				ChoiceChip(
+					title = stringResource(R.string.category_more_orders),
+					isSelected = null,
+					onClick = { isExpanded = true },
+				)
+			}
+		}
+	}
+}
+
+private fun shortNameOf(order: ListSortOrder): Int = if (order == ListSortOrder.NEW_CHAPTERS) {
+	R.string.category_order_new
+} else {
+	order.titleResId
 }

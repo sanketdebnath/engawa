@@ -1,30 +1,41 @@
 package org.koitharu.kotatsu.download.ui.dialog
 
-import androidx.annotation.StringRes
-import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 
-enum class DownloadChoice(@StringRes val title: Int) {
+enum class DownloadChoice {
 
-	WHOLE(R.string.sheet_download_all),
-	UNREAD(R.string.sheet_download_unread),
-	FIRST(R.string.sheet_download_first),
-	BRANCH(R.string.sheet_download_translation),
+	NEXT,
+	UNREAD,
+	WHOLE,
+	FIRST,
+	BRANCH,
 }
 
 fun ChapterSelectOptions.macroOf(choice: DownloadChoice): ChaptersSelectMacro? = when (choice) {
-	DownloadChoice.WHOLE -> wholeManga
+	DownloadChoice.NEXT -> nextChapters
 	DownloadChoice.UNREAD -> unreadChapters
+	DownloadChoice.WHOLE -> wholeManga
 	DownloadChoice.FIRST -> firstChapters
 	DownloadChoice.BRANCH -> wholeBranch
 }
 
-fun ChapterSelectOptions.countOf(choice: DownloadChoice): Int = when (choice) {
-	DownloadChoice.WHOLE -> wholeManga.chaptersCount
-	DownloadChoice.UNREAD -> unreadChapters?.run { minOf(chaptersCount, maxAvailableCount) } ?: 0
-	DownloadChoice.FIRST -> firstChapters?.run { minOf(chaptersCount, maxAvailableCount) } ?: 0
-	DownloadChoice.BRANCH -> wholeBranch?.chaptersCount ?: 0
-}
+/** How many chapters each choice would really download, over all of [manga]. */
+fun ChapterSelectOptions.counts(manga: List<Manga>): Map<DownloadChoice, Int> =
+	DownloadChoice.entries.associateWith { choice ->
+		val macro = macroOf(choice) ?: return@associateWith 0
+		manga.sumOf {
+			val chapters = it.chapters.orEmpty()
+			macro.getChaptersIds(it.id, chapters)?.size ?: chapters.size
+		}
+	}
+
+/** The choice to start with: the first that yields chapters. The history chapter may be gone from the list. */
+fun defaultChoice(counts: Map<DownloadChoice, Int>): DownloadChoice = listOf(
+	DownloadChoice.NEXT,
+	DownloadChoice.UNREAD,
+	DownloadChoice.FIRST,
+).firstOrNull { (counts[it] ?: 0) > 0 } ?: DownloadChoice.WHOLE
 
 /** Round numbers to choose from, further apart as they grow. The last one is [max] itself. */
 fun chapterCounts(max: Int): List<Int> = buildList {

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +44,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -54,6 +54,7 @@ import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
 import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.FactRow
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
@@ -65,6 +66,7 @@ import org.koitharu.kotatsu.list.domain.ReadingProgress
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
 
 private const val COLLAPSED_LINES = 2
@@ -142,7 +144,7 @@ fun DetailsShortcuts(state: DetailsState, listener: DetailsListener) {
 				title = if (isFavourite) {
 					state.favouriteNames.joinToString()
 				} else {
-					stringResource(R.string.add_to_favourites)
+					stringResource(R.string.details_favorite)
 				},
 				corners = Corners.row(0, buttons, 28.dp, 12.dp),
 				modifier = Modifier.weight(1f),
@@ -152,7 +154,8 @@ fun DetailsShortcuts(state: DetailsState, listener: DetailsListener) {
 				val tracking = state.tracking.firstOrNull()
 				Shortcut(
 					icon = R.drawable.ic_sync,
-					title = tracking?.let { trackingText(it) } ?: stringResource(R.string.details_track),
+					title = tracking?.let { trackingText(it, state.history.totalChapters) }
+						?: stringResource(R.string.details_track),
 					corners = Corners.row(1, buttons, 28.dp, 12.dp),
 					modifier = Modifier.weight(1f),
 					onClick = { listener.onTrackingClick(if (tracking == null) null else 0) },
@@ -162,7 +165,7 @@ fun DetailsShortcuts(state: DetailsState, listener: DetailsListener) {
 		state.tracking.drop(1).forEachIndexed { index, info ->
 			Shortcut(
 				icon = info.scrobbler.iconResId,
-				title = trackingText(info),
+				title = trackingText(info, state.history.totalChapters),
 				corners = Corners(28.dp),
 				modifier = Modifier.fillMaxWidth(),
 				onClick = { listener.onTrackingClick(index + 1) },
@@ -171,9 +174,18 @@ fun DetailsShortcuts(state: DetailsState, listener: DetailsListener) {
 	}
 }
 
+/** "MAL, 42 of 61", or without a total when the tracker is ahead of the chapters known here. */
 @Composable
-private fun trackingText(info: ScrobblingInfo) =
-	stringResource(R.string.deck_tracking_value, stringResource(info.scrobbler.titleResId), info.chapter)
+private fun trackingText(info: ScrobblingInfo, totalChapters: Int): String {
+	val name = stringResource(
+		if (info.scrobbler == ScrobblerService.MAL) R.string.details_tracker_mal else info.scrobbler.titleResId,
+	)
+	return if (info.chapter in 1..totalChapters) {
+		stringResource(R.string.details_tracking_of, name, info.chapter, totalChapters)
+	} else {
+		stringResource(R.string.deck_tracking_value, name, info.chapter)
+	}
+}
 
 @Composable
 private fun Shortcut(icon: Int, title: String, corners: Corners, modifier: Modifier, onClick: () -> Unit) {
@@ -344,20 +356,7 @@ private fun Facts(state: DetailsState) {
 }
 
 @Composable
-private fun Fact(name: String, value: String) {
-	if (value.isBlank()) {
-		return
-	}
-	Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-		Text(
-			text = name,
-			modifier = Modifier.width(96.dp),
-			style = MaterialTheme.typography.bodyMedium,
-			color = MaterialTheme.colorScheme.onSurfaceVariant,
-		)
-		Text(value, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-	}
-}
+private fun Fact(name: String, value: String) = FactRow(name, value, nameWidth = 96.dp)
 
 /** Facts that lead somewhere: the source, the authors and the files on the device. */
 @Composable

@@ -52,7 +52,6 @@ class KitsuAuthActivity : ComposeActivity() {
 			}
 		}
 		SignInScreen(
-			title = stringResource(R.string.kitsu),
 			icon = R.drawable.ic_kitsu,
 			headline = stringResource(R.string.sign_in_kitsu_headline),
 			intro = stringResource(R.string.email_password_enter_hint),
@@ -75,6 +74,7 @@ class KitsuAuthActivity : ComposeActivity() {
 				keyboardType = KeyboardType.Email,
 				imeAction = ImeAction.Next,
 				onImeAction = { passwordFocus.requestFocus() },
+				placeholder = stringResource(R.string.sign_in_email_placeholder),
 			)
 			FormField(
 				label = stringResource(R.string.password),

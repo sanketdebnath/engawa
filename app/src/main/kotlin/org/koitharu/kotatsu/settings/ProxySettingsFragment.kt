@@ -2,27 +2,20 @@ package org.koitharu.kotatsu.settings
 
 import android.os.Bundle
 import android.view.View
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.fragment.app.viewModels
@@ -47,10 +40,10 @@ import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.library.ui.PrivateTextInput
-import org.koitharu.kotatsu.library.ui.searchFieldColors
 import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
 import org.koitharu.kotatsu.settings.compose.setting
+import org.koitharu.kotatsu.settings.protect.FormField
 import org.koitharu.kotatsu.settings.utils.validation.DomainValidator
 import java.net.Proxy
 import javax.inject.Inject
@@ -110,14 +103,34 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 		}
 	}
 
+	override val bottomActions: @Composable RowScope.() -> Unit = {
+		val type = settingOf(AppSettings.KEY_PROXY_TYPE) { proxyType }
+		val isValid = isValidProxyAddress(form.address) && isValidProxyPort(form.port)
+		TonalButton(
+			title = stringResource(if (isTesting) R.string.loading_ else R.string.proxy_test),
+			onClick = {
+				// The client reads the saved values
+				save()
+				testConnection()
+			},
+			modifier = Modifier.setting(AppSettings.KEY_PROXY_TEST),
+			isEnabled = type != Proxy.Type.DIRECT && isValid && !isTesting,
+		)
+		PrimaryButton(
+			title = stringResource(R.string.save),
+			onClick = {
+				save()
+				leave()
+			},
+			modifier = Modifier.weight(1f),
+			isEnabled = isValid,
+		)
+	}
+
 	@Composable
 	override fun ColumnScope.Page() {
 		val type = settingOf(AppSettings.KEY_PROXY_TYPE) { proxyType }
 		val isEnabled = type != Proxy.Type.DIRECT
-		val typeNames = stringArrayResource(R.array.proxy_types)
-		val isAddressValid = isValidProxyAddress(form.address)
-		val isPortValid = isValidProxyPort(form.port)
-		val isValid = isAddressValid && isPortValid
 
 		Text(
 			text = stringResource(R.string.proxy_description),
@@ -132,115 +145,63 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 			SegmentedRow(
 				items = Proxy.Type.entries,
 				isSelected = { it == type },
-				nameOf = { typeNames.getOrElse(it.ordinal) { _ -> it.name } },
+				nameOf = {
+					when (it) {
+						Proxy.Type.DIRECT -> stringResource(R.string.off)
+						Proxy.Type.HTTP, Proxy.Type.SOCKS -> it.name
+					}
+				},
 				onClick = { prefs.edit { putString(AppSettings.KEY_PROXY_TYPE, it.name) } },
 			)
 		}
 		Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-			Field(
+			FormField(
+				label = stringResource(R.string.address),
 				value = form.address,
-				onChange = { form.address = it },
-				label = R.string.address,
-				isEnabled = isEnabled,
-				error = if (isAddressValid) null else R.string.invalid_domain_message,
-				keyboardType = KeyboardType.Uri,
+				onValueChange = { form.address = it },
 				modifier = Modifier
 					.weight(2f)
 					.setting(AppSettings.KEY_PROXY_ADDRESS),
-			)
-			Field(
-				value = form.port,
-				onChange = { form.port = it },
-				label = R.string.port,
+				error = if (isValidProxyAddress(form.address)) null else stringResource(R.string.invalid_domain_message),
 				isEnabled = isEnabled,
-				error = if (isPortValid) null else R.string.invalid_port_number,
-				keyboardType = KeyboardType.Number,
+				keyboardType = KeyboardType.Uri,
+				placeholder = stringResource(R.string.proxy_address_placeholder),
+			)
+			FormField(
+				label = stringResource(R.string.port),
+				value = form.port,
+				onValueChange = { form.port = it },
 				modifier = Modifier
 					.weight(1f)
 					.setting(AppSettings.KEY_PROXY_PORT),
+				error = if (isValidProxyPort(form.port)) null else stringResource(R.string.invalid_port_number),
+				isEnabled = isEnabled,
+				keyboardType = KeyboardType.Number,
+				placeholder = "8080",
 			)
 		}
-		Column(
-			modifier = Modifier.setting(AppSettings.KEY_PROXY_AUTH),
-			verticalArrangement = Arrangement.spacedBy(10.dp),
-		) {
-			SectionTitle(stringResource(R.string.authorization_optional))
-			PrivateTextInput(isPrivate = true) {
-				Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-					Field(
-						value = form.login,
-						onChange = { form.login = it },
-						label = R.string.username,
-						isEnabled = isEnabled,
-						modifier = Modifier
-							.fillMaxWidth()
-							.setting(AppSettings.KEY_PROXY_LOGIN),
-					)
-					Field(
-						value = form.password,
-						onChange = { form.password = it },
-						label = R.string.password,
-						isEnabled = isEnabled,
-						keyboardType = KeyboardType.Password,
-						visualTransformation = PasswordVisualTransformation(),
-						modifier = Modifier
-							.fillMaxWidth()
-							.setting(AppSettings.KEY_PROXY_PASSWORD),
-					)
-				}
+		PrivateTextInput(isPrivate = true) {
+			Column(
+				modifier = Modifier.setting(AppSettings.KEY_PROXY_AUTH),
+				verticalArrangement = Arrangement.spacedBy(14.dp),
+			) {
+				FormField(
+					label = stringResource(R.string.proxy_login),
+					value = form.login,
+					onValueChange = { form.login = it },
+					modifier = Modifier.setting(AppSettings.KEY_PROXY_LOGIN),
+					isEnabled = isEnabled,
+				)
+				FormField(
+					label = stringResource(R.string.proxy_password),
+					value = form.password,
+					onValueChange = { form.password = it },
+					modifier = Modifier.setting(AppSettings.KEY_PROXY_PASSWORD),
+					isEnabled = isEnabled,
+					isSecret = true,
+				)
 			}
 		}
-		Row(
-			modifier = Modifier.setting(AppSettings.KEY_PROXY_TEST),
-			horizontalArrangement = Arrangement.spacedBy(8.dp),
-		) {
-			TonalButton(
-				title = stringResource(if (isTesting) R.string.loading_ else R.string.test_connection),
-				onClick = {
-					// The client reads the saved values
-					save()
-					testConnection()
-				},
-				modifier = Modifier.weight(1f),
-				isEnabled = isEnabled && isValid && !isTesting,
-			)
-			PrimaryButton(
-				title = stringResource(R.string.save),
-				onClick = {
-					save()
-					leave()
-				},
-				modifier = Modifier.weight(1f),
-				isEnabled = isValid,
-			)
-		}
-	}
-
-	@Composable
-	private fun Field(
-		value: String,
-		onChange: (String) -> Unit,
-		@StringRes label: Int,
-		isEnabled: Boolean,
-		modifier: Modifier,
-		@StringRes error: Int? = null,
-		keyboardType: KeyboardType = KeyboardType.Text,
-		visualTransformation: VisualTransformation = VisualTransformation.None,
-	) {
-		TextField(
-			value = value,
-			onValueChange = onChange,
-			modifier = modifier,
-			enabled = isEnabled,
-			label = { Text(stringResource(label)) },
-			supportingText = error?.let { { Text(stringResource(it)) } },
-			isError = error != null,
-			singleLine = true,
-			keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false),
-			visualTransformation = visualTransformation,
-			shape = RoundedCornerShape(20.dp),
-			colors = searchFieldColors(),
-		)
 	}
 
 	private fun testConnection() {

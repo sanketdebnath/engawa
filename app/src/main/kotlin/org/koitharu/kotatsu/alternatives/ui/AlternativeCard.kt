@@ -3,9 +3,11 @@ package org.koitharu.kotatsu.alternatives.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -19,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -27,9 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
@@ -37,7 +35,7 @@ import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.explore.ui.SourceMark
-import org.koitharu.kotatsu.library.ui.Cover
+import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.list.domain.ReadingProgress
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -51,7 +49,7 @@ fun MangaAlternativeModel.readChapters(): Float =
 	(mangaModel.progress?.percent ?: 0f).coerceIn(0f, 1f) * chaptersCount
 
 @Composable
-fun CurrentSource(item: MangaAlternativeModel, longest: Int) {
+fun CurrentSource(item: MangaAlternativeModel, longest: Int, place: ReadingPlace?) {
 	Surface(
 		modifier = Modifier.fillMaxWidth(),
 		shape = RoundedCornerShape(32.dp),
@@ -59,18 +57,27 @@ fun CurrentSource(item: MangaAlternativeModel, longest: Int) {
 		contentColor = MaterialTheme.colorScheme.onSurface,
 	) {
 		Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-			SourceLine(item.manga.source, stringResource(R.string.move_current))
+			Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+				SourceMark(item.manga.source, 52.dp)
+				Column(Modifier.weight(1f)) {
+					SourceName(item.manga.source)
+					SupportText(stringResource(R.string.move_current))
+				}
+			}
 			ChapterStrip(item.chaptersCount, longest, item.readChapters())
-			Text(chaptersText(item.chaptersCount), style = MaterialTheme.typography.labelMedium)
+			ChapterFigures(item, place)
 		}
 	}
 }
 
+/** @param movedTitle the result's own title is only shown when it differs from this one */
 @Composable
 fun AlternativeCard(
 	item: MangaAlternativeModel,
 	longest: Int,
 	readChapters: Float,
+	place: ReadingPlace?,
+	movedTitle: String,
 	listener: AlternativesListener,
 	onMoveClick: () -> Unit,
 ) {
@@ -83,105 +90,112 @@ fun AlternativeCard(
 		modifier = Modifier.fillMaxWidth(),
 	) {
 		Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-			Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-				Cover(
-					manga = item.manga,
-					coverUrl = item.mangaModel.coverUrl,
-					modifier = Modifier
-						.size(68.dp, 97.dp)
-						.clip(RoundedCornerShape(17.dp)),
-				)
-				Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-					Text(
-						text = item.mangaModel.title,
-						style = MaterialTheme.typography.titleSmall,
-						maxLines = 3,
-						overflow = TextOverflow.Ellipsis,
-					)
-					Text(chaptersText(item.chaptersCount), style = MaterialTheme.typography.labelMedium)
-					differenceText(item.chaptersDiff)?.let {
-						Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+			Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+				SourceMark(item.manga.source, 52.dp)
+				Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+					SourceName(item.manga.source)
+					comparisonText(item)?.let { SupportText(it) }
+					if (!item.mangaModel.title.equals(movedTitle, ignoreCase = true)) {
+						SupportText(item.mangaModel.title)
 					}
 					LibraryMarks(item)
 				}
-			}
-			ChapterStrip(item.chaptersCount, longest, readChapters)
-			Row(
-				horizontalArrangement = Arrangement.spacedBy(3.dp),
-				verticalAlignment = Alignment.CenterVertically,
-			) {
-				SourceButton(item.manga, Modifier.weight(1f)) { listener.onSearchInSource(item.manga) }
 				MoveButton(onMoveClick)
 			}
+			ChapterStrip(item.chaptersCount, longest, readChapters)
+			Row(verticalAlignment = Alignment.CenterVertically) {
+				ChapterFigures(item, place, Modifier.weight(1f))
+				val source = item.manga.source.getTitle(LocalContext.current)
+				HeaderButton(R.drawable.ic_search, stringResource(R.string.move_search_in, source)) {
+					listener.onSearchInSource(item.manga)
+				}
+			}
 		}
 	}
 }
 
 @Composable
-private fun SourceLine(source: MangaSource, support: String) {
-	Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-		SourceMark(source, 52.dp)
-		Column(Modifier.weight(1f)) {
-			Text(source.getTitle(LocalContext.current), style = MaterialTheme.typography.titleMedium)
-			Text(
-				text = support,
-				style = MaterialTheme.typography.bodyMedium,
-				color = MaterialTheme.colorScheme.onSurfaceVariant,
-			)
-		}
-	}
+private fun SourceName(source: MangaSource) {
+	Text(source.getTitle(LocalContext.current), style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable
-private fun SourceButton(manga: Manga, modifier: Modifier, onClick: () -> Unit) {
-	val title = manga.source.getTitle(LocalContext.current)
-	val label = stringResource(R.string.move_search_in, title)
-	CardButton(
-		corners = Corners.row(0, 2, 24.dp),
-		onClick = onClick,
-		modifier = modifier.semantics { contentDescription = label },
+private fun SupportText(text: String) {
+	Text(
+		text = text,
+		style = MaterialTheme.typography.bodyMedium,
+		color = MaterialTheme.colorScheme.onSurfaceVariant,
+	)
+}
+
+/** The chapter count and, below the strips, where the reader is. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChapterFigures(item: MangaAlternativeModel, place: ReadingPlace?, modifier: Modifier = Modifier) {
+	val count = item.chaptersCount
+	val countText = when {
+		count <= 0 -> stringResource(R.string.no_chapters)
+		item.missing?.count == 0 -> pluralStringResource(R.plurals.move_all_chapters, count, count)
+		else -> pluralStringResource(R.plurals.chapters, count, count)
+	}
+	FlowRow(
+		modifier = modifier.fillMaxWidth(),
+		horizontalArrangement = Arrangement.SpaceBetween,
 	) {
-		SourceMark(manga.source, 32.dp)
-		Text(
-			text = title,
-			modifier = Modifier.weight(1f),
-			style = MaterialTheme.typography.labelLarge,
-			maxLines = 2,
-			overflow = TextOverflow.Ellipsis,
-		)
+		Text(countText, style = MaterialTheme.typography.labelMedium)
+		val number = place?.chapter?.numberString()
+		if (number != null && item.hasPlace) {
+			Text(stringResource(R.string.move_you_are_at, number), style = MaterialTheme.typography.labelMedium)
+		}
+	}
+}
+
+/** What is missing in words, or how the counts differ when the numbers cannot be compared. */
+@Composable
+private fun comparisonText(item: MangaAlternativeModel): String? {
+	val missing = item.missing
+	val difference = item.chaptersDiff
+	if (missing == null) {
+		return when {
+			difference == null -> null
+			difference < 0 -> pluralStringResource(R.plurals.move_fewer, -difference, -difference)
+			difference > 0 -> pluralStringResource(R.plurals.move_more, difference, difference)
+			else -> stringResource(R.string.move_same_count)
+		}
+	}
+	val first = missing.first
+	val last = missing.last
+	return when {
+		missing.count == 0 -> if (difference != null && difference > 0) {
+			pluralStringResource(R.plurals.move_more, difference, difference)
+		} else {
+			stringResource(R.string.move_nothing_missing)
+		}
+
+		first == null || last == null ->
+			pluralStringResource(R.plurals.move_missing_count, missing.count, missing.count)
+
+		first == last -> stringResource(R.string.move_missing_one, first)
+		else -> stringResource(R.string.move_missing_range, first, last)
 	}
 }
 
 @Composable
 private fun MoveButton(onClick: () -> Unit) {
-	CardButton(Corners.row(1, 2, 24.dp), onClick) {
-		Icon(painterResource(R.drawable.ic_replace), contentDescription = null)
-		Text(stringResource(R.string.move_action), style = MaterialTheme.typography.labelLarge)
-	}
-}
-
-@Composable
-private fun CardButton(
-	corners: Corners,
-	onClick: () -> Unit,
-	modifier: Modifier = Modifier,
-	content: @Composable RowScope.() -> Unit,
-) {
 	PressableSurface(
 		onClick = onClick,
-		corners = corners,
+		corners = Corners(24.dp),
 		color = MaterialTheme.colorScheme.secondaryContainer,
 		contentColor = MaterialTheme.colorScheme.onSurface,
-		modifier = modifier,
 	) {
-		Row(
+		Box(
 			modifier = Modifier
-				.heightIn(min = 52.dp)
-				.padding(horizontal = 14.dp, vertical = 6.dp),
-			horizontalArrangement = Arrangement.spacedBy(10.dp),
-			verticalAlignment = Alignment.CenterVertically,
-			content = content,
-		)
+				.heightIn(min = 48.dp)
+				.padding(horizontal = 20.dp),
+			contentAlignment = Alignment.Center,
+		) {
+			Text(stringResource(R.string.move_action), style = MaterialTheme.typography.labelLarge)
+		}
 	}
 }
 
@@ -216,21 +230,6 @@ private fun LibraryMarks(item: MangaAlternativeModel) {
 @Composable
 private fun Mark(@DrawableRes icon: Int, label: String) {
 	Icon(painterResource(icon), contentDescription = label, Modifier.size(18.dp))
-}
-
-@Composable
-private fun chaptersText(count: Int): String = if (count > 0) {
-	pluralStringResource(R.plurals.chapters, count, count)
-} else {
-	stringResource(R.string.no_chapters)
-}
-
-@Composable
-private fun differenceText(difference: Int?): String? = when {
-	difference == null -> null
-	difference < 0 -> pluralStringResource(R.plurals.move_fewer, -difference, -difference)
-	difference > 0 -> pluralStringResource(R.plurals.move_more, difference, difference)
-	else -> stringResource(R.string.move_same_count)
 }
 
 /** Chapters as bars on one scale for all sources: read, still to read, and missing. The text below says the same. */
@@ -273,17 +272,29 @@ private fun ChapterStrip(count: Int, longest: Int, readChapters: Float) {
 	}
 }
 
+/** Names the place that is kept only when the other source has that very chapter. */
 @Composable
-fun MoveDialog(manga: Manga, target: Manga, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun MoveDialog(
+	manga: Manga,
+	target: MangaAlternativeModel,
+	place: ReadingPlace?,
+	onConfirm: () -> Unit,
+	onDismiss: () -> Unit,
+) {
 	val context = LocalContext.current
-	val targetSource = target.source.getTitle(context)
-	val whatMoves = stringResource(
-		R.string.migrate_confirmation,
-		manga.title,
-		manga.source.getTitle(context),
-		target.title,
-		targetSource,
-	)
+	val targetSource = target.manga.source.getTitle(context)
+	val number = place?.chapter?.numberString()
+	val whatMoves = if (place != null && number != null && target.hasPlace) {
+		stringResource(R.string.move_place_kept, number, place.page)
+	} else {
+		stringResource(
+			R.string.migrate_confirmation,
+			manga.title,
+			manga.source.getTitle(context),
+			target.manga.title,
+			targetSource,
+		)
+	}
 	ConfirmDialog(
 		title = stringResource(R.string.move_question, targetSource),
 		text = whatMoves + "\n\n" + stringResource(R.string.move_downloads_stay),

@@ -16,7 +16,12 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.alternatives.ui.AutoFixService
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.showDialog
+import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.AppRouter
@@ -102,6 +107,28 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 	}
 
 	override fun onOpenSource(card: SourceCard) = router.openList(card.source, null, null)
+
+	override fun onCheckClick(card: SourceCard) {
+		viewLifecycleScope.launch {
+			exceptionResolver.resolve(viewModel.checkOf(card.source.mangaSource) ?: return@launch)
+		}
+	}
+
+	override fun onMoveClick(card: SourceCard) {
+		viewLifecycleScope.launch {
+			val ids = viewModel.libraryMangaOf(card.source)
+			requireContext().showDialog(
+				title = getString(R.string.source_move_manga),
+				message = getString(R.string.manga_fix_prompt),
+				actions = listOf(
+					DialogAction(getString(android.R.string.cancel)),
+					DialogAction(getString(android.R.string.ok), isPrimary = true) {
+						AutoFixService.start(requireContext(), ids)
+					},
+				),
+			)
+		}
+	}
 
 	override fun onOpenCatalogue() = router.openSourcesCatalog()
 

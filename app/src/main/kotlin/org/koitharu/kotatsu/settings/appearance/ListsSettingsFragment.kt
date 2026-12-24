@@ -4,18 +4,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
+import org.koitharu.kotatsu.list.ui.config.ListLook
 import org.koitharu.kotatsu.settings.compose.ChoiceRow
 import org.koitharu.kotatsu.settings.compose.MultiChoiceRow
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
@@ -33,8 +36,14 @@ private const val GRID_SIZE_STEPS = 19
 @AndroidEntryPoint
 class ListsSettingsFragment : SettingsPageFragment(R.string.settings_lists) {
 
+	private val viewModel by viewModels<ListsPreviewViewModel>()
+
 	@Composable
 	override fun ColumnScope.Page() {
+		val covers by viewModel.covers.collectAsStateWithLifecycle()
+		if (covers.isNotEmpty()) {
+			ListsPreview(covers)
+		}
 		ListModeChoice()
 		val gridSize = settingOf(AppSettings.KEY_GRID_SIZE) { gridSize }
 		val progress = settingOf(AppSettings.KEY_PROGRESS_INDICATORS) { progressIndicatorMode }
@@ -51,7 +60,7 @@ class ListsSettingsFragment : SettingsPageFragment(R.string.settings_lists) {
 		SettingsGroup(title = null) {
 			row { corners ->
 				SliderSettingRow(
-					title = stringResource(R.string.grid_size),
+					title = stringResource(R.string.appearance_cover_size),
 					value = gridSize.toFloat(),
 					range = GRID_SIZE_MIN..GRID_SIZE_MAX,
 					valueText = { stringResource(R.string.percent_string_pattern, it.roundToInt().toString()) },
@@ -90,7 +99,6 @@ class ListsSettingsFragment : SettingsPageFragment(R.string.settings_lists) {
 					isChecked = isQuickFilter,
 					corners = corners,
 					onChange = { prefs.edit { putBoolean(AppSettings.KEY_QUICK_FILTER, it) } },
-					support = stringResource(R.string.show_quick_filters_summary),
 				)
 			}
 		}
@@ -99,19 +107,25 @@ class ListsSettingsFragment : SettingsPageFragment(R.string.settings_lists) {
 	@Composable
 	private fun ListModeChoice() {
 		val listMode = settingOf(AppSettings.KEY_LIST_MODE) { listMode }
-		val names = stringArrayResource(R.array.list_modes)
+		val isGrid = settingOf(AppSettings.KEY_LIBRARY_GRID) { isLibraryGrid }
+		val look = if (isGrid) ListLook.entries.first { it.mode == listMode } else ListLook.DECK
 		Column(Modifier.setting(AppSettings.KEY_LIST_MODE), verticalArrangement = Arrangement.spacedBy(10.dp)) {
 			SectionTitle(stringResource(R.string.list_mode))
 			SegmentedRow(
-				items = listOf(ListMode.GRID, ListMode.LIST, ListMode.DETAILED_LIST),
-				isSelected = { it == listMode },
-				nameOf = { names[it.ordinal] },
-				onClick = { settings.listMode = it },
+				items = ListLook.entries,
+				isSelected = { it == look },
+				nameOf = { stringResource(it.title) },
+				onClick = {
+					// The deck keeps the list mode, for the lists that have no deck
+					settings.isLibraryGrid = it != ListLook.DECK
+					it.mode?.let { mode -> settings.listMode = mode }
+				},
 				iconOf = {
 					when (it) {
-						ListMode.LIST -> R.drawable.ic_list
-						ListMode.DETAILED_LIST -> R.drawable.ic_list_detailed
-						ListMode.GRID -> R.drawable.ic_grid
+						ListLook.DECK -> R.drawable.ic_deck
+						ListLook.GRID -> R.drawable.ic_grid
+						ListLook.LIST -> R.drawable.ic_list
+						ListLook.DETAILS -> R.drawable.ic_list_detailed
 					}
 				},
 			)

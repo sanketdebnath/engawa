@@ -36,6 +36,7 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
 class ScrobblingInfoSheet : ComposeSheet() {
 
 	private val viewModel by activityViewModels<DetailsViewModel>()
+	private val chapterViewModel by activityViewModels<TrackingChapterViewModel>()
 	private var scrobblerIndex: Int = -1
 
 	/** What was just chosen. The website answers later, and a second choice must not undo the first one. */
@@ -54,16 +55,25 @@ class ScrobblingInfoSheet : ComposeSheet() {
 				dismissAllowingStateLoss()
 			}
 		}
-		viewModel.onError.observeEvent(viewLifecycleOwner) {
-			pending = null
-			Toast.makeText(binding.root.context, it.getDisplayMessage(resources), Toast.LENGTH_SHORT).show()
-		}
+		viewModel.onError.observeEvent(viewLifecycleOwner, ::onError)
+		chapterViewModel.onError.observeEvent(viewLifecycleOwner, ::onError)
+	}
+
+	private fun onError(e: Throwable) {
+		pending = null
+		Toast.makeText(context ?: return, e.getDisplayMessage(resources), Toast.LENGTH_SHORT).show()
 	}
 
 	@Composable
 	override fun Content() {
 		val list by viewModel.scrobblingInfo.collectAsStateWithLifecycle()
-		val info = pending ?: list.getOrNull(scrobblerIndex) ?: return
+		val details by viewModel.mangaDetails.collectAsStateWithLifecycle()
+		val branch by viewModel.selectedBranch.collectAsStateWithLifecycle()
+		val pendingChapters by chapterViewModel.pending.collectAsStateWithLifecycle()
+		val shown = pending ?: list.getOrNull(scrobblerIndex) ?: return
+		val info = pendingChapters[shown.scrobbler]?.let { shown.copy(chapter = it.chapter) } ?: shown
+		// The count of the source in the app. The website may count differently, so it limits nothing
+		val total = details?.chapters?.get(branch)?.size
 		SheetScaffold(
 			title = stringResource(info.scrobbler.titleResId),
 			footer = {
@@ -79,10 +89,12 @@ class ScrobblingInfoSheet : ComposeSheet() {
 				}
 			},
 		) {
-			TrackedEntry(info, onCoverClick = { router.openImage(info.coverUrl, source = null) })
-			TrackedChapter(info.chapter)
+			TrackedChapter(info.chapter, total?.takeIf { it >= info.chapter }) { chapter ->
+				chapterViewModel.setChapter(info, chapter)
+			}
 			StatusChoice(info.status) { update(info.copy(status = it)) }
 			ScoreChoice(info.rating.toScore()) { update(info.copy(rating = it.toRating())) }
+			TrackedEntry(info, onCoverClick = { router.openImage(info.coverUrl, source = null) })
 			TrackingActions(
 				onSwitchClick = { switchEntry(info) },
 				onRemoveClick = {

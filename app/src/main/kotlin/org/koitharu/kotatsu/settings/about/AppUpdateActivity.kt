@@ -19,12 +19,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,13 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +46,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.github.AppVersion
 import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.ui.compose.BottomActions
 import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
@@ -65,6 +61,7 @@ import org.koitharu.kotatsu.library.ui.HeaderButton
 class AppUpdateActivity : ComposeActivity() {
 
 	private val viewModel: AppUpdateViewModel by viewModels()
+	private val coversViewModel: ReleaseCoversViewModel by viewModels()
 	private lateinit var downloadReceiver: UpdateDownloadReceiver
 	private var errorText by mutableStateOf<String?>(null)
 
@@ -132,7 +129,7 @@ class AppUpdateActivity : ComposeActivity() {
 						.padding(horizontal = 16.dp),
 					verticalArrangement = Arrangement.spacedBy(16.dp),
 				) {
-					Hero()
+					Hero(version)
 					if (isLoading) {
 						DownloadProgress(progress)
 					}
@@ -146,10 +143,7 @@ class AppUpdateActivity : ComposeActivity() {
 					}
 					Details(version)
 				}
-				Row(
-					modifier = Modifier.padding(16.dp),
-					horizontalArrangement = Arrangement.spacedBy(10.dp),
-				) {
+				BottomActions(Modifier.align(Alignment.CenterHorizontally)) {
 					TonalButton(
 						title = stringResource(R.string.update_later),
 						onClick = ::finishAfterTransition,
@@ -167,26 +161,20 @@ class AppUpdateActivity : ComposeActivity() {
 	}
 
 	@Composable
-	private fun Hero() {
-		Surface(
-			modifier = Modifier.fillMaxWidth(),
-			shape = RoundedCornerShape(40.dp),
-			color = MaterialTheme.colorScheme.surfaceContainerLow,
-		) {
-			Column(
-				modifier = Modifier.padding(24.dp),
-				horizontalAlignment = Alignment.CenterHorizontally,
-				verticalArrangement = Arrangement.spacedBy(12.dp),
-			) {
-				Icon(painterResource(R.drawable.ic_app_update), contentDescription = null, Modifier.size(48.dp))
-				Text(
-					text = stringResource(R.string.app_update_available),
-					modifier = Modifier.semantics { heading() },
-					style = MaterialTheme.typography.headlineSmall,
-					textAlign = TextAlign.Center,
-				)
-			}
-		}
+	private fun Hero(version: AppVersion?) {
+		val covers by coversViewModel.covers.collectAsStateWithLifecycle()
+		val headline = version?.let { releaseHeadline(it.description) }
+		val name = version?.let { stringResource(R.string.app_version, it.name) }
+		ReleaseHero(
+			title = headline ?: name ?: stringResource(R.string.app_update_available),
+			// Says what the title does not
+			text = when {
+				headline != null -> name
+				version != null -> stringResource(R.string.app_update_available)
+				else -> null
+			},
+			covers = covers,
+		)
 	}
 
 	@Composable
@@ -205,10 +193,13 @@ class AppUpdateActivity : ComposeActivity() {
 			return
 		}
 		val context = LocalContext.current
-		val summary = stringResource(R.string.new_version_s, version.name) + "\n" +
-			stringResource(R.string.size_s, FileSize.BYTES.format(context, version.apkSize))
-		Text(summary, style = MaterialTheme.typography.titleSmall)
-		MarkdownText(version.description, onOpenLink = ::openLink)
+		Text(
+			text = stringResource(R.string.about_update_size, FileSize.BYTES.format(context, version.apkSize)),
+			modifier = Modifier.padding(horizontal = 2.dp),
+			style = MaterialTheme.typography.bodyLarge,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
+		MarkdownText(releaseBody(version.description),onOpenLink = ::openLink)
 	}
 
 	private fun doUpdate() {

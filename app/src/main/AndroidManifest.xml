@@ -414,6 +414,9 @@
 			</intent-filter>
 		</receiver>
 		<receiver
+			android:name="org.koitharu.kotatsu.tracker.work.MarkReadReceiver"
+			android:exported="false" />
+		<receiver
 			android:name="org.koitharu.kotatsu.widget.shelf.ShelfWidgetProvider"
 			android:exported="true"
 			android:label="@string/manga_shelf">

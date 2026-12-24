@@ -21,8 +21,10 @@ data class CatalogState(
 	val canChange: Boolean,
 )
 
+/** @param total counts the broken sites too, [working] only those that can be added */
 @Immutable
 data class CatalogLanguage(
 	val locale: String?,
-	val count: Int,
+	val total: Int,
+	val working: Int,
 )

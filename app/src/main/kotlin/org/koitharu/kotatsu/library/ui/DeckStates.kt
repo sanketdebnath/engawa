@@ -26,17 +26,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.drawscope.DrawStyle
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getTitle
@@ -46,11 +56,14 @@ import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.explore.ui.FannedCovers
 import org.koitharu.kotatsu.explore.ui.SourceMark
+import org.koitharu.kotatsu.explore.ui.cardColor
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.parsers.model.MangaSource
 
 private const val SILENT_ALPHA = 0.65f
+private const val PEEK_SCALE = 0.92f
+private val PeekGap = 12.dp
 private val GrayFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /** Below this height the text and buttons need all the room there is. */
@@ -81,6 +94,7 @@ fun LoadingDeck(modifier: Modifier = Modifier) {
 				Modifier
 					.heightIn(max = 392.dp)
 					.aspectRatio(274f / 392f, matchHeightConstraintsFirst = true)
+					.peekingCard(colors.surfaceContainerLow, Fill)
 					.background(colors.surfaceContainerHigh, DeckCardShape),
 			)
 		}
@@ -106,7 +120,7 @@ fun LoadingDeck(modifier: Modifier = Modifier) {
 	}
 }
 
-/** [firstCoverAction] replaces the message when nothing was ever added, so an empty app says where to start. */
+/** [firstCoverAction] is offered when the state has no action of its own, so an empty app says where to start. */
 @Composable
 fun EmptyDeck(
 	state: EmptyState,
@@ -114,25 +128,76 @@ fun EmptyDeck(
 	onAction: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
-	if (firstCoverAction != null) {
-		OutlinedDeck(
-			icon = R.drawable.ic_add,
-			title = stringResource(R.string.deck_first_cover),
-			text = stringResource(R.string.deck_first_cover_hint),
-			action = stringResource(R.string.deck_explore_sources),
-			onAction = firstCoverAction,
-			modifier = modifier,
-		)
-	} else {
-		OutlinedDeck(
-			icon = R.drawable.ic_search,
-			title = stringResource(state.textPrimary),
-			text = if (state.textSecondary != 0) stringResource(state.textSecondary) else "",
-			action = if (state.actionStringRes != 0) stringResource(state.actionStringRes) else null,
-			onAction = onAction,
-			modifier = modifier,
-		)
+	val explore = firstCoverAction.takeIf { state.actionStringRes == 0 }
+	OutlinedDeck(
+		icon = if (state.icon != 0) state.icon else R.drawable.ic_search,
+		title = stringResource(state.textPrimary),
+		text = if (state.textSecondary != 0) stringResource(state.textSecondary) else "",
+		action = when {
+			state.actionStringRes != 0 -> stringResource(state.actionStringRes)
+			explore != null -> stringResource(R.string.deck_explore_sources)
+			else -> null
+		},
+		onAction = explore ?: onAction,
+		modifier = modifier,
+	)
+}
+
+/** No connection says nothing about the source, so its card keeps its colour, unlike a silent one. */
+@Composable
+fun OfflineSource(
+	source: MangaSource,
+	covers: List<String>,
+	savedCount: Int,
+	onReadSaved: () -> Unit,
+	onRetry: () -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	val hasSaved = savedCount > 0
+	val retry = stringResource(R.string.try_again)
+	DeckMessage(
+		title = stringResource(R.string.offline_title),
+		text = if (hasSaved) pluralStringResource(R.plurals.offline_saved_count, savedCount, savedCount) else "",
+		action = if (hasSaved) stringResource(R.string.offline_read_saved) else retry,
+		onAction = if (hasSaved) onReadSaved else onRetry,
+		secondaryAction = retry.takeIf { hasSaved },
+		onSecondaryAction = onRetry,
+		modifier = modifier,
+	) {
+		SourceCovers(source, covers)
 	}
+}
+
+@Composable
+private fun SourceCovers(source: MangaSource, covers: List<String>, modifier: Modifier = Modifier) {
+	BoxWithConstraints(
+		modifier = modifier
+			.fillMaxSize()
+			.background(source.cardColor(), DeckCardShape)
+			.clip(DeckCardShape),
+		contentAlignment = Alignment.Center,
+	) {
+		if (covers.isEmpty()) {
+			SourceMark(source, 96.dp, background = Color.White.copy(alpha = 0.14f))
+		} else {
+			FannedCovers(source, covers, maxWidth * 0.52f)
+		}
+	}
+}
+
+/** The next card of a Deck, past the edge of this one, so that nothing shifts when a real Deck arrives. */
+private fun Modifier.peekingCard(color: Color, style: DrawStyle) = drawBehind {
+	val card = size * PEEK_SCALE
+	val gap = PeekGap.toPx()
+	val left = if (layoutDirection == LayoutDirection.Ltr) size.width + gap else -gap - card.width
+	val corner = 40.dp.toPx() * PEEK_SCALE
+	drawRoundRect(
+		color = color,
+		topLeft = Offset(left, (size.height - card.height) / 2f),
+		size = card,
+		cornerRadius = CornerRadius(corner),
+		style = style,
+	)
 }
 
 @Composable
@@ -163,14 +228,19 @@ fun SilentSource(
 	onRetry: () -> Unit,
 	onSecondary: () -> Unit,
 	modifier: Modifier = Modifier,
+	onFindElsewhere: (() -> Unit)? = null,
 ) {
+	val website = if (state.secondaryButtonText != 0) stringResource(state.secondaryButtonText) else null
+	val elsewhere = if (onFindElsewhere != null) stringResource(R.string.source_find_elsewhere) else null
 	DeckMessage(
 		title = stringResource(R.string.browse_not_answering, source.getTitle(LocalContext.current)),
 		text = state.exception.getDisplayMessage(LocalResources.current),
 		action = if (state.canRetry) stringResource(state.buttonText) else null,
 		onAction = onRetry,
-		secondaryAction = if (state.secondaryButtonText != 0) stringResource(state.secondaryButtonText) else null,
-		onSecondaryAction = onSecondary,
+		secondaryAction = elsewhere ?: website,
+		onSecondaryAction = onFindElsewhere ?: onSecondary,
+		thirdAction = website.takeIf { elsewhere != null },
+		onThirdAction = onSecondary,
 		modifier = modifier,
 	) {
 		BoxWithConstraints(
@@ -204,10 +274,12 @@ internal fun OutlinedDeck(
 	secondaryAction: String? = null,
 	onSecondaryAction: () -> Unit = {},
 ) = DeckMessage(title, text, action, onAction, secondaryAction, onSecondaryAction, modifier) {
+	val outline = MaterialTheme.colorScheme.secondaryContainer
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.border(3.dp, MaterialTheme.colorScheme.secondaryContainer, DeckCardShape),
+			.peekingCard(outline.copy(alpha = 0.5f), Stroke(with(LocalDensity.current) { 3.dp.toPx() }))
+			.border(3.dp, outline, DeckCardShape),
 		contentAlignment = Alignment.Center,
 	) {
 		Icon(
@@ -229,6 +301,8 @@ private fun DeckMessage(
 	secondaryAction: String?,
 	onSecondaryAction: () -> Unit,
 	modifier: Modifier,
+	thirdAction: String? = null,
+	onThirdAction: () -> Unit = {},
 	card: @Composable () -> Unit,
 ) {
 	BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -253,7 +327,9 @@ private fun DeckMessage(
 				verticalArrangement = Arrangement.spacedBy(6.dp),
 			) {
 				Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-				Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+				if (text.isNotEmpty()) {
+					Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+				}
 			}
 			if (action != null || secondaryAction != null) {
 				Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -262,6 +338,9 @@ private fun DeckMessage(
 					}
 					if (secondaryAction != null) {
 						TonalButton(secondaryAction, onSecondaryAction, Modifier.fillMaxWidth())
+					}
+					if (thirdAction != null) {
+						TonalButton(thirdAction, onThirdAction, Modifier.fillMaxWidth())
 					}
 				}
 			}

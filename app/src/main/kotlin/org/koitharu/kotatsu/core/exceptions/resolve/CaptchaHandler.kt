@@ -81,6 +81,11 @@ class CaptchaHandler @Inject constructor(
 		handleException(source, null, true)
 	}
 
+	/** The check that [source] last asked for, known only since the app started. */
+	suspend fun findPending(source: MangaSource): CloudFlareProtectedException? = mutex.withLock {
+		exceptionMap[source]
+	}
+
 	override fun onError(request: ImageRequest, result: ErrorResult) {
 		super.onError(request, result)
 		val e = result.throwable

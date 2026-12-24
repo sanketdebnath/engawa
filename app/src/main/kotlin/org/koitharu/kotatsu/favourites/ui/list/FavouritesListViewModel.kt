@@ -178,13 +178,18 @@ class FavouritesListViewModel @Inject constructor(
 		)
 	} else {
 		EmptyState(
-			textPrimary = R.string.text_empty_holder_primary,
-			textSecondary = if (categoryId == NO_ID) {
+			textPrimary = if (categoryId == NO_ID) {
 				R.string.you_have_not_favourites_yet
 			} else {
-				R.string.favourites_category_empty
+				R.string.empty_category_title
 			},
-			actionStringRes = 0,
+			textSecondary = if (categoryId == NO_ID) {
+				R.string.empty_favourites_hint
+			} else {
+				R.string.empty_category_hint
+			},
+			actionStringRes = R.string.deck_explore_sources,
+			icon = R.drawable.ic_heart_outline,
 		)
 	}
 }
