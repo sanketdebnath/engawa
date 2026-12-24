@@ -30,7 +30,10 @@ import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.filter.ui.TILE_INK_ALPHA
 import org.koitharu.kotatsu.library.ui.Cover
+import org.koitharu.kotatsu.library.ui.JacketLetter
+import org.koitharu.kotatsu.library.ui.jacketLetter
 import org.koitharu.kotatsu.search.ui.FoundCover
 import org.koitharu.kotatsu.search.ui.suggestion.model.GenreTile
 import org.koitharu.kotatsu.search.ui.suggestion.model.SearchContent
@@ -123,6 +126,15 @@ private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onClick: () -> Un
 						.rotate(COVER_TILT)
 						.size(72.dp, 103.dp)
 						.clip(RoundedCornerShape(14.dp)),
+				)
+			} else {
+				JacketLetter(
+					letter = tile.tag.title.jacketLetter(),
+					size = 96.dp,
+					color = Color.White.copy(alpha = TILE_INK_ALPHA),
+					modifier = Modifier
+						.align(Alignment.BottomEnd)
+						.offset(x = 4.dp, y = 26.dp),
 				)
 			}
 			Text(

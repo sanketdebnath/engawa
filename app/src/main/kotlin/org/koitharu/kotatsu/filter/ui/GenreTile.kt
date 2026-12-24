@@ -37,7 +37,6 @@ import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.favourites.domain.model.Cover
 import org.koitharu.kotatsu.library.ui.CoverImage
-import org.koitharu.kotatsu.library.ui.INK_ALPHA
 import org.koitharu.kotatsu.library.ui.JacketLetter
 import org.koitharu.kotatsu.library.ui.jacketLetter
 import org.koitharu.kotatsu.parsers.model.MangaTag
@@ -57,6 +56,9 @@ private val GenreColors = listOf(
 
 private const val COVER_TILT = 11f
 
+/** Stronger than on a cover, because the letter is all the tile has. */
+internal const val TILE_INK_ALPHA = 0.22f
+
 /** The same genre has the same colour in every source. */
 private fun MangaTag.tileColor(): Color = GenreColors[title.lowercase().hashCode().mod(GenreColors.size)]
 
@@ -75,10 +77,9 @@ private fun GenreTileCover(cover: Cover, modifier: Modifier) {
 		jacketColor = Color.Black.copy(alpha = 0.3f),
 		letter = "",
 		modifier = modifier
-			.offset(x = (-12).dp, y = 12.dp)
 			.rotate(COVER_TILT)
-			.size(46.dp, 66.dp)
-			.clip(RoundedCornerShape(8.dp)),
+			.size(56.dp, 80.dp)
+			.clip(RoundedCornerShape(10.dp)),
 	)
 }
 
@@ -88,7 +89,7 @@ fun GenreTile(
 	choice: GenreChoice,
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
-	cover: Cover? = null,
+	covers: List<Cover> = emptyList(),
 ) {
 	val colors = MaterialTheme.colorScheme
 	val isIncluded = choice == GenreChoice.INCLUDED
@@ -126,27 +127,30 @@ fun GenreTile(
 				.heightIn(min = 112.dp),
 			contentAlignment = Alignment.TopStart,
 		) {
-			if (cover != null) {
-				GenreTileCover(cover, Modifier.align(Alignment.BottomEnd))
+			if (covers.isNotEmpty()) {
+				covers.getOrNull(1)?.let {
+					GenreTileCover(it, Modifier.align(Alignment.BottomEnd).offset(x = (-42).dp, y = 34.dp))
+				}
+				GenreTileCover(covers.first(), Modifier.align(Alignment.BottomEnd).offset(x = (-4).dp, y = 22.dp))
 			} else {
 				JacketLetter(
 					letter = genre.title.jacketLetter(),
 					size = 96.dp,
-					color = LocalContentColor.current.copy(alpha = INK_ALPHA),
+					color = LocalContentColor.current.copy(alpha = TILE_INK_ALPHA),
 					modifier = Modifier
 						.align(Alignment.BottomEnd)
 						.offset(x = 4.dp, y = 26.dp),
 				)
 			}
 			Row(
-				// The cover stays clear of the name, however many lines that takes
-				modifier = Modifier.padding(16.dp).padding(bottom = if (cover != null) 44.dp else 0.dp),
+				// The covers stay clear of the name, however many lines that takes
+				modifier = Modifier.padding(16.dp).padding(bottom = if (covers.isNotEmpty()) 48.dp else 0.dp),
 				horizontalArrangement = Arrangement.spacedBy(6.dp),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
 				when (choice) {
 					GenreChoice.ANY -> Unit
-					GenreChoice.INCLUDED -> Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+					GenreChoice.INCLUDED -> Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null)
 					GenreChoice.EXCLUDED -> Icon(painterResource(R.drawable.ic_block), contentDescription = null)
 				}
 				Text(

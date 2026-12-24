@@ -97,11 +97,12 @@ private fun DirectoryCard(
 						.background(colors.secondaryContainer, RoundedCornerShape(20.dp)),
 					contentAlignment = Alignment.Center,
 				) {
-					Icon(painterResource(R.drawable.ic_storage), contentDescription = null, Modifier.size(28.dp))
+					val icon = if (item.isAppPrivate) R.drawable.ic_phone else R.drawable.ic_folder_file
+					Icon(painterResource(icon), contentDescription = null, Modifier.size(28.dp))
 				}
 				DirectoryText(item, Modifier.weight(1f))
 				if (item.isDefault) {
-					Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+					Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null)
 				}
 				if (!item.isAppPrivate) {
 					IconButton(onClick = { onRemoveClick(item) }, enabled = !item.isDefault) {
@@ -110,12 +111,13 @@ private fun DirectoryCard(
 				}
 			}
 			LinearProgressIndicator(
-				progress = { (item.size.toFloat() / item.available.coerceAtLeast(1)).coerceIn(0f, 1f) },
+				progress = { 1f - item.available.toFloat() / item.total.coerceAtLeast(1) },
 				modifier = Modifier
 					.fillMaxWidth()
 					.height(12.dp),
 				color = colors.onSurface,
 				trackColor = colors.secondaryContainer,
+				drawStopIndicator = {},
 			)
 		}
 	}

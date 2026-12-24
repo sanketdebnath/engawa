@@ -58,6 +58,7 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 	protected open val marksFavourites = false
 
 	private val cardViewModel by viewModels<DeckCardViewModel>()
+	private var isSearchShown by mutableStateOf(false)
 
 	@Composable
 	protected abstract fun title(): String
@@ -70,7 +71,11 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 
 	/** The header of a list that was opened from another screen. Null in the main sections. */
 	@Composable
-	protected open fun place(): PlaceHeader? = if (libraryHost == null) PlaceHeader(onBack = ::goBack) else null
+	protected open fun place(): PlaceHeader? = if (libraryHost == null) {
+		PlaceHeader(onBack = ::goBack, onSearch = { isSearchShown = true })
+	} else {
+		null
+	}
 
 	/** The line under the title of a card. Null shows how far the reader is. */
 	@Composable
@@ -78,7 +83,24 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 
 	/** Replaces the usual header while it is not null. */
 	@Composable
-	protected open fun header(): (@Composable () -> Unit)? = null
+	protected open fun header(): (@Composable () -> Unit)? = if (isSearchShown) {
+		{
+			SearchHeader(
+				initialQuery = "",
+				hint = stringResource(R.string.search_manga),
+				isIncognito = settings.isIncognitoModeEnabled,
+				onSearch = { query ->
+					isSearchShown = false
+					if (query.isNotBlank()) {
+						router.openSearch(query.trim())
+					}
+				},
+				onClose = { isSearchShown = false },
+			)
+		}
+	} else {
+		null
+	}
 
 	/** Replaces the usual message for a list that did not load. */
 	@Composable
@@ -281,11 +303,15 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 			LibraryAction.SHARE -> onShare(manga)
 			LibraryAction.REMOVE -> onRemove(items)
 			LibraryAction.EDIT -> router.openMangaOverrideConfig(manga.first())
-			LibraryAction.MARK_READ -> confirm(R.string.mark_as_completed, R.string.mark_as_completed_prompt) {
+			LibraryAction.MARK_READ -> confirm(
+				title = R.string.mark_as_completed,
+				message = R.string.mark_as_completed_prompt,
+				action = R.string.mark_as_completed,
+			) {
 				onMarkRead(manga)
 			}
 
-			LibraryAction.FIX -> confirm(R.string.fix, R.string.manga_fix_prompt) {
+			LibraryAction.FIX -> confirm(R.string.fix, R.string.manga_fix_prompt, R.string.move_action) {
 				AutoFixService.start(requireContext(), manga.mapTo(HashSet()) { it.id })
 			}
 		}
@@ -295,13 +321,13 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 
 	protected open fun onMarkRead(manga: Set<Manga>) = Unit
 
-	protected fun confirm(title: Int, message: Int, onConfirm: () -> Unit) {
+	protected fun confirm(title: Int, message: Int, action: Int, onConfirm: () -> Unit) {
 		requireContext().showDialog(
 			title = getString(title),
 			message = getString(message),
 			actions = listOf(
 				DialogAction(getString(android.R.string.cancel)),
-				DialogAction(getString(android.R.string.ok), isPrimary = true, onClick = onConfirm),
+				DialogAction(getString(action), isPrimary = true, onClick = onConfirm),
 			),
 		)
 	}

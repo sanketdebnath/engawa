@@ -206,11 +206,11 @@
     <string name="suggestions">Suggestions</string>
     <string name="suggestions_enable">Suggest manga</string>
     <string name="suggestions_summary">Suggest manga based on your preferences</string>
-    <string name="suggestions_info">All data is only analyzed locally on this device and never sent anywhere.</string>
+    <string name="suggestions_info">All data is only analysed locally on this device and never sent anywhere.</string>
     <string name="text_suggestion_holder">Start reading manga and you will get suggestions that fit</string>
     <string name="exclude_nsfw_from_suggestions">No adult manga</string>
     <string name="enabled">Enabled</string>
-    <string name="disabled">Disabled</string>
+    <string name="disabled">Off</string>
     <string name="reset_filter">Reset filter</string>
     <string name="enter_name">Enter name</string>
     <string name="pinned_sources_only">Pinned sources only</string>
@@ -223,7 +223,7 @@
     <string name="logged_in_as">Signed in as %s</string>
     <string name="nsfw">18+</string>
     <string name="nsfw_16">16+</string>
-    <string name="various_languages">Various languages</string>
+    <string name="various_languages">Many languages</string>
     <string name="search_chapters">Find chapter</string>
     <string name="chapters_empty">No chapters in this manga</string>
     <string name="percent_string_pattern" translatable="false">%1$s%%</string>
@@ -388,7 +388,7 @@
     <string name="find_similar">Find similar</string>
     <string name="sync_settings">Sync settings</string>
     <string name="server_address">Server address</string>
-    <string name="sync_host_description">The server that keeps your history and favourites in step. Change it only to use a server of your own.</string>
+    <string name="sync_host_description">The server that keeps your history and favourites in step. The old Kotatsu server did not respond, so sync needs your own server.</string>
     <string name="ignore_ssl_errors">Ignore SSL errors</string>
     <string name="mirror_switching">Switch address by itself</string>
     <string name="mirror_switching_summary">Tries the other addresses of the site when one fails</string>
@@ -408,6 +408,7 @@
     <string name="cancel_all_downloads_confirm">All active downloads will be cancelled, partially downloaded data will be lost</string>
     <string name="remove_completed_downloads_confirm">Your downloads history will be permanently deleted. No downloaded files will be affected</string>
     <string name="text_downloads_list_holder">You don\'t have any downloads</string>
+    <string name="downloads_empty_hint">Tap the download button on a manga to read it without internet. You can follow it here.</string>
     <string name="downloads_resumed">Downloads have been resumed</string>
     <string name="downloads_paused">Downloads have been paused</string>
     <string name="downloads_removed">Downloads have been removed</string>
@@ -620,7 +621,7 @@
     <string name="pages_read_s">Pages read: %s</string>
     <string name="alternatives">Alternatives</string>
     <string name="migrate">Migrate</string>
-    <string name="migrate_confirmation">Manga \"%1$s\" from \"%2$s\" will be replaced with \"%3$s\" from \"%4$s\" in your history and favourites (if present)</string>
+    <string name="migrate_confirmation">“%1$s” from %2$s is replaced with “%3$s” from %4$s in your history and favourites. Your place is kept.</string>
     <string name="manga_migration">Manga migration</string>
     <string name="migration_completed">Migration completed</string>
     <string name="delete_read_chapters">Delete chapters you finished</string>
@@ -728,7 +729,7 @@
     <string name="fixed">Fixed successfully</string>
     <string name="no_fix_required">No fix required for \"%s\"</string>
     <string name="no_alternatives_found">No alternatives found for \"%s\"</string>
-    <string name="manga_fix_prompt">This function will find alternative sources for the selected manga. The task will take some time and will proceed in the background</string>
+    <string name="manga_fix_prompt">Engawa looks for the same manga on other sources and moves it there. Manga that still open stay where they are. This takes a while and runs in the background.</string>
     <string name="content_type_novel">Novel</string>
     <string name="content_type_manhua">Manhua</string>
     <string name="content_type_manhwa">Manhwa</string>

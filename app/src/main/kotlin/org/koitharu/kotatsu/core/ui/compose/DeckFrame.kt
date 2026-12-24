@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -58,6 +59,7 @@ private const val CARD_WIDTH_FRACTION = 0.703f
 private const val NEIGHBOUR_SCALE = 0.92f
 private val CardGap = 12.dp
 private val MaxCardHeight = 560.dp
+private val MaxActionsWidth = 480.dp
 private val ShortScreen = 440.dp
 private val TitleHeight = 42.sp
 private val MaxTitleHeight = 60.dp
@@ -121,7 +123,11 @@ fun <T> DeckFrame(
 						.fillMaxWidth(),
 				)
 				Box(Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp)) { caption(current) }
-				Box(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp)) { actions(current) }
+				Box(
+					Modifier
+						.widthIn(max = MaxActionsWidth)
+						.padding(start = 24.dp, end = 24.dp, top = 16.dp),
+				) { actions(current) }
 				DeckStrip(items, key, pagerState, thumbnail, Modifier.padding(top = 12.dp, bottom = 4.dp))
 			}
 		}
@@ -147,6 +153,7 @@ private fun <T> DeckCards(
 			pageSize = PageSize.Fixed(cardWidth),
 			beyondViewportPageCount = 1,
 			pageSpacing = CardGap,
+			flingBehavior = rememberCardFling(pagerState),
 			verticalAlignment = Alignment.CenterVertically,
 			key = { index -> key(latestItems()[index]) },
 		) { page ->

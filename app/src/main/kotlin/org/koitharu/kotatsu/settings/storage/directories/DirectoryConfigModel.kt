@@ -10,8 +10,8 @@ data class DirectoryConfigModel(
     val isAppPrivate: Boolean,
     val isAccessible: Boolean,
     val mangaCount: Int,
-    val size: Long,
     val available: Long,
+    val total: Long,
 ) : ListModel {
 
     override fun areItemsTheSame(other: ListModel): Boolean {

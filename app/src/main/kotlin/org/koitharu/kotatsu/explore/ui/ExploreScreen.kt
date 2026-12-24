@@ -334,15 +334,18 @@ private fun SourceFront(
 					covers = item.card.covers,
 					coverWidth = 142.dp,
 					modifier = Modifier
+						.grayedIf(isBroken)
 						.fillMaxWidth()
-						.padding(top = 44.dp)
-						.grayedIf(isBroken),
+						.padding(top = 44.dp, bottom = 36.dp),
 				)
 			}
 		}
 		Row(
 			modifier = Modifier
 				.align(Alignment.BottomStart)
+				.fillMaxWidth()
+				// Large text reaches up to the covers
+				.background(Brush.verticalGradient(0f to Color.Transparent, 0.25f to item.color()))
 				.padding(20.dp),
 			horizontalArrangement = Arrangement.spacedBy(12.dp),
 			verticalAlignment = Alignment.CenterVertically,

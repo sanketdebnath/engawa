@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +30,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -77,11 +82,39 @@ abstract class ComposeActivity : BaseActivity<ComposeBinding>() {
 			val glassState = remember(isGlassEnabled) {
 				if (isGlassEnabled && isGlassSupported) HazeState() else null
 			}
-			EngawaTheme(imageLoader, glassState, content)
+			EngawaTheme(imageLoader, glassState) { FadeBehindButtons(content) }
 		}
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat = insets
+}
+
+/** Keeps Android's three buttons readable above scrolling text. With gestures there is nothing to protect. */
+@Composable
+fun FadeBehindButtons(content: @Composable () -> Unit) {
+	val color = MaterialTheme.colorScheme.surface
+	val buttons = WindowInsets.tappableElement
+	Box(
+		modifier = Modifier.drawWithContent {
+			drawContent()
+			val height = buttons.getBottom(this).toFloat()
+			if (height > 0f) {
+				val top = size.height - height
+				drawRect(
+					brush = Brush.verticalGradient(
+						0f to color.copy(alpha = 0f),
+						0.35f to color.copy(alpha = 0.9f),
+						startY = top,
+						endY = size.height,
+					),
+					topLeft = Offset(0f, top),
+				)
+			}
+		},
+		propagateMinConstraints = true,
+	) {
+		content()
+	}
 }
 
 /** A bottom sheet drawn in Compose. On tablets it opens from the side, like the older sheets. */

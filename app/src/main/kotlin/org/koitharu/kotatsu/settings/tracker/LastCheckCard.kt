@@ -79,7 +79,7 @@ internal fun LastCheckCard(
 				title = stringResource(if (isChecking) R.string.checking else R.string.check_now),
 				onClick = onCheckClick,
 				modifier = Modifier.fillMaxWidth(),
-				icon = R.drawable.ic_sync,
+				icon = R.drawable.ic_refresh,
 				isEnabled = isEnabled && !isChecking,
 			)
 		}

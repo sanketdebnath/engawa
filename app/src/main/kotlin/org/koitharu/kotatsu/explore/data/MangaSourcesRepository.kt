@@ -308,7 +308,7 @@ class MangaSourcesRepository @Inject constructor(
 		observeEnabledSources(),
 		dao.observeAll().map { list -> list.associateBy { it.source } },
 		dao.observeLibraryCounts().map { list -> list.associate { it.source to it.count } },
-		coversStore.observe(),
+		observeCovers(),
 	) { sources, entities, counts, covers ->
 		// Broken sources are left out of every list, but their manga need a way out. Last, behind the working ones
 		val broken = entities.values.mapNotNull { entity ->
@@ -330,6 +330,14 @@ class MangaSourcesRepository @Inject constructor(
 			)
 		}
 	}.distinctUntilChanged()
+
+	/** A source that was never opened shows what the library holds from it. */
+	private fun observeCovers(): Flow<Map<String, List<String>>> = combine(
+		coversStore.observe(),
+		dao.observeLibraryCovers().distinctUntilChanged().map { list -> list.groupBy({ it.source }, { it.coverUrl }) },
+	) { visited, library ->
+		library.mapValues { (_, covers) -> covers.take(COVERS_PER_SOURCE) } + visited
+	}
 
 	private suspend fun setSourcesEnabledImpl(sources: Collection<MangaSource>, isEnabled: Boolean) {
 		if (sources.size == 1) { // fast path

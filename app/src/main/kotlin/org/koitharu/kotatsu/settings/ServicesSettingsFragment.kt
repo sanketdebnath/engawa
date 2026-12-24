@@ -168,7 +168,7 @@ class ServicesSettingsFragment : SettingsPageFragment(R.string.services) {
 				DisableableRow(
 					title = stringResource(R.string.services_sync),
 					support = syncSummary ?: stringResource(R.string.services_sync_needs_server),
-					icon = R.drawable.ic_sync,
+					icon = R.drawable.ic_devices,
 					isEnabled = isSyncAvailable,
 					corners = corners,
 					onClick = ::onSyncClick,

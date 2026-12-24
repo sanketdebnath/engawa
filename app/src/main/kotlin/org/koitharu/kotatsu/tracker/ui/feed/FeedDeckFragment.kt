@@ -29,7 +29,7 @@ class FeedDeckFragment : SectionFragment(), FeedListener {
 			content = content,
 			isRefreshing = isRunning,
 			menu = listOf(
-				LibraryMenuItem(stringResource(R.string.feed_check_now), R.drawable.ic_sync) { viewModel.update() },
+				LibraryMenuItem(stringResource(R.string.feed_check_now), R.drawable.ic_refresh) { viewModel.update() },
 				LibraryMenuItem(stringResource(R.string.feed_show_covers), R.drawable.ic_images, isHeaderEnabled) {
 					viewModel.setHeaderEnabled(!isHeaderEnabled)
 				},

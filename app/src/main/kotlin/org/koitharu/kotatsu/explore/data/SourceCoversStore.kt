@@ -9,7 +9,7 @@ import org.koitharu.kotatsu.core.util.ext.observeChanges
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 
-private const val COVERS_PER_SOURCE = 3
+internal const val COVERS_PER_SOURCE = 3
 
 /** A few covers from the last visit to each source, so that its card can show what is inside. */
 class SourceCoversStore(context: Context) {

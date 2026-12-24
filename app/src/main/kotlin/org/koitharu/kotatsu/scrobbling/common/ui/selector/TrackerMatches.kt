@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.compose.rememberCardFling
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import kotlin.math.absoluteValue
 
@@ -74,6 +75,7 @@ fun TrackerMatches(
 					.height(MatchesHeight),
 				contentPadding = PaddingValues(horizontal = ((maxWidth - MatchWidth) / 2).coerceAtLeast(0.dp)),
 				pageSize = PageSize.Fixed(MatchWidth),
+				flingBehavior = rememberCardFling(pagerState),
 				verticalAlignment = Alignment.CenterVertically,
 				key = { index -> latest[index].id },
 			) { page ->

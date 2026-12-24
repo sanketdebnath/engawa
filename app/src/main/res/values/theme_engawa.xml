@@ -18,7 +18,8 @@
 		<item name="colorOnPrimary">@color/engawa_onPrimary</item>
 		<item name="colorPrimaryContainer">@color/engawa_selected</item>
 		<item name="colorOnPrimaryContainer">@color/engawa_text</item>
-		<item name="colorPrimaryInverse">@color/engawa_primary</item>
+		<!-- Only messages use this, for their action. Vermilion is too faint on their ground. -->
+		<item name="colorPrimaryInverse">@color/engawa_ground</item>
 		<item name="colorSecondary">@color/engawa_text</item>
 		<item name="colorOnSecondary">@color/engawa_ground</item>
 		<item name="colorSecondaryContainer">@color/engawa_selected</item>
@@ -46,5 +47,15 @@
 		<item name="colorSurfaceContainer">@color/engawa_surface</item>
 		<item name="colorSurfaceContainerHigh">@color/engawa_raised</item>
 		<item name="colorSurfaceContainerHighest">@color/engawa_selected</item>
+		<item name="snackbarStyle">@style/Widget.Engawa.Snackbar</item>
+	</style>
+
+	<style name="Widget.Engawa.Snackbar" parent="Widget.Material3.Snackbar">
+		<item name="shapeAppearance">@style/ShapeAppearance.Engawa.Snackbar</item>
+	</style>
+
+	<style name="ShapeAppearance.Engawa.Snackbar" parent="">
+		<item name="cornerFamily">rounded</item>
+		<item name="cornerSize">26dp</item>
 	</style>
 </resources>
