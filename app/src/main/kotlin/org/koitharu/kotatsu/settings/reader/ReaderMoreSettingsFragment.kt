@@ -51,7 +51,6 @@ class ReaderMoreSettingsFragment : SettingsPageFragment(R.string.settings_reader
 					isChecked = isZoom,
 					corners = corners,
 					onChange = { prefs.edit { putBoolean(AppSettings.KEY_WEBTOON_ZOOM, it) } },
-					support = stringResource(R.string.webtoon_zoom_summary),
 				)
 			}
 			row { corners ->
@@ -83,7 +82,6 @@ class ReaderMoreSettingsFragment : SettingsPageFragment(R.string.settings_reader
 					isChecked = hasGaps,
 					corners = corners,
 					onChange = { settings.isWebtoonGapsEnabled = it },
-					support = stringResource(R.string.webtoon_gaps_summary),
 				)
 			}
 			row { corners ->
@@ -93,7 +91,6 @@ class ReaderMoreSettingsFragment : SettingsPageFragment(R.string.settings_reader
 					isChecked = hasPullGesture,
 					corners = corners,
 					onChange = { settings.isWebtoonPullGestureEnabled = it },
-					support = stringResource(R.string.enable_pull_gesture_summary),
 				)
 			}
 		}
@@ -104,7 +101,7 @@ class ReaderMoreSettingsFragment : SettingsPageFragment(R.string.settings_reader
 		val is32Bit = settingOf(AppSettings.KEY_32BIT_COLOR) { is32BitColorsEnabled }
 		val isOptimized = settingOf(AppSettings.KEY_READER_OPTIMIZE) { isReaderOptimizationEnabled }
 		val isNewEngine = settingOf(AppSettings.KEY_READER_NEW_ENGINE) { isNewReaderEngine }
-		val isMultiTask =settingOf(AppSettings.KEY_READER_MULTITASK) { isReaderMultiTaskEnabled }
+		val isMultiTask = settingOf(AppSettings.KEY_READER_MULTITASK) { isReaderMultiTaskEnabled }
 		val preload = settingOf(AppSettings.KEY_PAGES_PRELOAD) {
 			this@ReaderMoreSettingsFragment.prefs.getString(AppSettings.KEY_PAGES_PRELOAD, null) ?: PRELOAD_DEFAULT
 		}
@@ -133,16 +130,6 @@ class ReaderMoreSettingsFragment : SettingsPageFragment(R.string.settings_reader
 			}
 			row { corners ->
 				SettingSwitch(
-					key = AppSettings.KEY_READER_NEW_ENGINE,
-					title = stringResource(R.string.reader_new_engine),
-					isChecked = isNewEngine,
-					corners = corners,
-					onChange = { prefs.edit { putBoolean(AppSettings.KEY_READER_NEW_ENGINE, it) } },
-					support = stringResource(R.string.reader_new_engine_summary),
-				)
-			}
-			row { corners ->
-				SettingSwitch(
 					key = AppSettings.KEY_READER_MULTITASK,
 					title = stringResource(R.string.reader_multitask),
 					isChecked = isMultiTask,
@@ -160,6 +147,17 @@ class ReaderMoreSettingsFragment : SettingsPageFragment(R.string.settings_reader
 					corners = corners,
 					onSelect = { prefs.edit { putString(AppSettings.KEY_PAGES_PRELOAD, it) } },
 					modifier = Modifier.setting(AppSettings.KEY_PAGES_PRELOAD),
+				)
+			}
+			// Not on the board: the way back to the old engine while the new one is being proven
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_READER_NEW_ENGINE,
+					title = stringResource(R.string.reader_new_engine),
+					isChecked = isNewEngine,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_READER_NEW_ENGINE, it) } },
+					support = stringResource(R.string.reader_new_engine_summary),
 				)
 			}
 		}

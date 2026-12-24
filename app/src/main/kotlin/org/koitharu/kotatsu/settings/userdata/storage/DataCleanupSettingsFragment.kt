@@ -265,7 +265,7 @@ class DataCleanupSettingsFragment : SettingsPageFragment(R.string.free_up_space)
 			) {
 				Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
 					Text(title, style = RowTitleStyle)
-					Text(support, style = MaterialTheme.typography.bodyMedium)
+					Text(support, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
 				}
 				if (isChecked != null) {
 					CheckMark(isChecked)
@@ -365,11 +365,11 @@ class DataCleanupSettingsFragment : SettingsPageFragment(R.string.free_up_space)
 	}
 
 	private enum class CleanupItem(val key: String, @StringRes val title: Int) {
-		PAGES(AppSettings.KEY_PAGES_CACHE_CLEAR, R.string.clear_pages_cache),
-		THUMBS(AppSettings.KEY_THUMBS_CACHE_CLEAR, R.string.clear_thumbs_cache),
-		NETWORK(AppSettings.KEY_HTTP_CACHE_CLEAR, R.string.clear_network_cache),
-		SEARCH_HISTORY(AppSettings.KEY_SEARCH_HISTORY_CLEAR, R.string.clear_search_history),
-		FEED(AppSettings.KEY_UPDATES_FEED_CLEAR, R.string.clear_updates_feed),
+		PAGES(AppSettings.KEY_PAGES_CACHE_CLEAR, R.string.cleanup_pages),
+		THUMBS(AppSettings.KEY_THUMBS_CACHE_CLEAR, R.string.cleanup_covers),
+		NETWORK(AppSettings.KEY_HTTP_CACHE_CLEAR, R.string.cleanup_network),
+		SEARCH_HISTORY(AppSettings.KEY_SEARCH_HISTORY_CLEAR, R.string.cleanup_searches),
+		FEED(AppSettings.KEY_UPDATES_FEED_CLEAR, R.string.feed),
 	}
 }
 

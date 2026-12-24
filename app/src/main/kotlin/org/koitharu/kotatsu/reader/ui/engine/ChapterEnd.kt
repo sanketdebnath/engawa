@@ -25,6 +25,8 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getLocalizedTitle
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.library.ui.CoverBackdrop
+import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 
 /** A chapter that was read to its end, and the one after it. */
@@ -34,6 +36,10 @@ data class ChapterEnd(
 	val next: MangaChapter?,
 	/** 0 while the next chapter is not loaded. */
 	val nextPages: Int,
+	val isNextOnDevice: Boolean = false,
+	/** What the next chapter takes at the usual pace, 0 when that is not known. */
+	val nextMinutes: Int = 0,
+	val manga: Manga? = null,
 )
 
 internal fun findChapterEnd(
@@ -62,6 +68,7 @@ internal fun ChapterEndCard(
 	val resources = LocalResources.current
 	Surface(modifier, color = MaterialTheme.colorScheme.surface) {
 		Box(contentAlignment = Alignment.Center) {
+			CoverBackdrop(info.manga, info.manga?.coverUrl, Modifier.matchParentSize())
 			Column(
 				modifier = Modifier
 					.verticalScroll(rememberScrollState())
@@ -88,9 +95,10 @@ internal fun ChapterEndCard(
 					modifier = Modifier.semantics { heading() },
 					style = MaterialTheme.typography.headlineSmall.copy(fontSize = 34.sp, lineHeight = 38.sp),
 				)
-				if (info.nextPages > 0) {
+				val facts = nextFacts(info)
+				if (facts.isNotEmpty()) {
 					Text(
-						text = pluralStringResource(R.plurals.reader_pages, info.nextPages, info.nextPages),
+						text = facts.joinToString(),
 						style = MaterialTheme.typography.bodyLarge,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
@@ -101,7 +109,9 @@ internal fun ChapterEndCard(
 				) {
 					if (info.next != null) {
 						PrimaryButton(
-							title = stringResource(R.string.reader_read_next),
+							title = info.next.numberString()
+								?.let { stringResource(R.string.reader_read_chapter, it) }
+								?: stringResource(R.string.reader_read_next),
 							onClick = onNext,
 							modifier = Modifier.fillMaxWidth(),
 							icon = R.drawable.ic_play,
@@ -117,3 +127,10 @@ internal fun ChapterEndCard(
 		}
 	}
 }
+
+@Composable
+private fun nextFacts(info: ChapterEnd): List<String> = listOfNotNull(
+	info.nextPages.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.reader_pages, it, it) },
+	info.nextMinutes.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.reader_about_minutes, it, it) },
+	if (info.isNextOnDevice) stringResource(R.string.reader_on_device) else null,
+)

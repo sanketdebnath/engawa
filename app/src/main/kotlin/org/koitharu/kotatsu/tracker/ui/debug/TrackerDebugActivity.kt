@@ -19,9 +19,12 @@ class TrackerDebugActivity : ComposeActivity() {
 		super.onCreate(savedInstanceState)
 		setScreen {
 			val items by viewModel.content.collectAsStateWithLifecycle()
+			val retrying by viewModel.retrying.collectAsStateWithLifecycle()
 			TrackerDebugScreen(
 				items = items,
+				retrying = retrying,
 				onBack = { onBackPressedDispatcher.onBackPressed() },
+				onRetry = { viewModel.retry(it.manga) },
 				onClick = { router.openDetails(it.manga) },
 			)
 		}

@@ -1,19 +1,19 @@
 package org.koitharu.kotatsu.settings.tracker.categories
 
 import android.os.Bundle
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -30,12 +30,10 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
-import org.koitharu.kotatsu.core.ui.compose.Corners
-import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
-import org.koitharu.kotatsu.core.ui.compose.RowTitleStyle
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.util.ext.observeEvent
+import org.koitharu.kotatsu.favourites.ui.categories.CategoryTile
 
 @AndroidEntryPoint
 class TrackerCategoriesConfigSheet : ComposeSheet() {
@@ -50,7 +48,6 @@ class TrackerCategoriesConfigSheet : ComposeSheet() {
 	@Composable
 	override fun Content() {
 		val categories by viewModel.content.collectAsStateWithLifecycle()
-		val colors = MaterialTheme.colorScheme
 		SheetScaffold(
 			title = stringResource(R.string.check_these_categories),
 			footer = {
@@ -61,42 +58,48 @@ class TrackerCategoriesConfigSheet : ComposeSheet() {
 				)
 			},
 		) {
-			Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-				categories.forEachIndexed { index, category ->
-					key(category.id) {
-						val isChecked = category.isTrackingEnabled
-						PressableSurface(
-							onClick = { viewModel.toggleItem(category) },
-							corners = Corners.column(index, categories.size, 26.dp),
-							color = if (isChecked) colors.onSurface else colors.surfaceContainerHigh,
-							contentColor = if (isChecked) colors.surface else colors.onSurface,
-							modifier = Modifier
-								.fillMaxWidth()
-								.semantics {
-									role = Role.Checkbox
-									toggleableState = ToggleableState(isChecked)
-								},
-						) {
-							Row(
-								modifier = Modifier
-									.heightIn(min = 60.dp)
-									.padding(horizontal = 16.dp, vertical = 11.dp),
-								horizontalArrangement = Arrangement.spacedBy(14.dp),
-								verticalAlignment = Alignment.CenterVertically,
-							) {
-								Text(
-									text = category.title,
-									modifier = Modifier.weight(1f),
-									style = RowTitleStyle,
+			Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+				categories.entries.chunked(2).forEach { row ->
+					Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+						row.forEach { (category, covers) ->
+							key(category.id) {
+								val isChecked = category.isTrackingEnabled
+								CategoryTile(
+									title = category.title,
+									mangaCount = covers.size,
+									covers = covers,
+									isSelected = false,
+									onClick = { viewModel.toggleItem(category) },
+									modifier = Modifier
+										.weight(1f)
+										.then(if (isChecked) Modifier.checkedBorder() else Modifier)
+										.semantics {
+											role = Role.Checkbox
+											toggleableState = ToggleableState(isChecked)
+										},
+									handle = if (isChecked) {
+										{
+											Icon(
+												painter = painterResource(R.drawable.ic_check),
+												contentDescription = null,
+												modifier = Modifier.padding(end = 12.dp),
+											)
+										}
+									} else {
+										null
+									},
 								)
-								if (isChecked) {
-									Icon(painterResource(R.drawable.ic_check), contentDescription = null)
-								}
 							}
+						}
+						if (row.size == 1) {
+							Spacer(Modifier.weight(1f))
 						}
 					}
 				}
 			}
 		}
 	}
+
+	@Composable
+	private fun Modifier.checkedBorder() = border(3.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(34.dp))
 }

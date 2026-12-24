@@ -5,6 +5,13 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
+import org.koitharu.kotatsu.core.db.entity.MangaWithTags
+
+/** How many chapters the history knows for a manga. */
+class ChapterTotal(
+	@ColumnInfo(name = "manga_id") val mangaId: Long,
+	@ColumnInfo(name = "chapters") val chapters: Int,
+)
 
 @Dao
 abstract class ScrobblingDao {
@@ -17,6 +24,30 @@ abstract class ScrobblingDao {
 
 	@Query("SELECT * FROM scrobblings WHERE scrobbler = :scrobbler")
 	abstract fun observe(scrobbler: Int): Flow<List<ScrobblingEntity>>
+
+	@Query("SELECT COUNT(DISTINCT manga_id) FROM scrobblings WHERE scrobbler = :scrobbler")
+	abstract fun observeMangaCount(scrobbler: Int): Flow<Int>
+
+	@Transaction
+	@Query("SELECT manga.* FROM manga WHERE manga.manga_id IN (SELECT manga_id FROM scrobblings WHERE scrobbler = :scrobbler) LIMIT :limit")
+	abstract fun observeTracked(scrobbler: Int, limit: Int): Flow<List<MangaWithTags>>
+
+	/** Favourites and history without an entry here, read from the database so that it holds offline. */
+	@Transaction
+	@Query(
+		"""SELECT manga.* FROM manga
+		LEFT JOIN history ON history.manga_id = manga.manga_id AND history.deleted_at = 0
+		WHERE (history.manga_id IS NOT NULL OR manga.manga_id IN (SELECT manga_id FROM favourites WHERE deleted_at = 0))
+		AND manga.manga_id NOT IN (SELECT manga_id FROM scrobblings WHERE scrobbler = :scrobbler)
+		ORDER BY history.updated_at DESC LIMIT :limit""",
+	)
+	abstract fun observeUntracked(scrobbler: Int, limit: Int): Flow<List<MangaWithTags>>
+
+	@Query(
+		"""SELECT manga_id, chapters FROM history
+		WHERE deleted_at = 0 AND manga_id IN (SELECT manga_id FROM scrobblings WHERE scrobbler = :scrobbler)""",
+	)
+	abstract fun observeChapterTotals(scrobbler: Int): Flow<List<ChapterTotal>>
 
 	@Upsert
 	abstract suspend fun upsert(entity: ScrobblingEntity)

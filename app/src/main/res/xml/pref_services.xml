@@ -9,7 +9,7 @@
 		android:key="sync"
 		android:persistent="false"
 		android:summary="@string/sync_title"
-		android:title="@string/sync" />
+		android:title="@string/services_sync" />
 
 	<PreferenceScreen
 		android:enabled="false"

@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -125,15 +126,17 @@ private fun DirectoryText(item: DirectoryConfigModel, modifier: Modifier) {
 	val colors = MaterialTheme.colorScheme
 	Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
 		Text(item.title, style = MaterialTheme.typography.titleSmall)
-		Text(item.path.absolutePath, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-		Text(
-			text = stringResource(
-				R.string.available_pattern,
-				FileSize.BYTES.format(LocalContext.current, item.available),
-			),
-			style = MaterialTheme.typography.bodyMedium,
-			color = colors.onSurfaceVariant,
-		)
+		val count = if (item.mangaCount > 0) {
+			pluralStringResource(R.plurals.manga_count, item.mangaCount, item.mangaCount)
+		} else {
+			stringResource(R.string.no_manga_found)
+		}
+		val free = stringResource(R.string.size_free, FileSize.BYTES.format(LocalContext.current, item.available))
+		Text("$count, $free", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+		// The path of the app's own folder says nothing to a reader, a picked one tells two apart
+		if (!item.isAppPrivate) {
+			Text(item.path.absolutePath, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+		}
 		if (item.isDefault) {
 			Text(stringResource(R.string.download_default_directory), style = MaterialTheme.typography.labelLarge)
 		}

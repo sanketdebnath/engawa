@@ -11,7 +11,16 @@
 	<string name="reader_scroll_seconds">%1$.1f s</string>
 	<string name="reader_colors_before">Before</string>
 	<string name="reader_colors_after">After</string>
-	<string name="reader_page_failed">This page did not load</string>
+	<string name="reader_page_failed">Page %1$d did not load</string>
+	<string name="reader_preview_failed">This page did not load</string>
+	<string name="mark_as_read">Mark as read</string>
+	<string name="reader_page_loading">Loading page %1$d</string>
+	<string name="reader_read_chapter">Read chapter %1$s</string>
+	<string name="reader_on_device">on this device</string>
+	<plurals name="reader_about_minutes">
+		<item quantity="one">about %1$d minute</item>
+		<item quantity="other">about %1$d minutes</item>
+	</plurals>
 	<string name="reader_page_number">Page %1$d</string>
 	<string name="reader_chapter_finished">You finished %1$s</string>
 	<string name="reader_next_chapter">Next: %1$s</string>

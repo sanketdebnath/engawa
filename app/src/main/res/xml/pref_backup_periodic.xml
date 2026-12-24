@@ -3,18 +3,18 @@
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	xmlns:tools="http://schemas.android.com/tools"
-	android:title="@string/periodic_backups">
+	android:title="@string/backup_by_itself">
 
 	<SwitchPreferenceCompat
 		android:defaultValue="false"
 		android:key="backup_periodic"
 		android:layout="@layout/preference_toggle_header"
-		android:title="@string/periodic_backups_enable" />
+		android:title="@string/backup_by_itself" />
 
 	<Preference
 		android:dependency="backup_periodic"
 		android:key="backup_periodic_output"
-		android:title="@string/backups_output_directory" />
+		android:title="@string/backup_save_in" />
 
 	<ListPreference
 		android:defaultValue="7"
@@ -22,7 +22,7 @@
 		android:entries="@array/backup_frequency"
 		android:entryValues="@array/values_backup_frequency"
 		android:key="backup_periodic_freq"
-		android:title="@string/backup_frequency"
+		android:title="@string/backup_how_often"
 		app:useSimpleSummaryProvider="true" />
 
 	<SwitchPreferenceCompat
@@ -36,7 +36,7 @@
 		android:dependency="backup_periodic_trim"
 		android:key="backup_periodic_count"
 		android:stepSize="1"
-		android:title="@string/max_backups_count"
+		android:title="@string/backup_keep_this_many"
 		android:valueFrom="1"
 		android:valueTo="32"
 		app:defaultValue="10"
@@ -60,7 +60,7 @@
 			android:defaultValue="false"
 			android:dependency="backup_periodic"
 			android:key="backup_periodic_tg_enabled"
-			android:title="@string/send_backups_telegram" />
+			android:title="@string/backup_send_telegram" />
 
 		<EditTextPreference
 			android:dependency="backup_periodic_tg_enabled"
@@ -73,7 +73,7 @@
 			android:key="backup_periodic_tg_open"
 			android:persistent="false"
 			android:summary="@string/open_telegram_bot_summary"
-			android:title="@string/open_telegram_bot" />
+			android:title="@string/backup_open_bot" />
 
 		<Preference
 			android:dependency="backup_periodic_tg_enabled"

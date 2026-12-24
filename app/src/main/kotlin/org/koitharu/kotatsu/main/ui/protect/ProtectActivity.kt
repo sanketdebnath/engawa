@@ -15,6 +15,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
 import androidx.biometric.registerForAuthenticationResult
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,8 +40,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -63,6 +68,8 @@ import org.koitharu.kotatsu.core.util.ext.getParcelableExtraCompat
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.settings.protect.FormField
 import org.koitharu.kotatsu.settings.protect.MAX_PASSWORD_LENGTH
+
+private const val BACKDROP_ALPHA = 0.42f
 
 @AndroidEntryPoint
 class ProtectActivity :
@@ -140,7 +147,19 @@ class ProtectActivity :
 				focusRequester.requestFocus()
 			}
 		}
+		val backdrop by viewModel.backdrop.collectAsStateWithLifecycle()
 		Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+			backdrop?.let {
+				Image(
+					bitmap = it.asImageBitmap(),
+					contentDescription = null,
+					modifier = Modifier
+						.fillMaxSize()
+						.alpha(BACKDROP_ALPHA)
+						.blur(48.dp),
+					contentScale = ContentScale.Crop,
+				)
+			}
 			Column(
 				modifier = Modifier
 					.fillMaxSize()
@@ -160,7 +179,7 @@ class ProtectActivity :
 						style = MaterialTheme.typography.headlineMedium,
 					)
 					FormField(
-						label = stringResource(R.string.enter_password),
+						label = stringResource(R.string.password),
 						value = password,
 						onValueChange = {
 							password = it.take(MAX_PASSWORD_LENGTH)

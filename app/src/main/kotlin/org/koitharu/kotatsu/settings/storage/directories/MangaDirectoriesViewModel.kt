@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runInterruptible
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.computeSize
@@ -89,6 +90,8 @@ class MangaDirectoriesViewModel @Inject constructor(
         isDefault = isDefault,
         isAccessible = isReadable() && isWriteable(),
         isAppPrivate = isAppPrivate,
+        // Each manga is one file or folder here
+        mangaCount = runInterruptible(Dispatchers.IO) { listFiles().orEmpty().count { !it.isHidden } },
         size = computeSize(),
         available = StatFs(this.absolutePath).availableBytes,
     )

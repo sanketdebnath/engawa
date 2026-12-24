@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,6 +47,8 @@ import org.koitharu.kotatsu.reader.ui.ReaderContent
 import org.koitharu.kotatsu.reader.ui.ReaderState
 import org.koitharu.kotatsu.reader.ui.ReaderViewModel
 import org.koitharu.kotatsu.reader.ui.config.ReaderSettings
+import org.koitharu.kotatsu.stats.data.StatsRepository
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -67,6 +70,9 @@ class EngineReaderFragment : BaseFragment<ComposeBinding>(), PageReader, EngineH
 
 	@Inject
 	lateinit var imageLoader: ImageLoader
+
+	@Inject
+	lateinit var statsRepository: StatsRepository
 
 	private val viewModel by activityViewModels<ReaderViewModel>()
 	private val controls = FloatingBars()
@@ -128,9 +134,20 @@ class EngineReaderFragment : BaseFragment<ComposeBinding>(), PageReader, EngineH
 	override fun chapterEnd(chapterId: Long): ChapterEnd? {
 		val details by viewModel.mangaDetails.collectAsStateWithLifecycle()
 		val content by viewModel.content.collectAsStateWithLifecycle()
-		return remember(details, content, chapterId) {
+		val mangaId = details?.id
+		val timePerPage by produceState(0L, mangaId) {
+			if (mangaId != null) {
+				value = statsRepository.getTimePerPage(mangaId)
+			}
+		}
+		return remember(details, content, chapterId, timePerPage) {
 			details?.let { manga ->
-				findChapterEnd(manga.chapters, chapterId) { id -> content.pages.count { it.chapterId == id } }
+				val end = findChapterEnd(manga.chapters, chapterId) { id -> content.pages.count { it.chapterId == id } }
+				end?.copy(
+					isNextOnDevice = manga.local?.manga?.chapters?.any { it.id == end.next?.id } == true,
+					nextMinutes = TimeUnit.MILLISECONDS.toMinutes(timePerPage * end.nextPages).toInt(),
+					manga = manga.toManga(),
+				)
 			}
 		}
 	}

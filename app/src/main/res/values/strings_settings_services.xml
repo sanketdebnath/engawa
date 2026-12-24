@@ -3,4 +3,50 @@
 	<string name="discord_token_saved">Token saved and hidden</string>
 	<string name="discord_token_mask" translatable="false">••••••••</string>
 	<string name="about_tagline">A manga reader based on Kotatsu</string>
+
+	<string name="services_sync">Sync</string>
+	<string name="services_sync_needs_server">Needs your own server</string>
+	<string name="services_on">On</string>
+	<string name="services_off">Off</string>
+	<string name="services_joined">%1$s, %2$s</string>
+	<plurals name="services_manga_tracked">
+		<item quantity="one">%d manga tracked</item>
+		<item quantity="other">%d manga tracked</item>
+	</plurals>
+
+	<string name="tracker_connected">Connected</string>
+	<string name="tracker_updated_as_you_read">Updated as you read</string>
+	<string name="tracker_tracked_manga">Tracked manga</string>
+	<string name="tracker_not_tracked_yet">Not tracked yet</string>
+	<string name="tracker_match_them">Match them</string>
+	<string name="tracker_chapter_of">%1$d of %2$d</string>
+
+	<string name="backup_safe_since">Safe since %s</string>
+	<string name="backup_none_found">No backup to show</string>
+	<string name="backup_none_found_hint">This list reads your backup folder. A backup saved elsewhere can be opened with Restore.</string>
+	<string name="backup_contents">History, favorites, bookmarks, sources and settings.</string>
+	<string name="backup_now">Back up now</string>
+	<string name="backup_your_backups">Your backups</string>
+	<string name="backup_by_itself">Back up by itself</string>
+	<string name="backup_keeps">%1$s, keeps %2$d</string>
+	<string name="backup_no_folder">No folder chosen, so nothing is saved</string>
+	<string name="backup_how_often">How often</string>
+	<string name="backup_save_in">Save backups in</string>
+	<string name="backup_keep_this_many">Keep this many</string>
+	<string name="backup_send_telegram">Send a copy to Telegram</string>
+	<string name="backup_open_bot">Open the backup bot</string>
+	<string name="backup_bring_back_from">Bring back from %s</string>
+	<string name="backup_section_count">%1$s, %2$d</string>
+
+	<string name="suggestions_picked_from">Picked from what you read</string>
+	<string name="suggestions_one_genre">%s comes up most</string>
+	<string name="suggestions_two_genres">%1$s and %2$s come up most</string>
+	<string name="suggestions_tell_me">Tell me about them</string>
+
+	<string name="discord_friends_see">What your friends see</string>
+	<string name="discord_watching">Watching %s</string>
+	<string name="discord_show_reading">Show my reading</string>
+	<string name="discord_hide_adult">Hide adult manga</string>
+	<string name="discord_account">Discord account</string>
+	<string name="discord_not_connected">Not connected</string>
 </resources>

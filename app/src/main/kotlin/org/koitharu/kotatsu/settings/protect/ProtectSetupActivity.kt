@@ -15,17 +15,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
@@ -40,8 +41,9 @@ class ProtectSetupActivity : ComposeActivity() {
 
 	private val viewModel by viewModels<ProtectSetupViewModel>()
 
-	// Kept in memory only, so the password never reaches saved instance state
+	// Kept in memory only, so the passwords never reach saved instance state
 	private var password by mutableStateOf("")
+	private var repeated by mutableStateOf("")
 	private var errorMessage by mutableStateOf<String?>(null)
 	private var isBiometricChecked by mutableStateOf(false)
 
@@ -60,21 +62,19 @@ class ProtectSetupActivity : ComposeActivity() {
 		viewModel.onPasswordMismatch.observeEvent(this) {
 			errorMessage = getString(R.string.passwords_mismatch)
 		}
-		viewModel.onClearText.observeEvent(this) {
-			password = ""
-			errorMessage = null
-		}
 	}
 
-	private fun onNext() {
-		if (isPasswordLongEnough(password)) {
-			viewModel.onNextClick(password)
+	private fun canSubmit() = isPasswordLongEnough(password) && repeated.isNotEmpty()
+
+	private fun submit() {
+		if (canSubmit()) {
+			viewModel.setPassword(password, repeated)
 		}
 	}
 
 	@Composable
 	private fun SetupScreen() {
-		val isSecondStep by viewModel.isSecondStep.collectAsStateWithLifecycle()
+		val repeatFocus = remember { FocusRequester() }
 		SourceScreen(title = stringResource(R.string.protect_application), onBack = ::finish) {
 			Column(
 				modifier = Modifier
@@ -90,29 +90,31 @@ class ProtectSetupActivity : ComposeActivity() {
 						.padding(horizontal = 16.dp, vertical = 12.dp),
 					verticalArrangement = Arrangement.spacedBy(14.dp),
 				) {
-					Text(
-						text = stringResource(R.string.protect_application_subtitle),
-						style = MaterialTheme.typography.bodyLarge,
-					)
 					FormField(
-						label = stringResource(R.string.password),
+						label = stringResource(R.string.lock_new_password),
 						value = password,
 						onValueChange = {
 							password = it.take(MAX_PASSWORD_LENGTH)
 							errorMessage = null
 						},
-						support = if (isPasswordHintShown(password, isSecondStep)) {
-							stringResource(
-								if (isSecondStep) R.string.repeat_password else R.string.password_length_hint,
-							)
-						} else {
-							null
+						support = stringResource(R.string.lock_length_hint),
+						isSecret = true,
+						imeAction = ImeAction.Next,
+						onImeAction = { repeatFocus.requestFocus() },
+					)
+					FormField(
+						label = stringResource(R.string.lock_repeat_password),
+						value = repeated,
+						onValueChange = {
+							repeated = it.take(MAX_PASSWORD_LENGTH)
+							errorMessage = null
 						},
+						modifier = Modifier.focusRequester(repeatFocus),
 						error = errorMessage,
 						isSecret = true,
-						onImeAction = ::onNext,
+						onImeAction = ::submit,
 					)
-					if (isSecondStep && packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)) {
+					if (packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)) {
 						SwitchRow(
 							title = stringResource(R.string.use_fingerprint),
 							isChecked = isBiometricChecked,
@@ -125,12 +127,12 @@ class ProtectSetupActivity : ComposeActivity() {
 					}
 				}
 				PrimaryButton(
-					title = stringResource(if (isSecondStep) R.string.confirm else R.string.next),
-					onClick = ::onNext,
+					title = stringResource(R.string.lock_turn_on),
+					onClick = ::submit,
 					modifier = Modifier
 						.fillMaxWidth()
 						.padding(horizontal = 16.dp, vertical = 12.dp),
-					isEnabled = isPasswordLongEnough(password),
+					isEnabled = canSubmit(),
 				)
 			}
 		}

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -166,25 +169,43 @@ private fun RowScope.Zone(
 	) {
 		Column(
 			modifier = Modifier
+				.fillMaxSize()
 				.verticalScroll(rememberScrollState())
 				.padding(8.dp),
 			horizontalAlignment = Alignment.CenterHorizontally,
-			verticalArrangement = Arrangement.spacedBy(2.dp),
+			verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
 		) {
-			ZoneText(stringResource(R.string.tap_action), actions?.tapAction)
-			ZoneText(stringResource(R.string.long_tap_action), actions?.longTapAction)
+			actions?.tapAction?.let { ZoneIcon(it) }
+			Text(
+				text = stringResource(actions?.tapAction?.nameStringResId ?: R.string.none),
+				style = MaterialTheme.typography.labelLarge,
+				textAlign = TextAlign.Center,
+			)
+			actions?.longTapAction?.let {
+				Text(
+					text = stringResource(R.string.reader_tap_hold, stringResource(it.nameStringResId)),
+					style = MaterialTheme.typography.bodySmall,
+					textAlign = TextAlign.Center,
+				)
+			}
 		}
 	}
 }
 
 @Composable
-private fun ZoneText(label: String, action: TapAction?) {
-	Text(label, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-	Text(
-		text = stringResource(action?.nameStringResId ?: R.string.none),
-		modifier = Modifier.padding(bottom = 6.dp),
-		style = MaterialTheme.typography.labelLarge,
-		textAlign = TextAlign.Center,
+private fun ZoneIcon(action: TapAction) {
+	val icon = when (action) {
+		TapAction.PAGE_NEXT, TapAction.PAGE_PREV -> R.drawable.ic_chevron_right
+		TapAction.CHAPTER_NEXT -> R.drawable.ic_next
+		TapAction.CHAPTER_PREV -> R.drawable.ic_prev
+		TapAction.TOGGLE_UI -> R.drawable.ic_tap
+		TapAction.SHOW_MENU -> R.drawable.ic_tune
+	}
+	Icon(
+		painter = painterResource(icon),
+		contentDescription = null,
+		// There is no arrow to the left of its own
+		modifier = if (action == TapAction.PAGE_PREV) Modifier.graphicsLayer { scaleX = -1f } else Modifier,
 	)
 }
 

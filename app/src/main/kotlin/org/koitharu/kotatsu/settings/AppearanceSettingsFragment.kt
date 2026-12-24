@@ -20,6 +20,8 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -34,6 +36,7 @@ import org.koitharu.kotatsu.settings.appearance.LanguageDialog
 import org.koitharu.kotatsu.settings.appearance.ListsSettingsFragment
 import org.koitharu.kotatsu.settings.appearance.PrivacySettingsFragment
 import org.koitharu.kotatsu.settings.appearance.SettingSwitch
+import org.koitharu.kotatsu.settings.appearance.ThemePreview
 import org.koitharu.kotatsu.settings.appearance.openSettingsSubPage
 import org.koitharu.kotatsu.settings.appearance.ownName
 import org.koitharu.kotatsu.settings.compose.ChoiceRow
@@ -43,6 +46,7 @@ import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
 import org.koitharu.kotatsu.settings.compose.setting
 import org.koitharu.kotatsu.settings.nav.NavConfigFragment
+import org.koitharu.kotatsu.settings.reader.ReaderPreviewViewModel
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -51,8 +55,13 @@ class AppearanceSettingsFragment : SettingsPageFragment(R.string.appearance) {
 	@Inject
 	lateinit var activityRecreationHandle: ActivityRecreationHandle
 
+	private val previewViewModel by viewModels<ReaderPreviewViewModel>()
+
 	@Composable
 	override fun ColumnScope.Page() {
+		val lastRead by previewViewModel.lastRead.collectAsStateWithLifecycle()
+		val isAmoled = settingOf(AppSettings.KEY_THEME_AMOLED) { isAmoledTheme }
+		ThemePreview(lastRead, isAmoled)
 		ThemeChoice()
 		GeneralGroup()
 		SettingsGroup(stringResource(R.string.more)) {
@@ -170,7 +179,7 @@ class AppearanceSettingsFragment : SettingsPageFragment(R.string.appearance) {
 		}
 		val values = resources.getStringArray(R.array.details_tabs_values).toList()
 		val names = stringArrayResource(R.array.details_tabs)
-		SettingsGroup(stringResource(R.string.details)) {
+		SettingsGroup(stringResource(R.string.appearance_details_page)) {
 			row { corners ->
 				SettingSwitch(
 					key = AppSettings.KEY_COLLAPSE_DESCRIPTION,
@@ -187,7 +196,6 @@ class AppearanceSettingsFragment : SettingsPageFragment(R.string.appearance) {
 					isChecked = isPagesTab,
 					corners = corners,
 					onChange = { prefs.edit { putBoolean(AppSettings.KEY_PAGES_TAB, it) } },
-					support = stringResource(R.string.show_pages_thumbs_summary),
 				)
 			}
 			row { corners ->

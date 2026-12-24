@@ -75,6 +75,7 @@ class KitsuAuthActivity : ComposeActivity() {
 				keyboardType = KeyboardType.Email,
 				imeAction = ImeAction.Next,
 				onImeAction = { passwordFocus.requestFocus() },
+				placeholder = stringResource(R.string.sign_in_email_placeholder),
 			)
 			FormField(
 				label = stringResource(R.string.password),

@@ -55,6 +55,15 @@ class NavConfigFragment : SettingsPageFragment(R.string.main_screen) {
 		BarPreview(items)
 		NavSections(items, viewModel, Modifier.setting(AppSettings.KEY_NAV_MAIN))
 		AvailableSections(items)
+		// Only true while the bar leads to Explore
+		if (NavItem.EXPLORE in items) {
+			Text(
+				text = stringResource(R.string.settings_explore_menu_note),
+				modifier = Modifier.padding(horizontal = 4.dp),
+				style = MaterialTheme.typography.bodyMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+		}
 		BehaviourGroup()
 	}
 
@@ -178,7 +187,6 @@ class NavConfigFragment : SettingsPageFragment(R.string.main_screen) {
 					isChecked = isExitConfirmed,
 					corners = corners,
 					onChange = { prefs.edit { putBoolean(AppSettings.KEY_EXIT_CONFIRM, it) } },
-					support = stringResource(R.string.exit_confirmation_summary),
 				)
 			}
 			if (appShortcutManager.isDynamicShortcutsAvailable()) {

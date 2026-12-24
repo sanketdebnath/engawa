@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="glass">Glass bars</string>
-	<string name="glass_summary">Blur what is behind the floating bars. Needs Android 12 or newer</string>
+	<string name="glass_summary">Blur behind bars and sheets. Needs Android 12 or newer</string>
 	<string name="updated_empty">Nothing new yet</string>
 	<string name="updated_empty_hint">Manga with new chapters show up here</string>
 	<string name="deck_show_grid">Show all as a grid</string>
@@ -42,5 +42,34 @@
 	<plurals name="deck_hide_read">
 		<item quantity="one">Hide %1$d read chapter</item>
 		<item quantity="other">Hide %1$d read chapters</item>
+	</plurals>
+	<string name="empty_favourites_hint">Manga you mark with the heart wait for you here</string>
+	<string name="empty_category_title">This category is empty</string>
+	<string name="empty_category_hint">Manga you put in it show up here</string>
+	<string name="empty_local_title">Nothing saved yet</string>
+	<string name="empty_local_hint">Downloads and imported files wait here, ready without a connection</string>
+	<string name="empty_feed_title">No new chapters yet</string>
+	<string name="source_not_working">Not working right now</string>
+	<string name="source_not_working_short">Not working</string>
+	<string name="source_move_hint">Your manga here can move elsewhere</string>
+	<string name="source_move_manga">Move your manga</string>
+	<string name="source_check_hint">It takes a few seconds</string>
+	<string name="source_do_check">Do the check</string>
+	<string name="source_find_elsewhere">Find the same manga elsewhere</string>
+	<string name="source_not_added">Not added yet</string>
+	<string name="source_not_added_hint">Add it to keep it in Explore</string>
+	<string name="suggestion_reason_one">You read %1$s</string>
+	<string name="suggestion_reason_two">You read %1$s and %2$s</string>
+	<string name="empty_suggestions_title">No suggestions yet</string>
+	<string name="empty_suggestions_hint">Read a few manga and ones like them show up here</string>
+	<string name="empty_suggestions_find">Look for suggestions</string>
+	<string name="empty_suggestions_off_title">Suggestions are off</string>
+	<string name="empty_suggestions_off_hint">Turn them on to see manga like the ones you read</string>
+	<string name="empty_suggestions_turn_on">Suggestion settings</string>
+	<string name="offline_title">You are offline</string>
+	<string name="offline_read_saved">Read what is saved</string>
+	<plurals name="offline_saved_count">
+		<item quantity="one">%1$d manga is saved on this device</item>
+		<item quantity="other">%1$d manga are saved on this device</item>
 	</plurals>
 </resources>

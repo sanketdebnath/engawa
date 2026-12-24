@@ -20,8 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,7 +39,6 @@ import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
-import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.explore.data.SourcesSortOrder
 import org.koitharu.kotatsu.explore.ui.SourceMark
@@ -54,7 +53,7 @@ import org.koitharu.kotatsu.settings.sources.manage.SourcesManageFragment
 private const val MARKS_IN_CARD = 6
 
 @AndroidEntryPoint
-class SourcesSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
+class SourcesSettingsFragment : SettingsPageFragment(R.string.settings_tile_sources) {
 
 	private val viewModel by viewModels<SourcesSettingsViewModel>()
 
@@ -66,6 +65,7 @@ class SourcesSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 	@Composable
 	override fun ColumnScope.Page() {
 		ListGroup()
+		TroubleGroup()
 		AdultGroup()
 		MoreGroup()
 	}
@@ -75,20 +75,13 @@ class SourcesSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 		val order = settingOf(AppSettings.KEY_SOURCES_ORDER) { sourcesSortOrder }
 		val isGrid = settingOf(AppSettings.KEY_SOURCES_GRID) { isSourcesGridMode }
 		val isAllEnabled = settingOf(AppSettings.KEY_SOURCES_ENABLED_ALL) { isAllSourcesEnabled }
-		val enabledCount by viewModel.enabledSourcesCount.collectAsStateWithLifecycle()
 		val availableCount by viewModel.availableSourcesCount.collectAsStateWithLifecycle()
-		val resources = LocalContext.current.resources
-		val enabledSummary = if (enabledCount >= 0) {
-			resources.getQuantityStringSafe(R.plurals.items, enabledCount, enabledCount)
-		} else {
-			null
-		}
 		val availableSummary = when {
 			availableCount == 0 -> stringResource(R.string.all_sources_enabled)
 			availableCount > 0 -> stringResource(R.string.available_d, availableCount)
 			else -> null
 		}
-		ManageCard(enabledSummary)
+		ManageCard()
 		val catalogModifier = Modifier.setting(AppSettings.KEY_SOURCES_CATALOG)
 		if (isAllEnabled) {
 			DisabledRow(stringResource(R.string.sources_catalog), availableSummary, Corners(26.dp), catalogModifier)
@@ -120,7 +113,7 @@ class SourcesSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 
 	/** The added sources at a glance. Tapping it opens the screen that arranges them. */
 	@Composable
-	private fun ManageCard(countText: String?) {
+	private fun ManageCard() {
 		val sources by viewModel.enabledSources.collectAsStateWithLifecycle()
 		val cardColor = MaterialTheme.colorScheme.surfaceContainerLow
 		PressableSurface(
@@ -153,16 +146,18 @@ class SourcesSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 				Row(verticalAlignment = Alignment.CenterVertically) {
 					Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
 						Text(
-							text = stringResource(R.string.manage_sources),
+							text = if (sources.isEmpty()) {
+								stringResource(R.string.manage_sources)
+							} else {
+								pluralStringResource(R.plurals.source_count, sources.size, sources.size)
+							},
 							style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
 						)
-						if (countText != null) {
-							Text(
-								text = countText,
-								style = MaterialTheme.typography.bodyMedium,
-								color = MaterialTheme.colorScheme.onSurfaceVariant,
-							)
-						}
+						Text(
+							text = stringResource(R.string.sources_manage_hint),
+							style = MaterialTheme.typography.bodyMedium,
+							color = MaterialTheme.colorScheme.onSurfaceVariant,
+						)
 					}
 					Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
 				}
@@ -210,11 +205,9 @@ class SourcesSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 	}
 
 	@Composable
-	private fun MoreGroup() {
+	private fun TroubleGroup() {
 		val isMirrorSwitching = settingOf(AppSettings.KEY_MIRROR_SWITCHING) { isMirrorSwitchingEnabled }
-		val isAllEnabled = settingOf(AppSettings.KEY_SOURCES_ENABLED_ALL) { isAllSourcesEnabled }
-		val isLinksEnabled by viewModel.isLinksEnabled.collectAsStateWithLifecycle()
-		SettingsGroup(stringResource(R.string.more)) {
+		SettingsGroup(stringResource(R.string.source_trouble)) {
 			row { corners ->
 				Toggle(
 					R.string.mirror_switching,
@@ -224,6 +217,19 @@ class SourcesSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 					corners,
 				)
 			}
+		}
+		Text(
+			text = stringResource(R.string.broken_sources_hidden),
+			style = MaterialTheme.typography.bodyMedium,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
+	}
+
+	@Composable
+	private fun MoreGroup() {
+		val isAllEnabled = settingOf(AppSettings.KEY_SOURCES_ENABLED_ALL) { isAllSourcesEnabled }
+		val isLinksEnabled by viewModel.isLinksEnabled.collectAsStateWithLifecycle()
+		SettingsGroup(stringResource(R.string.more)) {
 			row { corners ->
 				SwitchRow(
 					title = stringResource(R.string.handle_links),

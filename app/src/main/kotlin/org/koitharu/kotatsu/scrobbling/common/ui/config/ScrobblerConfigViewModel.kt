@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.db.MangaDatabase
+import org.koitharu.kotatsu.core.db.entity.toMangaList
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
@@ -29,10 +31,13 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingStatus
 import javax.inject.Inject
 
+private const val UNTRACKED_LIMIT = 20
+
 @HiltViewModel
 class ScrobblerConfigViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
 	scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
+	db: MangaDatabase,
 ) : BaseViewModel() {
 
 	private val scrobblerService = getScrobblerService(savedStateHandle)
@@ -43,6 +48,17 @@ class ScrobblerConfigViewModel @Inject constructor(
 
 	val user = MutableStateFlow<ScrobblerUser?>(null)
 	val onLoggedOut = MutableEventFlow<Unit>()
+
+	val untracked = db.getScrobblingDao().observeUntracked(service.id, UNTRACKED_LIMIT)
+		.map { it.toMangaList() }
+		.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
+
+	/** Chapters per tracked manga, as far as the history knows them. */
+	val chapterTotals = db.getScrobblingDao().observeChapterTotals(service.id)
+		.map { totals -> totals.associate { it.mangaId to it.chapters } }
+		.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyMap())
 
 	val content = scrobbler.observeAllScrobblingInfo()
 		.onStart { loadingCounter.increment() }
@@ -85,6 +101,8 @@ class ScrobblerConfigViewModel @Inject constructor(
 		val grouped = list.groupBy { it.status }
 		val statuses = ScrobblingStatus.entries
 		val result = ArrayList<ListModel>(list.size + statuses.size)
+		// A new link has no status yet, and would otherwise be in neither list on the screen
+		result.addAll(grouped[null].orEmpty())
 		for (st in statuses) {
 			val subList = grouped[st]
 			if (subList.isNullOrEmpty()) {

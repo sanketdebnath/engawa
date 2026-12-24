@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string-array name="themes" translatable="false">
-		<item>@string/follow_system</item>
+		<item>@string/appearance_like_phone</item>
 		<item>@string/light</item>
 		<item>@string/dark</item>
 	</string-array>
@@ -89,15 +89,15 @@
 		<item>@string/bookmarks</item>
 	</string-array>
 	<string-array name="download_formats" translatable="false">
-		<item>@string/automatic</item>
-		<item>@string/single_cbz_file</item>
-		<item>@string/multiple_cbz_files</item>
+		<item>@string/format_choose_for_me</item>
+		<item>@string/format_one_file</item>
+		<item>@string/download_multiple_files</item>
 	</string-array>
 	<string-array name="tracker_frequency" translatable="false">
-		<item>@string/manual</item>
-		<item>@string/less_frequently</item>
-		<item>@string/system_default</item>
-		<item>@string/more_frequently</item>
+		<item>@string/check_by_hand</item>
+		<item>@string/check_less_often</item>
+		<item>@string/check_normal</item>
+		<item>@string/check_more_often</item>
 	</string-array>
 	<string-array name="reader_crop" translatable="false">
 		<item>@string/pages</item>
@@ -115,9 +115,9 @@
 		<item>@string/manga_with_downloaded_chapters</item>
 	</string-array>
 	<string-array name="metered_network_options" translatable="false">
-		<item>@string/allow_always</item>
-		<item>@string/ask_every_time</item>
-		<item>@string/dont_allow</item>
+		<item>@string/metered_allow</item>
+		<item>@string/metered_ask</item>
+		<item>@string/metered_never</item>
 	</string-array>
 	<string-array name="screen_orientations" translatable="false">
 		<item>@string/system_default</item>

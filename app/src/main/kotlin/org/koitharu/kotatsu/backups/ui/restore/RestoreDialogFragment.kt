@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.backups.ui.restore
 
 import android.os.Bundle
+import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -33,9 +34,6 @@ import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import java.text.DateFormat
-import java.text.SimpleDateFormat
-import java.util.Date
 
 @AndroidEntryPoint
 class RestoreDialogFragment : ComposeSheet() {
@@ -57,8 +55,16 @@ class RestoreDialogFragment : ComposeSheet() {
 		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 		val entries by viewModel.availableEntries.collectAsStateWithLifecycle()
 		val backupDate by viewModel.backupDate.collectAsStateWithLifecycle()
+		val date = backupDate
 		SheetScaffold(
-			title = stringResource(R.string.restore_backup),
+			title = if (date != null) {
+				stringResource(
+					R.string.backup_bring_back_from,
+					DateUtils.formatDateTime(requireContext(), date.time, DateUtils.FORMAT_SHOW_DATE),
+				)
+			} else {
+				stringResource(R.string.restore_backup)
+			},
 			footer = {
 				Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 					TonalButton(
@@ -69,30 +75,21 @@ class RestoreDialogFragment : ComposeSheet() {
 					PrimaryButton(
 						title = stringResource(R.string.restore),
 						onClick = ::restore,
-						modifier = Modifier.weight(1f),
+						modifier = Modifier.weight(2f),
 						isEnabled = !isLoading && entries.any { it.isChecked },
 					)
 				}
 			},
 		) {
-			val subtitle = when {
-				!isLoading -> backupDate?.formatBackupDate()
-				entries.isNotEmpty() -> stringResource(R.string.processing_)
-				else -> stringResource(R.string.loading_)
-			}
 			if (isLoading) {
 				LinearProgressIndicator(Modifier.fillMaxWidth())
-			} else {
-				SectionTiles(entries)
-			}
-			if (subtitle != null) {
 				Text(
-					text = subtitle,
+					text = stringResource(if (entries.isNotEmpty()) R.string.processing_ else R.string.loading_),
 					style = MaterialTheme.typography.bodyMedium,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
-			}
-			if (!isLoading) {
+			} else {
+				SectionTiles(entries)
 				Text(
 					text = stringResource(R.string.restore_hint),
 					style = MaterialTheme.typography.bodyLarge,
@@ -107,8 +104,9 @@ class RestoreDialogFragment : ComposeSheet() {
 		entries.chunked(COLUMNS).forEach { line ->
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 				line.forEach { item ->
+					val name = stringResource(item.titleResId)
 					ActionTile(
-						title = stringResource(item.titleResId),
+						title = item.count?.let { stringResource(R.string.backup_section_count, name, it) } ?: name,
 						icon = item.iconResId,
 						onClick = { if (item.isEnabled) viewModel.onItemClick(item) },
 						modifier = if (item.isEnabled) {
@@ -144,13 +142,6 @@ class RestoreDialogFragment : ComposeSheet() {
 			context ?: return false,
 			viewModel.uri ?: return false,
 			viewModel.getCheckedSections(),
-		)
-	}
-
-	private fun Date.formatBackupDate(): String {
-		return getString(
-			R.string.backup_date_,
-			SimpleDateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(this),
 		)
 	}
 

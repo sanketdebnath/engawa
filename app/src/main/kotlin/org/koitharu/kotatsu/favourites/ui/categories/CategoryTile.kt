@@ -124,7 +124,7 @@ private fun TileSupport(mangaCount: Int, marks: List<TileMark>, color: Color) {
 			text = if (mangaCount == 0) {
 				stringResource(R.string.empty)
 			} else {
-				pluralStringResource(R.plurals.items, mangaCount, mangaCount)
+				pluralStringResource(R.plurals.manga_count, mangaCount, mangaCount)
 			},
 			style = MaterialTheme.typography.bodyMedium,
 			color = color,

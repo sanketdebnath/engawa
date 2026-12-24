@@ -12,7 +12,7 @@
 	<string name="source_kept_front">Kept at the front</string>
 	<string name="source_caption_used">%1$s. Last used: %2$s</string>
 	<string name="source_not_opened">Not opened yet</string>
-	<string name="source_none_yet">None yet</string>
+	<string name="source_none_yet">None in your library</string>
 	<string name="source_your_manga">Your manga</string>
 	<string name="source_last_used">Last used</string>
 	<string name="source_sign_in_optional">Optional</string>

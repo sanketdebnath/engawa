@@ -2,57 +2,60 @@
 
 Date: 2026-12-24. Update this file with every pull request that changes a screen. Colours, type and shapes are in `DESIGN.md`, behaviour is in `deck-brief.md`.
 
-Every screen is in Compose and in Engawa's colours and shapes. Many do not yet show what their approved board shows.
+A screen is **done** only when the running app was put next to its approved board and matches it, with real data. **Built** means it runs but was not compared yet. **Open** means parts of the board are missing.
 
-**State:** *Good* matches its board apart from details. *Partly* has parts missing. *Shell* has the right frame, but Kotatsu's content and words.
-**Checked:** *seen* means the running app was compared with the board or the design. *Read* means only the code was compared.
+## Settings
 
-| Screen | State | Still missing or wrong | Needs | Checked |
-|---|---|---|---|---|
-| History, Favourites, On device | Good | Number of manga in each category. A cover that fails to load leaves an empty dark card | Data, layout | Seen |
-| Updated, Suggestions, Bookmarks | Partly | Why a manga is suggested | Data | Read |
-| Explore | Partly | "None yet" stands below visible covers. No card for a broken source, no "Do the check" | Fix, data | Seen |
-| Feed | Good | Its empty state is generic: a magnifier and "It's kind of empty here..." | Wording | Seen, empty only |
-| Search | Partly | Genre tiles show dark empty shapes instead of covers | Data | Seen |
-| Search in all sources, related | Good | Error text of a failed source | Wording | Read |
-| Source catalogue and its grid | Partly | Preview before adding. "Find the same manga elsewhere" when it fails | Data | Read |
-| Filter, genres | Good | Covers on genre tiles. Long names break at large font | Data, layout | Filter seen |
-| List options | Partly | Ten order chips instead of four. No quick filters switch | Layout | Seen |
-| Welcome | Good | Strip of covers | Data | Read |
-| Turning card, full Details page | Good | Short tracker label ("MAL 42 of 61") | Wording | Seen |
-| Details menu | Good | Files, statistics, tracking and delete tiles were not visible for an online manga | Check | Seen |
-| Download sheet | Partly | Starts at every chapter instead of the next 5. No size, no counts, shows a raw folder path | Data, layout | Seen |
-| Downloads | Partly | Chapter and page of the running one, changing the order, "Free up space", play button | Data, layout | Read |
-| Tracking | Partly | Plus and minus for the chapter, total, score in one row | Data, layout | Read |
-| Edit details, cover viewer, share | Partly | Joined rating row, share button on the cover, sending files | Layout, data | Read |
-| Statistics of one manga | Partly | Time as the headline, weekday bars, four figures | Data | Read |
-| Alternatives | Partly | Compact result card, "You are at 43" | Layout | Read |
-| Categories, category editor | Partly | Editor as a sheet with a cover fan and delete | Layout | Categories seen |
-| Statistics | Partly | Without data it shows a generic empty card. Weekday bars | Data, wording | Seen, empty only |
-| Import, page picker | Good | Shorter wording | Wording | Read |
-| Reader | Good | Page number in loading and error texts | Wording | Seen |
-| Chapter end | Partly | Blurred cover, reading time, whether the next one is on the device | Data, layout | Read |
-| Settings overview | Shell | Generic icons and feature names instead of live figures and pictures. Long titles | Data, wording | Seen |
-| Reader settings | Shell | Page preview at the top, "Behind the page" as a row of choices, plain words | Layout, wording | Seen |
-| Appearance, lists | Shell | Preview of the theme and of covers, plain words | Layout, wording | Appearance seen |
-| Sources settings | Partly | Group "When a source has trouble", "Hide sources that stop working", plain words | Data, wording | Seen |
-| New chapters | Shell | Card with the last check, covers and "Check now" | Data, wording | Seen |
-| Notifications settings, update log | Shell | Sample notification, log grouped by check | Data | Read |
-| Downloads settings | Shell | "840 MB on this phone" with covers and free space | Data, wording | Seen |
-| Storage and network | Partly | Biggest manga, free space, plain words | Data, wording | Seen |
-| Tracking and services | Shell | Coloured card of the connected tracker with its covers, coloured logos | Layout, data | Seen |
-| Backup and restore | Shell | "Safe since 20 December", the list of backups, counts when restoring | Data, wording | Backup seen |
-| Suggestions and Discord settings | Shell | The genres they come from, preview of what friends see | Data | Read |
-| Privacy, app lock | Partly | Setup on one screen, blurred cover behind the lock | Layout | Privacy seen |
-| Main screen settings | Good | Plain words | Wording | Seen |
-| Sign-ins (Kitsu, sync, Discord) | Partly | Sync as one form | Layout | Kitsu seen |
-| Tracker account | Partly | Library manga that are not tracked | Data | Read |
-| About, changelog, update | Partly | Headline and feature rows | Data | About seen |
-| Dialogs | Good | Freed space, kept reading position, error headline | Data, wording | Seen |
-| Notifications | Partly | "Read" and "Mark as read" | Layout | Read |
-| Widgets | Good | Never seen on a home screen | Check | Read |
-| Tablet | Good | Seen only as a phone in landscape in this check | Check | Partly |
-| Launcher icon, start screen | Shell | Still Kotatsu's cat | Artwork | Seen |
+| Screen | State | Differs from the board on purpose |
+|---|---|---|
+| Overview | Done | Statistics shows bars only when reading time is recorded |
+| Reader, controls, screen | Done | Five backgrounds instead of three. "Zoomed" instead of "Original", because it enlarges |
+| Webtoon and memory | Built | Has the switch for the page engine |
+| Appearance | Done | Light, dark and black instead of the wallpaper palette |
+| Lists and covers | Done | |
+| Main screen | Done | Keeps the remove buttons and the Continue button setting |
+| Privacy | Done | Four screenshot choices |
+| App lock and its setup | Built | Android does not allow pictures of these. The backdrop is a few pixels of the last cover, never of an adult one |
+| Sources | Done | No switch for broken sources, because they are always hidden. A sentence says so |
+| New chapters | Done | The real choices are by hand, less often, normal and more often |
+| Check log | Done | Grouped by day, because only the last check of each manga is stored |
+| Categories to check | Done | |
+| Notifications | Open | This page only exists below Android 8. Above it the system page opens |
+| Downloads | Done | "One CBZ" and "CBZ per chapter" instead of a folder |
+| Folders | Done | |
+| Storage and network | Done | |
+| Free up space | Done | Also counts chapters |
+| Tracking and services | Done | Without a connected account. The card of a connected tracker is built |
+| Tracker account | Built | Needs a real sign-in |
+| Backup | Done | Without a backup. The list of backups is built |
+| Back up by itself | Done | Six intervals |
+| Restore | Built | Needs a real backup file |
+| Suggestions | Done | |
+| Discord | Done | "Watching", because that is what Discord shows |
+| Sign-ins for sync, Kitsu and Discord | Built | Need real accounts |
+| About, what is new, update | Built | No version has been released yet |
+
+## Everything else
+
+| Screen | State | Missing |
+|---|---|---|
+| History, Favourites, On device, Feed | Done | Empty states and the number of manga in each category |
+| Turning card, Details | Done | Short labels |
+| Reader | Done | |
+| Chapter end, page error, page loading | Built | |
+| New chapter notifications | Built | "Read" and "Mark as read" were added |
+| Updated, Suggestions, Bookmarks | Open | Why a manga is suggested |
+| Explore and source lists | Open | Broken sources, website check, looking elsewhere |
+| Search, filter, genres, list options | Open | Covers on tiles, fewer orders |
+| Download sheet, downloads | Open | Next 5, sizes, what runs now |
+| Tracking, alternatives, move, delete | Open | Score row, chapter totals, freed space |
+| Statistics, one manga's statistics | Open | Time as the headline, weekday bars |
+| Categories, category editor | Open | Cover fan and delete in the editor |
+| Edit details, cover viewer, share, import | Open | Rating row, share buttons |
+| Recent widget | Done | |
+| Shelf widget | Built | Not seen on a home screen |
+| Tablet | Built | Settings were seen in landscape |
+| Launcher icon, start screen | Open | Still Kotatsu's cat. Part of the rename |
 
 ## Still Android views, on purpose
 

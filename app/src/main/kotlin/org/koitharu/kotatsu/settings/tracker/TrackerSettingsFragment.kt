@@ -58,7 +58,7 @@ import org.koitharu.kotatsu.tracker.work.TrackerNotificationHelper
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class TrackerSettingsFragment : SettingsPageFragment(R.string.check_for_new_chapters) {
+class TrackerSettingsFragment : SettingsPageFragment(R.string.new_chapters) {
 
 	private val viewModel by viewModels<TrackerSettingsViewModel>()
 	private val dozeHelper = DozeHelper(this)
@@ -83,17 +83,16 @@ class TrackerSettingsFragment : SettingsPageFragment(R.string.check_for_new_chap
 	@Composable
 	override fun ColumnScope.Page() {
 		val isEnabled = settingOf(AppSettings.KEY_TRACKER_ENABLED) { isTrackerEnabled }
-		SettingsGroup(null) {
-			row { corners ->
-				Toggle(
-					R.string.check_new_chapters_title,
-					null,
-					AppSettings.KEY_TRACKER_ENABLED,
-					isEnabled,
-					corners,
-				)
-			}
-		}
+		val lastCheck by viewModel.lastCheck.collectAsStateWithLifecycle()
+		val isChecking by viewModel.isChecking.collectAsStateWithLifecycle()
+		LastCheckCard(
+			lastCheck = lastCheck,
+			isEnabled = isEnabled,
+			isChecking = isChecking,
+			onEnabledChange = { prefs.edit { putBoolean(AppSettings.KEY_TRACKER_ENABLED, it) } },
+			onCheckClick = viewModel::checkNow,
+			modifier = Modifier.setting(AppSettings.KEY_TRACKER_ENABLED),
+		)
 		Frequency(isEnabled)
 		SourcesGroup(isEnabled)
 		NewChaptersGroup(isEnabled)
@@ -149,14 +148,15 @@ class TrackerSettingsFragment : SettingsPageFragment(R.string.check_for_new_chap
 	private fun SourcesGroup(isEnabled: Boolean) {
 		val sources = settingOf(AppSettings.KEY_TRACK_SOURCES) { trackSources }
 		val isWifiOnly = settingOf(AppSettings.KEY_TRACKER_WIFI_ONLY) { isTrackerWifiOnly }
-		val categories by viewModel.categoriesCount.collectAsStateWithLifecycle()
+		val categories by viewModel.categories.collectAsStateWithLifecycle()
 		val names = stringArrayResource(R.array.track_sources)
 		val values = stringArrayResource(R.array.values_track_sources).toList()
 		val sourcesSummary = values.indices
 			.filter { values[it] in sources }
 			.joinToString { names[it] }
 			.ifEmpty { stringResource(R.string.dont_check) }
-		val categoriesSummary = categories?.let { stringResource(R.string.enabled_d_of_d, it[0], it[1]) }
+		val noCategories = stringResource(R.string.no_categories)
+		val categoriesSummary = categories?.let { names -> names.joinToString().ifEmpty { noCategories } }
 		SettingsGroup(stringResource(R.string.what_to_check)) {
 			row { corners ->
 				val modifier = Modifier.setting(AppSettings.KEY_TRACK_SOURCES)
@@ -178,7 +178,7 @@ class TrackerSettingsFragment : SettingsPageFragment(R.string.check_for_new_chap
 			}
 			row { corners ->
 				val modifier = Modifier.setting(AppSettings.KEY_TRACK_CATEGORIES)
-				val title = stringResource(R.string.favourites_categories)
+				val title = stringResource(R.string.only_these_categories)
 				if (isEnabled && AppSettings.TRACK_FAVOURITES in sources) {
 					LinkRow(
 						title = title,
@@ -220,7 +220,7 @@ class TrackerSettingsFragment : SettingsPageFragment(R.string.check_for_new_chap
 		SettingsGroup(stringResource(R.string.when_something_is_new)) {
 			row { corners ->
 				val modifier = Modifier.setting(AppSettings.KEY_NOTIFICATIONS_SETTINGS)
-				val title = stringResource(R.string.notifications_settings)
+				val title = stringResource(R.string.sound_and_notifications)
 				if (isEnabled) {
 					LinkRow(
 						title = title,

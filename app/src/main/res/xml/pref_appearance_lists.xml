@@ -13,7 +13,7 @@
     <org.koitharu.kotatsu.settings.utils.SliderPreference
         android:key="grid_size"
         android:stepSize="5"
-        android:title="@string/grid_size"
+        android:title="@string/appearance_cover_size"
         android:valueFrom="50"
         android:valueTo="150"
         app:defaultValue="100" />

@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,7 +72,15 @@ fun Cover(
 			onError = { isFailed = true },
 			onSuccess = { isFailed = false },
 		)
-		if (isFailed && titleOnError != null) {
+		if (isFailed && titleOnError == null) {
+			// Small covers have no room for a title, but an empty box looks broken
+			Text(
+				text = manga.title.firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty(),
+				modifier = Modifier.clearAndSetSemantics { },
+				style = MaterialTheme.typography.titleLarge,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+		} else if (isFailed && titleOnError != null) {
 			Text(
 				text = titleOnError,
 				modifier = Modifier.padding(16.dp),

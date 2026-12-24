@@ -4,11 +4,17 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -17,8 +23,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
@@ -37,7 +46,9 @@ import org.koitharu.kotatsu.core.ui.compose.DISABLED_ALPHA
 import org.koitharu.kotatsu.core.ui.compose.DialogButton
 import org.koitharu.kotatsu.core.ui.compose.EngawaDialog
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
+import org.koitharu.kotatsu.library.ui.Cover
 import org.koitharu.kotatsu.scrobbling.discord.ui.DiscordAuthActivity
+import org.koitharu.kotatsu.settings.DiscordBrandColor
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
 import org.koitharu.kotatsu.settings.compose.setting
@@ -52,10 +63,12 @@ class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
 		val isEnabled = settingOf(AppSettings.KEY_DISCORD_RPC) { isDiscordRpcEnabled }
 		val isSkipNsfw = settingOf(AppSettings.KEY_DISCORD_RPC_SKIP_NSFW) { isDiscordRpcSkipNsfw }
 		val tokenState by viewModel.tokenState.collectAsStateWithLifecycle()
+		val preview by viewModel.preview.collectAsStateWithLifecycle()
+		preview?.let { PreviewCard(it) }
 		SettingsGroup(null) {
 			row { corners ->
 				SwitchRow(
-					title = stringResource(R.string.discord_rpc),
+					title = stringResource(R.string.discord_show_reading),
 					isChecked = isEnabled,
 					corners = corners,
 					onChange = { prefs.edit().putBoolean(AppSettings.KEY_DISCORD_RPC, it).apply() },
@@ -65,12 +78,11 @@ class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
 			}
 			row { corners ->
 				SwitchRow(
-					title = stringResource(R.string.disable_nsfw),
+					title = stringResource(R.string.discord_hide_adult),
 					isChecked = isSkipNsfw,
 					corners = corners,
 					onChange = { prefs.edit().putBoolean(AppSettings.KEY_DISCORD_RPC_SKIP_NSFW, it).apply() },
 					modifier = Modifier.setting(AppSettings.KEY_DISCORD_RPC_SKIP_NSFW),
-					support = stringResource(R.string.rpc_skip_nsfw_summary),
 					isEnabled = isEnabled,
 					color = MaterialTheme.colorScheme.surfaceContainerLow,
 				)
@@ -80,11 +92,50 @@ class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
 	}
 
 	@Composable
+	private fun PreviewCard(preview: PresencePreview) {
+		Surface(
+			modifier = Modifier.fillMaxWidth(),
+			shape = RoundedCornerShape(38.dp),
+			color = DiscordBrandColor,
+			contentColor = Color.White,
+		) {
+			Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+				Text(stringResource(R.string.discord_friends_see), style = MaterialTheme.typography.titleSmall)
+				Row(
+					horizontalArrangement = Arrangement.spacedBy(16.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					Cover(
+						manga = preview.manga,
+						coverUrl = preview.manga.coverUrl,
+						modifier = Modifier
+							.size(72.dp, 104.dp)
+							.clip(RoundedCornerShape(18.dp)),
+					)
+					Column(Modifier.weight(1f)) {
+						Text(
+							text = stringResource(R.string.discord_watching, stringResource(R.string.app_name)),
+							style = MaterialTheme.typography.titleMedium,
+						)
+						Text(preview.manga.title, style = MaterialTheme.typography.bodyMedium)
+						if (preview.chapter != null) {
+							Text(
+								text = stringResource(R.string.chapter_d_of_d, preview.chapter, preview.chaptersTotal),
+								style = MaterialTheme.typography.bodyMedium,
+							)
+						}
+					}
+				}
+			}
+		}
+	}
+
+	@Composable
 	private fun TokenRow(state: TokenState, isEnabled: Boolean, corners: Corners) {
 		var isOpen by rememberSaveable { mutableStateOf(false) }
 		val notice = discordTokenNotice(state)
 		ActionRow(
-			title = stringResource(R.string.discord_token),
+			title = stringResource(R.string.discord_account),
 			corners = corners,
 			onClick = { if (isEnabled) isOpen = true },
 			modifier = Modifier

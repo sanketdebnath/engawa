@@ -44,7 +44,6 @@ class ReaderScreenSettingsFragment : SettingsPageFragment(R.string.settings_read
 					isChecked = isFullscreen,
 					corners = corners,
 					onChange = { prefs.edit { putBoolean(AppSettings.KEY_READER_FULLSCREEN, it) } },
-					support = stringResource(R.string.reader_fullscreen_summary),
 				)
 			}
 			row { corners ->
@@ -85,7 +84,6 @@ class ReaderScreenSettingsFragment : SettingsPageFragment(R.string.settings_read
 					isChecked = hasChapterToast,
 					corners = corners,
 					onChange = { prefs.edit { putBoolean(AppSettings.KEY_READER_CHAPTER_TOAST, it) } },
-					support = stringResource(R.string.reader_chapter_toast_summary),
 				)
 			}
 			row { corners ->
@@ -95,7 +93,6 @@ class ReaderScreenSettingsFragment : SettingsPageFragment(R.string.settings_read
 					isChecked = hasPageNumbers,
 					corners = corners,
 					onChange = { prefs.edit { putBoolean(AppSettings.KEY_PAGES_NUMBERS, it) } },
-					support = stringResource(R.string.show_pages_numbers_summary),
 				)
 			}
 		}

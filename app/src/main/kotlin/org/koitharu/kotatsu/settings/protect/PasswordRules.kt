@@ -13,6 +13,3 @@ fun isValidEmail(email: String) = regexEmail.matches(email)
 /** Both values have to be trimmed, as they are sent that way. */
 fun canSignInToKitsu(email: String, password: String) =
 	isValidEmail(email) && password.length >= MIN_KITSU_PASSWORD_LENGTH
-
-/** The hint stays in the second step, where it asks to repeat the password. */
-fun isPasswordHintShown(password: String, isSecondStep: Boolean) = isSecondStep || !isPasswordLongEnough(password)

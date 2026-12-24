@@ -35,6 +35,9 @@ abstract class StatsDao {
 	@Query("SELECT COUNT(*) FROM stats WHERE manga_id = :mangaId")
 	abstract fun observeRowCount(mangaId: Long): Flow<Int>
 
+	@Query("SELECT * FROM stats WHERE started_at >= :fromDate")
+	abstract suspend fun findSince(fromDate: Long): List<StatsEntity>
+
 	@Upsert
 	abstract suspend fun upsert(entity: StatsEntity)
 

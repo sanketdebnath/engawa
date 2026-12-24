@@ -1,13 +1,7 @@
 package org.koitharu.kotatsu.settings.protect
 
-import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.security.PasswordHasher
 import org.koitharu.kotatsu.core.ui.BaseViewModel
@@ -21,32 +15,21 @@ class ProtectSetupViewModel @Inject constructor(
 	private val settings: AppSettings,
 ) : BaseViewModel() {
 
-	private val firstPassword = MutableStateFlow<String?>(null)
-
-	val isSecondStep = firstPassword.map {
-		it != null
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, false)
 	val onPasswordSet = MutableEventFlow<Unit>()
 	val onPasswordMismatch = MutableEventFlow<Unit>()
-	val onClearText = MutableEventFlow<Unit>()
 
 	val isBiometricEnabled
 		get() = settings.isBiometricProtectionEnabled
 
-	fun onNextClick(password: String) {
-		if (firstPassword.value == null) {
-			firstPassword.value = password
-			onClearText.call(Unit)
-		} else {
-			if (firstPassword.value == password) {
-				launchLoadingJob(Dispatchers.Default) {
-					settings.appPassword = PasswordHasher.hash(password)
-					settings.isAppPasswordNumeric = password.isNumeric()
-					onPasswordSet.call(Unit)
-				}
-			} else {
-				onPasswordMismatch.call(Unit)
-			}
+	fun setPassword(password: String, repeated: String) {
+		if (password != repeated) {
+			onPasswordMismatch.call(Unit)
+			return
+		}
+		launchLoadingJob(Dispatchers.Default) {
+			settings.appPassword = PasswordHasher.hash(password)
+			settings.isAppPasswordNumeric = password.isNumeric()
+			onPasswordSet.call(Unit)
 		}
 	}
 

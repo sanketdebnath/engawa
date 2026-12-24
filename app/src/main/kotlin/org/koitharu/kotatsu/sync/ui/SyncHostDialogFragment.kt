@@ -62,7 +62,7 @@ class SyncHostDialogFragment : ComposeSheet() {
 				) {
 					TonalButton(title = stringResource(android.R.string.cancel), onClick = ::dismiss)
 					PrimaryButton(
-						title = stringResource(android.R.string.ok),
+						title = stringResource(R.string.save),
 						onClick = { save(address) },
 						modifier = Modifier.weight(1f),
 					)
@@ -71,7 +71,7 @@ class SyncHostDialogFragment : ComposeSheet() {
 		) {
 			Text(stringResource(R.string.sync_host_description), style = MaterialTheme.typography.bodyMedium)
 			FormField(
-				label = stringResource(R.string.sync_server),
+				label = stringResource(R.string.address),
 				value = address,
 				onValueChange = { address = it },
 				error = if (isAcceptableAddress(address)) {

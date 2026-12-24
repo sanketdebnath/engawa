@@ -9,6 +9,7 @@ data class DirectoryConfigModel(
     val isDefault: Boolean,
     val isAppPrivate: Boolean,
     val isAccessible: Boolean,
+    val mangaCount: Int,
     val size: Long,
     val available: Long,
 ) : ListModel {

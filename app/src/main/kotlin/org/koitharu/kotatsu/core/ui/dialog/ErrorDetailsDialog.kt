@@ -13,8 +13,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.github.AppUpdateRepository
@@ -26,8 +28,10 @@ import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.ext.copyToClipboard
 import org.koitharu.kotatsu.core.util.ext.getCauseUrl
+import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
 import org.koitharu.kotatsu.core.util.ext.requireSerializable
+import java.net.SocketTimeoutException
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -48,8 +52,15 @@ class ErrorDetailsDialog : ComposeSheet() {
 	override fun Content() {
 		val url = exception.getCauseUrl()?.takeIf { it.isHttpUrl() }
 		val isUpdateAvailable = appUpdateRepository.isUpdateAvailable
+		val host = url?.toUri()?.host
+		val sentence = if (exception is SocketTimeoutException && host != null) {
+			stringResource(R.string.error_timeout, host)
+		} else {
+			exception.getDisplayMessage(LocalResources.current)
+		}
+		val technical = listOfNotNull(exception.javaClass.simpleName, exception.message).joinToString(": ")
 		SheetScaffold(
-			title = stringResource(R.string.error_details),
+			title = stringResource(if (url != null) R.string.error_headline_page else R.string.error_occurred),
 			footer = {
 				Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
 					// Only one button can be the primary one, and updating is the better fix
@@ -81,6 +92,7 @@ class ErrorDetailsDialog : ComposeSheet() {
 				}
 			},
 		) {
+			Text(sentence, style = MaterialTheme.typography.bodyLarge)
 			Surface(
 				modifier = Modifier.fillMaxWidth(),
 				shape = RoundedCornerShape(18.dp),
@@ -89,7 +101,7 @@ class ErrorDetailsDialog : ComposeSheet() {
 			) {
 				SelectionContainer {
 					Text(
-						text = exception.message.orEmpty(),
+						text = technical,
 						modifier = Modifier.padding(16.dp),
 						style = MaterialTheme.typography.bodyMedium,
 					)

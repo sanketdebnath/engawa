@@ -12,10 +12,27 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.stats.domain.StatsPeriod
 import org.koitharu.kotatsu.stats.domain.StatsRecord
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.NavigableMap
 import java.util.TreeMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+
+/** A session belongs to the day on which it began. Sessions outside of the days are left out. */
+internal fun List<StatsEntity>.sumByDay(today: LocalDate, days: Int, zone: ZoneId): List<Long> {
+	val result = LongArray(days)
+	for (session in this) {
+		val date = Instant.ofEpochMilli(session.startedAt).atZone(zone).toLocalDate()
+		val index = days - 1 - ChronoUnit.DAYS.between(date, today)
+		if (index in 0L until days) {
+			result[index.toInt()] += session.duration
+		}
+	}
+	return result.asList()
+}
 
 class StatsRepository @Inject constructor(
 	private val settings: AppSettings,
@@ -48,6 +65,14 @@ class StatsRepository @Inject constructor(
 			result += other
 		}
 		return result
+	}
+
+	/** Milliseconds read on each of the last [days], today at the end. */
+	suspend fun getDailyReadingTime(days: Int): List<Long> {
+		val zone = ZoneId.systemDefault()
+		val today = LocalDate.now(zone)
+		val fromDate = today.minusDays(days - 1L).atStartOfDay(zone).toInstant().toEpochMilli()
+		return db.getStatsDao().findSince(fromDate).sumByDay(today, days, zone)
 	}
 
 	suspend fun getTimePerPage(mangaId: Long): Long = db.withTransaction {

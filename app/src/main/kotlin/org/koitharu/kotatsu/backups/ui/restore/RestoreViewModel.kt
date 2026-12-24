@@ -7,8 +7,16 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runInterruptible
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.DecodeSequenceMode
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.decodeToSequence
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.koitharu.kotatsu.backups.data.model.BackupIndex
 import org.koitharu.kotatsu.backups.domain.BackupSection
 import org.koitharu.kotatsu.core.nav.AppRouter
@@ -42,6 +50,7 @@ class RestoreViewModel @Inject constructor(
 	}
 
 	private suspend fun loadBackupInfo() {
+		val counts = EnumMap<BackupSection, Int>(BackupSection::class.java)
 		val sections = runInterruptible(Dispatchers.IO) {
 			if (uri == null) throw FileNotFoundException()
 			ZipInputStream(contentResolver.openInputStream(uri)).use { stream ->
@@ -53,6 +62,8 @@ class RestoreViewModel @Inject constructor(
 						result.add(s)
 						if (s == BackupSection.INDEX) {
 							backupDate.value = stream.readDate()
+						} else {
+							stream.countItems(s)?.let { counts[s] = it }
 						}
 					}
 					stream.closeEntry()
@@ -69,9 +80,40 @@ class RestoreViewModel @Inject constructor(
 				section = entry,
 				isChecked = true,
 				isEnabled = true,
+				count = counts[entry],
 			)
 		}
 	}
+
+	/** Counts without restoring. A section that cannot be read gets no number and can still be chosen. */
+	@OptIn(ExperimentalSerializationApi::class)
+	private fun InputStream.countItems(section: BackupSection): Int? = runCatching {
+		val items = Json.decodeToSequence(this, JsonElement.serializer(), DecodeSequenceMode.ARRAY_WRAPPED)
+		when (section) {
+			BackupSection.HISTORY,
+			BackupSection.CATEGORIES,
+			BackupSection.SOURCES,
+			-> items.count()
+
+			// A manga is listed once for each of its categories
+			BackupSection.FAVOURITES -> items.mapTo(HashSet()) {
+				it.jsonObject.getValue("manga_id").jsonPrimitive.long
+			}.size
+
+			// Bookmarks are grouped by manga
+			BackupSection.BOOKMARKS -> items.sumOf { it.jsonObject.getValue("bookmarks").jsonArray.size }
+
+			BackupSection.INDEX,
+			BackupSection.SETTINGS,
+			BackupSection.SETTINGS_READER_GRID,
+			BackupSection.SCROBBLING,
+			BackupSection.STATS,
+			BackupSection.SAVED_FILTERS,
+			-> null
+		}
+	}.onFailure {
+		it.printStackTraceDebug()
+	}.getOrNull()
 
 	fun onItemClick(item: BackupSectionModel) {
 		val map = availableEntries.value.associateByTo(EnumMap(BackupSection::class.java)) { it.section }

@@ -29,7 +29,7 @@
 		android:dependency="suggestions"
 		android:key="suggestions_notifications"
 		android:summary="@string/suggestions_notifications_summary"
-		android:title="@string/notifications_enable" />
+		android:title="@string/suggestions_tell_me" />
 
 	<org.koitharu.kotatsu.settings.utils.MultiAutoCompleteTextViewPreference
 		android:dependency="suggestions"
