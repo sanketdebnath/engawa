@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
@@ -53,6 +55,8 @@ import org.koitharu.kotatsu.settings.search.SettingsSearchViewModel
 import org.koitharu.kotatsu.settings.sources.SourcesSettingsFragment
 import org.koitharu.kotatsu.settings.tracker.TrackerSettingsFragment
 import org.koitharu.kotatsu.settings.userdata.BackupsSettingsFragment
+
+private val TWO_COLUMNS_WIDTH = 300.dp
 
 @AndroidEntryPoint
 class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
@@ -145,20 +149,24 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 
 	@Composable
 	private fun EntryGrid(entries: List<Entry>) {
-		// Not a lazy grid: the page already scrolls
-		Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-			entries.chunked(2).forEach { pair ->
-				Row(
-					modifier = Modifier.height(IntrinsicSize.Min),
-					horizontalArrangement = Arrangement.spacedBy(8.dp),
-				) {
-					pair.forEach { entry ->
-						Tile(
-							entry,
-							Modifier
-								.weight(1f)
-								.fillMaxHeight(),
-						)
+		BoxWithConstraints {
+			// Half the width would break words in the narrow pane of a tablet, and with large letters
+			val columns = if (maxWidth / LocalDensity.current.fontScale < TWO_COLUMNS_WIDTH) 1 else 2
+			// Not a lazy grid: the page already scrolls
+			Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+				entries.chunked(columns).forEach { row ->
+					Row(
+						modifier = Modifier.height(IntrinsicSize.Min),
+						horizontalArrangement = Arrangement.spacedBy(8.dp),
+					) {
+						row.forEach { entry ->
+							Tile(
+								entry,
+								Modifier
+									.weight(1f)
+									.fillMaxHeight(),
+							)
+						}
 					}
 				}
 			}

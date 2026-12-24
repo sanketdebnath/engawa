@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -154,7 +154,8 @@ abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragm
 						.imePadding()
 						.verticalScroll(rememberScrollState())
 						.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
-						.navigationBarsPadding(),
+						// Only the bottom, the outer column already keeps clear of the sides
+						.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
 					verticalArrangement = Arrangement.spacedBy(22.dp),
 				) {
 					Page()
