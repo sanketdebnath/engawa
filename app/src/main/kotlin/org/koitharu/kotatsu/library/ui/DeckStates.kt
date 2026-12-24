@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -31,6 +33,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
@@ -56,6 +61,48 @@ private val MinHeightWithCard = 420.dp
 fun LoadingMark(modifier: Modifier = Modifier) {
 	Box(modifier, contentAlignment = Alignment.Center) {
 		LoadingIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
+	}
+}
+
+/** The shape of a Deck whose list is still on its way, so that nothing jumps when it arrives. */
+@Composable
+fun LoadingDeck(modifier: Modifier = Modifier) {
+	val colors = MaterialTheme.colorScheme
+	Column(
+		modifier = modifier
+			.fillMaxSize()
+			.padding(horizontal = 24.dp)
+			.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+		horizontalAlignment = Alignment.CenterHorizontally,
+	) {
+		// The same shares of the height as the Deck: card, caption, actions and the strip of small covers
+		Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+			Box(
+				Modifier
+					.heightIn(max = 392.dp)
+					.aspectRatio(274f / 392f, matchHeightConstraintsFirst = true)
+					.background(colors.surfaceContainerHigh, DeckCardShape),
+			)
+		}
+		Box(
+			Modifier
+				.padding(top = 16.dp)
+				.size(200.dp, 24.dp)
+				.background(colors.surfaceContainerHigh, CircleShape),
+		)
+		Box(
+			Modifier
+				.padding(top = 10.dp)
+				.size(130.dp, 16.dp)
+				.background(colors.surfaceContainerLow, CircleShape),
+		)
+		Box(
+			Modifier
+				.padding(top = 20.dp, bottom = 76.dp)
+				.fillMaxWidth()
+				.height(64.dp)
+				.background(colors.surfaceContainerHigh, CircleShape),
+		)
 	}
 }
 
@@ -166,7 +213,7 @@ internal fun OutlinedDeck(
 		Icon(
 			painter = painterResource(icon),
 			contentDescription = null,
-			modifier = Modifier.size(80.dp),
+			modifier = Modifier.size(88.dp),
 			tint = MaterialTheme.colorScheme.onSurfaceVariant,
 		)
 	}
@@ -208,11 +255,15 @@ private fun DeckMessage(
 				Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
 				Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
 			}
-			if (action != null) {
-				PrimaryButton(action, onAction, Modifier.fillMaxWidth())
-			}
-			if (secondaryAction != null) {
-				TonalButton(secondaryAction, onSecondaryAction, Modifier.fillMaxWidth())
+			if (action != null || secondaryAction != null) {
+				Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+					if (action != null) {
+						PrimaryButton(action, onAction, Modifier.fillMaxWidth())
+					}
+					if (secondaryAction != null) {
+						TonalButton(secondaryAction, onSecondaryAction, Modifier.fillMaxWidth())
+					}
+				}
 			}
 		}
 	}

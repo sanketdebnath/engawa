@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.RowTitleStyle
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.main.ui.barIcon
@@ -76,7 +77,7 @@ private fun SectionRow(item: NavItem, corners: Corners, viewModel: NavConfigView
 		) {
 			Icon(painterResource(item.barIcon(isSelected = false)), contentDescription = null)
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-				Text(title, style = MaterialTheme.typography.titleSmall)
+				Text(title, style = RowTitleStyle)
 				if (hint != 0) {
 					Text(
 						text = stringResource(hint),

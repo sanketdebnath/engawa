@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
@@ -74,7 +75,11 @@ fun TrackedChapter(chapter: Int) {
 	Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
 		Text(
 			text = chapter.toString(),
-			style = MaterialTheme.typography.headlineSmall.copy(fontSize = 62.sp, lineHeight = 64.sp),
+			style = MaterialTheme.typography.displaySmall.copy(
+				fontSize = 76.sp,
+				lineHeight = 78.sp,
+				letterSpacing = (-0.03).em,
+			),
 		)
 		Text(
 			text = stringResource(R.string.sheet_track_chapter),

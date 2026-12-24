@@ -1,39 +1,34 @@
 package org.koitharu.kotatsu.reader.ui
 
 import android.app.Activity
-import android.content.DialogInterface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
-import org.koitharu.kotatsu.core.ui.dialog.setCheckbox
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.DialogSwitch
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 
 /** Asks whether to keep this manga out of history. Without an answer the reader closes. */
 internal fun Activity.askForIncognitoMode(onAnswer: (isIncognito: Boolean, dontAskAgain: Boolean) -> Unit) {
-	buildAlertDialog(this, isCentered = true) {
-		var dontAskAgain = false
-		val listener = DialogInterface.OnClickListener { _, which ->
-			if (which == DialogInterface.BUTTON_NEUTRAL) {
-				finishAfterTransition()
-			} else {
-				onAnswer(which == DialogInterface.BUTTON_POSITIVE, dontAskAgain)
-			}
-		}
-		setCheckbox(R.string.dont_ask_again, dontAskAgain) { _, isChecked ->
-			dontAskAgain = isChecked
-		}
-		setIcon(R.drawable.ic_incognito)
-		setTitle(R.string.incognito_mode)
-		setMessage(R.string.incognito_mode_hint_nsfw)
-		setPositiveButton(R.string.incognito, listener)
-		setNegativeButton(R.string.disable, listener)
-		setNeutralButton(android.R.string.cancel, listener)
-		setOnCancelListener { finishAfterTransition() }
-		setCancelable(true)
-	}.show()
+	var dontAskAgain by mutableStateOf(false)
+	showDialog(
+		title = getString(R.string.incognito_mode),
+		message = getString(R.string.incognito_mode_hint_nsfw),
+		actions = listOf(
+			DialogAction(getString(android.R.string.cancel)) { finishAfterTransition() },
+			DialogAction(getString(R.string.disable)) { onAnswer(false, dontAskAgain) },
+			DialogAction(getString(R.string.incognito), isPrimary = true) { onAnswer(true, dontAskAgain) },
+		),
+		onCancel = { finishAfterTransition() },
+	) {
+		DialogSwitch(getString(R.string.dont_ask_again), dontAskAgain) { dontAskAgain = it }
+	}
 }
 
 /** Whether a foldable device is open, flat or partly. */

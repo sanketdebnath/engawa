@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.reader.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -121,6 +122,7 @@ fun ReaderActions(
 			icon = mode?.icon ?: R.drawable.ic_reader_ltr,
 			label = stringResource(R.string.read_mode),
 			onClick = { controller.show(ReaderOverlay.READ_MODES) },
+			modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
 			isEnabled = mode != null,
 		)
 		if (ReaderControl.SCREEN_ROTATION in controls) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -99,7 +100,12 @@ fun TagsCatalogScreen(
 						}
 					}
 					items(catalog.tags, key = { "tag_" + it.title }) { tag ->
-						GenreTile(tag, selection.choiceOf(tag), onClick = { onTagClick(tag) })
+						GenreTile(
+							genre = tag,
+							choice = selection.choiceOf(tag),
+							onClick = { onTagClick(tag) },
+							modifier = Modifier.heightIn(min = 132.dp),
+						)
 					}
 					when {
 						catalog.isLoading -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {

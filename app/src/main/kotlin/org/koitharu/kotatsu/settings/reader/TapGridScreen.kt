@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koitharu.kotatsu.R
@@ -76,12 +77,17 @@ fun TapGridScreen(viewModel: ReaderTapGridConfigViewModel, onBack: () -> Unit) {
 				modifier = Modifier
 					.weight(1f)
 					.padding(horizontal = 16.dp),
-				verticalArrangement = Arrangement.spacedBy(3.dp),
+				verticalArrangement = Arrangement.spacedBy(4.dp),
 			) {
-				TapGridArea.entries.chunked(COLUMNS).forEach { areas ->
-					Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-						areas.forEach { area ->
+				val rows = TapGridArea.entries.chunked(COLUMNS)
+				rows.forEachIndexed { row, areas ->
+					Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+						areas.forEachIndexed { column, area ->
+							// The four zones in the corners of the screen are rounder
+							val isCorner = (row == 0 || row == rows.lastIndex) &&
+								(column == 0 || column == areas.lastIndex)
 							Zone(
+								corner = if (isCorner) 30.dp else 12.dp,
 								actions = content[area],
 								onTap = {
 									selectedArea = area
@@ -135,13 +141,14 @@ fun TapGridScreen(viewModel: ReaderTapGridConfigViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun RowScope.Zone(
+	corner: Dp,
 	actions: ReaderTapGridConfigViewModel.TapActions?,
 	onTap: () -> Unit,
 	onLongTap: () -> Unit,
 ) {
 	val colors = MaterialTheme.colorScheme
 	val tint = actions?.tapAction?.let { Color(it.color).copy(alpha = TINT_ALPHA) } ?: Color.Transparent
-	val shape = RoundedCornerShape(20.dp)
+	val shape = RoundedCornerShape(corner)
 	Surface(
 		modifier = Modifier
 			.weight(1f)

@@ -9,10 +9,11 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.fragment.app.FragmentResultListener
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getParcelableExtraCompat
 import org.koitharu.kotatsu.core.util.ext.observeEvent
@@ -66,11 +67,11 @@ class SyncAuthActivity : ComposeActivity(), FragmentResultListener {
 	}
 
 	private fun onError(error: Throwable) {
-		MaterialAlertDialogBuilder(this)
-			.setTitle(R.string.error)
-			.setMessage(error.getDisplayMessage(resources))
-			.setNegativeButton(R.string.close, null)
-			.show()
+		showDialog(
+			title = getString(R.string.error),
+			message = error.getDisplayMessage(resources),
+			actions = listOf(DialogAction(getString(R.string.close))),
+		)
 	}
 
 	private fun onTokenReceived(authResult: SyncAuthResult) {

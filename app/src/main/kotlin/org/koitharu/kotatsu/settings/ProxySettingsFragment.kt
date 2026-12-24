@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.ViewModel
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,10 +37,12 @@ import okhttp3.Request
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.network.BaseHttpClient
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
@@ -269,12 +270,11 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 	}
 
 	private fun showTestResult(error: Throwable?) {
-		MaterialAlertDialogBuilder(requireContext())
-			.setTitle(R.string.proxy)
-			.setMessage(error?.getDisplayMessage(resources) ?: getString(R.string.connection_ok))
-			.setPositiveButton(android.R.string.ok, null)
-			.setCancelable(true)
-			.show()
+		requireContext().showDialog(
+			title = getString(R.string.proxy),
+			message = error?.getDisplayMessage(resources) ?: getString(R.string.connection_ok),
+			actions = listOf(DialogAction(getString(android.R.string.ok), isPrimary = true)),
+		)
 	}
 }
 

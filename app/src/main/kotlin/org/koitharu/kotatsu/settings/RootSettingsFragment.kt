@@ -1,12 +1,20 @@
 package org.koitharu.kotatsu.settings
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -131,8 +139,92 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 		) + debugEntries()
 
 		SearchButton()
-		EntryGroup(pages)
+		EntryGrid(pages)
 		EntryGroup(other)
+	}
+
+	@Composable
+	private fun EntryGrid(entries: List<Entry>) {
+		// Not a lazy grid: the page already scrolls
+		Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+			entries.chunked(2).forEach { pair ->
+				Row(
+					modifier = Modifier.height(IntrinsicSize.Min),
+					horizontalArrangement = Arrangement.spacedBy(8.dp),
+				) {
+					pair.forEach { entry ->
+						Tile(
+							entry,
+							Modifier
+								.weight(1f)
+								.fillMaxHeight(),
+						)
+					}
+				}
+			}
+		}
+	}
+
+	@Composable
+	private fun Tile(entry: Entry, modifier: Modifier) {
+		val colors = MaterialTheme.colorScheme
+		PressableSurface(
+			onClick = entry.onClick,
+			corners = Corners(32.dp),
+			color = colors.surfaceContainerLow,
+			contentColor = colors.onSurface,
+			modifier = modifier,
+		) {
+			Column(
+				modifier = Modifier
+					.heightIn(min = 168.dp)
+					.padding(16.dp),
+				verticalArrangement = Arrangement.SpaceBetween,
+			) {
+				Box(Modifier.height(70.dp), contentAlignment = Alignment.CenterStart) {
+					if (entry.icon == R.drawable.ic_appearance) Swatches() else IconArt(entry.icon)
+				}
+				Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+					Text(entry.title, style = MaterialTheme.typography.titleMedium)
+					if (entry.support != null) {
+						Text(
+							text = entry.support,
+							style = MaterialTheme.typography.bodySmall,
+							color = colors.onSurfaceVariant,
+						)
+					}
+				}
+			}
+		}
+	}
+
+	@Composable
+	private fun IconArt(icon: Int) {
+		Box(
+			modifier = Modifier
+				.size(60.dp)
+				.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(22.dp)),
+			contentAlignment = Alignment.Center,
+		) {
+			Icon(painterResource(icon), contentDescription = null, Modifier.size(30.dp))
+		}
+	}
+
+	/** The palette, fanned like the covers elsewhere. */
+	@Composable
+	private fun Swatches() {
+		val colors = MaterialTheme.colorScheme
+		Row(horizontalArrangement = Arrangement.spacedBy((-22).dp)) {
+			listOf(colors.primary, colors.onSurface, colors.surfaceContainerHighest).forEach { swatch ->
+				Box(
+					Modifier
+						.size(52.dp, 70.dp)
+						.background(colors.surfaceContainerLow, RoundedCornerShape(18.dp))
+						.padding(4.dp)
+						.background(swatch, RoundedCornerShape(14.dp)),
+				)
+			}
+		}
 	}
 
 	@Composable
@@ -146,12 +238,17 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 			Row(
 				modifier = Modifier
 					.heightIn(min = 56.dp)
-					.padding(horizontal = 20.dp, vertical = 12.dp),
-				horizontalArrangement = Arrangement.spacedBy(14.dp),
+					.padding(horizontal = 18.dp, vertical = 12.dp),
+				horizontalArrangement = Arrangement.spacedBy(12.dp),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-				Icon(painterResource(R.drawable.ic_search), contentDescription = null)
-				Text(stringResource(R.string.settings_search_hint), style = MaterialTheme.typography.bodyLarge)
+				val muted = MaterialTheme.colorScheme.onSurfaceVariant
+				Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = muted)
+				Text(
+					text = stringResource(R.string.settings_search_hint),
+					style = MaterialTheme.typography.bodyLarge,
+					color = muted,
+				)
 			}
 		}
 	}

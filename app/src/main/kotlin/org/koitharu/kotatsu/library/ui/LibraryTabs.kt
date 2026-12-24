@@ -30,8 +30,8 @@ import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerViewModel
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListViewModel
 import org.koitharu.kotatsu.favourites.ui.list.NO_ID
-import org.koitharu.kotatsu.history.ui.HistoryListMenuProvider
 import org.koitharu.kotatsu.history.ui.HistoryListViewModel
+import org.koitharu.kotatsu.history.ui.confirmClearHistory
 import org.koitharu.kotatsu.list.ui.config.ListConfigSection
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
@@ -62,7 +62,7 @@ class HistoryDeckFragment : LibraryFragment() {
 			LibraryMenuItem(stringResource(R.string.statistics), R.drawable.ic_timelapse) { router.openStatistic() }
 				.takeIf { isStatsEnabled },
 			LibraryMenuItem(stringResource(R.string.clear_history), R.drawable.ic_delete_all) {
-				HistoryListMenuProvider(requireContext(), router, viewModel).showClearHistoryDialog()
+				requireContext().confirmClearHistory(viewModel)
 			},
 		)
 	}

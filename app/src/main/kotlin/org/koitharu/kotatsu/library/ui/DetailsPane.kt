@@ -66,7 +66,7 @@ internal fun DetailsPane(
 			.windowInsetsPadding(
 				WindowInsets.systemBars.only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
 			)
-			.padding(top = 12.dp, end = 16.dp, bottom = 12.dp)
+			.padding(top = 20.dp, end = 20.dp, bottom = 20.dp)
 			.width(width.dp)
 			.fillMaxHeight(),
 		shape = RoundedCornerShape(40.dp),

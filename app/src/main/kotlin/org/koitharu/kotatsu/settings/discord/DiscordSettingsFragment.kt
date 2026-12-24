@@ -63,7 +63,6 @@ class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
 					color = MaterialTheme.colorScheme.surfaceContainerLow,
 				)
 			}
-			row { corners -> TokenRow(tokenState.first, isEnabled, corners) }
 			row { corners ->
 				SwitchRow(
 					title = stringResource(R.string.disable_nsfw),
@@ -76,6 +75,7 @@ class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
 					color = MaterialTheme.colorScheme.surfaceContainerLow,
 				)
 			}
+			row { corners -> TokenRow(tokenState.first, isEnabled, corners) }
 		}
 	}
 

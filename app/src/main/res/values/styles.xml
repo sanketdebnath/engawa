@@ -17,13 +17,6 @@
 		<item name="buttonBarNeutralButtonStyle">@style/Widget.Kotatsu.Button.Dialog.Tonal</item>
 	</style>
 
-	<!-- The Material centered overlay would bring back its own buttons and type, so it is not used -->
-	<style name="ThemeOverlay.Kotatsu.AlertDialog.Centered">
-		<item name="materialAlertDialogTitlePanelStyle">@style/MaterialAlertDialog.Material3.Title.Panel.CenterStacked</item>
-		<item name="materialAlertDialogTitleIconStyle">@style/MaterialAlertDialog.Material3.Title.Icon.CenterStacked</item>
-		<item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.Kotatsu.Title.Centered</item>
-	</style>
-
 	<style name="AlertDialog.Kotatsu" parent="MaterialAlertDialog.Material3">
 		<item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
 		<item name="shapeAppearance">@style/ShapeAppearance.Kotatsu.Dialog</item>
@@ -37,12 +30,6 @@
 	<style name="MaterialAlertDialog.Kotatsu.Title" parent="MaterialAlertDialog.Material3.Title.Text">
 		<item name="android:textAppearance">@style/TextAppearance.Kotatsu.DialogTitle</item>
 		<item name="android:textColor">?attr/colorOnSurface</item>
-	</style>
-
-	<style name="MaterialAlertDialog.Kotatsu.Title.Centered">
-		<item name="android:layout_gravity">center</item>
-		<item name="android:gravity">center</item>
-		<item name="android:textAlignment">gravity</item>
 	</style>
 
 	<style name="MaterialAlertDialog.Kotatsu.Body" parent="MaterialAlertDialog.Material3.Body.Text">

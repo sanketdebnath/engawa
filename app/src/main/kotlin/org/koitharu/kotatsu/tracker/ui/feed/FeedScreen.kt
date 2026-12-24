@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koitharu.kotatsu.R
@@ -200,7 +201,7 @@ private fun UpdatedCovers(items: List<MangaListModel>, listener: FeedListener) {
 			modifier = Modifier
 				.padding(horizontal = 20.dp)
 				.semantics { heading() },
-			style = MaterialTheme.typography.titleLarge,
+			style = MaterialTheme.typography.titleSmall.copy(fontSize = 20.sp, lineHeight = 24.sp),
 		)
 		LazyRow(
 			contentPadding = PaddingValues(horizontal = 16.dp),
@@ -244,7 +245,7 @@ private fun UpdatedCover(item: MangaListModel, onClick: () -> Unit, onLongClick:
 						.fillMaxWidth()
 						.height(48.dp),
 					shape = CircleShape,
-					color = colors.surfaceContainerLow.copy(alpha = 0.92f),
+					color = colors.surfaceContainerLow.copy(alpha = 0.84f),
 					contentColor = colors.onSurface,
 				) {
 					Row(

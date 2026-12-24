@@ -161,10 +161,10 @@ private fun Thumbnail(item: MangaListModel, isCurrent: Boolean, onClick: () -> U
 			Box(
 				Modifier
 					.align(Alignment.TopEnd)
-					.offset(x = (-6).dp, y = 3.dp)
+					.offset(x = (-4).dp, y = 2.dp)
 					.background(MaterialTheme.colorScheme.surface, CircleShape)
 					.padding(3.dp)
-					.size(10.dp)
+					.size(12.dp)
 					.background(MaterialTheme.colorScheme.onSurface, CircleShape),
 			)
 		}

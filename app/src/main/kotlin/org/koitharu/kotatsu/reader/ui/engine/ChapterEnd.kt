@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getLocalizedTitle
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
@@ -85,7 +86,7 @@ internal fun ChapterEndCard(
 						)
 					},
 					modifier = Modifier.semantics { heading() },
-					style = MaterialTheme.typography.headlineSmall,
+					style = MaterialTheme.typography.headlineSmall.copy(fontSize = 34.sp, lineHeight = 38.sp),
 				)
 				if (info.nextPages > 0) {
 					Text(
@@ -103,6 +104,7 @@ internal fun ChapterEndCard(
 							title = stringResource(R.string.reader_read_next),
 							onClick = onNext,
 							modifier = Modifier.fillMaxWidth(),
+							icon = R.drawable.ic_play,
 						)
 					}
 					TonalButton(

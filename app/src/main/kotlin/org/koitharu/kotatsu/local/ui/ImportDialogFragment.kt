@@ -5,26 +5,39 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.os.OpenDocumentTreeHelper
-import org.koitharu.kotatsu.core.ui.compose.ActionRow
 import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.local.data.LocalStorageManager
 import javax.inject.Inject
+
+private val ArchiveColor = Color(0xFF2B4F86)
+private val FolderColor = Color(0xFF1D6B4D)
 
 @AndroidEntryPoint
 class ImportDialogFragment : ComposeSheet() {
@@ -51,38 +64,65 @@ class ImportDialogFragment : ComposeSheet() {
 				)
 			},
 		) {
-			Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+			Row(
+				modifier = Modifier.height(IntrinsicSize.Max),
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+			) {
+				val tile = Modifier
+					.weight(1f)
+					.fillMaxHeight()
 				Choice(
 					title = R.string.comics_archive,
 					description = R.string.comics_archive_import_description,
 					icon = R.drawable.ic_file_zip,
-					corners = Corners.column(0, 2, 26.dp),
+					color = ArchiveColor,
+					modifier = tile,
 				) { importFileCall.tryLaunch(arrayOf("*/*")) }
 				Choice(
 					title = R.string.folder_with_images,
 					description = R.string.folder_with_images_import_description,
 					icon = R.drawable.ic_folder_file,
-					corners = Corners.column(1, 2, 26.dp),
+					color = FolderColor,
+					modifier = tile,
 				) { importDirCall.tryLaunch(null) }
 			}
 		}
 	}
 
 	@Composable
-	private fun Choice(title: Int, description: Int, icon: Int, corners: Corners, launch: () -> Boolean) {
+	private fun Choice(
+		title: Int,
+		description: Int,
+		icon: Int,
+		color: Color,
+		modifier: Modifier,
+		launch: () -> Boolean,
+	) {
 		val context = LocalContext.current
-		ActionRow(
-			title = stringResource(title),
-			corners = corners,
+		PressableSurface(
 			onClick = {
 				if (!launch()) {
 					Toast.makeText(context, R.string.operation_not_supported, Toast.LENGTH_SHORT).show()
 				}
 			},
-			support = stringResource(description),
-			color = MaterialTheme.colorScheme.surfaceContainerHigh,
-			leading = { Icon(painterResource(icon), contentDescription = null) },
-		)
+			corners = Corners(34.dp),
+			color = color,
+			contentColor = Color.White,
+			modifier = modifier,
+		) {
+			Column(
+				modifier = Modifier
+					.heightIn(min = 230.dp)
+					.padding(horizontal = 18.dp, vertical = 20.dp),
+				verticalArrangement = Arrangement.SpaceBetween,
+			) {
+				Icon(painterResource(icon), contentDescription = null, Modifier.size(56.dp))
+				Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+					Text(stringResource(title), style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp))
+					Text(stringResource(description), style = MaterialTheme.typography.bodyMedium)
+				}
+			}
+		}
 	}
 
 	private fun startImport(uris: Collection<Uri>) {

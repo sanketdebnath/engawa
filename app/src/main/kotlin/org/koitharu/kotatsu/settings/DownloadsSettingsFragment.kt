@@ -110,7 +110,7 @@ class DownloadsSettingsFragment : SettingsPageFragment(R.string.downloads) {
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 		)
 		if (dozeHelper.isAvailable) {
-			SettingsGroup(null) {
+			SettingsGroup(stringResource(R.string.if_downloads_stop)) {
 				row { corners ->
 					LinkRow(
 						title = stringResource(R.string.disable_battery_optimization),

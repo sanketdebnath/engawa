@@ -24,7 +24,8 @@ import org.koitharu.kotatsu.core.nav.ReaderIntent
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.os.AppShortcutManager
 import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
-import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.copyToClipboard
@@ -118,13 +119,16 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 
 	override fun onTitleClick() {
 		val title = viewModel.getMangaOrNull()?.title?.takeIf { it.isNotEmpty() } ?: return
-		buildAlertDialog(this) {
-			setMessage(title)
-			setNegativeButton(R.string.close, null)
-			setPositiveButton(androidx.preference.R.string.copy) { _, _ ->
-				copyToClipboard(getString(R.string.content_type_manga), title)
-			}
-		}.show()
+		showDialog(
+			title = null,
+			message = title,
+			actions = listOf(
+				DialogAction(getString(R.string.close)),
+				DialogAction(getString(androidx.preference.R.string.copy), isPrimary = true) {
+					copyToClipboard(getString(R.string.content_type_manga), title)
+				},
+			),
+		)
 	}
 
 	override fun onAuthorClick(author: String) {
@@ -263,12 +267,14 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 	}
 
 	private fun confirmDelete(manga: Manga) {
-		buildAlertDialog(this) {
-			setTitle(R.string.delete_manga)
-			setMessage(getString(R.string.text_delete_local_manga, manga.title))
-			setPositiveButton(R.string.delete) { _, _ -> viewModel.deleteLocal() }
-			setNegativeButton(android.R.string.cancel, null)
-		}.show()
+		showDialog(
+			title = getString(R.string.delete_manga),
+			message = getString(R.string.text_delete_local_manga, manga.title),
+			actions = listOf(
+				DialogAction(getString(android.R.string.cancel)),
+				DialogAction(getString(R.string.delete), isPrimary = true) { viewModel.deleteLocal() },
+			),
+		)
 	}
 
 	private fun onMangaRemoved(manga: Manga) {

@@ -52,7 +52,7 @@ import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.settings.SettingsActivity
 import javax.inject.Inject
 
-/** A page of settings drawn in Compose, with its own header. [SettingsActivity] hides its bar for it. */
+/** A page of settings drawn in Compose, with its own header. */
 abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragment() {
 
 	@Inject

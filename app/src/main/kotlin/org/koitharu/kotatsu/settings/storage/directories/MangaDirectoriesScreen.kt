@@ -1,6 +1,8 @@
 package org.koitharu.kotatsu.settings.storage.directories
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,10 +10,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -29,7 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
-import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.settings.sources.catalog.SourceScreen
 
@@ -49,18 +54,16 @@ fun MangaDirectoriesScreen(
 		LazyColumn(
 			modifier = Modifier.fillMaxSize(),
 			contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 24.dp),
-			verticalArrangement = Arrangement.spacedBy(3.dp),
+			verticalArrangement = Arrangement.spacedBy(22.dp),
 		) {
-			itemsIndexed(items, key = { _, item -> item.path.absolutePath }) { index, item ->
-				DirectoryCard(item, Corners.column(index, items.size, 26.dp), onRemoveClick)
+			items(items, key = { it.path.absolutePath }) { item ->
+				DirectoryCard(item, Corners(34.dp), onRemoveClick)
 			}
 			item("add") {
-				PrimaryButton(
+				TonalButton(
 					title = stringResource(R.string.folders_add),
 					onClick = onAddClick,
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(top = 19.dp),
+					modifier = Modifier.fillMaxWidth(),
 					icon = R.drawable.ic_add,
 				)
 			}
@@ -82,12 +85,19 @@ private fun DirectoryCard(
 		shape = corners.toShape(),
 		color = colors.surfaceContainerLow,
 	) {
-		Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+		Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 			Row(
 				horizontalArrangement = Arrangement.spacedBy(14.dp),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-				Icon(painterResource(R.drawable.ic_storage), contentDescription = null)
+				Box(
+					modifier = Modifier
+						.size(56.dp)
+						.background(colors.secondaryContainer, RoundedCornerShape(20.dp)),
+					contentAlignment = Alignment.Center,
+				) {
+					Icon(painterResource(R.drawable.ic_storage), contentDescription = null, Modifier.size(28.dp))
+				}
 				DirectoryText(item, Modifier.weight(1f))
 				if (item.isDefault) {
 					Icon(painterResource(R.drawable.ic_check), contentDescription = null)
@@ -100,7 +110,9 @@ private fun DirectoryCard(
 			}
 			LinearProgressIndicator(
 				progress = { (item.size.toFloat() / item.available.coerceAtLeast(1)).coerceIn(0f, 1f) },
-				modifier = Modifier.fillMaxWidth(),
+				modifier = Modifier
+					.fillMaxWidth()
+					.height(12.dp),
 				color = colors.onSurface,
 				trackColor = colors.secondaryContainer,
 			)

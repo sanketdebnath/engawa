@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.library.ui.Cover
@@ -64,7 +65,7 @@ fun AlternativesScreen(manga: Manga, state: AlternativesState, listener: Alterna
 		LazyColumn(
 			modifier = Modifier.fillMaxSize(),
 			contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 24.dp),
-			verticalArrangement = Arrangement.spacedBy(12.dp),
+			verticalArrangement = Arrangement.spacedBy(22.dp),
 		) {
 			item(key = "manga") {
 				MovedManga(manga, state.current?.mangaModel?.title ?: manga.title, state.current?.mangaModel?.coverUrl)
@@ -175,7 +176,6 @@ private fun Moving() {
 @Composable
 private fun MovedManga(manga: Manga, title: String, coverUrl: String?) {
 	Row(
-		modifier = Modifier.padding(bottom = 10.dp),
 		horizontalArrangement = Arrangement.spacedBy(18.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
@@ -189,7 +189,7 @@ private fun MovedManga(manga: Manga, title: String, coverUrl: String?) {
 		Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
 			Text(
 				text = title,
-				style = MaterialTheme.typography.headlineSmall,
+				style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 28.sp),
 				maxLines = 4,
 				overflow = TextOverflow.Ellipsis,
 			)

@@ -48,8 +48,9 @@ import kotlinx.coroutines.flow.emptyFlow
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.os.VoiceInputContract
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
 import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
-import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.util.ext.resolve
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.library.ui.DeckCardViewModel
@@ -260,11 +261,12 @@ private fun LibraryMatches(
 }
 
 private fun confirmClearHistory(context: Context, viewModel: SearchSuggestionViewModel) {
-	buildAlertDialog(context, isCentered = true) {
-		setTitle(R.string.clear_search_history)
-		setIcon(R.drawable.ic_clear_all)
-		setMessage(R.string.text_clear_search_history_prompt)
-		setNegativeButton(android.R.string.cancel, null)
-		setPositiveButton(R.string.clear) { _, _ -> viewModel.clearSearchHistory() }
-	}.show()
+	context.showDialog(
+		title = context.getString(R.string.clear_search_history),
+		message = context.getString(R.string.text_clear_search_history_prompt),
+		actions = listOf(
+			DialogAction(context.getString(android.R.string.cancel)),
+			DialogAction(context.getString(R.string.clear), isPrimary = true) { viewModel.clearSearchHistory() },
+		),
+	)
 }

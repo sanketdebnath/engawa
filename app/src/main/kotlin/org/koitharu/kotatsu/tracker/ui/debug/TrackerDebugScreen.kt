@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.RowTitleStyle
 import org.koitharu.kotatsu.library.ui.Cover
 import org.koitharu.kotatsu.library.ui.EmptyDeck
 import org.koitharu.kotatsu.library.ui.LoadingMark
@@ -116,7 +117,7 @@ private fun TrackRow(item: TrackDebugItem, corners: Corners, onClick: () -> Unit
 					}
 					Text(
 						text = item.manga.title,
-						style = MaterialTheme.typography.titleSmall,
+						style = RowTitleStyle,
 						maxLines = 1,
 						overflow = TextOverflow.Ellipsis,
 					)

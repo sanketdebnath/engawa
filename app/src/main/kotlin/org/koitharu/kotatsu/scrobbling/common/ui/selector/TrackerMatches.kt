@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
@@ -112,7 +113,11 @@ private fun MatchCaption(item: ScrobblerManga, isLinked: Boolean) {
 		horizontalAlignment = Alignment.CenterHorizontally,
 		verticalArrangement = Arrangement.spacedBy(4.dp),
 	) {
-		Text(item.name, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+		Text(
+			text = item.name,
+			style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 28.sp),
+			textAlign = TextAlign.Center,
+		)
 		for (line in support) {
 			Text(
 				text = line,

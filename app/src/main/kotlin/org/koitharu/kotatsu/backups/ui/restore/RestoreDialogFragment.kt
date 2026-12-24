@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
@@ -27,9 +26,11 @@ import org.koitharu.kotatsu.core.ui.compose.ActionTile
 import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
 import org.koitharu.kotatsu.core.ui.compose.DISABLED_ALPHA
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import java.text.DateFormat
@@ -91,6 +92,13 @@ class RestoreDialogFragment : ComposeSheet() {
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
 			}
+			if (!isLoading) {
+				Text(
+					text = stringResource(R.string.restore_hint),
+					style = MaterialTheme.typography.bodyLarge,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
 		}
 	}
 
@@ -147,11 +155,11 @@ class RestoreDialogFragment : ComposeSheet() {
 	}
 
 	private fun onError(e: Throwable) {
-		MaterialAlertDialogBuilder(context ?: return)
-			.setNegativeButton(R.string.close, null)
-			.setTitle(R.string.error)
-			.setMessage(e.getDisplayMessage(resources))
-			.show()
+		(context ?: return).showDialog(
+			title = getString(R.string.error),
+			message = e.getDisplayMessage(resources),
+			actions = listOf(DialogAction(getString(R.string.close))),
+		)
 		dismiss()
 	}
 

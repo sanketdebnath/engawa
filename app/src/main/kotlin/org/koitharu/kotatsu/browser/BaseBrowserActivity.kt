@@ -52,7 +52,9 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>(), Bro
 			return
 		}
 		setBars()
-		viewBinding.webView.webChromeClient = ProgressChromeClient(viewBinding.progressBar)
+		// Rounds the corners of the page along with its frame
+		viewBinding.webFrame.clipToOutline = true
+		viewBinding.webView.webChromeClient = ProgressChromeClient(barState)
 		onBackPressedCallback = WebViewBackPressedCallback(viewBinding.webView)
 		onBackPressedDispatcher.addCallback(onBackPressedCallback)
 
@@ -143,7 +145,7 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>(), Bro
 	}
 
 	override fun onLoadingStateChanged(isLoading: Boolean) {
-		viewBinding.progressBar.isVisible = isLoading
+		barState.isLoading = isLoading
 	}
 
 	override fun onTitleChanged(title: CharSequence, subtitle: CharSequence?) {

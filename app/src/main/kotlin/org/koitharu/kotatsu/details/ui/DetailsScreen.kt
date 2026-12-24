@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +49,9 @@ import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.DeckActionRow
 import org.koitharu.kotatsu.core.ui.compose.FastScroller
+import org.koitharu.kotatsu.core.ui.compose.GLASS_FILL_OVER_PAGES
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
+import org.koitharu.kotatsu.core.ui.compose.LocalGlassFill
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.ui.compose.glassSource
 import org.koitharu.kotatsu.details.ui.pager.chapters.ChapterSheetRow
@@ -116,16 +119,19 @@ fun DetailsScreen(
 				.padding(start = start + 12.dp, end = end + 12.dp, top = insets.calculateTopPadding() + 4.dp),
 			horizontalArrangement = Arrangement.SpaceBetween,
 		) {
-			GlassSurface(CircleShape) {
-				HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back), onClick = listener::onBack)
-			}
-			if (state != null) {
+			// A cover can be behind these two, unlike the bar below
+			CompositionLocalProvider(LocalGlassFill provides GLASS_FILL_OVER_PAGES) {
 				GlassSurface(CircleShape) {
-					HeaderButton(
-						icon = R.drawable.ic_more_vert,
-						label = stringResource(R.string.more_options),
-						onClick = listener::onMenuClick,
-					)
+					HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back), onClick = listener::onBack)
+				}
+				if (state != null) {
+					GlassSurface(CircleShape) {
+						HeaderButton(
+							icon = R.drawable.ic_more_vert,
+							label = stringResource(R.string.more_options),
+							onClick = listener::onMenuClick,
+						)
+					}
 				}
 			}
 		}
@@ -188,7 +194,7 @@ private fun DetailsContent(
 			Box(Modifier.padding(top = 18.dp)) { DetailsShortcuts(state, listener) }
 		}
 		item(key = "description") {
-			Box(Modifier.padding(vertical = 12.dp)) {
+			Box(Modifier.padding(vertical = 18.dp)) {
 				DetailsDescription(state, isExpanded, { isExpanded = it }, listener)
 			}
 		}

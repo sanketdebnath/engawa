@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.details.ui.model.ChapterListItem
@@ -96,11 +97,11 @@ fun ChapterRow(
 				Text(
 					text = number,
 					modifier = Modifier.widthIn(min = 38.dp),
-					style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+					style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontFeatureSettings = "tnum"),
 					maxLines = 1,
 				)
 			}
-			Column(Modifier.weight(1f)) {
+			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
 				Text(
 					text = item.getTitle(LocalResources.current),
 					style = MaterialTheme.typography.labelLarge,

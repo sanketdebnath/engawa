@@ -39,6 +39,8 @@ import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import org.koitharu.kotatsu.picker.ui.PageImagePickActivity
 import javax.inject.Inject
 
+private const val COVER_CHOICE_SCALE = 1.5f
+
 @AndroidEntryPoint
 class PagePickerFragment : BaseFragment<ComposeBinding>() {
 
@@ -86,11 +88,13 @@ class PagePickerFragment : BaseFragment<ComposeBinding>() {
 						text = stringResource(R.string.pick_page_hint),
 						modifier = Modifier.padding(vertical = 12.dp),
 						style = MaterialTheme.typography.bodyLarge,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
 				}
 				ThumbGrid(
 					rows = rows,
-					scale = scale,
+					// A cover is chosen by looking at it, so the pages are larger than in the pages tab
+					scale = scale * COVER_CHOICE_SCALE,
 					selectedIds = emptySet(),
 					// A failed load leaves the grid empty, and the error is in a snackbar
 					message = when {

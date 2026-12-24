@@ -70,6 +70,8 @@ private fun Context.themeColorScheme(): ColorScheme {
 		onSurface = color(materialR.attr.colorOnSurface, base.onSurface),
 		surfaceVariant = color(materialR.attr.colorSurfaceVariant, base.surfaceVariant),
 		onSurfaceVariant = color(materialR.attr.colorOnSurfaceVariant, base.onSurfaceVariant),
+		inverseSurface = color(materialR.attr.colorSurfaceInverse, base.inverseSurface),
+		inverseOnSurface = color(materialR.attr.colorOnSurfaceInverse, base.inverseOnSurface),
 		outline = color(materialR.attr.colorOutline, base.outline),
 		outlineVariant = color(materialR.attr.colorOutlineVariant, base.outlineVariant),
 		surfaceContainerLowest = color(materialR.attr.colorSurfaceContainerLowest, base.surfaceContainerLowest),
@@ -98,7 +100,13 @@ private fun style(size: Int, lineHeight: Int, weight: Int, width: Float = 100f) 
 	lineHeight = lineHeight.sp,
 )
 
+/** The name in a row, lighter than a section title. */
+internal val RowTitleStyle = style(16, 21, 620)
+
 private val EngawaTypography = Typography(
+	// Large figures, such as space to clear
+	displaySmall = style(62, 64, 790, 116f),
+	headlineMedium = style(28, 34, 720, TITLE_WIDTH),
 	// Title under the Deck
 	headlineSmall = style(25, 29, 760, TITLE_WIDTH).copy(letterSpacing = (-0.01).em),
 	// Screen title

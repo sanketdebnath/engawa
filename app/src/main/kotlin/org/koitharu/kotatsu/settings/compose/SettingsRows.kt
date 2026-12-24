@@ -40,6 +40,7 @@ import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.DialogButton
 import org.koitharu.kotatsu.core.ui.compose.EngawaDialog
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.RowTitleStyle
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.library.ui.InkSlider
 
@@ -245,7 +246,7 @@ fun SliderSettingRow(
 		color = MaterialTheme.colorScheme.surfaceContainerLow,
 	) {
 		Column(Modifier.padding(horizontal = 16.dp, vertical = 11.dp)) {
-			Text(title, style = MaterialTheme.typography.titleSmall)
+			Text(title, style = RowTitleStyle)
 			InkSlider(
 				value = current,
 				range = range,

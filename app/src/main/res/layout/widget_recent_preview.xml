@@ -32,7 +32,7 @@
 			android:maxLines="2"
 			android:text="@string/appwidget_recent_description"
 			android:textColor="@color/engawa_text"
-			android:textSize="16sp" />
+			android:textSize="18sp" />
 
 		<TextView
 			android:layout_width="wrap_content"

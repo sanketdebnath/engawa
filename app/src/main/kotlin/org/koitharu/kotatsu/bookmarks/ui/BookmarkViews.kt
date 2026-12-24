@@ -178,8 +178,8 @@ private fun Thumbnail(item: Bookmark, isCurrent: Boolean, onClick: () -> Unit) {
 		PageImage(
 			bookmark = item,
 			modifier = Modifier
-				.size(if (isCurrent) 34.dp else 26.dp, if (isCurrent) 50.dp else 38.dp)
-				.alpha(if (isCurrent) 1f else 0.62f)
+				.size(if (isCurrent) 40.dp else 30.dp, if (isCurrent) 58.dp else 44.dp)
+				.alpha(if (isCurrent) 1f else 0.6f)
 				.clip(RoundedCornerShape(if (isCurrent) 12.dp else 8.dp)),
 		)
 	}
@@ -304,7 +304,7 @@ private fun PageCell(
 	val label = stringResource(R.string.deck_page, bookmark.page + 1)
 	Box(
 		modifier = modifier
-			.aspectRatio(2f / 3f)
+			.aspectRatio(0.7f)
 			.clip(shape)
 			.combinedClickable(
 				role = Role.Button,

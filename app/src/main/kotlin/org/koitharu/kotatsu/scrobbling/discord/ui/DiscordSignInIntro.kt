@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
@@ -31,8 +32,9 @@ fun DiscordSignInIntro(
 		SignInScreen(
 			title = stringResource(R.string.discord),
 			icon = R.drawable.ic_discord,
-			headline = stringResource(R.string.discord_rpc),
+			headline = stringResource(R.string.sign_in_discord_headline),
 			intro = stringResource(R.string.discord_sign_in_intro),
+			brand = Color(0xFF4A55B8),
 			onBack = onBack,
 			footer = {
 				PrimaryButton(

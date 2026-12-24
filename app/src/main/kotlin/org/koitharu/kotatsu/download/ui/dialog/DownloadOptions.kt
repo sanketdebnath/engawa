@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,12 +22,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.DownloadFormat
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
-import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.library.ui.LibraryMenu
 import org.koitharu.kotatsu.library.ui.LibraryMenuItem
@@ -62,7 +62,11 @@ fun DownloadSummary(
 		if (count > 0) {
 			Text(
 				text = pluralStringResource(R.plurals.chapters, count, count),
-				style = MaterialTheme.typography.headlineSmall.copy(fontSize = 44.sp, lineHeight = 48.sp),
+				style = MaterialTheme.typography.displaySmall.copy(
+					fontSize = 52.sp,
+					lineHeight = 56.sp,
+					letterSpacing = (-0.03).em,
+				),
 			)
 		} else if (isLoading) {
 			LoadingMark()
@@ -76,6 +80,7 @@ fun DownloadSummary(
 					stringResource(R.string.sheet_download_range, range.first, range.second)
 				},
 				style = MaterialTheme.typography.bodyLarge,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)
 		}
 		Text(
@@ -127,16 +132,12 @@ fun DownloadChoices(
 	choice: DownloadChoice,
 	onChoose: (DownloadChoice) -> Unit,
 ) {
-	FlowRow(
-		horizontalArrangement = Arrangement.spacedBy(6.dp),
-		verticalArrangement = Arrangement.spacedBy(6.dp),
-	) {
-		for (item in DownloadChoice.entries) {
-			if (options.macroOf(item) != null) {
-				ChoiceChip(stringResource(item.title), isSelected = item == choice, onClick = { onChoose(item) })
-			}
-		}
-	}
+	SegmentedRow(
+		items = DownloadChoice.entries.filter { options.macroOf(it) != null },
+		isSelected = { it == choice },
+		nameOf = { stringResource(it.title) },
+		onClick = onChoose,
+	)
 }
 
 @Composable

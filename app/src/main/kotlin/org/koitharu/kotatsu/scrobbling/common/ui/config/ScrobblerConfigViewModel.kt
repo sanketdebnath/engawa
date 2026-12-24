@@ -39,6 +39,7 @@ class ScrobblerConfigViewModel @Inject constructor(
 	private val scrobbler = scrobblers.first { it.scrobblerService == scrobblerService }
 
 	val titleResId = scrobbler.scrobblerService.titleResId
+	val service = scrobbler.scrobblerService
 
 	val user = MutableStateFlow<ScrobblerUser?>(null)
 	val onLoggedOut = MutableEventFlow<Unit>()

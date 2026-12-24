@@ -2,21 +2,25 @@ package org.koitharu.kotatsu.browser
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,14 +43,54 @@ class BrowserBarState {
 	var address by mutableStateOf<PageAddress?>(null)
 	var canGoBack by mutableStateOf(false)
 	var canGoForward by mutableStateOf(false)
+	var isLoading by mutableStateOf(false)
+	var progress by mutableIntStateOf(0)
+}
+
+private const val PROGRESS_MAX = 100
+
+/** The bar, with a line below it while the page loads. */
+@Composable
+fun BrowserBar(state: BrowserBarState, onClose: () -> Unit, onReload: () -> Unit) {
+	Column {
+		AddressBar(state, onClose, onReload)
+		// The room is kept also when nothing loads, so that the page does not jump
+		Box(
+			modifier = Modifier
+				.fillMaxWidth()
+				.height(12.dp)
+				.padding(horizontal = 40.dp),
+			contentAlignment = Alignment.Center,
+		) {
+			if (state.isLoading) {
+				LoadingLine(state.progress)
+			}
+		}
+	}
 }
 
 @Composable
-fun BrowserBar(state: BrowserBarState, onClose: () -> Unit, onReload: () -> Unit) {
+private fun LoadingLine(progress: Int) {
+	val color = MaterialTheme.colorScheme.onSurface
+	val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+	if (progress in 1 until PROGRESS_MAX) {
+		LinearProgressIndicator(
+			progress = { progress / PROGRESS_MAX.toFloat() },
+			modifier = Modifier.fillMaxWidth(),
+			color = color,
+			trackColor = trackColor,
+		)
+	} else {
+		LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = color, trackColor = trackColor)
+	}
+}
+
+@Composable
+private fun AddressBar(state: BrowserBarState, onClose: () -> Unit, onReload: () -> Unit) {
 	Surface(
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(horizontal = 12.dp, vertical = 6.dp),
+			.padding(start = 12.dp, end = 12.dp, top = 6.dp),
 		shape = RoundedCornerShape(28.dp),
 		color = MaterialTheme.colorScheme.surfaceContainerHigh,
 		contentColor = MaterialTheme.colorScheme.onSurface,
@@ -131,27 +175,33 @@ fun BrowserNavigation(
 	onForward: () -> Unit,
 	onOpenExternal: (() -> Unit)?,
 ) {
-	Surface(color = MaterialTheme.colorScheme.surface) {
-		Row(
-			modifier = Modifier
-				.fillMaxWidth()
-				.padding(horizontal = 12.dp, vertical = 4.dp),
-			horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+	Box(
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(vertical = 8.dp),
+		contentAlignment = Alignment.Center,
+	) {
+		Surface(
+			shape = RoundedCornerShape(32.dp),
+			color = MaterialTheme.colorScheme.surfaceContainerHigh,
+			contentColor = MaterialTheme.colorScheme.onSurface,
 		) {
-			PageButton(R.drawable.ic_arrow_back, stringResource(R.string.browser_previous), state.canGoBack, onBack)
-			PageButton(
-				icon = R.drawable.ic_arrow_forward,
-				label = stringResource(R.string.browser_next),
-				isEnabled = state.canGoForward,
-				onClick = onForward,
-			)
-			if (onOpenExternal != null) {
+			Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+				PageButton(R.drawable.ic_arrow_back, stringResource(R.string.browser_previous), state.canGoBack, onBack)
 				PageButton(
-					icon = R.drawable.ic_open_external,
-					label = stringResource(R.string.open_in_browser),
-					isEnabled = state.address != null,
-					onClick = onOpenExternal,
+					icon = R.drawable.ic_arrow_forward,
+					label = stringResource(R.string.browser_next),
+					isEnabled = state.canGoForward,
+					onClick = onForward,
 				)
+				if (onOpenExternal != null) {
+					PageButton(
+						icon = R.drawable.ic_open_external,
+						label = stringResource(R.string.open_in_browser),
+						isEnabled = state.address != null,
+						onClick = onOpenExternal,
+					)
+				}
 			}
 		}
 	}

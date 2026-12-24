@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContract
-import androidx.core.view.isInvisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
@@ -73,9 +72,7 @@ class CloudFlareActivity : BaseBrowserActivity(), CloudFlareCallback {
 
 	override fun onLoadingStateChanged(isLoading: Boolean) = Unit
 
-	override fun onPageLoaded() {
-		viewBinding.progressBar.isInvisible = true
-	}
+	override fun onPageLoaded() = Unit
 
 	override fun onLoopDetected() {
 		restartCheck()

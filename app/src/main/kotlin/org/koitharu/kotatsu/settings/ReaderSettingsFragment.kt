@@ -41,6 +41,7 @@ class ReaderSettingsFragment : SettingsPageFragment(R.string.reader_settings) {
 			SectionTitle(stringResource(R.string.default_mode))
 			ReadModeRow(mode, onSelect = { prefs.edit { putString(AppSettings.KEY_READER_MODE, it.name) } })
 		}
+		PageSizeChoice()
 		AnimationChoice()
 		PageGroup(mode)
 		SettingsGroup(stringResource(R.string.more)) {
@@ -72,6 +73,21 @@ class ReaderSettingsFragment : SettingsPageFragment(R.string.reader_settings) {
 	}
 
 	@Composable
+	private fun PageSizeChoice() {
+		val zoomMode = settingOf(AppSettings.KEY_ZOOM_MODE) { zoomMode }
+		val names = stringArrayResource(R.array.zoom_modes)
+		Column(Modifier.setting(AppSettings.KEY_ZOOM_MODE), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+			SectionTitle(stringResource(R.string.scale_mode))
+			SegmentedRow(
+				items = ZoomMode.entries,
+				isSelected = { it == zoomMode },
+				nameOf = { names[it.ordinal] },
+				onClick = { prefs.edit { putString(AppSettings.KEY_ZOOM_MODE, it.name) } },
+			)
+		}
+	}
+
+	@Composable
 	private fun AnimationChoice() {
 		val animation = settingOf(AppSettings.KEY_READER_ANIMATION) { readerAnimation }
 		val names = stringArrayResource(R.array.reader_animation)
@@ -92,14 +108,13 @@ class ReaderSettingsFragment : SettingsPageFragment(R.string.reader_settings) {
 	@Composable
 	private fun PageGroup(mode: ReaderMode) {
 		val isDetected = settingOf(AppSettings.KEY_READER_MODE_DETECT) { isReaderModeDetectionEnabled }
-		val zoomMode = settingOf(AppSettings.KEY_ZOOM_MODE) { zoomMode }
 		val background = settingOf(AppSettings.KEY_READER_BACKGROUND) { readerBackground }
+		val isScreenOn = settingOf(AppSettings.KEY_READER_SCREEN_ON) { isReaderKeepScreenOn }
 		val crop = settingOf(AppSettings.KEY_READER_CROP) {
 			val stored = this@ReaderSettingsFragment.prefs.getStringSet(AppSettings.KEY_READER_CROP, null)
 			// The set that the preferences hand out must not be kept or changed
 			stored?.toSet().orEmpty()
 		}
-		val zoomNames = stringArrayResource(R.array.zoom_modes)
 		val backgroundNames = stringArrayResource(R.array.reader_backgrounds)
 		val cropNames = stringArrayResource(R.array.reader_crop)
 		val cropValues = resources.getStringArray(R.array.values_reader_crop).toList()
@@ -113,17 +128,6 @@ class ReaderSettingsFragment : SettingsPageFragment(R.string.reader_settings) {
 					onChange = { prefs.edit { putBoolean(AppSettings.KEY_READER_MODE_DETECT, it) } },
 					support = stringResource(R.string.detect_reader_mode_summary),
 					isEnabled = mode != ReaderMode.WEBTOON,
-				)
-			}
-			row { corners ->
-				ChoiceRow(
-					title = stringResource(R.string.scale_mode),
-					items = ZoomMode.entries,
-					selected = zoomMode,
-					nameOf = { zoomNames[it.ordinal] },
-					corners = corners,
-					onSelect = { prefs.edit { putString(AppSettings.KEY_ZOOM_MODE, it.name) } },
-					modifier = Modifier.setting(AppSettings.KEY_ZOOM_MODE),
 				)
 			}
 			row { corners ->
@@ -148,6 +152,16 @@ class ReaderSettingsFragment : SettingsPageFragment(R.string.reader_settings) {
 					onChange = { prefs.edit { putStringSet(AppSettings.KEY_READER_CROP, it) } },
 					modifier = Modifier.setting(AppSettings.KEY_READER_CROP),
 					support = if (crop.isEmpty()) disabled else null,
+				)
+			}
+			row { corners ->
+				SettingSwitch(
+					key = AppSettings.KEY_READER_SCREEN_ON,
+					title = stringResource(R.string.keep_screen_on),
+					isChecked = isScreenOn,
+					corners = corners,
+					onChange = { prefs.edit { putBoolean(AppSettings.KEY_READER_SCREEN_ON, it) } },
+					support = stringResource(R.string.keep_screen_on_summary),
 				)
 			}
 		}

@@ -21,9 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -50,6 +52,8 @@ fun FormField(
 	keyboardType: KeyboardType = if (isSecret) KeyboardType.Password else KeyboardType.Text,
 	imeAction: ImeAction = ImeAction.Done,
 	onImeAction: (() -> Unit)? = null,
+	capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
+	containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
 	val colors = MaterialTheme.colorScheme
 	var isRevealed by remember { mutableStateOf(false) }
@@ -63,6 +67,7 @@ fun FormField(
 			color = if (isEnabled) colors.onSurface else colors.onSurface.copy(alpha = DISABLED_ALPHA),
 		),
 		keyboardOptions = KeyboardOptions(
+			capitalization = capitalization,
 			autoCorrectEnabled = false,
 			keyboardType = keyboardType,
 			imeAction = imeAction,
@@ -85,7 +90,7 @@ fun FormField(
 					modifier = Modifier
 						.fillMaxWidth()
 						.heightIn(min = 56.dp)
-						.background(colors.surfaceContainerHigh, RoundedCornerShape(18.dp))
+						.background(containerColor, RoundedCornerShape(18.dp))
 						.padding(start = 18.dp, end = 4.dp),
 					verticalAlignment = Alignment.CenterVertically,
 				) {

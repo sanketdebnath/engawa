@@ -46,6 +46,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.titleResId
@@ -86,9 +88,14 @@ fun DetailsHeader(state: DetailsState, listener: DetailsListener) {
 			Text(
 				text = manga.title,
 				modifier = Modifier
+					.padding(bottom = 3.dp)
 					.clickable(onClickLabel = stringResource(android.R.string.copy), onClick = listener::onTitleClick)
 					.semantics { heading() },
-				style = MaterialTheme.typography.headlineSmall,
+				style = MaterialTheme.typography.headlineSmall.copy(
+					fontSize = 27.sp,
+					lineHeight = 31.sp,
+					letterSpacing = (-0.015).em,
+				),
 				maxLines = 5,
 				overflow = TextOverflow.Ellipsis,
 			)

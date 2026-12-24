@@ -20,91 +20,39 @@
 		android:layout_gravity="bottom"
 		app:layout_insetEdge="bottom" />
 
-	<com.google.android.material.button.MaterialButton
-		android:id="@+id/button_timer"
-		style="?materialIconButtonOutlinedStyle"
+	<!-- Zoom and automatic scroll buttons -->
+	<androidx.compose.ui.platform.ComposeView
+		android:id="@+id/corner_controls"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_gravity="bottom|end"
 		android:layout_margin="16dp"
-		android:contentDescription="@string/automatic_scroll"
-		android:visibility="gone"
-		app:backgroundTint="@color/bg_floating_button"
-		app:icon="@drawable/ic_timelapse"
-		app:layout_insetEdge="bottom"
-		tools:visibility="visible" />
+		app:layout_dodgeInsetEdges="bottom" />
 
-	<org.koitharu.kotatsu.core.ui.widgets.ZoomControl
-		android:id="@+id/zoomControl"
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:layout_gravity="bottom|end"
-		android:layout_margin="16dp"
-		android:orientation="vertical"
-		android:spacing="2dp"
-		android:visibility="gone"
-		app:layout_dodgeInsetEdges="bottom"
-		tools:visibility="visible" />
-
-	<org.koitharu.kotatsu.reader.ui.ReaderInfoBarView
+	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/infoBar"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_gravity="top"
-		android:padding="6dp"
-		android:textSize="12sp"
-		android:visibility="gone"
-		tools:visibility="visible" />
+		android:visibility="gone" />
 
 	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/chrome"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent" />
 
-	<org.koitharu.kotatsu.reader.ui.ReaderToastView
+	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/toastView"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_gravity="bottom|center_horizontal"
 		android:layout_marginBottom="20dp"
-		android:background="@drawable/bg_reader_indicator"
-		android:drawablePadding="6dp"
-		android:elevation="1000dp"
-		android:singleLine="true"
-		android:textAppearance="?attr/textAppearanceBodySmall"
-		android:theme="@style/ThemeOverlay.Material3.Dark"
-		android:visibility="gone"
-		app:layout_dodgeInsetEdges="bottom"
-		tools:text="@string/loading_"
-		tools:visibility="visible" />
+		app:layout_dodgeInsetEdges="bottom" />
 
-	<LinearLayout
+	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/layout_loading"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
-		android:layout_gravity="center"
-		android:background="@drawable/bg_reader_state"
-		android:gravity="center_horizontal"
-		android:orientation="vertical"
-		android:padding="24dp">
-
-		<com.google.android.material.progressindicator.LinearProgressIndicator
-			android:id="@+id/progressBar"
-			style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
-			android:layout_width="180dp"
-			android:layout_height="wrap_content"
-			android:indeterminate="true"
-			app:indicatorColor="?colorOnSurface"
-			app:trackColor="?colorSecondaryContainer" />
-
-		<TextView
-			android:id="@+id/textView_loading"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_marginTop="18dp"
-			android:text="@string/loading_"
-			android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-	</LinearLayout>
+		android:layout_gravity="center" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

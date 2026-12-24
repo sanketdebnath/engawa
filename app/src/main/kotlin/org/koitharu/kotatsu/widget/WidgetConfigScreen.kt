@@ -46,10 +46,11 @@ fun WidgetConfigScreen(
 			) {
 				content()
 				SwitchRow(
-					title = stringResource(R.string.background),
+					title = stringResource(R.string.widget_dark_background),
 					isChecked = hasBackground,
 					corners = Corners(26.dp),
 					onChange = onBackgroundChange,
+					support = stringResource(R.string.widget_dark_background_summary),
 				)
 			}
 			PrimaryButton(

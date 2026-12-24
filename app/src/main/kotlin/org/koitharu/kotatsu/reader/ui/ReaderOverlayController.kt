@@ -6,17 +6,18 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePadding
 import androidx.transition.Fade
 import androidx.transition.TransitionManager
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.util.SystemUiController
+import org.koitharu.kotatsu.core.util.ext.hasGlobalPoint
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.resolveDp
 import org.koitharu.kotatsu.databinding.ActivityReaderBinding
@@ -69,6 +70,18 @@ class ReaderOverlayController(
 	var safeInsets by mutableStateOf(Insets.NONE)
 		private set
 
+	/** The room the info bar leaves for the status bar, 0 while that is hidden. */
+	var statusBarHeight by mutableIntStateOf(0)
+		private set
+
+	/** Whether the info bar also tells the time and the battery level, which the status bar hides. */
+	var isTimeVisible by mutableStateOf(true)
+		private set
+
+	/** The button that stands in for the controls while the page scrolls by itself. */
+	var isTimerButtonShown by mutableStateOf(false)
+		private set
+
 	fun toggleControls() = show(if (overlay == ReaderOverlay.NONE) ReaderOverlay.CONTROLS else ReaderOverlay.NONE)
 
 	fun toggleAutoScroll() = show(
@@ -89,7 +102,7 @@ class ReaderOverlayController(
 		}
 		if (hadControls != target.hasControls) {
 			val isFullscreen = settings.isReaderFullscreenEnabled
-			binding.infoBar.isTimeVisible = isFullscreen
+			isTimeVisible = isFullscreen
 			systemUi.setSystemUiVisible(target.hasControls || !isFullscreen)
 		}
 		updateViews()
@@ -120,7 +133,9 @@ class ReaderOverlayController(
 		rawY <= gestureInsets.top ||
 		rawX >= root.width - gestureInsets.right ||
 		rawY >= root.height - gestureInsets.bottom ||
-		bars.isAt(rawX, rawY)
+		bars.isAt(rawX, rawY) ||
+		// Compose buttons are not touchable views, so their view is asked for as a whole
+		binding.cornerControls.hasGlobalPoint(rawX, rawY)
 
 	/** @param height without the system bars below it */
 	fun onBottomBarMeasured(height: Int) {
@@ -134,7 +149,7 @@ class ReaderOverlayController(
 		}
 	}
 
-	/** The zoom buttons are a view below the side bar, so they step inwards while it is there. */
+	/** The corner buttons are a view below the side bar, so they step inwards while it is there. */
 	fun onSideBarMeasured(width: Int) {
 		// This arrives during layout, when a new layout cannot be requested
 		root.post {
@@ -144,11 +159,11 @@ class ReaderOverlayController(
 			} else {
 				root.resources.resolveDp(ZOOM_MARGIN)
 			}
-			val zoom = binding.zoomControl
-			val params = zoom.layoutParams as ViewGroup.MarginLayoutParams
+			val corner = binding.cornerControls
+			val params = corner.layoutParams as ViewGroup.MarginLayoutParams
 			if (params.marginEnd != margin) {
 				params.marginEnd = margin
-				zoom.layoutParams = params
+				corner.layoutParams = params
 			}
 		}
 	}
@@ -158,7 +173,7 @@ class ReaderOverlayController(
 		gestureInsets = insets.getInsets(WindowInsetsCompat.Type.systemGestures())
 		systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 		safeInsets = Insets.max(systemBars, insets.getInsets(WindowInsetsCompat.Type.displayCutout()))
-		binding.infoBar.updatePadding(top = systemBars.top)
+		statusBarHeight = systemBars.top
 		updateBottomInset()
 		val topBarHeight = if (overlay.hasControls) root.resources.resolveDp(TOP_BAR_HEIGHT) else 0
 		val innerInsets = Insets.of(
@@ -175,21 +190,16 @@ class ReaderOverlayController(
 	/** Updates the views that are only there while nothing else floats over the page. */
 	fun updateViews() {
 		val isInfoBarVisible = viewModel.isInfoBarEnabled.value && !overlay.hasControls
-		val isTimerButtonVisible = overlay == ReaderOverlay.NONE &&
+		isTimerButtonShown = overlay == ReaderOverlay.NONE &&
 			scrollTimer.isActive.value &&
 			settings.isReaderAutoscrollFabVisible
-		if (
-			binding.infoBar.isVisible == isInfoBarVisible &&
-			binding.buttonTimer.isVisible == isTimerButtonVisible
-		) {
+		if (binding.infoBar.isVisible == isInfoBarVisible) {
 			return
 		}
 		if (root.context.isAnimationsEnabled) {
-			val transition = Fade().addTarget(binding.infoBar).addTarget(binding.buttonTimer)
-			TransitionManager.beginDelayedTransition(root, transition)
+			TransitionManager.beginDelayedTransition(root, Fade().addTarget(binding.infoBar))
 		}
 		binding.infoBar.isVisible = isInfoBarVisible
-		binding.buttonTimer.isVisible = isTimerButtonVisible
 	}
 
 	private fun bottomInset() = if (overlay == ReaderOverlay.NONE) {

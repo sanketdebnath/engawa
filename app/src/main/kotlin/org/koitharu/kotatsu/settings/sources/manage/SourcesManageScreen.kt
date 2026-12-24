@@ -183,7 +183,11 @@ private fun LazyGridScope.wideItem(key: String, content: @Composable () -> Unit)
 
 @Composable
 private fun ReorderTip(onClose: () -> Unit) {
-	Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+	Row(
+		modifier = Modifier.padding(bottom = 12.dp),
+		horizontalArrangement = Arrangement.spacedBy(8.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
 		Text(
 			text = stringResource(R.string.arrange_hint),
 			modifier = Modifier.weight(1f),

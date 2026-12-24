@@ -66,7 +66,7 @@ fun MainRail(
 				)
 				.width(96.dp)
 				.verticalScroll(rememberScrollState())
-				.padding(vertical = 12.dp),
+				.padding(vertical = 22.dp),
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(8.dp),
 		) {

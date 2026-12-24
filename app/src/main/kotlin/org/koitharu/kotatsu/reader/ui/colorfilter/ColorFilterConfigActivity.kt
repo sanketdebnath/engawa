@@ -4,10 +4,11 @@ import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 
 @AndroidEntryPoint
@@ -36,14 +37,14 @@ class ColorFilterConfigActivity : ComposeActivity() {
 	}
 
 	fun showSaveConfirmation() {
-		MaterialAlertDialogBuilder(this)
-			.setTitle(R.string.apply)
-			.setMessage(R.string.color_correction_apply_text)
-			.setNegativeButton(android.R.string.cancel, null)
-			.setPositiveButton(R.string.this_manga) { _, _ ->
-				viewModel.save()
-			}.setNeutralButton(R.string.globally) { _, _ ->
-				viewModel.saveGlobally()
-			}.show()
+		showDialog(
+			title = getString(R.string.apply),
+			message = getString(R.string.color_correction_apply_text),
+			actions = listOf(
+				DialogAction(getString(android.R.string.cancel)),
+				DialogAction(getString(R.string.globally)) { viewModel.saveGlobally() },
+				DialogAction(getString(R.string.this_manga), isPrimary = true) { viewModel.save() },
+			),
+		)
 	}
 }

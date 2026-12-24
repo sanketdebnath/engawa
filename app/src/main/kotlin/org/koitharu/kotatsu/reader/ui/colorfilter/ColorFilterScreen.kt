@@ -314,7 +314,7 @@ private fun Options(
 @Composable
 private fun BoxScope.ButtonBar(isEnabled: Boolean, onReset: () -> Unit, onDone: () -> Unit) {
 	GlassSurface(
-		shape = RoundedCornerShape(40.dp),
+		shape = RoundedCornerShape(38.dp),
 		modifier = Modifier
 			.align(Alignment.BottomCenter)
 			.windowInsetsPadding(WindowInsets.safeDrawing)

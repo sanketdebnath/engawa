@@ -105,8 +105,6 @@ class AboutSettingsFragment : SettingsPageFragment(R.string.about) {
 					support = stringResource(R.string.changelog_summary),
 				)
 			}
-		}
-		SettingsGroup(null) {
 			row { corners ->
 				val title = stringResource(R.string.source_code)
 				LinkRow(
@@ -133,7 +131,7 @@ class AboutSettingsFragment : SettingsPageFragment(R.string.about) {
 				modifier = Modifier.size(72.dp),
 			)
 			Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-				Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
+				Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
 				Text(
 					text = stringResource(R.string.about_tagline),
 					style = MaterialTheme.typography.bodyMedium,

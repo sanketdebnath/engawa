@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.model.titleResId
@@ -190,14 +192,23 @@ private fun ChaptersSide(item: MangaListModel, back: DeckBack.Ready, listener: L
 						.fillMaxWidth()
 						.heightIn(min = 52.dp),
 				) {
-					Box(Modifier.padding(horizontal = 18.dp), contentAlignment = Alignment.CenterStart) {
+					Row(
+						modifier = Modifier.padding(horizontal = 18.dp),
+						verticalAlignment = Alignment.CenterVertically,
+					) {
 						Text(
 							text = pluralStringResource(
 								if (isReadShown) R.plurals.deck_hide_read else R.plurals.deck_show_read,
 								read.size,
 								read.size,
 							),
+							modifier = Modifier.weight(1f),
 							style = MaterialTheme.typography.labelLarge,
+						)
+						Icon(
+							painter = painterResource(R.drawable.ic_expand_more),
+							contentDescription = null,
+							modifier = Modifier.rotate(if (isReadShown) 180f else 0f),
 						)
 					}
 				}
@@ -235,7 +246,7 @@ private fun ChapterRow(item: ChapterListItem, back: DeckBack.Ready, corners: Cor
 				Text(
 					text = number,
 					modifier = Modifier.width(44.dp),
-					style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+					style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, fontFeatureSettings = "tnum"),
 					maxLines = 1,
 				)
 			}
@@ -311,7 +322,7 @@ private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: Libr
 		Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
 			BackAction(
 				icon = if (back.isFavourite) R.drawable.ic_heart else R.drawable.ic_heart_outline,
-				title = stringResource(R.string.favourites),
+				title = stringResource(if (back.isFavourite) R.string.deck_favourite else R.string.deck_favourite_add),
 				corners = Corners.row(0, if (item.manga.isLocal) 1 else 2, 26.dp),
 				modifier = Modifier.weight(1f),
 			) { listener.onFavouriteClick(item) }
@@ -356,7 +367,7 @@ private fun BackAction(icon: Int, title: String, corners: Corners, modifier: Mod
 			horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
-			Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
+			Icon(painterResource(icon), contentDescription = null)
 			Text(title, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 		}
 	}

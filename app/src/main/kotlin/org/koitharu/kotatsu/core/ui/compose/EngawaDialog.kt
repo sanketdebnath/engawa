@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EngawaDialog(
-	title: String,
+	title: String?,
 	onDismiss: () -> Unit,
 	buttons: @Composable () -> Unit,
 	content: @Composable () -> Unit,
@@ -41,11 +41,13 @@ fun EngawaDialog(
 				modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 18.dp),
 				verticalArrangement = Arrangement.spacedBy(16.dp),
 			) {
-				Text(
-					text = title,
-					modifier = Modifier.semantics { heading() },
-					style = MaterialTheme.typography.titleLarge,
-				)
+				if (title != null) {
+					Text(
+						text = title,
+						modifier = Modifier.semantics { heading() },
+						style = MaterialTheme.typography.titleLarge,
+					)
+				}
 				// Takes only what the buttons leave, so they stay on screen with long content
 				Box(Modifier.weight(1f, fill = false)) {
 					// Cursors and field outlines are ink, orange is kept for the confirm button
@@ -54,7 +56,7 @@ fun EngawaDialog(
 				}
 				FlowRow(
 					modifier = Modifier.align(Alignment.End),
-					horizontalArrangement = Arrangement.spacedBy(6.dp),
+					horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
 					verticalArrangement = Arrangement.spacedBy(6.dp),
 				) {
 					buttons()

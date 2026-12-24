@@ -42,9 +42,6 @@ class NotificationSettingsLegacyFragment : SettingsPageFragment(R.string.notific
 		val silent = stringResource(R.string.silent)
 		val soundName = remember(sound) { RingtoneManager.getRingtone(context, sound)?.getTitle(context) ?: silent }
 		SettingsGroup(null) {
-			row { corners -> Toggle(R.string.notifications_enable, AppSettings.KEY_TRACKER_NOTIFICATIONS, isEnabled, corners) }
-		}
-		SettingsGroup(null) {
 			row { corners ->
 				val modifier = Modifier.setting(AppSettings.KEY_NOTIFICATIONS_SOUND)
 				val title = stringResource(R.string.notification_sound)
@@ -60,6 +57,9 @@ class NotificationSettingsLegacyFragment : SettingsPageFragment(R.string.notific
 					DisabledRow(title, soundName, corners, modifier)
 				}
 			}
+		}
+		SettingsGroup(null) {
+			row { corners -> Toggle(R.string.notifications_enable, AppSettings.KEY_TRACKER_NOTIFICATIONS, isEnabled, corners) }
 			row { corners ->
 				Toggle(R.string.vibration, AppSettings.KEY_NOTIFICATIONS_VIBRATE, isVibrate, corners, isEnabled)
 			}

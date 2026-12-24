@@ -34,7 +34,7 @@ class FeedDeckFragment : SectionFragment(), FeedListener {
 					viewModel.setHeaderEnabled(!isHeaderEnabled)
 				},
 				LibraryMenuItem(stringResource(R.string.clear_feed), R.drawable.ic_clear_all) {
-					FeedMenuProvider(requireView(), viewModel).showClearFeedDialog()
+					requireContext().confirmClearFeed(viewModel)
 				},
 				LibraryMenuItem(stringResource(R.string.updated), R.drawable.ic_updated) { router.openMangaUpdates() },
 			) + commonMenu(),

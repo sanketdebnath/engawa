@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.library.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -167,7 +169,7 @@ fun SelectionHeader(
 		color = MaterialTheme.colorScheme.surfaceContainerHigh,
 		contentColor = MaterialTheme.colorScheme.onSurface,
 	) {
-		Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+		Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
 			HeaderButton(R.drawable.ic_close, stringResource(R.string.deck_stop_selecting), onClick = onClose)
 			Text(
 				text = stringResource(R.string.deck_selected_count, count),
@@ -252,14 +254,14 @@ fun LibraryMenu(items: List<LibraryMenuItem>, isOpen: Boolean, onDismiss: () -> 
 					onDismiss()
 					item.onClick()
 				},
-				modifier = Modifier.heightIn(min = 52.dp),
+				modifier = Modifier
+					.padding(horizontal = 8.dp)
+					.heightIn(min = 52.dp)
+					.clip(RoundedCornerShape(20.dp))
+					.background(if (item.isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+					.semantics { selected = item.isSelected },
 				leadingIcon = if (item.icon != 0) {
 					{ Icon(painterResource(item.icon), contentDescription = null) }
-				} else {
-					null
-				},
-				trailingIcon = if (item.isSelected) {
-					{ Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
 				} else {
 					null
 				},

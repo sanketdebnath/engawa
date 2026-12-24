@@ -1,15 +1,15 @@
 package org.koitharu.kotatsu.reader.ui.colorfilter
 
-import android.content.DialogInterface
 import androidx.activity.OnBackPressedCallback
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.util.ext.call
 
 class ColorFilterConfigBackPressedDispatcher(
 	private val activity: ColorFilterConfigActivity,
 	private val viewModel: ColorFilterConfigViewModel,
-) : OnBackPressedCallback(true), DialogInterface.OnClickListener {
+) : OnBackPressedCallback(true) {
 
 	override fun handleOnBackPressed() {
 		if (viewModel.isChanged) {
@@ -19,21 +19,15 @@ class ColorFilterConfigBackPressedDispatcher(
 		}
 	}
 
-	override fun onClick(dialog: DialogInterface, which: Int) {
-		when (which) {
-			DialogInterface.BUTTON_NEGATIVE -> viewModel.onDismiss.call(Unit)
-			DialogInterface.BUTTON_NEUTRAL -> dialog.dismiss()
-			DialogInterface.BUTTON_POSITIVE -> activity.showSaveConfirmation()
-		}
-	}
-
 	private fun showConfirmation() {
-		MaterialAlertDialogBuilder(activity)
-			.setTitle(R.string.color_correction)
-			.setMessage(R.string.text_unsaved_changes_prompt)
-			.setNegativeButton(R.string.discard, this)
-			.setNeutralButton(android.R.string.cancel, this)
-			.setPositiveButton(R.string.save, this)
-			.show()
+		activity.showDialog(
+			title = activity.getString(R.string.color_correction),
+			message = activity.getString(R.string.text_unsaved_changes_prompt),
+			actions = listOf(
+				DialogAction(activity.getString(android.R.string.cancel)),
+				DialogAction(activity.getString(R.string.discard)) { viewModel.onDismiss.call(Unit) },
+				DialogAction(activity.getString(R.string.save), isPrimary = true) { activity.showSaveConfirmation() },
+			),
+		)
 	}
 }

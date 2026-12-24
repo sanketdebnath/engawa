@@ -4,7 +4,6 @@ import android.accounts.Account
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.DialogInterface
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -44,7 +43,8 @@ import org.koitharu.kotatsu.core.parser.external.ExternalMangaSource
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ReaderMode
 import org.koitharu.kotatsu.core.prefs.TriStateOption
-import org.koitharu.kotatsu.core.ui.dialog.BigButtonsAlertDialog
+import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.ui.dialog.ErrorDetailsDialog
 import org.koitharu.kotatsu.core.util.ext.connectivityManager
 import org.koitharu.kotatsu.core.util.ext.findActivity
@@ -504,31 +504,22 @@ class AppRouter private constructor(
                     onConfirmed(true)
                     return
                 }
-                val listener = DialogInterface.OnClickListener { _, which ->
-                    when (which) {
-                        DialogInterface.BUTTON_POSITIVE -> {
-                            settings.allowDownloadOnMeteredNetwork = TriStateOption.ENABLED
-                            onConfirmed(true)
-                        }
-
-                        DialogInterface.BUTTON_NEUTRAL -> {
-                            onConfirmed(true)
-                        }
-
-                        DialogInterface.BUTTON_NEGATIVE -> {
+                context.showDialog(
+                    title = context.getString(R.string.download_cellular_confirm),
+                    actions = listOf(
+                        DialogAction(context.getString(R.string.dont_allow)) {
                             settings.allowDownloadOnMeteredNetwork = TriStateOption.DISABLED
                             onConfirmed(false)
-                        }
-                    }
-                }
-                BigButtonsAlertDialog.Builder(context)
-                    .setIcon(R.drawable.ic_network_cellular)
-                    .setTitle(R.string.download_cellular_confirm)
-                    .setPositiveButton(R.string.allow_always, listener)
-                    .setNeutralButton(R.string.allow_once, listener)
-                    .setNegativeButton(R.string.dont_allow, listener)
-                    .create()
-                    .show()
+                        },
+                        DialogAction(context.getString(R.string.allow_once)) {
+                            onConfirmed(true)
+                        },
+                        DialogAction(context.getString(R.string.allow_always), isPrimary = true) {
+                            settings.allowDownloadOnMeteredNetwork = TriStateOption.ENABLED
+                            onConfirmed(true)
+                        },
+                    ),
+                )
             }
         }
     }

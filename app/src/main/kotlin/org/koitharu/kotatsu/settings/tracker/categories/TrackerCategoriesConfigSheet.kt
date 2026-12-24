@@ -33,6 +33,7 @@ import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
+import org.koitharu.kotatsu.core.ui.compose.RowTitleStyle
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 
@@ -51,7 +52,7 @@ class TrackerCategoriesConfigSheet : ComposeSheet() {
 		val categories by viewModel.content.collectAsStateWithLifecycle()
 		val colors = MaterialTheme.colorScheme
 		SheetScaffold(
-			title = stringResource(R.string.favourites_categories),
+			title = stringResource(R.string.check_these_categories),
 			footer = {
 				PrimaryButton(
 					title = stringResource(R.string.done),
@@ -86,7 +87,7 @@ class TrackerCategoriesConfigSheet : ComposeSheet() {
 								Text(
 									text = category.title,
 									modifier = Modifier.weight(1f),
-									style = MaterialTheme.typography.titleSmall,
+									style = RowTitleStyle,
 								)
 								if (isChecked) {
 									Icon(painterResource(R.drawable.ic_check), contentDescription = null)
