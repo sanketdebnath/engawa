@@ -41,17 +41,22 @@ internal fun CoverFan(covers: List<Cover>, coverWidth: Dp, coverRatio: Float, si
 		.background(MaterialTheme.colorScheme.secondaryContainer)
 	Box(contentAlignment = Alignment.Center) {
 		covers.getOrNull(1)?.let {
-			FanCover(it, Modifier.offset(-sideShift, sideDrop).rotate(-SIDE_TILT).then(cover))
+			PlainCover(it, Modifier.offset(-sideShift, sideDrop).rotate(-SIDE_TILT).then(cover), hasLetter = false)
 		}
 		covers.getOrNull(2)?.let {
-			FanCover(it, Modifier.offset(sideShift, sideDrop).rotate(SIDE_TILT).then(cover))
+			PlainCover(it, Modifier.offset(sideShift, sideDrop).rotate(SIDE_TILT).then(cover), hasLetter = false)
 		}
-		covers.firstOrNull()?.let { FanCover(it, cover, isInFront = true) }
+		covers.firstOrNull()?.let { PlainCover(it, cover) }
 	}
 }
 
+/**
+ * A cover of a manga that is not known otherwise.
+ *
+ * @param hasLetter false where another cover would hide half of the letter that stands in for a missing picture
+ */
 @Composable
-private fun FanCover(cover: Cover, modifier: Modifier, isInFront: Boolean = false) {
+internal fun PlainCover(cover: Cover, modifier: Modifier, hasLetter: Boolean = true) {
 	val context = LocalContext.current
 	val request = remember(cover) {
 		ImageRequest.Builder(context)
@@ -61,7 +66,6 @@ private fun FanCover(cover: Cover, modifier: Modifier, isInFront: Boolean = fals
 			.build()
 	}
 	val source = cover.mangaSource
-	// The front cover would hide half of a letter on the others
-	val letter = if (isInFront) source.getTitle(context).jacketLetter() else ""
+	val letter = if (hasLetter) source.getTitle(context).jacketLetter() else ""
 	CoverImage(request, source.cardColor(), letter, modifier)
 }

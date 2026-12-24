@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -47,6 +49,7 @@ import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
+import org.koitharu.kotatsu.core.ui.compose.BottomActions
 import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.settings.SettingsActivity
@@ -80,6 +83,9 @@ abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragm
 
 	@Composable
 	protected open fun title(): String = stringResource(titleId)
+
+	/** The buttons of a form, which stay at the bottom while the page scrolls. */
+	protected open val bottomActions: (@Composable RowScope.() -> Unit)? = null
 
 	/** Buttons at the end of the header. */
 	@Composable
@@ -148,17 +154,30 @@ abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragm
 					Page()
 					return@Column
 				}
+				// Only the bottom, the outer column already keeps clear of the sides
+				val aboveNavigation = Modifier
+					.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+				val actions = bottomActions
 				Column(
 					modifier = Modifier
-						.fillMaxSize()
-						.imePadding()
+						.weight(1f)
+						.fillMaxWidth()
+						.then(if (actions == null) Modifier.imePadding() else Modifier)
 						.verticalScroll(rememberScrollState())
 						.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
-						// Only the bottom, the outer column already keeps clear of the sides
-						.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
+						.then(if (actions == null) aboveNavigation else Modifier),
 					verticalArrangement = Arrangement.spacedBy(22.dp),
 				) {
 					Page()
+				}
+				if (actions != null) {
+					BottomActions(
+						modifier = Modifier
+							.align(Alignment.CenterHorizontally)
+							.imePadding()
+							.then(aboveNavigation),
+						content = actions,
+					)
 				}
 			}
 		}

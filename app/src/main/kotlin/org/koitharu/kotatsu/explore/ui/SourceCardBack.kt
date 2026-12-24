@@ -37,13 +37,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.prefs.SourceSettings
 import org.koitharu.kotatsu.core.ui.compose.CardTab
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.util.ext.calculateTimeAgo
-import org.koitharu.kotatsu.core.util.ext.getDisplayName
 import org.koitharu.kotatsu.explore.data.SourceCard
 import java.time.Instant
 
@@ -101,7 +99,6 @@ fun SourceCardBack(card: SourceCard, account: SourceAccount?, listener: SourceCa
 
 @Composable
 private fun AboutSide(card: SourceCard, account: SourceAccount?, listener: SourceCardListener) {
-	val context = LocalContext.current
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
@@ -110,7 +107,7 @@ private fun AboutSide(card: SourceCard, account: SourceAccount?, listener: Sourc
 		verticalArrangement = Arrangement.spacedBy(16.dp),
 	) {
 		Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-			Fact(stringResource(R.string.language), card.source.getLocale().getDisplayName(context))
+			Fact(stringResource(R.string.language), card.source.languageName())
 			Fact(stringResource(R.string.source_your_manga), libraryText(card))
 			Fact(stringResource(R.string.source_last_used), lastUsedText(card))
 			Fact(

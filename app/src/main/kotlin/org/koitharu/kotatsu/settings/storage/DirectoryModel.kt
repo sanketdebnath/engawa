@@ -13,6 +13,10 @@ data class DirectoryModel(
 	val isChecked: Boolean,
 	val isAvailable: Boolean,
 	val available: Long = 0,
+	/** The size of the whole storage, or 0 when it is not known. */
+	val total: Long = 0,
+	/** The path of the app's own folder says nothing to a reader, a picked one tells two apart. */
+	val isAppPrivate: Boolean = false,
 ) : ListModel {
 
 	override fun areItemsTheSame(other: ListModel): Boolean {

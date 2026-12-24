@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -100,7 +101,7 @@ class RestoreDialogFragment : ComposeSheet() {
 	}
 
 	@Composable
-	private fun SectionTiles(entries: List<BackupSectionModel>) {
+	private fun SectionTiles(entries: List<BackupSectionModel>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
 		entries.chunked(COLUMNS).forEach { line ->
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 				line.forEach { item ->

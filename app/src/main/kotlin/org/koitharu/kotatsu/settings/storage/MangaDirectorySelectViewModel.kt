@@ -56,8 +56,10 @@ class MangaDirectorySelectViewModel @Inject constructor(
 		launchJob(Dispatchers.Default) {
 			val defaultValue = storageManager.getDefaultWriteableDir()
 			val available = storageManager.getWriteableDirs()
+			val ownDirs = storageManager.getApplicationStorageDirs()
 			items.value = buildList(available.size + 1) {
 				available.mapTo(this) { dir ->
+					val stat = runCatching { StatFs(dir.absolutePath) }.getOrNull()
 					DirectoryModel(
 						title = storageManager.getDirectoryDisplayName(dir, isFullPath = false),
 						titleRes = 0,
@@ -65,7 +67,9 @@ class MangaDirectorySelectViewModel @Inject constructor(
 						isChecked = dir == defaultValue,
 						isAvailable = true,
 						isRemovable = false,
-						available = runCatching { StatFs(dir.absolutePath).availableBytes }.getOrDefault(0L),
+						available = stat?.availableBytes ?: 0L,
+						total = stat?.totalBytes ?: 0L,
+						isAppPrivate = dir in ownDirs,
 					)
 				}
 				this += DirectoryModel(

@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 import okhttp3.Authenticator
 import okhttp3.Credentials
+import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Route
@@ -28,14 +29,26 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import java.net.Authenticator as JavaAuthenticator
 
+/** Stands for a proxy that is on but not filled in. The name can never exist, so nothing is sent past the proxy. */
+internal val UnreachableProxy = Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved("proxy.invalid", 1))
+
 @Singleton
-class ProxyProvider @Inject constructor(
+class ProxyProvider@Inject constructor(
 	private val settings: AppSettings,
 ) {
 
 	private var cachedProxy: Proxy? = null
 
+	/** Tells the reader what is wrong, which the [selector] is not allowed to do. */
+	val configCheck = Interceptor { chain ->
+		if (getProxy() === UnreachableProxy) {
+			throw ProxyConfigException()
+		}
+		chain.proceed(chain.request())
+	}
+
 	val selector = object : ProxySelector() {
+		// OkHttp repeats a request without end when this throws an IOException
 		override fun select(uri: URI?): List<Proxy> {
 			return listOf(getProxy())
 		}
@@ -108,8 +121,8 @@ class ProxyProvider @Inject constructor(
 		if (type == Proxy.Type.DIRECT) {
 			return Proxy.NO_PROXY
 		}
-		if (address.isNullOrEmpty() || port < 0 || port > 0xFFFF) {
-			throw ProxyConfigException()
+		if (address.isNullOrEmpty() || port !in 1..0xFFFF) {
+			return UnreachableProxy
 		}
 		cachedProxy?.let {
 			val addr = it.address() as? InetSocketAddress

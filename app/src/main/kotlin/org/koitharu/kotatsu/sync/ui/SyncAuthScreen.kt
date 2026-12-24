@@ -48,7 +48,6 @@ fun SyncAuthScreen(
 	}
 
 	SignInScreen(
-		title = stringResource(R.string.sync),
 		icon = R.drawable.ic_sync,
 		headline = stringResource(R.string.sign_in_sync_headline),
 		intro = stringResource(R.string.sync_auth_hint),

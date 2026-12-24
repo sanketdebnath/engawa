@@ -17,11 +17,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.util.ext.getDisplayName
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.library.ui.CoverImage
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -45,6 +49,10 @@ val AddSourceColor = Color(0xFF4A4236)
 
 /** The same source always gets the same colour. */
 fun MangaSource.cardColor(): Color = SourceColors[name.hashCode().mod(SourceColors.size)]
+
+@Composable
+internal fun MangaSource.languageName(): String =
+	getLocale()?.getDisplayName(LocalContext.current) ?: stringResource(R.string.catalogue_many_languages)
 
 /** Up to three covers from the source, fanned out. The first one lies on top. */
 @Composable

@@ -50,8 +50,11 @@ class ShelfWidgetConfigActivity : ComposeActivity() {
 		setScreen {
 			val categories by viewModel.content.collectAsStateWithLifecycle()
 			var hasBackground by rememberSaveable { mutableStateOf(config.hasBackground) }
+			val covers by viewModel.covers.collectAsStateWithLifecycle()
 			WidgetConfigScreen(
-				title = title.toString(),
+				title = stringResource(R.string.widget_shelf_setup),
+				name = categories.find { it.isSelected }?.name ?: stringResource(R.string.all_favourites),
+				covers = covers,
 				hasBackground = hasBackground,
 				onBackgroundChange = { hasBackground = it },
 				onBack = { dispatchNavigateUp() },
@@ -66,7 +69,7 @@ class ShelfWidgetConfigActivity : ComposeActivity() {
 	@Composable
 	private fun CategoryChoice(categories: List<CategoryItem>) {
 		Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-			SectionTitle(stringResource(R.string.favourites_categories))
+			SectionTitle(stringResource(R.string.show))
 			FlowRow(
 				modifier = Modifier.selectableGroup(),
 				horizontalArrangement = Arrangement.spacedBy(6.dp),

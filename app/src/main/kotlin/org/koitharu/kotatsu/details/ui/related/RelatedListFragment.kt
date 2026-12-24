@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.library.ui.LibraryAction
 import org.koitharu.kotatsu.library.ui.LibraryFragment
 import org.koitharu.kotatsu.library.ui.LibraryMenuItem
@@ -31,7 +32,7 @@ class RelatedListFragment : LibraryFragment() {
 	override fun caption(item: MangaListModel): String? {
 		val shared = viewModel.sharedGenres(item.manga)
 		return when (shared.size) {
-			0 -> null
+			0 -> item.manga.genreNames.take(3).joinToString().ifEmpty { null }
 			1 -> stringResource(R.string.browse_shares, shared[0])
 			else -> stringResource(R.string.browse_shares_two, shared[0], shared[1])
 		}

@@ -8,15 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,8 +28,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,6 +46,7 @@ import org.koitharu.kotatsu.settings.DiscordBrandColor
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsPageFragment
 import org.koitharu.kotatsu.settings.compose.setting
+import org.koitharu.kotatsu.settings.protect.FormField
 
 @AndroidEntryPoint
 class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
@@ -87,7 +82,8 @@ class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
 					color = MaterialTheme.colorScheme.surfaceContainerLow,
 				)
 			}
-			row { corners -> TokenRow(tokenState.first, isEnabled, corners) }
+			row { corners -> AccountRow(tokenState.first, isEnabled, corners) }
+			row { corners -> TokenRow(isEnabled, corners) }
 		}
 	}
 
@@ -131,17 +127,19 @@ class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
 	}
 
 	@Composable
-	private fun TokenRow(state: TokenState, isEnabled: Boolean, corners: Corners) {
-		var isOpen by rememberSaveable { mutableStateOf(false) }
+	private fun AccountRow(state: TokenState, isEnabled: Boolean, corners: Corners) {
 		val notice = discordTokenNotice(state)
 		ActionRow(
 			title = stringResource(R.string.discord_account),
 			corners = corners,
-			onClick = { if (isEnabled) isOpen = true },
+			onClick = {
+				if (isEnabled) {
+					startActivity(Intent(requireContext(), DiscordAuthActivity::class.java))
+				}
+			},
 			modifier = Modifier
 				.setting(AppSettings.KEY_DISCORD_TOKEN)
-				.alpha(if (isEnabled) 1f else DISABLED_ALPHA)
-				.semantics { if (!isEnabled) disabled() },
+				.enabledLook(isEnabled),
 			// Only invalid_token has a placeholder, and it gets the mask, never the token
 			support = stringResource(notice.textId, stringResource(R.string.discord_token_mask)),
 			color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -150,6 +148,22 @@ class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
 			} else {
 				null
 			},
+		)
+	}
+
+	private fun Modifier.enabledLook(isEnabled: Boolean) = alpha(if (isEnabled) 1f else DISABLED_ALPHA)
+		.semantics { if (!isEnabled) disabled() }
+
+	/** For whoever has the key already, or cannot sign in through the page. */
+	@Composable
+	private fun TokenRow(isEnabled: Boolean, corners: Corners) {
+		var isOpen by rememberSaveable { mutableStateOf(false) }
+		ActionRow(
+			title = stringResource(R.string.discord_enter_key),
+			corners = corners,
+			onClick = { if (isEnabled) isOpen = true },
+			modifier = Modifier.enabledLook(isEnabled),
+			color = MaterialTheme.colorScheme.surfaceContainerLow,
 		)
 		if (isOpen && isEnabled) {
 			TokenDialog(onDismiss = { isOpen = false })
@@ -161,19 +175,12 @@ class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
 		// Not saveable on purpose: the token must not reach the saved state
 		var token by remember { mutableStateOf(settings.discordToken.orEmpty()) }
 		EngawaDialog(
-			title = stringResource(R.string.discord_token),
+			title = stringResource(R.string.discord_enter_key),
 			onDismiss = onDismiss,
 			buttons = {
-				DialogButton(
-					title = stringResource(R.string.sign_in),
-					onClick = {
-						onDismiss()
-						startActivity(Intent(requireContext(), DiscordAuthActivity::class.java))
-					},
-				)
 				DialogButton(stringResource(android.R.string.cancel), onClick = onDismiss)
 				DialogButton(
-					title = stringResource(android.R.string.ok),
+					title = stringResource(R.string.save),
 					onClick = {
 						settings.discordToken = token.trim()
 						onDismiss()
@@ -182,23 +189,13 @@ class DiscordSettingsFragment : SettingsPageFragment(R.string.discord) {
 				)
 			},
 		) {
-			Column(
-				modifier = Modifier.verticalScroll(rememberScrollState()),
-				verticalArrangement = Arrangement.spacedBy(12.dp),
-			) {
-				Text(stringResource(R.string.discord_token_description, stringResource(R.string.sign_in)))
-				TextField(
-					value = token,
-					onValueChange = { token = it },
-					placeholder = { Text(stringResource(R.string.discord_token_hint)) },
-					singleLine = true,
-					keyboardOptions = KeyboardOptions(
-						keyboardType = KeyboardType.Password,
-						autoCorrectEnabled = false,
-					),
-					visualTransformation = PasswordVisualTransformation(),
-				)
-			}
+			FormField(
+				label = stringResource(R.string.discord_key),
+				value = token,
+				onValueChange = { token = it },
+				support = stringResource(R.string.discord_key_hint),
+				isSecret = true,
+			)
 		}
 	}
 }

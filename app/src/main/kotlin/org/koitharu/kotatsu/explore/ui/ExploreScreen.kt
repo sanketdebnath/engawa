@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,7 +50,6 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.ui.compose.DeckActionRow
 import org.koitharu.kotatsu.core.ui.compose.DeckCaption
 import org.koitharu.kotatsu.core.ui.compose.DeckCardShape
@@ -59,7 +57,6 @@ import org.koitharu.kotatsu.core.ui.compose.DeckFrame
 import org.koitharu.kotatsu.core.ui.compose.FlipCard
 import org.koitharu.kotatsu.core.ui.compose.glassSource
 import org.koitharu.kotatsu.core.ui.compose.hidesMainBar
-import org.koitharu.kotatsu.core.util.ext.getDisplayName
 import org.koitharu.kotatsu.explore.data.SourceCard
 import org.koitharu.kotatsu.library.ui.HeaderListener
 import org.koitharu.kotatsu.library.ui.LibraryHeader
@@ -389,11 +386,11 @@ private fun SourceCaption(item: SourceDeckItem) {
 				item.card.needsCheck -> stringResource(R.string.source_check_hint)
 				item.card.lastUsedAt > 0L -> stringResource(
 					R.string.source_caption_used,
-					item.card.source.getLocale().getDisplayName(LocalContext.current),
-					lastUsedText(item.card),
+					item.card.source.languageName(),
+					lastUsedText(item.card).replaceFirstChar { it.lowercase() },
 				)
 
-				else -> item.card.source.getLocale().getDisplayName(LocalContext.current)
+				else -> item.card.source.languageName()
 			}
 		},
 	)

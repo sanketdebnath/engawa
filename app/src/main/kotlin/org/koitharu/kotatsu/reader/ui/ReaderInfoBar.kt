@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -58,11 +59,10 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-private const val TEXT_ALPHA = 200 / 255f
 private const val BACKGROUND_ALPHA = 180 / 255f
 
-/** In pixels, so that it stays a hairline around the letters at any density. */
-private const val OUTLINE_WIDTH = 2f
+/** Wide enough to carry the letters over a busy or a bright page. */
+private val OutlineWidth = 2.dp
 
 private val BarPadding = 6.dp
 
@@ -75,9 +75,9 @@ fun ReaderInfoBar(viewModel: ReaderViewModel, controller: ReaderOverlayControlle
 	val isTransparent by viewModel.isInfoBarTransparent.collectAsStateWithLifecycle()
 	// The bar is read against the page, which does not have to match the theme
 	val isInverted = settings.background.isLight(context) == context.resources.isNightMode
-	val textColor = (if (isInverted) colors.inverseOnSurface else colors.onSurface).copy(alpha = TEXT_ALPHA)
+	val textColor = if (isInverted) colors.inverseOnSurface else colors.onSurface
 	val background = if (isInverted) colors.inverseSurface else colors.surface
-	val outline = if (isTransparent) background.copy(alpha = TEXT_ALPHA) else null
+	val outline = if (isTransparent) background else null
 	val style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 14.sp)
 
 	BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -163,11 +163,10 @@ private fun SystemState(style: TextStyle, color: Color, outline: Color?) {
 	Row(verticalAlignment = Alignment.CenterVertically) {
 		battery?.let { level ->
 			val size = with(LocalDensity.current) { style.fontSize.toDp() }
-			val sizePx = with(LocalDensity.current) { size.toPx() }
 			val icon = painterResource(R.drawable.ic_battery_outline)
 			Box(Modifier.size(size)) {
 				if (outline != null) {
-					val grown = (sizePx + OUTLINE_WIDTH * 2f) / sizePx
+					val grown = (size + OutlineWidth) / size
 					Icon(icon, contentDescription = null, Modifier.size(size).scale(grown), tint = outline)
 					Icon(icon, contentDescription = null, Modifier.size(size).scale(1f / grown), tint = outline)
 				}
@@ -201,7 +200,9 @@ private fun OutlinedText(
 				text = text,
 				modifier = Modifier.clearAndSetSemantics { },
 				color = outline,
-				style = style.copy(drawStyle = Stroke(OUTLINE_WIDTH)),
+				style = style.copy(
+					drawStyle = Stroke(with(LocalDensity.current) { OutlineWidth.toPx() }, join = StrokeJoin.Round),
+				),
 				maxLines = maxLines,
 				overflow = TextOverflow.Ellipsis,
 			)

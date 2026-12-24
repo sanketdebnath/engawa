@@ -78,6 +78,7 @@ interface NetworkModule {
 			connectionSpecs(listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.COMPATIBLE_TLS))
 			installExtraCertificates(contextProvider.get())
 			cache(cache)
+			addInterceptor(proxyProvider.configCheck)
 			addInterceptor(GZipInterceptor())
 			addInterceptor(CloudFlareInterceptor())
 			addInterceptor(RateLimitInterceptor())

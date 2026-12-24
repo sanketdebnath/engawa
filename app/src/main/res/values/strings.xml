@@ -109,7 +109,7 @@
     <string name="manga_save_location">Save manga in</string>
     <string name="not_available">Not available</string>
     <string name="cannot_find_available_storage">No available storage</string>
-    <string name="other_storage">Other storage</string>
+    <string name="other_storage">Inside the app</string>
     <string name="done">Done</string>
     <string name="all_favourites">All favorites</string>
     <string name="favourites_category_empty">Empty category</string>
@@ -136,7 +136,7 @@
     <string name="app_version">Version %s</string>
     <string name="check_for_updates">Check for updates</string>
     <string name="no_update_available">No updates available</string>
-    <string name="right_to_left">Right-to-left</string>
+    <string name="right_to_left">Right to left</string>
     <string name="create_category">New category</string>
     <string name="scale_mode">Page size</string>
     <string name="zoom_mode_fit_center">Fit center</string>
@@ -160,7 +160,7 @@
     <string name="group">Group</string>
     <string name="today">Today</string>
     <string name="tap_to_try_again">Tap to try again</string>
-    <string name="reader_mode_hint">The chosen configuration will be remembered for this manga</string>
+    <string name="reader_mode_hint">Remembered for this manga</string>
     <string name="silent">Silent</string>
     <string name="captcha_required">CAPTCHA required</string>
     <string name="captcha_solve">Solve</string>
@@ -318,7 +318,7 @@
     <string name="download_summary_pattern" translatable="false">%1$s · %2$s</string>
     <string name="incognito_mode">Incognito mode</string>
     <string name="no_chapters">No chapters</string>
-    <string name="automatic_scroll">Automatic scroll</string>
+    <string name="automatic_scroll">Auto-scroll</string>
     <string name="reader_info_pattern">Ch. %1$d/%2$d Pg. %3$d/%4$d</string>
     <string name="reader_info_bar">Clock and progress</string>
     <string name="comics_archive">Comic files</string>
@@ -480,7 +480,7 @@
     <string name="on_device">On device</string>
     <string name="directories">Directories</string>
     <string name="main_screen_sections">Main screen sections</string>
-    <string name="items_limit_exceeded">No more items can be added</string>
+    <string name="items_limit_exceeded">The bar is full. Remove one first</string>
     <string name="to_top">To top</string>
     <string name="moved_to_top">Moved to top</string>
     <string name="zoom_out">Zoom out</string>
@@ -664,7 +664,7 @@
     <string name="pin_navigation_ui">Keep the bottom bar visible</string>
     <string name="pin_navigation_ui_summary">Even while scrolling</string>
     <string name="search_suggestions">Search suggests</string>
-    <string name="recent_queries">Recent queries</string>
+    <string name="recent_queries">Recent</string>
     <string name="suggested_queries">Suggested queries</string>
     <string name="authors">Authors</string>
     <string name="blocked_by_server_message">You are blocked by the server. Try to use a different network connection (VPN, Proxy, etc.)</string>
@@ -886,7 +886,7 @@
     <string name="discord_rpc_description">Reading manga on Engawa - a manga reader app</string>
     <string name="reading_s">Reading %s</string>
     <string name="read_on_s">Read on %s</string>
-    <string name="rpc_skip_nsfw_summary">Do not use RPC for adult content</string>
+    <string name="rpc_skip_nsfw_summary">Discord does not show them</string>
     <string name="invalid_token">Invalid token: %s</string>
     <string name="show_floating_control_button">Show floating control button</string>
     <string name="unavailable">Unavailable</string>
@@ -919,6 +919,8 @@
     <string name="sign_in_sync_headline">Read on all your devices</string>
     <string name="sign_in_discord_headline">Show what you read</string>
     <string name="restore_hint">Tap a tile to leave it out. Manga you already have stay.</string>
+    <string name="widget_shelf_setup">Shelf widget</string>
+    <string name="widget_recent_setup">Recent widget</string>
     <string name="widget_dark_background">Dark background</string>
     <string name="widget_dark_background_summary">Off shows only the covers</string>
 </resources>

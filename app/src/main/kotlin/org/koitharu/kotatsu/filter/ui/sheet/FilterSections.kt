@@ -45,7 +45,9 @@ import org.koitharu.kotatsu.parsers.model.SortOrder
 
 private const val MAX_SEGMENTS = 4
 private const val MAX_SEGMENT_FONT_SCALE = 1.3f
-private val UsualOrders = listOf(SortOrder.POPULARITY, SortOrder.UPDATED, SortOrder.NEWEST, SortOrder.RATING)
+
+/** The orders that are offered first. The others are one step away, because some sources know more than ten. */
+internal val UsualOrders =listOf(SortOrder.POPULARITY, SortOrder.UPDATED, SortOrder.NEWEST, SortOrder.RATING)
 
 /** Every part of the filter that the source supports. The others are left out. */
 @Composable

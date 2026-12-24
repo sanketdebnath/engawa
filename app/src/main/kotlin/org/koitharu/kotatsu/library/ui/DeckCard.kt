@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.library.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.ui.compose.CardTab
@@ -57,6 +59,8 @@ import org.koitharu.kotatsu.details.ui.model.ChapterListItem
 import org.koitharu.kotatsu.details.ui.withSafeLinks
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.MangaTag
+
+private const val DESCRIPTION_LINES = 5
 
 @Composable
 fun DeckCard(
@@ -291,7 +295,19 @@ private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: Libr
 	) {
 		back.details.description?.let { description ->
 			if (links == null) {
-				Text(description.toString(), style = MaterialTheme.typography.bodyLarge)
+				// A long one would push the facts and the buttons off the card
+				var isOpen by rememberSaveable { mutableStateOf(false) }
+				Text(
+					text = description.toString(),
+					modifier = Modifier.clickable(
+						onClickLabel = stringResource(if (isOpen) R.string.collapse else R.string.expand),
+						interactionSource = null,
+						indication = null,
+					) { isOpen = !isOpen },
+					style = MaterialTheme.typography.bodyLarge,
+					maxLines = if (isOpen) Int.MAX_VALUE else DESCRIPTION_LINES,
+					overflow = TextOverflow.Ellipsis,
+				)
 			} else {
 				val linked = remember(description, links) { description.withSafeLinks(links::onLinkClick) }
 				SelectionContainer {
@@ -309,7 +325,7 @@ private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: Libr
 			val state = manga.state?.let { stringResource(it.titleResId) }
 			Fact(stringResource(R.string.author), manga.authors.joinToString())
 			if (links == null) {
-				Fact(stringResource(R.string.genres), manga.tags.joinToString { it.title })
+				Fact(stringResource(R.string.genres), manga.genreNames.joinToString())
 			}
 			Fact(stringResource(R.string.deck_status), listOfNotNull(state, chapterCount).joinToString())
 			for (info in back.tracking) {

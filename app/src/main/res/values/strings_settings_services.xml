@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<string name="discord_token_saved">Token saved and hidden</string>
+	<string name="discord_token_saved">Connected</string>
+	<string name="discord_enter_key">Enter a key instead</string>
+	<string name="discord_key">Key</string>
+	<string name="discord_key_hint">Stays on this device and is left out of backups</string>
 	<string name="discord_token_mask" translatable="false">••••••••</string>
 	<string name="about_tagline">A manga reader based on Kotatsu</string>
 

@@ -14,6 +14,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.model.LocalMangaSource
+import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.nav.router
@@ -69,12 +70,12 @@ class RemoteListFragment : FilterableLibraryFragment() {
 		},
 	)
 
-	/** Most sources only tell how many chapters there are once the manga is opened. */
+	/** Most sources only tell how many chapters there are once the manga is opened. Its genres say more than the source. */
 	@Composable
 	override fun caption(item: MangaListModel): String? {
 		val chapters = item.manga.chapters?.size ?: 0
 		if (chapters == 0) {
-			return null
+			return item.manga.genreNames.take(3).joinToString().ifEmpty { null }
 		}
 		val count = pluralStringResource(R.plurals.chapters, chapters, chapters)
 		val state = item.manga.state?.let { stringResource(it.titleResId).lowercase() } ?: return count

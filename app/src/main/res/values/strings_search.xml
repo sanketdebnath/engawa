@@ -19,8 +19,8 @@
 	<string name="search_open_source">Open %1$s</string>
 	<string name="search_no_answer">%1$s did not answer</string>
 	<string name="bookmark_open_page">Open page %1$d</string>
-	<string name="bookmark_saved">Saved: %1$s</string>
-	<string name="bookmark_saved_chapter">%1$s. Saved: %2$s</string>
+	<string name="bookmark_saved">Saved %1$s</string>
+	<string name="bookmark_saved_chapter">%1$s, saved %2$s</string>
 	<string name="welcome_engawa">Welcome to Engawa</string>
 	<string name="welcome_languages_hint">Choose the languages you read. You can change sources later in settings.</string>
 	<string name="welcome_all_languages">Show all languages</string>

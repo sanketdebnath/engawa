@@ -35,11 +35,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailHeight
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailWidth
-import org.koitharu.kotatsu.core.util.ext.getDisplayName
 
 @Composable
 internal fun SourceDeckItem.title(): String = when (this) {
@@ -209,7 +207,7 @@ internal fun SourceTile(
 						is SourceDeckItem.Source -> when {
 							item.card.isBroken -> stringResource(R.string.source_not_working_short)
 							item.card.needsCheck -> stringResource(R.string.source_needs_check)
-							else -> item.card.source.getLocale().getDisplayName(LocalContext.current)
+							else -> item.card.source.languageName()
 						}
 					},
 					style = MaterialTheme.typography.bodySmall,

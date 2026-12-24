@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.edit
+import androidx.core.view.WindowInsetsCompat
 import androidx.preference.PreferenceManager
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.browser.BaseBrowserActivity
@@ -57,6 +58,15 @@ class DiscordAuthActivity : BaseBrowserActivity(), DiscordTokenWebClient.Callbac
 		finish()
 	}
 
+	/** The intro draws behind the system bars and keeps clear of them itself. */
+	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
+		if (isIntroShown) {
+			viewBinding.root.setPadding(0, 0, 0, 0)
+			return insets
+		}
+		return super.onApplyWindowInsets(v, insets)
+	}
+
 	private fun showIntro() {
 		isIntroShown = true
 		val intro = ComposeView(this)
@@ -86,6 +96,7 @@ class DiscordAuthActivity : BaseBrowserActivity(), DiscordTokenWebClient.Callbac
 	private fun openSignInPage(intro: View) {
 		isIntroShown = false
 		viewBinding.root.removeView(intro)
+		viewBinding.root.requestApplyInsets()
 		setPageAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO)
 		viewBinding.webView.loadUrl(BASE_URL)
 	}

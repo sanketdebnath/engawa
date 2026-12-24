@@ -24,6 +24,7 @@ import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.filter.data.PersistableFilter
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.filter.ui.FilterHeaderProducer
+import org.koitharu.kotatsu.filter.ui.sheet.UsualOrders
 import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.ContentType
@@ -121,11 +122,15 @@ abstract class FilterableLibraryFragment : LibraryFragment(), FilterCoordinator.
 	protected fun filterMenu(): List<LibraryMenuItem> {
 		val orders by filterCoordinator.sortOrder.collectAsStateWithLifecycle()
 		val filter = filterSnapshot().value.listFilter
-		return orders.availableItems.map { order ->
+		val offered = orders.availableItems.filter { it in UsualOrders || it in orders.selectedItems }
+		return offered.map { order ->
 			LibraryMenuItem(stringResource(order.titleRes), isSelected = order in orders.selectedItems) {
 				filterCoordinator.setSortOrder(order)
 			}
 		} + listOfNotNull(
+			// The filter has them all
+			LibraryMenuItem(stringResource(R.string.list_more_orders), R.drawable.ic_sort_desc, onClick = ::showFilter)
+				.takeIf { offered.size < orders.availableItems.size },
 			LibraryMenuItem(stringResource(R.string.browse_search_everywhere), R.drawable.ic_search, onClick = ::onFooterClick)
 				.takeIf { filter.globalSearch() != null },
 			LibraryMenuItem(stringResource(R.string.reset_filter), R.drawable.ic_clear_all) { filterCoordinator.reset() }

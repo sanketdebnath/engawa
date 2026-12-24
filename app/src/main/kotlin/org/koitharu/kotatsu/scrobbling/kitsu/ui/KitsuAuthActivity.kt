@@ -52,7 +52,6 @@ class KitsuAuthActivity : ComposeActivity() {
 			}
 		}
 		SignInScreen(
-			title = stringResource(R.string.kitsu),
 			icon = R.drawable.ic_kitsu,
 			headline = stringResource(R.string.sign_in_kitsu_headline),
 			intro = stringResource(R.string.email_password_enter_hint),
