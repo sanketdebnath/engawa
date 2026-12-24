@@ -14,7 +14,6 @@ import org.koitharu.kotatsu.core.util.ext.computeSize
 import org.koitharu.kotatsu.core.util.ext.require
 import org.koitharu.kotatsu.core.util.ext.toFileOrNull
 import org.koitharu.kotatsu.local.data.LocalMangaRepository
-import org.koitharu.kotatsu.local.data.LocalStorageManager
 import org.koitharu.kotatsu.local.domain.DeleteReadChaptersUseCase
 import javax.inject.Inject
 
@@ -22,7 +21,6 @@ import javax.inject.Inject
 class LocalInfoViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
 	private val localMangaRepository: LocalMangaRepository,
-	private val storageManager: LocalStorageManager,
 	private val deleteReadChaptersUseCase: DeleteReadChaptersUseCase,
 ) : BaseViewModel() {
 
@@ -33,6 +31,7 @@ class LocalInfoViewModel @Inject constructor(
 
 	val path = MutableStateFlow<String?>(null)
 	val size = MutableStateFlow(-1L)
+	val totalSize = MutableStateFlow(-1L)
 	val availableSize = MutableStateFlow(-1L)
 
 	init {
@@ -59,6 +58,7 @@ class LocalInfoViewModel @Inject constructor(
 		requireNotNull(file)
 		path.value = file.path
 		size.value = file.computeSize()
-		availableSize.value = storageManager.computeAvailableSize()
+		totalSize.value = file.totalSpace
+		availableSize.value = file.freeSpace
 	}
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +57,7 @@ class LocalInfoDialog : ComposeSheet() {
 	override fun Content() {
 		val path by viewModel.path.collectAsStateWithLifecycle()
 		val size by viewModel.size.collectAsStateWithLifecycle()
+		val totalSize by viewModel.totalSize.collectAsStateWithLifecycle()
 		val availableSize by viewModel.availableSize.collectAsStateWithLifecycle()
 		val isCleaningUp by viewModel.isCleaningUp.collectAsStateWithLifecycle()
 		SheetScaffold(title = stringResource(R.string.sheet_files_title)) {
@@ -79,7 +81,7 @@ class LocalInfoDialog : ComposeSheet() {
 				}
 			}
 			if (size >= 0 && availableSize >= 0) {
-				SpaceUsed(size, availableSize)
+				SpaceUsed(size, totalSize, availableSize)
 			}
 			FlowRow(
 				modifier = Modifier.fillMaxWidth(),
@@ -119,10 +121,10 @@ class LocalInfoDialog : ComposeSheet() {
 }
 
 @Composable
-private fun SpaceUsed(size: Long, availableSize: Long) {
+private fun SpaceUsed(size: Long, totalSize: Long, availableSize: Long) {
 	val context = LocalContext.current
 	val colors = MaterialTheme.colorScheme
-	val share = (size.toDouble() / (size + availableSize).coerceAtLeast(1L)).toFloat()
+	fun shareOf(bytes: Long) = (bytes.toDouble() / totalSize.coerceAtLeast(1L)).toFloat().coerceIn(0f, 1f)
 	Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 		Box(
 			Modifier
@@ -133,7 +135,15 @@ private fun SpaceUsed(size: Long, availableSize: Long) {
 		) {
 			Box(
 				Modifier
-					.fillMaxWidth(share)
+					.fillMaxWidth(shareOf(totalSize - availableSize))
+					.fillMaxHeight()
+					.background(colors.onSurfaceVariant),
+			)
+			Box(
+				Modifier
+					// A few megabytes on a large phone would be thinner than a pixel
+					.widthIn(min = 4.dp)
+					.fillMaxWidth(shareOf(size))
 					.fillMaxHeight()
 					.background(colors.onSurface),
 			)

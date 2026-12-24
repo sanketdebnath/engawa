@@ -621,7 +621,7 @@
     <string name="pages_read_s">Pages read: %s</string>
     <string name="alternatives">Alternatives</string>
     <string name="migrate">Migrate</string>
-    <string name="migrate_confirmation">Manga \"%1$s\" from \"%2$s\" will be replaced with \"%3$s\" from \"%4$s\" in your history and favourites (if present)</string>
+    <string name="migrate_confirmation">“%1$s” from %2$s is replaced with “%3$s” from %4$s in your history and favourites. Your place is kept.</string>
     <string name="manga_migration">Manga migration</string>
     <string name="migration_completed">Migration completed</string>
     <string name="delete_read_chapters">Delete chapters you finished</string>
