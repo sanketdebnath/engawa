@@ -17,6 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,11 +34,20 @@ import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
+import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
+import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.library.ui.InkSlider
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import kotlin.math.roundToInt
+
+private val UsualOrders = listOf(
+	ListSortOrder.LAST_READ to R.string.last_read,
+	ListSortOrder.ALPHABETIC to R.string.by_name,
+	ListSortOrder.NEW_CHAPTERS to R.string.list_order_new,
+	ListSortOrder.PROGRESS to R.string.progress,
+)
 
 private val GridSizes = 50f..150f
 
@@ -50,6 +63,7 @@ fun ListConfigContent(
 	onGridSizeChange: (Int) -> Unit,
 	onSortOrderChange: (ListSortOrder) -> Unit,
 	onGroupedChange: (Boolean) -> Unit,
+	onQuickFilterChange: (Boolean) -> Unit,
 ) = SheetScaffold(title = stringResource(R.string.browse_show_as)) {
 	Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
 		for (looks in ListLook.entries.chunked(2)) {
@@ -75,30 +89,68 @@ fun ListConfigContent(
 		}
 	}
 	if (sortOrders.isNotEmpty()) {
-		Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-			SectionTitle(stringResource(R.string.browse_order))
+		OrderSection(sortOrders, state.sortOrder, onSortOrderChange)
+	}
+	val switchCount = listOfNotNull(state.isGrouped, state.isQuickFilter).size
+	if (switchCount > 0) {
+		Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+			if (state.isGrouped != null) {
+				SwitchRow(
+					title = stringResource(R.string.browse_group_by_date),
+					isChecked = state.isGrouped && state.isGroupingAvailable,
+					corners = Corners.column(0, switchCount, 26.dp),
+					onChange = onGroupedChange,
+					isEnabled = state.isGroupingAvailable,
+				)
+			}
+			if (state.isQuickFilter != null) {
+				SwitchRow(
+					title = stringResource(R.string.show_quick_filters),
+					isChecked = state.isQuickFilter,
+					corners = Corners.column(switchCount - 1, switchCount, 26.dp),
+					onChange = onQuickFilterChange,
+				)
+			}
+		}
+	}
+}
+
+/** The four usual orders side by side, and the rest behind a button so that the sheet stays short. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OrderSection(
+	sortOrders: List<ListSortOrder>,
+	selected: ListSortOrder?,
+	onSortOrderChange: (ListSortOrder) -> Unit,
+) {
+	val usual = UsualOrders.filter { it.first in sortOrders }
+	val rest = sortOrders.filterNot { order -> usual.any { it.first == order } }
+	var isExpanded by rememberSaveable { mutableStateOf(false) }
+	Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+		SectionTitle(stringResource(R.string.browse_order))
+		SegmentedRow(
+			items = usual,
+			isSelected = { it.first == selected },
+			nameOf = { stringResource(it.second) },
+			onClick = { onSortOrderChange(it.first) },
+		)
+		// An order chosen from the rest has to stay visible
+		if (isExpanded || selected in rest) {
 			FlowRow(
 				horizontalArrangement = Arrangement.spacedBy(6.dp),
 				verticalArrangement = Arrangement.spacedBy(6.dp),
 			) {
-				for (order in sortOrders) {
+				for (order in rest) {
 					ChoiceChip(
 						title = stringResource(order.titleResId),
-						isSelected = order == state.sortOrder,
+						isSelected = order == selected,
 						onClick = { onSortOrderChange(order) },
 					)
 				}
 			}
+		} else if (rest.isNotEmpty()) {
+			TonalButton(stringResource(R.string.list_more_orders), { isExpanded = true })
 		}
-	}
-	if (state.isGrouped != null) {
-		SwitchRow(
-			title = stringResource(R.string.browse_group_by_date),
-			isChecked = state.isGrouped && state.isGroupingAvailable,
-			corners = Corners(26.dp),
-			onChange = onGroupedChange,
-			isEnabled = state.isGroupingAvailable,
-		)
 	}
 }
 

@@ -16,19 +16,22 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import java.util.NavigableMap
-import java.util.TreeMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 /** A session belongs to the day on which it began. Sessions outside of the days are left out. */
-internal fun List<StatsEntity>.sumByDay(today: LocalDate, days: Int, zone: ZoneId): List<Long> {
+internal fun List<StatsEntity>.sumByDay(
+	today: LocalDate,
+	days: Int,
+	zone: ZoneId,
+	valueOf: (StatsEntity) -> Long = StatsEntity::duration,
+): List<Long> {
 	val result = LongArray(days)
 	for (session in this) {
 		val date = Instant.ofEpochMilli(session.startedAt).atZone(zone).toLocalDate()
 		val index = days - 1 - ChronoUnit.DAYS.between(date, today)
 		if (index in 0L until days) {
-			result[index.toInt()] += session.duration
+			result[index.toInt()] += valueOf(session)
 		}
 	}
 	return result.asList()
@@ -86,18 +89,18 @@ class StatsRepository @Inject constructor(
 		time
 	}
 
-	suspend fun getTotalPagesRead(mangaId: Long): Int {
-		return db.getStatsDao().getReadPagesCount(mangaId)
+	/** Like [getDailyReadingTime], but only what [getReadingStats] counts for these categories. */
+	suspend fun getDailyReadingTime(days: Int, categories: Set<Long>): List<Long> {
+		val zone = ZoneId.systemDefault()
+		val today = LocalDate.now(zone)
+		val fromDate = today.minusDays(days - 1L).atStartOfDay(zone).toInstant().toEpochMilli()
+		return db.getStatsDao().findVisibleSince(fromDate, categories).sumByDay(today, days, zone)
 	}
 
-	suspend fun getMangaTimeline(mangaId: Long): NavigableMap<Long, Int> {
-		val entities = db.getStatsDao().findAll(mangaId)
-		val map = TreeMap<Long, Int>()
-		for (e in entities) {
-			map[e.startedAt] = e.pages
-		}
-		return map
-	}
+	suspend fun hasStats(): Boolean = db.getStatsDao().hasAny()
+
+	/** All reading sessions of one manga, the oldest first. */
+	suspend fun getSessions(mangaId: Long): List<StatsEntity> = db.getStatsDao().findAll(mangaId)
 
 	suspend fun clearStats() {
 		db.getStatsDao().clear()

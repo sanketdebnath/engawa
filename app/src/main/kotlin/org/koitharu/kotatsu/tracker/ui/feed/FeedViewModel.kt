@@ -81,9 +81,10 @@ class FeedViewModel @Inject constructor(
 		}
 		if (list.isEmpty()) {
 			result += EmptyState(
-				textPrimary = R.string.text_empty_holder_primary,
+				textPrimary = R.string.empty_feed_title,
 				textSecondary = R.string.text_feed_holder,
-				actionStringRes = 0,
+				actionStringRes = R.string.feed_check_now,
+				icon = R.drawable.ic_feed,
 			)
 		} else {
 			isReady.set(true)

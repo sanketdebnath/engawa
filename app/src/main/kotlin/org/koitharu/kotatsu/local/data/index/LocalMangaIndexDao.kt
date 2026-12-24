@@ -16,6 +16,9 @@ interface LocalMangaIndexDao {
 	@Query("SELECT title FROM local_index LEFT JOIN manga_tags ON manga_tags.manga_id = local_index.manga_id LEFT JOIN tags ON tags.tag_id = manga_tags.tag_id WHERE (SELECT nsfw FROM manga WHERE manga.manga_id = local_index.manga_id) = :isNsfw AND title IS NOT NULL GROUP BY title")
 	suspend fun findTags(isNsfw: Boolean): List<String>
 
+	@Query("SELECT COUNT(*) FROM local_index")
+	suspend fun count(): Int
+
 	@Upsert
 	suspend fun upsert(entity: LocalMangaIndexEntity)
 

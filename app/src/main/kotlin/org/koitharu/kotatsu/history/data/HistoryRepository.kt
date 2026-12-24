@@ -20,6 +20,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ProgressIndicatorMode
 import org.koitharu.kotatsu.core.ui.util.ReversibleHandle
 import org.koitharu.kotatsu.core.util.ext.mapItems
+import org.koitharu.kotatsu.favourites.domain.model.Cover
 import org.koitharu.kotatsu.history.domain.model.MangaWithHistory
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
@@ -45,6 +46,20 @@ class HistoryRepository @Inject constructor(
 	private val localObserver: HistoryLocalObserver,
 	private val newChaptersUseCaseProvider: Provider<CheckNewChaptersUseCase>,
 ) {
+
+	/** A cover for each genre, what was read last first, by the genre's name in lower case. */
+	suspend fun getGenreCovers(): Map<String, Cover> {
+		val used = HashSet<String>()
+		val result = HashMap<String, Cover>()
+		for (row in db.getHistoryDao().findGenreCovers()) {
+			val genre = row.title.lowercase()
+			// One manga has many genres, and the same cover on all of them would say nothing
+			if (genre !in result && used.add(row.coverUrl)) {
+				result[genre] = Cover(row.coverUrl, row.source)
+			}
+		}
+		return result
+	}
 
 	suspend fun getList(offset: Int, limit: Int): List<Manga> {
 		val entities = db.getHistoryDao().findAll(offset, limit)

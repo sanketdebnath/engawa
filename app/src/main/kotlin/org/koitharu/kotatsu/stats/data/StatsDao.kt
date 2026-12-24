@@ -41,6 +41,25 @@ abstract class StatsDao {
 	@Upsert
 	abstract suspend fun upsert(entity: StatsEntity)
 
+	@Query("SELECT EXISTS(SELECT 1 FROM stats)")
+	abstract suspend fun hasAny(): Boolean
+
+	/** Sessions under the same conditions as [getDurationStats], so that a chart of them matches the total. */
+	suspend fun findVisibleSince(fromDate: Long, favouriteCategories: Set<Long>): List<StatsEntity> {
+		val conditions = ArrayList<String>()
+		conditions.add("(SELECT deleted_at FROM history WHERE history.manga_id = stats.manga_id) = 0")
+		conditions.add("stats.started_at >= $fromDate")
+		if (favouriteCategories.isNotEmpty()) {
+			val ids = favouriteCategories.joinToString(",")
+			conditions.add("stats.manga_id IN (SELECT manga_id FROM favourites WHERE category_id IN ($ids))")
+		}
+		val where = conditions.joinToString(separator = " AND ")
+		return findImpl(SimpleSQLiteQuery("SELECT * FROM stats WHERE $where"))
+	}
+
+	@RawQuery
+	protected abstract suspend fun findImpl(query: SupportSQLiteQuery): List<StatsEntity>
+
 	suspend fun getDurationStats(
 		fromDate: Long,
 		isNsfw: Boolean?,

@@ -29,7 +29,7 @@ class PageThumbnails @Inject constructor(
 				pageLoader.loadPage(page, force = false)
 			} else {
 				// Asking for the full address can need the network, so only addresses that are known already are tried
-				pagesCache[page.url]?.toUri()
+				pageLoader.findRequested(page) ?: pagesCache[page.url]?.toUri()
 			}
 		}.getOrNull()
 	}

@@ -12,15 +12,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
-import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
+import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.explore.ui.cardColor
 import org.koitharu.kotatsu.favourites.domain.model.Cover
+import org.koitharu.kotatsu.library.ui.CoverImage
+import org.koitharu.kotatsu.library.ui.jacketLetter
 
 private const val SIDE_TILT = 11f
 
@@ -45,12 +46,12 @@ internal fun CoverFan(covers: List<Cover>, coverWidth: Dp, coverRatio: Float, si
 		covers.getOrNull(2)?.let {
 			FanCover(it, Modifier.offset(sideShift, sideDrop).rotate(SIDE_TILT).then(cover))
 		}
-		covers.firstOrNull()?.let { FanCover(it, cover) }
+		covers.firstOrNull()?.let { FanCover(it, cover, isInFront = true) }
 	}
 }
 
 @Composable
-private fun FanCover(cover: Cover, modifier: Modifier) {
+private fun FanCover(cover: Cover, modifier: Modifier, isInFront: Boolean = false) {
 	val context = LocalContext.current
 	val request = remember(cover) {
 		ImageRequest.Builder(context)
@@ -59,11 +60,8 @@ private fun FanCover(cover: Cover, modifier: Modifier) {
 			.crossfade(true)
 			.build()
 	}
-	AsyncImage(
-		model = request,
-		contentDescription = null,
-		imageLoader = LocalCoverLoader.current,
-		modifier = modifier,
-		contentScale = ContentScale.Crop,
-	)
+	val source = cover.mangaSource
+	// The front cover would hide half of a letter on the others
+	val letter = if (isInFront) source.getTitle(context).jacketLetter() else ""
+	CoverImage(request, source.cardColor(), letter, modifier)
 }

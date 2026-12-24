@@ -4,6 +4,7 @@ import androidx.work.WorkInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -35,6 +36,22 @@ class DownloadsLogicTest {
 		val paused = item(WorkInfo.State.RUNNING, isPaused = true)
 		assertEquals(DownloadButtons(resume = true, cancel = true), downloadButtons(paused))
 		assertEquals(DownloadButtons(), downloadButtons(item(WorkInfo.State.FAILED)))
+	}
+
+	@Test
+	fun anErrorStopsADownloadAndAPauseOnlyPutsItAside() {
+		assertEquals(DownloadGroup.ACTIVE, item(WorkInfo.State.RUNNING).group)
+		assertEquals(DownloadGroup.UP_NEXT, item(WorkInfo.State.RUNNING, isPaused = true).group)
+		assertEquals(DownloadGroup.STOPPED, item(WorkInfo.State.RUNNING, isPaused = true, error = "404").group)
+	}
+
+	@Test
+	fun positionIsReadBackFromTheProgressOfTheWorker() {
+		// Chapter 2 of 3, page 11 of 19
+		assertEquals(DownloadPosition(chapter = 1, page = 11, pages = 19), downloadPosition(57, 30, 3))
+		assertEquals(DownloadPosition(chapter = 0, page = 19, pages = 19), downloadPosition(57, 19, 3))
+		assertNull(downloadPosition(max = 57, progress = 30, chapters = 0))
+		assertNull(downloadPosition(max = 58, progress = 30, chapters = 3))
 	}
 
 	@Test

@@ -302,13 +302,23 @@ class MangaSourcesRepository @Inject constructor(
 		}
 	}
 
+	suspend fun getLibraryMangaIds(source: MangaSource): List<Long> = dao.findLibraryMangaIds(source.name)
+
 	fun observeCards(): Flow<List<SourceCard>> = combine(
 		observeEnabledSources(),
 		dao.observeAll().map { list -> list.associateBy { it.source } },
 		dao.observeLibraryCounts().map { list -> list.associate { it.source to it.count } },
 		coversStore.observe(),
 	) { sources, entities, counts, covers ->
-		sources.map { info ->
+		// Broken sources are left out of every list, but their manga need a way out. Last, behind the working ones
+		val broken = entities.values.mapNotNull { entity ->
+			val source = entity.source.toMangaSourceOrNull()?.takeIf {
+				it.isBroken && entity.isEnabled && (counts[entity.source] ?: 0) > 0 &&
+					!(settings.isNsfwContentDisabled && it.isNsfw())
+			}
+			source?.let { MangaSourceInfo(it, isEnabled = true, isPinned = entity.isPinned) }
+		}
+		(sources + broken).map { info ->
 			val entity = entities[info.name]
 			SourceCard(
 				source = info,

@@ -42,6 +42,17 @@ class DownloadChoiceTest {
 		assertEquals(emptyList<ChapterBar>(), chosen.toBars(maxBars = 10))
 	}
 
+	@Test
+	fun startsWithTheFirstChoiceThatYieldsChapters() {
+		assertEquals(DownloadChoice.NEXT, defaultChoice(mapOf(DownloadChoice.NEXT to 5)))
+		// The history chapter is gone, so nothing counts as unread
+		assertEquals(
+			DownloadChoice.FIRST,
+			defaultChoice(mapOf(DownloadChoice.NEXT to 0, DownloadChoice.FIRST to 5)),
+		)
+		assertEquals(DownloadChoice.WHOLE, defaultChoice(emptyMap()))
+	}
+
 	private fun chapter(id: Long, branch: String?) = MangaChapter(
 		id = id,
 		title = null,

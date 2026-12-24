@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.bookmarks.ui
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -33,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -46,7 +44,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import org.koitharu.kotatsu.R
@@ -59,12 +56,13 @@ import org.koitharu.kotatsu.core.ui.compose.DeckFrame
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailHeight
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailWidth
 import org.koitharu.kotatsu.core.ui.compose.FastScroller
-import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
 import org.koitharu.kotatsu.core.ui.compose.hidesMainBar
 import org.koitharu.kotatsu.core.util.ext.bookmarkExtra
 import org.koitharu.kotatsu.core.util.ext.calculateTimeAgo
 import org.koitharu.kotatsu.core.util.ext.decodeRegion
+import org.koitharu.kotatsu.explore.ui.cardColor
 import org.koitharu.kotatsu.library.ui.Cover
+import org.koitharu.kotatsu.library.ui.CoverImage
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.parsers.model.Manga
 
@@ -84,13 +82,7 @@ private fun PageImage(bookmark: Bookmark, modifier: Modifier) {
 			.crossfade(true)
 			.build()
 	}
-	AsyncImage(
-		model = request,
-		contentDescription = null,
-		imageLoader = LocalCoverLoader.current,
-		modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
-		contentScale = ContentScale.Crop,
-	)
+	CoverImage(request, bookmark.manga.source.cardColor(), (bookmark.page + 1).toString(), modifier)
 }
 
 /** @param latestBookmarks see [DeckFrame] */

@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -41,12 +42,12 @@ import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
 import org.koitharu.kotatsu.core.ui.compose.DialogAction
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
-import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.findParentCallback
-import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
+import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
+import org.koitharu.kotatsu.details.ui.askToDeleteChapters
 import org.koitharu.kotatsu.details.ui.dialog.SheetSearchField
 import org.koitharu.kotatsu.details.ui.model.ChapterListItem
 import org.koitharu.kotatsu.details.ui.pager.bookmarks.BookmarksViewModel
@@ -66,6 +67,7 @@ import org.koitharu.kotatsu.library.ui.FilterChips
 import org.koitharu.kotatsu.library.ui.SelectionHeader
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.model.EmptyState
+import org.koitharu.kotatsu.local.domain.GetFreedSpaceUseCase
 import org.koitharu.kotatsu.local.ui.LocalChaptersRemoveService
 import org.koitharu.kotatsu.reader.ui.PageSaveHelper
 import org.koitharu.kotatsu.reader.ui.ReaderNavigationCallback
@@ -90,11 +92,15 @@ class ChaptersPagesSheet : ComposeSheet() {
 	@Inject
 	lateinit var pageSaveHelperFactory: PageSaveHelper.Factory
 
+	@Inject
+	lateinit var getFreedSpace: GetFreedSpaceUseCase
+
 	private val viewModel by ChaptersPagesViewModel.ActivityVMLazy(this)
 	private val pagesViewModel by viewModels<PagesViewModel>()
 	private val bookmarksViewModel by viewModels<BookmarksViewModel>()
 	private lateinit var pageSaveHelper: PageSaveHelper
 	private var arePagesRequested = false
+	private var deleteQuestion: Job? = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -475,11 +481,14 @@ class ChaptersPagesSheet : ComposeSheet() {
 				}
 			}
 		}
-		activityContext.showDialog(
-			title = resources.getQuantityStringSafe(R.plurals.sheet_delete_chapters, ids.size, ids.size),
-			message = getString(if (manga.isLocal) R.string.sheet_delete_forever else R.string.sheet_delete_hint),
-			actions = listOf(DialogAction(getString(android.R.string.cancel)), delete),
-		)
+		// A second tap while the size is being measured would stack two dialogs
+		if (deleteQuestion?.isActive == true) {
+			return
+		}
+		deleteQuestion = viewLifecycleScope.launch {
+			val freed = getFreedSpace(manga, ids.takeUnless { it.size == manga.chapters?.size })
+			activityContext.askToDeleteChapters(ids.size, manga.isLocal, freed, delete)
+		}
 	}
 
 	companion object {

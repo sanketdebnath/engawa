@@ -31,6 +31,8 @@ data class LibraryMenuItem(
 	val title: String,
 	@DrawableRes val icon: Int = 0,
 	val isSelected: Boolean = false,
+	/** How many things the row leads to, or null to say nothing. */
+	val count: Int? = null,
 	val onClick: () -> Unit,
 )
 

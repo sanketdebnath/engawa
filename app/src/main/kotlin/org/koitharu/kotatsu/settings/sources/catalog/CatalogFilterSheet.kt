@@ -1,13 +1,21 @@
 package org.koitharu.kotatsu.settings.sources.catalog
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -54,6 +62,7 @@ class CatalogFilterSheet : ComposeSheet() {
 				)
 			},
 		) {
+			LanguageSection(languages, filter.locale)
 			KindSection(filter)
 			if (hasNewSources) {
 				SwitchRow(
@@ -64,7 +73,6 @@ class CatalogFilterSheet : ComposeSheet() {
 					onChange = viewModel::setNewOnly,
 				)
 			}
-			LanguageSection(languages, filter.locale)
 		}
 	}
 
@@ -93,24 +101,44 @@ class CatalogFilterSheet : ComposeSheet() {
 	@Composable
 	private fun LanguageSection(languages: List<CatalogLanguage>, current: String?) {
 		val context = LocalContext.current
-		Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-			SectionTitle(stringResource(R.string.language))
-			Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-				languages.forEachIndexed { index, language ->
-					val isSelected = language.locale == current
-					ActionRow(
-						title = language.locale?.toLocale().getDisplayName(context),
-						support = pluralStringResource(R.plurals.catalogue_count, language.count, language.count),
-						corners = Corners.column(index, languages.size, 26.dp),
-						onClick = { viewModel.setLocale(language.locale) },
-						modifier = Modifier.semantics { selected = isSelected },
-						trailing = {
-							if (isSelected) {
-								Icon(painterResource(R.drawable.ic_check), contentDescription = null)
-							}
-						},
-					)
-				}
+		// The title of the sheet already names it
+		Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+			languages.forEachIndexed { index, language ->
+				val isSelected = language.locale == current
+				val total = pluralStringResource(R.plurals.catalogue_count, language.total, language.total)
+				ActionRow(
+					title = language.locale?.toLocale().getDisplayName(context),
+					support = if (isSelected && language.working < language.total) {
+						stringResource(R.string.catalogue_count_working, total, language.working)
+					} else {
+						total
+					},
+					corners = Corners.column(index, languages.size, 26.dp),
+					onClick = { viewModel.setLocale(language.locale) },
+					modifier = Modifier.semantics { selected = isSelected },
+					trailing = { RadioMark(isSelected) },
+				)
+			}
+		}
+	}
+
+	@Composable
+	private fun RadioMark(isSelected: Boolean) {
+		val colors = MaterialTheme.colorScheme
+		Box(
+			modifier = Modifier
+				.size(22.dp)
+				.background(if (isSelected) colors.onSurface else Color.Transparent, CircleShape)
+				.border(2.dp, if (isSelected) colors.onSurface else colors.onSurfaceVariant, CircleShape),
+			contentAlignment = Alignment.Center,
+		) {
+			if (isSelected) {
+				Icon(
+					painter = painterResource(R.drawable.ic_check),
+					contentDescription = null,
+					modifier = Modifier.size(16.dp),
+					tint = colors.surface,
+				)
 			}
 		}
 	}

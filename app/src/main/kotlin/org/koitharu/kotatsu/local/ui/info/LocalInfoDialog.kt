@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -64,20 +66,21 @@ class LocalInfoDialog : ComposeSheet() {
 			if (size >= 0 && availableSize >= 0) {
 				SpaceUsed(size, availableSize)
 			}
-			Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+			FlowRow(
+				modifier = Modifier.fillMaxWidth(),
+				horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+				verticalArrangement = Arrangement.spacedBy(6.dp),
+			) {
 				TonalButton(
 					title = stringResource(
 						if (isCleaningUp) R.string.sheet_files_deleting else R.string.delete_read_chapters,
 					),
 					onClick = viewModel::cleanup,
-					modifier = Modifier.fillMaxWidth(),
-					icon = R.drawable.ic_delete,
 					isEnabled = !isCleaningUp && path != null,
 				)
 				TonalButton(
 					title = stringResource(R.string.close),
 					onClick = ::dismiss,
-					modifier = Modifier.fillMaxWidth(),
 					isEnabled = !isCleaningUp,
 				)
 			}

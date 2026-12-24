@@ -7,7 +7,7 @@ data class EmptyState(
 	@StringRes val textPrimary: Int,
 	@StringRes val textSecondary: Int,
 	@StringRes val actionStringRes: Int,
-	// Not drawn any more. Goes once the callers stop passing it.
+	// Zero draws a magnifier, which fits a filter or search that matched nothing
 	@DrawableRes val icon: Int = 0,
 ) : ListModel {
 

@@ -59,6 +59,11 @@ class AllBookmarksFragment : SectionFragment(), BookmarksListener {
 		)
 	}
 
+	override fun onExploreClick() {
+		// Screens opened from another one have no Explore section to switch to
+		libraryHost?.openExplore() ?: router.openSourcesCatalog()
+	}
+
 	override fun onCardChange(bookmark: Bookmark?) = viewModel.showCard(bookmark)
 
 	override fun onOpenPage(bookmark: Bookmark) {

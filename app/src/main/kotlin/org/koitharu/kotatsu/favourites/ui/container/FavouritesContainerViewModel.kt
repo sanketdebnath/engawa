@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -40,6 +41,15 @@ class FavouritesContainerViewModel @Inject constructor(
 	) { list, showAll ->
 		list.toUi(showAll)
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
+
+	/** Manga in each category, with all of them under [NO_ID]. Null while loading. */
+	val sizes: StateFlow<Map<Long, Int>?> = combine(
+		favouritesRepository.observeCategorySizes(),
+		favouritesRepository.observeMangaCount(),
+	) { sizes, total ->
+		sizes + (NO_ID to total)
+	}.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5000), null)
 
 	val isEmpty = categoriesStateFlow.map {
 		it?.isEmpty() == true

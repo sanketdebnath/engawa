@@ -265,6 +265,9 @@ fun LibraryMenu(items: List<LibraryMenuItem>, isOpen: Boolean, onDismiss: () -> 
 				} else {
 					null
 				},
+				trailingIcon = item.count?.let { count ->
+					{ Text(count.toString(), style = MaterialTheme.typography.labelLarge) }
+				},
 			)
 		}
 	}

@@ -32,8 +32,11 @@ class FavouritesCategoryEditActivity : ComposeActivity() {
 			val category by viewModel.category.collectAsStateWithLifecycle()
 			val isTrackerAvailable by viewModel.isTrackerEnabled.collectAsStateWithLifecycle()
 			val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+			val covers by viewModel.covers.collectAsStateWithLifecycle()
 			CategoryEditScreen(
 				category = category,
+				covers = covers,
+				onDelete = viewModel::delete,
 				sortOrders = sortOrders,
 				isTrackerAvailable = isTrackerAvailable,
 				isLoading = isLoading,

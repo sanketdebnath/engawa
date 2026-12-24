@@ -14,7 +14,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -29,6 +32,7 @@ import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.ui.model.titleRes
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
+import org.koitharu.kotatsu.favourites.domain.model.Cover
 import org.koitharu.kotatsu.filter.data.PersistableFilter
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.filter.ui.GenreTile
@@ -37,15 +41,18 @@ import org.koitharu.kotatsu.filter.ui.chooseNext
 import org.koitharu.kotatsu.filter.ui.model.FilterProperty
 import org.koitharu.kotatsu.library.ui.LoadingMark
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
+import org.koitharu.kotatsu.parsers.model.SortOrder
 
 private const val MAX_SEGMENTS = 4
 private const val MAX_SEGMENT_FONT_SCALE = 1.3f
+private val UsualOrders = listOf(SortOrder.POPULARITY, SortOrder.UPDATED, SortOrder.NEWEST, SortOrder.RATING)
 
 /** Every part of the filter that the source supports. The others are left out. */
 @Composable
 fun FilterSections(
 	filter: FilterCoordinator,
 	selection: MangaListFilter,
+	genreCovers: Map<String, Cover>,
 	onAllGenresClick: () -> Unit,
 	onRenameClick: (PersistableFilter) -> Unit,
 ) {
@@ -55,13 +62,8 @@ fun FilterSections(
 	val ratings by filter.contentRating.collectAsStateWithLifecycle()
 	val demographics by filter.demographics.collectAsStateWithLifecycle()
 
-	GenreSection(filter, selection, onAllGenresClick)
-	ChoiceSection(
-		title = stringResource(R.string.browse_order),
-		property = sortOrder,
-		nameOf = { stringResource(it.titleRes) },
-		onClick = { order, _ -> filter.setSortOrder(order) },
-	)
+	GenreSection(filter, selection, genreCovers, onAllGenresClick)
+	OrderSection(sortOrder, onClick = filter::setSortOrder)
 	ChoiceSection(
 		title = stringResource(R.string.deck_status),
 		property = states,
@@ -107,8 +109,52 @@ fun FilterSections(
 	}
 }
 
+/** The usual orders side by side, and the rest behind a button, because some sources know more than ten. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GenreSection(filter: FilterCoordinator, selection: MangaListFilter, onAllGenresClick: () -> Unit) {
+private fun OrderSection(property: FilterProperty<SortOrder>, onClick: (SortOrder) -> Unit) {
+	val usual = UsualOrders.filter { it in property.availableItems }
+	val rest = property.availableItems - usual.toSet()
+	if (usual.size < 2 || rest.isEmpty()) {
+		ChoiceSection(
+			title = stringResource(R.string.browse_order),
+			property = property,
+			nameOf = { stringResource(it.titleRes) },
+			onClick = { order, _ -> onClick(order) },
+		)
+		return
+	}
+	var isExpanded by rememberSaveable { mutableStateOf(false) }
+	FilterSection(stringResource(R.string.browse_order)) {
+		SegmentedRow(
+			items = usual,
+			isSelected = { it in property.selectedItems },
+			nameOf = { stringResource(it.titleRes) },
+			onClick = onClick,
+		)
+		// An order chosen from the rest has to stay visible
+		if (isExpanded || rest.any { it in property.selectedItems }) {
+			FlowRow(
+				horizontalArrangement = Arrangement.spacedBy(6.dp),
+				verticalArrangement = Arrangement.spacedBy(6.dp),
+			) {
+				for (order in rest) {
+					ChoiceChip(stringResource(order.titleRes), order in property.selectedItems, onClick = { onClick(order) })
+				}
+			}
+		} else {
+			TonalButton(stringResource(R.string.list_more_orders), { isExpanded = true })
+		}
+	}
+}
+
+@Composable
+private fun GenreSection(
+	filter: FilterCoordinator,
+	selection: MangaListFilter,
+	covers: Map<String, Cover>,
+	onAllGenresClick: () -> Unit,
+) {
 	val tags by filter.tags.collectAsStateWithLifecycle()
 	if (tags.isEmptyAndSuccess() && !tags.isLoading) {
 		return
@@ -139,7 +185,9 @@ private fun GenreSection(filter: FilterCoordinator, selection: MangaListFilter, 
 						genre = genre,
 						choice = selection.choiceOf(genre),
 						onClick = { filter.chooseNext(genre) },
-						modifier = Modifier.width(164.dp),
+						// Large letters need wider tiles, or long genre names break inside a word
+						modifier = Modifier.width(164.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)),
+						cover = covers[genre.title.lowercase()],
 					)
 				}
 			}

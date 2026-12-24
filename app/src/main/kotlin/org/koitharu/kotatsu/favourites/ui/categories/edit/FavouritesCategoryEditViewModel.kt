@@ -16,9 +16,12 @@ import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.favourites.domain.FavouritesRepository
+import org.koitharu.kotatsu.favourites.domain.model.Cover
 import org.koitharu.kotatsu.favourites.ui.categories.edit.FavouritesCategoryEditActivity.Companion.NO_ID
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import javax.inject.Inject
+
+private const val FAN_SIZE = 3
 
 @HiltViewModel
 class FavouritesCategoryEditViewModel @Inject constructor(
@@ -31,6 +34,7 @@ class FavouritesCategoryEditViewModel @Inject constructor(
 
 	val onSaved = MutableEventFlow<Unit>()
 	val category = MutableStateFlow<FavouriteCategory?>(null)
+	val covers = MutableStateFlow<List<Cover>>(emptyList())
 
 	val isTrackerEnabled = flow {
 		emit(settings.isTrackerEnabled && AppSettings.TRACK_FAVOURITES in settings.trackSources)
@@ -38,11 +42,22 @@ class FavouritesCategoryEditViewModel @Inject constructor(
 
 	init {
 		launchLoadingJob(Dispatchers.Default) {
-			category.value = if (categoryId != NO_ID) {
-				repository.getCategory(categoryId)
-			} else {
-				null
+			if (categoryId != NO_ID) {
+				val loaded = repository.getCategory(categoryId)
+				category.value = loaded
+				covers.value = repository.getCategoryCovers(loaded, FAN_SIZE)
 			}
+		}
+	}
+
+	/** A new category has nothing to delete. */
+	fun delete() {
+		if (categoryId == NO_ID) {
+			return
+		}
+		launchLoadingJob(Dispatchers.Default) {
+			repository.removeCategories(setOf(categoryId))
+			onSaved.call(Unit)
 		}
 	}
 

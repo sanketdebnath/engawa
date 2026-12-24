@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -82,6 +83,8 @@ fun ThumbGrid(
 	onReachStart: () -> Unit = {},
 	onReachEnd: () -> Unit = {},
 	gridState: LazyGridState = rememberLazyGridState(),
+	cornerRadius: Dp = 20.dp,
+	gap: Dp = 10.dp,
 ) {
 	if (rows.isEmpty()) {
 		TabMessage(message, modifier)
@@ -95,8 +98,8 @@ fun ThumbGrid(
 				.fillMaxSize()
 				.sheetScroll(),
 			state = gridState,
-			horizontalArrangement = Arrangement.spacedBy(10.dp),
-			verticalArrangement = Arrangement.spacedBy(10.dp),
+			horizontalArrangement = Arrangement.spacedBy(gap),
+			verticalArrangement = Arrangement.spacedBy(gap),
 		) {
 			items(
 				items = rows,
@@ -110,6 +113,7 @@ fun ThumbGrid(
 					Thumb(
 						row = row,
 						isSelected = row.pageId?.let { it in selectedIds } == true,
+						cornerRadius = cornerRadius,
 						onClick = { onClick(row) },
 						onLongClick = { onLongClick(row) },
 					)
@@ -165,9 +169,16 @@ private fun PlaceAndLoadMore(
 }
 
 @Composable
-private fun Thumb(row: ThumbRow, isSelected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun Thumb(
+	row: ThumbRow,
+	isSelected: Boolean,
+	cornerRadius: Dp,
+	onClick: () -> Unit,
+	onLongClick: () -> Unit,
+) {
 	val colors = MaterialTheme.colorScheme
-	val shape = RoundedCornerShape(if (isSelected) 28.dp else 20.dp)
+	// Selected items get rounder
+	val shape = RoundedCornerShape(if (isSelected) cornerRadius + 8.dp else cornerRadius)
 	val isMarked = isSelected || (row is ThumbRow.Page && row.thumbnail.isCurrent)
 	val label = row.label()
 	Box(

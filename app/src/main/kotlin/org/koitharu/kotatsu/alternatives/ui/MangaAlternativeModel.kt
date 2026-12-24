@@ -9,6 +9,10 @@ import org.koitharu.kotatsu.parsers.model.Manga
 data class MangaAlternativeModel(
 	val mangaModel: MangaGridModel,
 	private val referenceChapters: Int,
+	/** Null when the chapter numbers cannot be compared. */
+	val missing: MissingChapters? = null,
+	/** Whether the chapter being read exists here under the same number. */
+	val hasPlace: Boolean = false,
 ) {
 
 	val manga: Manga
@@ -29,4 +33,5 @@ data class AlternativesState(
 	val isLoading: Boolean,
 	val isMoving: Boolean,
 	val canSearchMore: Boolean,
+	val place: ReadingPlace? = null,
 )

@@ -10,10 +10,13 @@ import androidx.core.content.ContextCompat
 import androidx.room.InvalidationTracker
 import androidx.work.WorkManager
 import coil3.ImageLoader
+import coil3.Uri
 import coil3.disk.DiskCache
 import coil3.disk.directory
+import coil3.fetch.Fetcher
 import coil3.gif.AnimatedImageDecoder
 import coil3.gif.GifDecoder
+import coil3.intercept.Interceptor
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.allowRgb565
 import coil3.svg.SvgDecoder
@@ -61,6 +64,7 @@ import org.koitharu.kotatsu.main.domain.CoverRestoreInterceptor
 import org.koitharu.kotatsu.main.ui.protect.AppProtectHelper
 import org.koitharu.kotatsu.main.ui.protect.ScreenshotPolicyHelper
 import org.koitharu.kotatsu.parsers.MangaLoaderContext
+import org.koitharu.kotatsu.parsers.model.MangaPage
 import org.koitharu.kotatsu.search.ui.MangaSuggestionsProvider
 import org.koitharu.kotatsu.sync.domain.SyncController
 import org.koitharu.kotatsu.widget.WidgetUpdater
@@ -103,10 +107,10 @@ interface AppModule {
 		fun provideCoil(
 			@LocalizedAppContext context: Context,
 			@MangaHttpClient okHttpClientProvider: Provider<OkHttpClient>,
-			faviconFetcherFactory: FaviconFetcher.Factory,
+			faviconFetcherFactoryProvider: Provider<FaviconFetcher.Factory>,
 			imageProxyInterceptor: ImageProxyInterceptor,
-			pageFetcherFactory: MangaPageFetcher.Factory,
-			coverRestoreInterceptor: CoverRestoreInterceptor,
+			pageFetcherFactoryProvider: Provider<MangaPageFetcher.Factory>,
+			coverRestoreInterceptorProvider: Provider<CoverRestoreInterceptor>,
 			networkStateProvider: Provider<NetworkState>,
 			captchaHandler: CaptchaHandler,
 		): ImageLoader {
@@ -119,6 +123,11 @@ interface AppModule {
 			val okHttpClientLazy = lazy {
 				okHttpClientProvider.get().newBuilder().cache(null).build()
 			}
+			// All three lead to the network client. The first screen asks for this loader on the main thread,
+			// where building that client would hold up the start
+			val faviconFetcherFactory by lazy { faviconFetcherFactoryProvider.get() }
+			val pageFetcherFactory by lazy { pageFetcherFactoryProvider.get() }
+			val coverRestoreInterceptor by lazy { coverRestoreInterceptorProvider.get() }
 			return ImageLoader.Builder(context)
 				.interceptorCoroutineContext(Dispatchers.Default)
 				.diskCache(diskCacheFactory)
@@ -140,11 +149,11 @@ interface AppModule {
 					add(SvgDecoder.Factory())
 					add(CbzFetcher.Factory())
 					add(AvifImageDecoder.Factory())
-					add(faviconFetcherFactory)
+					add(Fetcher.Factory<Uri> { data, options, loader -> faviconFetcherFactory.create(data, options, loader) })
 					add(MangaPageKeyer())
-					add(pageFetcherFactory)
+					add(Fetcher.Factory<MangaPage> { data, options, loader -> pageFetcherFactory.create(data, options, loader) })
 					add(imageProxyInterceptor)
-					add(coverRestoreInterceptor)
+					add(Interceptor { chain -> coverRestoreInterceptor.intercept(chain) })
 					add(MangaSourceHeaderInterceptor())
 				}.build()
 		}

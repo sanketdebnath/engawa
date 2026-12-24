@@ -170,7 +170,7 @@ fun FeedScreen(
 							Box(Modifier.fillParentMaxHeight(if (state.updated.isEmpty()) 0.8f else 0.6f)) {
 								when (message) {
 									is ErrorState -> FailedDeck(message, onRetry = listener::onRefresh)
-									is EmptyState -> EmptyDeck(message, firstCoverAction = null, onAction = {})
+									is EmptyState -> EmptyDeck(message, firstCoverAction = null, onAction = listener::onRefresh)
 									else -> LoadingMark(Modifier.fillMaxSize())
 								}
 							}

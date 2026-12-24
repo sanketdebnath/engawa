@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.favourites.ui.categories
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +39,7 @@ import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.favourites.domain.model.Cover
 
 private const val COVER_RATIO = 80f / 115f
-private val CoverWidth = 72.dp
+private val CoverWidth = 80.dp
 private val TileHeight = 222.dp
 private val TileShape = RoundedCornerShape(34.dp)
 
@@ -107,7 +109,9 @@ internal fun CategoryTile(
 				Box(
 					Modifier
 						.align(Alignment.TopEnd)
-						.padding(4.dp),
+						.padding(8.dp)
+						// Reaches over a cover of any colour
+						.background(colors.surfaceContainerLow.copy(alpha = 0.86f), CircleShape),
 				) { corner() }
 			}
 		}

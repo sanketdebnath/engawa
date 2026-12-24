@@ -1,17 +1,20 @@
 package org.koitharu.kotatsu.stats.ui.sheet
 
-import androidx.collection.IntList
+import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,12 +22,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -36,6 +40,9 @@ import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.library.ui.LoadingMark
 import org.koitharu.kotatsu.parsers.util.format
+import org.koitharu.kotatsu.stats.domain.StatsRecord
+import org.koitharu.kotatsu.stats.ui.WeekBars
+import org.koitharu.kotatsu.stats.ui.formatReadingDuration
 import kotlin.math.ceil
 
 private const val MAX_BARS = 30
@@ -49,28 +56,29 @@ class MangaStatsSheet : ComposeSheet() {
 
 	@Composable
 	override fun Content() {
-		val pagesByDay by viewModel.stats.collectAsStateWithLifecycle()
-		val startDate by viewModel.startDate.collectAsStateWithLifecycle()
-		val totalPages by viewModel.totalPagesRead.collectAsStateWithLifecycle()
-		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
-		SheetScaffold(title = stringResource(R.string.reading_stats)) {
-			Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-				if (isLoading && totalPages == 0) {
-					LoadingMark()
-				} else {
-					Text(
-						text = totalPages.format(),
-						style = MaterialTheme.typography.displaySmall.copy(fontSize = 52.sp, lineHeight = 56.sp),
-					)
-				}
+		val loaded by viewModel.stats.collectAsStateWithLifecycle()
+		val resources = LocalResources.current
+		val stats = loaded
+		val title = if (stats == null) {
+			stringResource(R.string.reading_stats)
+		} else {
+			StatsRecord(null, stats.duration).time.format(resources)
+		}
+		SheetScaffold(title = title) {
+			if (stats == null) {
+				LoadingMark(Modifier.fillMaxWidth())
+			} else {
 				Text(
-					text = stringResource(R.string.sheet_stats_pages_of, viewModel.manga.title),
+					text = stringResource(R.string.stats_time_with, viewModel.manga.title),
 					style = MaterialTheme.typography.bodyLarge,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
-			}
-			if (pagesByDay.isNotEmpty()) {
-				PagesChart(pagesByDay, startDate?.format(LocalContext.current).orEmpty())
+				if (stats.week.any { it > 0L }) {
+					WeekBars(stats.week)
+				} else if (stats.pagesByDay.any { it > 0 }) {
+					PagesChart(stats.pagesByDay, stats.startDate?.format(LocalContext.current).orEmpty())
+				}
+				Figures(figuresOf(stats))
 			}
 			ActionRow(
 				title = stringResource(R.string.deck_open_full),
@@ -82,14 +90,60 @@ class MangaStatsSheet : ComposeSheet() {
 	}
 }
 
+/** The figures that are known, each as its value and what it counts. */
 @Composable
-private fun PagesChart(pagesByDay: IntList, startLabel: String) {
-	val colors = MaterialTheme.colorScheme
-	val bars = remember(pagesByDay) {
-		val days = ArrayList<Int>(pagesByDay.size)
-		pagesByDay.forEach { days += it }
-		days.averagedInto(MAX_BARS)
+private fun figuresOf(stats: MangaStats): List<Pair<String, String>> {
+	val context = LocalContext.current
+	val resources = LocalResources.current
+	return listOfNotNull(
+		stats.pages?.let { it.format() to stringResource(R.string.stats_figure_pages) },
+		stats.chaptersRead?.let { it.format() to stringResource(R.string.stats_figure_chapters) },
+		stats.firstOpened?.let {
+			val date = DateUtils.formatDateTime(context, it.toEpochMilli(), DateUtils.FORMAT_SHOW_DATE)
+			date to stringResource(R.string.stats_figure_first_opened)
+		},
+		stats.timeLeft?.let {
+			formatReadingDuration(it, resources) to stringResource(R.string.stats_figure_time_left)
+		},
+	)
+}
+
+@Composable
+private fun Figures(figures: List<Pair<String, String>>) {
+	if (figures.isEmpty()) {
+		return
 	}
+	Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+		for (pair in figures.chunked(2)) {
+			Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+				for ((value, label) in pair) {
+					Surface(
+						modifier = Modifier
+							.weight(1f)
+							.fillMaxHeight()
+							.semantics(mergeDescendants = true) {},
+						shape = RoundedCornerShape(26.dp),
+						color = MaterialTheme.colorScheme.surfaceContainerHigh,
+					) {
+						Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+							Text(value, style = MaterialTheme.typography.titleLarge)
+							Text(
+								text = label,
+								style = MaterialTheme.typography.bodyMedium,
+								color = MaterialTheme.colorScheme.onSurfaceVariant,
+							)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun PagesChart(pagesByDay: List<Int>, startLabel: String) {
+	val colors = MaterialTheme.colorScheme
+	val bars = remember(pagesByDay) { pagesByDay.averagedInto(MAX_BARS) }
 	val highest = bars.max().coerceAtLeast(1)
 	val label = stringResource(R.string.sheet_stats_chart, highest)
 	Column(

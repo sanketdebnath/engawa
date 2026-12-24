@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -50,6 +51,7 @@ import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
+import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
 import org.koitharu.kotatsu.core.ui.compose.glassSource
 import org.koitharu.kotatsu.core.ui.model.MangaOverride
 import org.koitharu.kotatsu.library.ui.Cover
@@ -60,6 +62,7 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 
 private const val MAX_NAME_LENGTH = 120
+private const val JOINED_MAX_FONT_SCALE = 1.3f
 
 interface OverrideListener {
 
@@ -217,56 +220,63 @@ private fun CoverPart(manga: Manga, override: MangaOverride, name: String, liste
 @Composable
 private fun NameField(name: String, originalName: String, isEnabled: Boolean, onNameChange: (String) -> Unit) {
 	val colors = MaterialTheme.colorScheme
-	TextField(
-		value = name,
-		onValueChange = { onNameChange(it.take(MAX_NAME_LENGTH)) },
-		modifier = Modifier.fillMaxWidth(),
-		enabled = isEnabled,
-		label = { Text(stringResource(R.string.name)) },
-		placeholder = { Text(originalName) },
-		trailingIcon = if (name.isNotEmpty()) {
-			{ HeaderButton(R.drawable.ic_revert, stringResource(R.string.reset)) { onNameChange("") } }
-		} else {
-			null
-		},
-		keyboardOptions = KeyboardOptions(
-			capitalization = KeyboardCapitalization.Sentences,
-			imeAction = ImeAction.Done,
-		),
-		singleLine = true,
-		shape = RoundedCornerShape(18.dp),
-		colors = TextFieldDefaults.colors(
-			focusedContainerColor = colors.surfaceContainerHigh,
-			unfocusedContainerColor = colors.surfaceContainerHigh,
-			disabledContainerColor = colors.surfaceContainerHigh,
-			focusedIndicatorColor = Color.Transparent,
-			unfocusedIndicatorColor = Color.Transparent,
-			disabledIndicatorColor = Color.Transparent,
-			focusedLabelColor = colors.onSurfaceVariant,
-			cursorColor = colors.onSurface,
-		),
-	)
+	Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+		Text(stringResource(R.string.name), style = MaterialTheme.typography.labelLarge)
+		TextField(
+			value = name,
+			onValueChange = { onNameChange(it.take(MAX_NAME_LENGTH)) },
+			modifier = Modifier.fillMaxWidth(),
+			enabled = isEnabled,
+			placeholder = { Text(originalName) },
+			trailingIcon = if (name.isNotEmpty()) {
+				{ HeaderButton(R.drawable.ic_revert, stringResource(R.string.reset)) { onNameChange("") } }
+			} else {
+				null
+			},
+			keyboardOptions = KeyboardOptions(
+				capitalization = KeyboardCapitalization.Sentences,
+				imeAction = ImeAction.Done,
+			),
+			singleLine = true,
+			shape = RoundedCornerShape(18.dp),
+			colors = TextFieldDefaults.colors(
+				focusedContainerColor = colors.surfaceContainerHigh,
+				unfocusedContainerColor = colors.surfaceContainerHigh,
+				disabledContainerColor = colors.surfaceContainerHigh,
+				focusedIndicatorColor = Color.Transparent,
+				unfocusedIndicatorColor = Color.Transparent,
+				disabledIndicatorColor = Color.Transparent,
+				cursorColor = colors.onSurface,
+			),
+		)
+	}
 }
 
 @Composable
 private fun RatingPart(rating: ContentRating?, listener: OverrideListener) {
+	// Null follows the source
+	val choices: List<ContentRating?> = listOf(null) + ContentRating.entries
 	Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 		SectionTitle(stringResource(R.string.content_rating))
-		FlowRow(
-			horizontalArrangement = Arrangement.spacedBy(6.dp),
-			verticalArrangement = Arrangement.spacedBy(6.dp),
-		) {
-			ChoiceChip(
-				title = stringResource(R.string.sheet_edit_rating_source),
-				isSelected = rating == null,
-				onClick = { listener.onRatingChange(null) },
+		if (LocalDensity.current.fontScale <= JOINED_MAX_FONT_SCALE) {
+			SegmentedRow(
+				items = choices,
+				isSelected = { it == rating },
+				nameOf = { stringResource(it?.titleResId ?: R.string.sheet_edit_rating_short) },
+				onClick = listener::onRatingChange,
 			)
-			for (item in ContentRating.entries) {
-				ChoiceChip(
-					title = stringResource(item.titleResId),
-					isSelected = item == rating,
-					onClick = { listener.onRatingChange(item) },
-				)
+		} else {
+			FlowRow(
+				horizontalArrangement = Arrangement.spacedBy(6.dp),
+				verticalArrangement = Arrangement.spacedBy(6.dp),
+			) {
+				for (item in choices) {
+					ChoiceChip(
+						title = stringResource(item?.titleResId ?: R.string.sheet_edit_rating_source),
+						isSelected = item == rating,
+						onClick = { listener.onRatingChange(item) },
+					)
+				}
 			}
 		}
 	}

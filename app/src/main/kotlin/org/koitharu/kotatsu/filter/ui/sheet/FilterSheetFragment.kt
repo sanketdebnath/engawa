@@ -15,6 +15,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,14 +31,21 @@ import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.favourites.domain.model.Cover
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
+import org.koitharu.kotatsu.history.data.HistoryRepository
+import javax.inject.Inject
 
 /** The filter of a list, as a sheet or as a pane beside the list on wide screens. */
 @AndroidEntryPoint
 class FilterSheetFragment : ComposeSheet() {
 
+	@Inject
+	lateinit var historyRepository: HistoryRepository
+
 	@Composable
 	override fun Content() {
+		val genreCovers by produceState(emptyMap<String, Cover>()) { value = historyRepository.getGenreCovers() }
 		val filter = remember { FilterCoordinator.require(this) }
 		val dialogs = remember { SavedFilterDialogs(requireContext(), filter) }
 		val snapshot by remember { filter.observe() }.collectAsStateWithLifecycle(filter.snapshot())
@@ -47,6 +55,7 @@ class FilterSheetFragment : ComposeSheet() {
 			FilterSections(
 				filter = filter,
 				selection = snapshot.listFilter,
+				genreCovers = genreCovers,
 				onAllGenresClick = { router.showTagsCatalogSheet(excludeMode = false) },
 				onRenameClick = dialogs::rename,
 			)

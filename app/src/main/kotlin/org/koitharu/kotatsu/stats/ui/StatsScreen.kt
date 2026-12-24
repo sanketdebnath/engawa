@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,10 +46,9 @@ import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
-import org.koitharu.kotatsu.library.ui.EmptyDeck
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.library.ui.LoadingMark
-import org.koitharu.kotatsu.list.ui.model.EmptyState
+import org.koitharu.kotatsu.library.ui.OutlinedDeck
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.sources.catalog.ConfirmDialog
 import org.koitharu.kotatsu.settings.sources.catalog.SourceScreen
@@ -69,14 +69,17 @@ interface StatsListener {
 	fun onMangaClick(manga: Manga)
 
 	fun onClearClick()
+
+	fun onEnableClick()
 }
 
 data class StatsState(
-	val records: List<StatsRecord>,
+	val data: StatsData?,
 	val period: StatsPeriod,
 	val categories: List<FavouriteCategory>,
 	val selectedCategories: Set<Long>,
 	val isLoading: Boolean,
+	val isEnabled: Boolean,
 )
 
 @Composable
@@ -91,60 +94,50 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 	) {
 		val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
 		val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 24.dp)
-		val total = state.records.sumOf { it.duration }
-		val mosaic: LazyListScope.() -> Unit = {
-			if (state.records.isNotEmpty()) {
+		val records = state.data?.records.orEmpty()
+		val days = state.data?.days.orEmpty()
+		val total = records.sumOf { it.duration }
+		val charts: LazyListScope.() -> Unit = {
+			if (records.isNotEmpty()) {
 				item("mosaic") {
 					Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
 						CoverMosaic(
-							records = state.records,
+							records = records,
 							onClick = listener::onMangaClick,
 							modifier = Modifier
 								.widthIn(max = 480.dp)
-								.padding(vertical = 22.dp),
+								.padding(top = 22.dp),
 						)
 					}
 				}
 			}
+			if (days.any { it > 0L }) {
+				item("week") { WeekCard(days) }
+			}
 		}
 		// With nothing on screen yet, the list shows its own loading mark
-		if (state.isLoading && state.records.isNotEmpty()) {
+		if (state.isLoading && records.isNotEmpty()) {
 			LinearProgressIndicator(Modifier.fillMaxWidth())
 		}
 		BoxWithConstraints {
 			val isWide = maxWidth >= 600.dp && maxWidth > maxHeight
-			if (isWide && state.records.isNotEmpty()) {
+			if (isWide && records.isNotEmpty()) {
 				Row {
 					LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = padding) {
 						header(state, total, listener)
-						mosaic()
+						charts()
 					}
 					LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = padding) {
-						records(state.records, listener)
+						records(records, listener)
 					}
 				}
 			} else {
 				LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
 					header(state, total, listener)
-					mosaic()
-					records(state.records, listener)
-					if (state.records.isEmpty()) {
-						item("empty") {
-							if (state.isLoading) {
-								LoadingMark(Modifier.fillParentMaxHeight(0.6f).fillMaxWidth())
-							} else {
-								EmptyDeck(
-									state = EmptyState(
-										textPrimary = R.string.text_empty_holder_primary,
-										textSecondary = R.string.empty_stats_text,
-										actionStringRes = 0,
-									),
-									firstCoverAction = null,
-									onAction = {},
-									modifier = Modifier.fillParentMaxHeight(0.7f),
-								)
-							}
-						}
+					charts()
+					records(records, listener)
+					if (records.isEmpty()) {
+						item("empty") { Empty(state, listener) }
 					}
 				}
 			}
@@ -164,9 +157,36 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 	}
 }
 
+/** Why there is nothing to see, and what would change that. */
+@Composable
+private fun LazyItemScope.Empty(state: StatsState, listener: StatsListener) {
+	val data = state.data
+	if (data == null) {
+		LoadingMark(Modifier.fillParentMaxHeight(0.6f).fillMaxWidth())
+		return
+	}
+	val (title, text) = when {
+		!state.isEnabled -> R.string.stats_off_title to R.string.stats_off_text
+		!data.hasStats -> R.string.stats_none_title to R.string.stats_none_text
+		else -> R.string.stats_period_title to R.string.empty_stats_text
+	}
+	OutlinedDeck(
+		icon = R.drawable.ic_timelapse,
+		title = stringResource(title),
+		text = stringResource(text),
+		action = if (state.isEnabled) null else stringResource(R.string.stats_turn_on),
+		onAction = listener::onEnableClick,
+		modifier = Modifier.fillParentMaxHeight(0.7f),
+	)
+}
+
 private fun LazyListScope.header(state: StatsState, total: Long, listener: StatsListener) {
-	if (state.records.isNotEmpty()) {
+	val data = state.data ?: return
+	if (data.records.isNotEmpty()) {
 		item("total") { Total(total, state.period) }
+	} else if (!data.hasStats) {
+		// There is no period to choose while nothing has been counted at all
+		return
 	}
 	item("period") { PeriodChoice(state.period, listener::onPeriodClick) }
 	if (state.categories.isNotEmpty()) {
@@ -194,7 +214,7 @@ private fun LazyListScope.header(state: StatsState, total: Long, listener: Stats
 private fun Total(total: Long, period: StatsPeriod) {
 	Column(Modifier.padding(bottom = 18.dp)) {
 		Text(
-			text = StatsRecord(null, total).time.format(LocalResources.current),
+			text = formatReadingDuration(total, LocalResources.current),
 			style = MaterialTheme.typography.displaySmall.copy(letterSpacing = (-0.035).em),
 		)
 		Text(
@@ -206,6 +226,21 @@ private fun Total(total: Long, period: StatsPeriod) {
 			style = MaterialTheme.typography.bodyLarge,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 		)
+	}
+}
+
+@Composable
+private fun WeekCard(days: List<Long>) {
+	Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+		Surface(
+			modifier = Modifier
+				.widthIn(max = 480.dp)
+				.padding(top = 22.dp),
+			shape = RoundedCornerShape(32.dp),
+			color = MaterialTheme.colorScheme.surfaceContainerLow,
+		) {
+			WeekBars(days, Modifier.padding(18.dp))
+		}
 	}
 }
 
@@ -235,7 +270,7 @@ private fun LazyListScope.records(records: List<StatsRecord>, listener: StatsLis
 		val corners = Corners.column(index, records.size, 26.dp)
 		val modifier = Modifier
 			.fillMaxWidth()
-			.padding(top = if (index == 0) 0.dp else 3.dp)
+			.padding(top = if (index == 0) 22.dp else 3.dp)
 		val color = MaterialTheme.colorScheme.surfaceContainerLow
 		val manga = item.manga
 		if (manga == null) {

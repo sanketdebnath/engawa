@@ -23,6 +23,12 @@ import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.domain.ReadingProgress.Companion.PROGRESS_COMPLETED
 
+/** How many manga a category holds. */
+data class CategorySize(
+	val categoryId: Long,
+	val size: Int,
+)
+
 @Dao
 abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 
@@ -121,6 +127,9 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 
 	@Query("SELECT COUNT(DISTINCT manga_id) FROM favourites WHERE deleted_at = 0")
 	abstract fun observeMangaCount(): Flow<Int>
+
+	@Query("SELECT category_id AS categoryId, COUNT(*) AS size FROM favourites WHERE deleted_at = 0 GROUP BY category_id")
+	abstract fun observeCategorySizes(): Flow<List<CategorySize>>
 
 	@Query("SELECT * FROM favourites WHERE manga_id = :mangaId AND deleted_at = 0")
 	abstract suspend fun findAllRaw(mangaId: Long): List<FavouriteEntity>

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.tracker.ui.debug.problemText
 import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.model.UnknownMangaSource
 import org.koitharu.kotatsu.core.model.getTitle
@@ -210,6 +211,17 @@ private fun PlaceMark(result: SourceResult, size: Dp) {
 	}
 }
 
+/** Plain words. The message of an exception is often the text of a stack trace. */
+@Composable
+private fun failureText(error: Throwable?): String {
+	// What can be done about it is on the button, so the message has to name the same thing
+	if (error != null && error.requiredActionResId != 0) {
+		return error.getDisplayMessage(LocalResources.current)
+	}
+	val problem = problemText(error?.toString())?.takeIf { it != R.string.problem_no_answer }
+	return stringResource(problem ?: R.string.search_rest_shown)
+}
+
 @Composable
 internal fun FailedRow(result: SourceResult, corners: Corners, onRetry: () -> Unit) {
 	val colors = MaterialTheme.colorScheme
@@ -233,7 +245,7 @@ internal fun FailedRow(result: SourceResult, corners: Corners, onRetry: () -> Un
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
 				Text(stringResource(R.string.search_no_answer, title), style = MaterialTheme.typography.titleSmall)
 				Text(
-					text = result.error?.getDisplayMessage(LocalResources.current).orEmpty(),
+					text = failureText(result.error),
 					style = MaterialTheme.typography.bodyMedium,
 					color = colors.onSurfaceVariant,
 					maxLines = 4,

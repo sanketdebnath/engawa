@@ -100,7 +100,8 @@ internal fun ChapterEndCard(
 					Text(
 						text = facts.joinToString(),
 						style = MaterialTheme.typography.bodyLarge,
-						color = MaterialTheme.colorScheme.onSurfaceVariant,
+						// The muted colour is too faint over a light cover
+						color = MaterialTheme.colorScheme.onSurface,
 					)
 				}
 				Column(

@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.filterNot
@@ -38,6 +39,7 @@ import org.koitharu.kotatsu.details.ui.model.MangaBranch
 import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesSheet
 import org.koitharu.kotatsu.download.ui.worker.DownloadStartedObserver
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.local.domain.GetFreedSpaceUseCase
 import org.koitharu.kotatsu.main.ui.owners.BottomSheetOwner
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -51,6 +53,10 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 	@Inject
 	lateinit var shortcutManager: AppShortcutManager
 
+	@Inject
+	lateinit var getFreedSpace: GetFreedSpaceUseCase
+
+	private var deleteQuestion: Job? = null
 	private val viewModel: DetailsViewModel by viewModels()
 	private val editLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
 		if (result.resultCode == RESULT_OK) {
@@ -267,14 +273,21 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 	}
 
 	private fun confirmDelete(manga: Manga) {
-		showDialog(
-			title = getString(R.string.delete_manga),
-			message = getString(R.string.text_delete_local_manga, manga.title),
-			actions = listOf(
-				DialogAction(getString(android.R.string.cancel)),
-				DialogAction(getString(R.string.delete), isPrimary = true) { viewModel.deleteLocal() },
-			),
-		)
+		// A second tap while the size is being measured would stack two dialogs
+		if (deleteQuestion?.isActive == true) {
+			return
+		}
+		deleteQuestion = lifecycleScope.launch {
+			val freed = getFreedSpace(manga)
+			showDialog(
+				title = getString(R.string.delete_manga),
+				message = deleteMangaMessage(manga.title, freed),
+				actions = listOf(
+					DialogAction(getString(android.R.string.cancel)),
+					DialogAction(getString(R.string.delete), isPrimary = true) { viewModel.deleteLocal() },
+				),
+			)
+		}
 	}
 
 	private fun onMangaRemoved(manga: Manga) {

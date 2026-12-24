@@ -96,9 +96,8 @@ class RelatedListViewModel @Inject constructor(
 	}
 
 	private fun createEmptyState() = EmptyState(
-		icon = R.drawable.ic_empty_common,
 		textPrimary = R.string.nothing_found,
-		textSecondary = 0,
+		textSecondary = R.string.related_empty_hint,
 		actionStringRes = 0,
 	)
 }

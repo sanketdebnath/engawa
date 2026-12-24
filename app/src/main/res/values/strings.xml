@@ -548,7 +548,7 @@
     <string name="restore">Restore</string>
     <string name="backup_date_">Backup date: %s</string>
     <string name="state_upcoming">Upcoming</string>
-    <string name="by_name_reverse">Name reversed</string>
+    <string name="by_name_reverse">Name, Z to A</string>
     <string name="content_rating">Content rating</string>
     <string name="genres_exclude">Exclude genres</string>
     <string name="rating_safe">Safe</string>
@@ -630,7 +630,7 @@
     <string name="split_by_translations">Split by translations</string>
     <string name="split_by_translations_summary">Show chapters with different translations separately, rather than in one list</string>
     <string name="order_oldest">Oldest</string>
-    <string name="long_ago_read">Long time ago read</string>
+    <string name="long_ago_read">Read longest ago</string>
     <string name="unread">Unread</string>
     <string name="enable_source">Enable source</string>
     <string name="unsupported_source">This manga source is not supported</string>

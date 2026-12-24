@@ -7,13 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -21,34 +19,29 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.work.WorkInfo
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.download.ui.list.chapters.DownloadChapter
 import org.koitharu.kotatsu.explore.ui.cardColor
-import org.koitharu.kotatsu.library.ui.Cover
 import org.koitharu.kotatsu.library.ui.HeaderButton
-import org.koitharu.kotatsu.parsers.util.format
-
-private val ChaptersMaxHeight = 240.dp
+import kotlin.math.roundToInt
 
 internal interface DownloadActions {
 
@@ -67,6 +60,10 @@ internal interface DownloadActions {
 	fun onSkip(item: DownloadItemModel)
 
 	fun onSkipAll(item: DownloadItemModel)
+
+	fun onRead(item: DownloadItemModel)
+
+	fun onFreeSpace()
 }
 
 /** A running download leads with a large cover, the others are rows. */
@@ -80,10 +77,11 @@ internal fun DownloadCard(
 	modifier: Modifier = Modifier,
 ) {
 	val colors = MaterialTheme.colorScheme
-	val isRunning = item.workState == WorkInfo.State.RUNNING
+	val isActive = item.group == DownloadGroup.ACTIVE
 	val chapters by item.chapters.collectAsStateWithLifecycle()
+	val saved by item.saved.collectAsStateWithLifecycle()
 	// The running download takes the colour of its source, with white on top
-	val sourceColor = item.manga?.source?.takeIf { isRunning && !isSelected }?.cardColor()
+	val sourceColor = item.manga?.source?.takeIf { isActive && !isSelected }?.cardColor()
 	// What all text uses when the card is not on its usual ground
 	val textColor = when {
 		isSelected -> colors.surface
@@ -101,173 +99,191 @@ internal fun DownloadCard(
 		contentColor = textColor ?: colors.onSurface,
 	) {
 		Column(
-			modifier = Modifier.padding(if (isRunning) 18.dp else 10.dp),
+			modifier = Modifier.padding(if (isActive) 18.dp else 10.dp),
 			verticalArrangement = Arrangement.spacedBy(10.dp),
 		) {
 			Row(
-				horizontalArrangement = Arrangement.spacedBy(if (isRunning) 18.dp else 14.dp),
+				horizontalArrangement = Arrangement.spacedBy(if (isActive) 18.dp else 14.dp),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-				DownloadCover(item, width = if (isRunning) 118.dp else 44.dp, height = if (isRunning) 169.dp else 62.dp)
+				DownloadCover(item, isLarge = isActive)
 				Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-					Text(
-						text = item.manga?.title ?: stringResource(R.string.unknown),
-						style = if (isRunning) {
-							MaterialTheme.typography.titleMedium.copy(fontSize = 21.sp, lineHeight = 25.sp)
-						} else {
-							MaterialTheme.typography.titleSmall
-						},
-						maxLines = 2,
-						overflow = TextOverflow.Ellipsis,
-					)
-					DownloadStatus(item, textColor)
+					DownloadTitle(item)
+					if (isActive) {
+						ActiveStatus(item, chapters, textColor ?: colors.onSurfaceVariant)
+					} else {
+						RowStatus(item, chapters, saved, textColor)
+					}
 				}
-				if (!chapters.isNullOrEmpty()) {
-					HeaderButton(
-						icon = if (item.isExpanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more,
-						label = stringResource(if (item.isExpanded) R.string.collapse else R.string.expand),
-						onClick = { actions.onExpand(item) },
-					)
+				if (item.group == DownloadGroup.READY && saved != null) {
+					HeaderButton(R.drawable.ic_play, stringResource(R.string.read)) { actions.onRead(item) }
+				}
+				if (!isActive && !chapters.isNullOrEmpty()) {
+					ExpandButton(item, actions)
 				}
 			}
-			if (isRunning) {
-				DownloadProgress(item, textColor ?: colors.onSurfaceVariant)
+			if (isActive) {
+				ActiveButtons(item, canExpand = !chapters.isNullOrEmpty(), color = textColor ?: colors.onSurface, actions)
 			}
 			val shownChapters = chapters
 			if (item.isExpanded && !shownChapters.isNullOrEmpty()) {
 				Chapters(shownChapters, item.chaptersDownloaded)
 			}
-			DownloadCardButtons(item, actions)
+			if (!isActive) {
+				DownloadCardButtons(item, actions)
+			}
 		}
 	}
 }
 
 @Composable
-private fun DownloadCover(item: DownloadItemModel, width: Dp, height: Dp) {
-	val shape = RoundedCornerShape(if (width > 60.dp) 28.dp else 14.dp)
-	val manga = item.manga
-	val modifier = Modifier
-		.size(width, height)
-		.clip(shape)
-	if (manga != null) {
-		Cover(manga, manga.coverUrl, modifier)
-	} else {
-		Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainerHigh) {}
-	}
+private fun DownloadTitle(item: DownloadItemModel) {
+	val title = item.manga?.title ?: stringResource(R.string.unknown)
+	Text(
+		text = if (item.group == DownloadGroup.STOPPED) stringResource(R.string.downloads_stopped, title) else title,
+		style = if (item.group == DownloadGroup.ACTIVE) {
+			MaterialTheme.typography.titleMedium.copy(fontSize = 21.sp, lineHeight = 25.sp)
+		} else {
+			MaterialTheme.typography.titleSmall
+		},
+		maxLines = 3,
+		overflow = TextOverflow.Ellipsis,
+	)
 }
 
-@Composable
-private fun DownloadStatus(item: DownloadItemModel, textColor: Color?) {
-	val colors = MaterialTheme.colorScheme
-	val muted = textColor ?: colors.onSurfaceVariant
-	val status = when (item.workState) {
-		WorkInfo.State.ENQUEUED,
-		WorkInfo.State.BLOCKED -> R.string.queued
-
-		WorkInfo.State.RUNNING -> if (item.isPaused) R.string.paused else R.string.manga_downloading_
-		WorkInfo.State.SUCCEEDED -> R.string.download_complete
-		WorkInfo.State.FAILED -> R.string.error_occurred
-		WorkInfo.State.CANCELLED -> R.string.canceled
-	}
-	Text(stringResource(status), style = MaterialTheme.typography.bodyMedium, color = muted)
-	val error = when (item.workState) {
-		WorkInfo.State.RUNNING -> item.error.takeIf { item.isPaused }
-		WorkInfo.State.FAILED -> item.error
-		else -> null
-	}
-	if (error != null) {
-		Text(
-			text = error,
-			style = MaterialTheme.typography.titleSmall,
-			color = textColor ?: colors.error,
-			maxLines = 4,
-			overflow = TextOverflow.Ellipsis,
-		)
-		return
-	}
-	val details = when (item.workState) {
-		WorkInfo.State.RUNNING -> when {
-			item.isPaused -> null
-			item.isStuck -> stringResource(R.string.stuck)
-			else -> item.getEtaString()?.toString()
-		}
-
-		WorkInfo.State.SUCCEEDED -> item.chaptersDownloaded.takeIf { it > 0 }?.let {
-			pluralStringResource(R.plurals.chapters, it, it)
-		}
-
-		WorkInfo.State.ENQUEUED,
-		WorkInfo.State.BLOCKED,
-		WorkInfo.State.FAILED,
-		WorkInfo.State.CANCELLED -> null
-	}
-	if (details != null) {
-		Text(details, style = MaterialTheme.typography.bodyMedium, color = muted)
-	}
-}
-
+/** Where the running download is, how far along and for how long. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun DownloadProgress(item: DownloadItemModel, color: Color) {
-	Row(
-		horizontalArrangement = Arrangement.spacedBy(10.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
-		val modifier = Modifier.weight(1f)
-		if (item.isIndeterminate) {
-			LinearWavyProgressIndicator(modifier = modifier, color = color)
+private fun ActiveStatus(item: DownloadItemModel, chapters: List<DownloadChapter>?, color: Color) {
+	val position = downloadPosition(item.max, item.progress, chapters?.size ?: 0)
+	val place = if (position == null || chapters == null) {
+		stringResource(R.string.manga_downloading_)
+	} else {
+		val number = chapters[position.chapter].number
+		if (number == null) {
+			stringResource(R.string.downloads_position_of, position.chapter + 1, chapters.size, position.page, position.pages)
 		} else {
-			LinearWavyProgressIndicator(
-				progress = { item.percent.coerceIn(0f, 1f) },
-				modifier = modifier,
-				color = color,
-				// A paused download lies still
-				amplitude = { if (item.isPaused) 0f else 1f },
-			)
+			stringResource(R.string.downloads_position, number, position.page, position.pages)
 		}
+	}
+	Text(place, style = MaterialTheme.typography.bodyMedium, color = color)
+	val modifier = Modifier
+		.fillMaxWidth()
+		.padding(vertical = 4.dp)
+	if (item.isIndeterminate) {
+		LinearWavyProgressIndicator(modifier = modifier, color = color, trackColor = color.copy(alpha = 0.3f))
+	} else {
+		LinearWavyProgressIndicator(
+			progress = { item.percent.coerceIn(0f, 1f) },
+			modifier = modifier,
+			color = color,
+			trackColor = color.copy(alpha = 0.3f),
+		)
+	}
+	val time = when {
+		item.isStuck -> stringResource(R.string.stuck)
+		item.hasEta -> timeLeftText(item.eta - System.currentTimeMillis())
+		else -> null
+	}
+	if (time != null) {
+		Text(time, style = MaterialTheme.typography.bodyMedium, color = color)
+	}
+}
+
+@Composable
+private fun timeLeftText(millis: Long): String {
+	val minutes = (millis / 60_000f).roundToInt()
+	return when {
+		minutes < 1 -> stringResource(R.string.downloads_left_soon)
+		minutes < 60 -> pluralStringResource(R.plurals.downloads_left_minutes, minutes, minutes)
+		else -> {
+			val hours = (minutes / 60f).roundToInt()
+			pluralStringResource(R.plurals.downloads_left_hours, hours, hours)
+		}
+	}
+}
+
+@Composable
+private fun RowStatus(
+	item: DownloadItemModel,
+	chapters: List<DownloadChapter>?,
+	saved: SavedDownload?,
+	textColor: Color?,
+) {
+	val colors = MaterialTheme.colorScheme
+	val muted = textColor ?: colors.onSurfaceVariant
+	val count = chapters?.size ?: 0
+	val status = when (item.group) {
+		DownloadGroup.ACTIVE -> null
+		DownloadGroup.UP_NEXT -> when {
+			item.isPaused -> stringResource(R.string.paused)
+			item.isWaitingForWifi -> stringResource(R.string.downloads_waits_wifi)
+			count > 0 -> pluralStringResource(R.plurals.chapters, count, count)
+			else -> stringResource(R.string.queued)
+		}
+
+		DownloadGroup.STOPPED -> item.error ?: stringResource(R.string.error_occurred)
+		DownloadGroup.READY -> readyText(item, saved)
+		DownloadGroup.CANCELLED -> stringResource(R.string.canceled)
+	}
+	if (status != null) {
+		Text(status, style = MaterialTheme.typography.bodyMedium, color = muted, maxLines = 6)
+	}
+	val free = item.lowSpaceBytes
+	if (free != null) {
 		Text(
-			text = stringResource(R.string.percent_string_pattern, (item.percent * 100f).format(1)),
-			style = MaterialTheme.typography.bodyMedium,
+			text = stringResource(R.string.downloads_low_space, FileSize.BYTES.format(LocalContext.current, free)),
+			style = MaterialTheme.typography.titleSmall,
+			color = textColor ?: colors.error,
 		)
 	}
 }
 
 @Composable
-private fun Chapters(chapters: List<DownloadChapter>, downloaded: Int) {
-	val state = rememberLazyListState()
-	val offset = with(LocalDensity.current) { (ChaptersMaxHeight / 3).roundToPx() }
-	LaunchedEffect(chapters, downloaded) {
-		state.scrollToItem(downloaded.coerceIn(chapters.indices), -offset)
-	}
-	LazyColumn(
-		state = state,
-		modifier = Modifier
-			.fillMaxWidth()
-			.heightIn(max = ChaptersMaxHeight),
-	) {
-		items(chapters.size) { index ->
-			val chapter = chapters[index]
-			Row(
-				modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-				horizontalArrangement = Arrangement.spacedBy(14.dp),
-				verticalAlignment = Alignment.CenterVertically,
+private fun readyText(item: DownloadItemModel, saved: SavedDownload?): String {
+	val count = saved?.chapters ?: item.chaptersDownloaded
+	val chapterText = if (count > 0) pluralStringResource(R.plurals.chapters, count, count) else null
+	val size = saved?.let { FileSize.BYTES.format(LocalContext.current, it.bytes) }
+	return listOfNotNull(chapterText, size).joinToString().ifEmpty { stringResource(R.string.download_complete) }
+}
+
+@Composable
+private fun ExpandButton(item: DownloadItemModel, actions: DownloadActions) = HeaderButton(
+	icon = if (item.isExpanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more,
+	label = stringResource(if (item.isExpanded) R.string.collapse else R.string.expand),
+	onClick = { actions.onExpand(item) },
+)
+
+/** Pausing is what one comes here for, so it gets the width. The card has its own colour, so the button only tints it. */
+@Composable
+private fun ActiveButtons(item: DownloadItemModel, canExpand: Boolean, color: Color, actions: DownloadActions) {
+	val buttons = downloadButtons(item)
+	Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+		if (buttons.pause) {
+			Surface(
+				onClick = { actions.onPause(item) },
+				modifier = Modifier.weight(1f),
+				shape = CircleShape,
+				color = color.copy(alpha = 0.2f),
+				contentColor = color,
 			) {
-				Text(chapter.number.orEmpty(), style = MaterialTheme.typography.labelSmall)
-				Text(
-					text = chapter.name,
-					modifier = Modifier.weight(1f),
-					style = MaterialTheme.typography.bodySmall,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-				)
-				if (chapter.isDownloaded) {
-					Icon(
-						painter = painterResource(R.drawable.ic_check),
-						contentDescription = stringResource(R.string.download_complete),
-						modifier = Modifier.size(18.dp),
-					)
+				Row(
+					modifier = Modifier.padding(14.dp),
+					horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					Icon(painterResource(R.drawable.ic_action_pause), contentDescription = null, Modifier.size(20.dp))
+					Text(stringResource(R.string.pause), style = MaterialTheme.typography.labelLarge)
 				}
 			}
+		} else {
+			Spacer(Modifier.weight(1f))
+		}
+		if (canExpand) {
+			ExpandButton(item, actions)
+		}
+		if (buttons.cancel) {
+			HeaderButton(R.drawable.ic_close, stringResource(android.R.string.cancel)) { actions.onCancel(item) }
 		}
 	}
 }
@@ -276,7 +292,8 @@ private fun Chapters(chapters: List<DownloadChapter>, downloaded: Int) {
 @Composable
 private fun DownloadCardButtons(item: DownloadItemModel, actions: DownloadActions) {
 	val buttons = downloadButtons(item)
-	if (buttons == DownloadButtons()) {
+	val canFreeSpace = item.lowSpaceBytes != null
+	if (buttons == DownloadButtons() && !canFreeSpace) {
 		return
 	}
 	FlowRow(
@@ -284,11 +301,14 @@ private fun DownloadCardButtons(item: DownloadItemModel, actions: DownloadAction
 		horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
 		verticalArrangement = Arrangement.spacedBy(6.dp),
 	) {
+		if (canFreeSpace) {
+			TonalButton(stringResource(R.string.downloads_free_space), { actions.onFreeSpace() })
+		}
 		if (buttons.pause) {
 			TonalButton(stringResource(R.string.pause), { actions.onPause(item) })
 		}
 		if (buttons.resume) {
-			val title = if (item.error == null) R.string.resume else R.string.retry
+			val title = if (item.error == null) R.string.resume else R.string.try_again
 			TonalButton(stringResource(title), { actions.onResume(item) })
 		}
 		if (buttons.skip) {

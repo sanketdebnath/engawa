@@ -15,16 +15,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import org.koitharu.kotatsu.core.model.getTitle
-import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
+import org.koitharu.kotatsu.library.ui.CoverImage
 import org.koitharu.kotatsu.parsers.model.MangaSource
 
 private const val SIDE_TILT = 11f
@@ -75,15 +74,15 @@ private fun FannedCover(source: MangaSource, url: String, width: Dp, modifier: M
 			.crossfade(true)
 			.build()
 	}
-	AsyncImage(
-		model = request,
-		contentDescription = null,
-		imageLoader = LocalCoverLoader.current,
+	CoverImage(
+		request = request,
+		// The card behind has the colour of the source already
+		jacketColor = lerp(source.cardColor(), Color.Black, 0.35f),
+		// The mark of the source is on the card, so a letter would only repeat it
+		letter = "",
 		modifier = modifier
 			.size(width, width / COVER_RATIO)
-			.clip(RoundedCornerShape(width * 0.148f))
-			.background(Color.White.copy(alpha = 0.14f)),
-		contentScale = ContentScale.Crop,
+			.clip(RoundedCornerShape(width * 0.148f)),
 	)
 }
 

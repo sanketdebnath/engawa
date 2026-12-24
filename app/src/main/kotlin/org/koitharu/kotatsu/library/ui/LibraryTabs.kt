@@ -130,10 +130,12 @@ class FavouritesDeckFragment : LibraryFragment() {
 				categoryId = selectedCategory(categories.map { it.id }, categoryId)
 			}
 		}
+		val sizes by containerViewModel.sizes.collectAsStateWithLifecycle()
 		val categoryItems = categories.map { category ->
 			LibraryMenuItem(
 				title = category.title ?: stringResource(R.string.all_favourites),
 				isSelected = category.id == categoryId,
+				count = sizes?.let { it[category.id] ?: 0 },
 			) { categoryId = category.id }
 		}
 		return categoryItems + LibraryMenuItem(stringResource(R.string.deck_edit_categories), R.drawable.ic_edit) {
@@ -253,6 +255,14 @@ class UpdatesDeckFragment : LibraryFragment() {
 
 	override fun onLoadMore() = Unit
 
+	override fun onEmptyActionClick(state: EmptyState) {
+		if (state.actionStringRes == R.string.feed_check_now) {
+			viewModel.checkNow()
+		} else {
+			super.onEmptyActionClick(state)
+		}
+	}
+
 	override fun onRemove(items: List<MangaListModel>) = viewModel.remove(items.ids())
 }
 
@@ -270,10 +280,7 @@ class SuggestionsDeckFragment : LibraryFragment() {
 
 	@Composable
 	override fun sectionMenu() = listOf(
-		LibraryMenuItem(stringResource(R.string.update), R.drawable.ic_sync) {
-			viewModel.updateSuggestions()
-			Snackbar.make(requireView(), R.string.suggestions_updating, Snackbar.LENGTH_LONG).show()
-		},
+		LibraryMenuItem(stringResource(R.string.update), R.drawable.ic_sync, onClick = ::findSuggestions),
 		LibraryMenuItem(stringResource(R.string.settings), R.drawable.ic_settings) {
 			router.openSuggestionsSettings()
 		},
@@ -281,7 +288,31 @@ class SuggestionsDeckFragment : LibraryFragment() {
 
 	override fun onLoadMore() = Unit
 
+	override fun onEmptyActionClick(state: EmptyState) {
+		when (state.actionStringRes) {
+			R.string.empty_suggestions_find -> findSuggestions()
+			R.string.empty_suggestions_turn_on -> router.openSuggestionsSettings()
+			else -> super.onEmptyActionClick(state)
+		}
+	}
+
 	override fun onRemove(items: List<MangaListModel>) = Unit
+
+	@Composable
+	override fun caption(item: MangaListModel): String? {
+		val genres by viewModel.sharedGenres.collectAsStateWithLifecycle()
+		val shared = genres[item.id].orEmpty()
+		return when (shared.size) {
+			0 -> null
+			1 -> stringResource(R.string.suggestion_reason_one, shared[0])
+			else -> stringResource(R.string.suggestion_reason_two, shared[0], shared[1])
+		}
+	}
+
+	private fun findSuggestions() {
+		viewModel.updateSuggestions()
+		Snackbar.make(requireView(), R.string.suggestions_updating, Snackbar.LENGTH_LONG).show()
+	}
 }
 
 /** The selected category, or the first one if it is gone. An empty list is one that has not loaded. */

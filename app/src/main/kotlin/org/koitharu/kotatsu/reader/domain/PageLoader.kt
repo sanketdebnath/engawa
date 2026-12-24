@@ -181,6 +181,11 @@ class PageLoader @Inject constructor(
 		return task
 	}
 
+	/** Waits for a page the reader has asked for already. Never starts a download itself. */
+	suspend fun findRequested(page: MangaPage): Uri? {
+		return synchronized(tasks) { tasks[page.id] }?.takeIf { it.isValid() }?.await()
+	}
+
 	suspend fun loadPage(page: MangaPage, force: Boolean): Uri {
 		return loadPageAsync(page, force).await()
 	}

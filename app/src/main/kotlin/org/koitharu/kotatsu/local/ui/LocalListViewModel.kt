@@ -147,9 +147,10 @@ class LocalListViewModel @Inject constructor(
 		super.createEmptyState(true)
 	} else {
 		EmptyState(
-			textPrimary = R.string.text_local_holder_primary,
-			textSecondary = R.string.text_local_holder_secondary,
+			textPrimary = R.string.empty_local_title,
+			textSecondary = R.string.empty_local_hint,
 			actionStringRes = R.string._import,
+			icon = R.drawable.ic_storage,
 		)
 	}
 

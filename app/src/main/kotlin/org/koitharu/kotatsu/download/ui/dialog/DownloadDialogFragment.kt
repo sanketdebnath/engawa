@@ -29,6 +29,7 @@ import org.koitharu.kotatsu.core.ui.compose.DialogAction
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.ui.compose.showDialog
+import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.joinToStringWithLimit
 import org.koitharu.kotatsu.core.util.ext.observeEvent
@@ -50,7 +51,7 @@ class DownloadDialogFragment : ComposeSheet() {
 
 	@Composable
 	override fun Content() {
-		var choice by rememberSaveable { mutableStateOf(DownloadChoice.WHOLE) }
+		var pickedChoice by rememberSaveable { mutableStateOf<DownloadChoice?>(null) }
 		var isStartingNow by rememberSaveable { mutableStateOf(true) }
 		var chosenFormat by rememberSaveable { mutableStateOf<DownloadFormat?>(null) }
 		// The destinations are listed again after the process was stopped, so the choice is kept as a path
@@ -59,11 +60,20 @@ class DownloadDialogFragment : ComposeSheet() {
 		val options by viewModel.chaptersSelectOptions.collectAsStateWithLifecycle()
 		val isOptionsLoading by viewModel.isOptionsLoading.collectAsStateWithLifecycle()
 		val isScheduling by viewModel.isLoading.collectAsStateWithLifecycle()
-		val chapters by viewModel.chapters.collectAsStateWithLifecycle()
+		val loadedManga by viewModel.loadedManga.collectAsStateWithLifecycle()
+		val chapterSize by viewModel.chapterSize.collectAsStateWithLifecycle()
 		val defaultFormat by viewModel.defaultFormat.collectAsStateWithLifecycle()
 		val destinations by viewModel.availableDestinations.collectAsStateWithLifecycle()
 
+		val counts = remember(options, loadedManga) { options.counts(loadedManga) }
+		val choice = pickedChoice ?: defaultChoice(counts)
 		val macro = options.macroOf(choice)
+		val count = counts[choice] ?: 0
+		val isSingle = viewModel.manga.size == 1
+		val chapters = loadedManga.singleOrNull()?.chapters.orEmpty()
+		val size = chapterSize?.takeIf { count > 0 }?.let {
+			FileSize.BYTES.format(requireContext(), it * count)
+		}
 		val format = chosenFormat ?: defaultFormat
 		val destination = destinations.find { it.pathKey == chosenPath } ?: destinations.find { it.isChecked }
 		val chosen = remember(macro, chapters) {
@@ -74,13 +84,21 @@ class DownloadDialogFragment : ComposeSheet() {
 			}
 		}
 		val titles = remember(viewModel) {
-			viewModel.manga.joinToStringWithLimit(requireContext(), TITLES_LIMIT) { it.title }
+			if (isSingle) {
+				null
+			} else {
+				viewModel.manga.joinToStringWithLimit(requireContext(), TITLES_LIMIT) { it.title }
+			}
 		}
 		SheetScaffold(
 			title = stringResource(R.string.download),
 			footer = {
 				PrimaryButton(
-					title = stringResource(if (isStartingNow) R.string.download else R.string.sheet_download_add),
+					title = when {
+						!isStartingNow -> stringResource(R.string.sheet_download_add)
+						size == null -> stringResource(R.string.download)
+						else -> stringResource(R.string.download_with_size, size)
+					},
 					onClick = {
 						router.askForDownloadOverMeteredNetwork { isMeteredAllowed ->
 							viewModel.confirm(
@@ -94,18 +112,19 @@ class DownloadDialogFragment : ComposeSheet() {
 					},
 					modifier = Modifier.fillMaxWidth(),
 					icon = R.drawable.ic_download,
-					isEnabled = macro != null && !isScheduling,
+					// An early tap would otherwise download something other than what the sheet shows later
+					isEnabled = macro != null && !isScheduling && !isOptionsLoading,
 				)
 			},
 		) {
 			DownloadSummary(
 				titles = titles,
-				mangaCount = viewModel.manga.size,
-				count = chosen?.count ?: options.countOf(choice),
+				count = count,
 				chosen = chosen,
+				size = size,
 				isLoading = isOptionsLoading,
 			)
-			DownloadChoices(options, choice, onChoose = { choice = it })
+			DownloadChoices(counts, choice, isCounted = isSingle, onChoose = { pickedChoice = it })
 			DownloadOptions(
 				options = options,
 				choice = choice,
@@ -114,8 +133,9 @@ class DownloadDialogFragment : ComposeSheet() {
 				format = format,
 				isStartingNow = isStartingNow,
 				actions = DownloadOptionActions(
+					onChoose = { pickedChoice = it },
+					onNextCount = viewModel::setNextChaptersCount,
 					onFirstCount = viewModel::setFirstChaptersCount,
-					onUnreadCount = viewModel::setUnreadChaptersCount,
 					onBranch = viewModel::setSelectedBranch,
 					onDestination = { chosenPath = it.pathKey },
 					onFormat = { chosenFormat = it },

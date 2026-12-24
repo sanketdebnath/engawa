@@ -51,6 +51,15 @@ abstract class MangaSourcesDao {
 	)
 	abstract fun observeLibraryCounts(): Flow<List<SourceLibraryCount>>
 
+	@Query(
+		"""
+		SELECT manga_id FROM manga WHERE source = :source AND manga_id IN (
+			SELECT manga_id FROM favourites WHERE deleted_at = 0 UNION SELECT manga_id FROM history WHERE deleted_at = 0
+		)
+		""",
+	)
+	abstract suspend fun findLibraryMangaIds(source: String): List<Long>
+
 	@Query("SELECT enabled FROM sources WHERE source = :source")
 	abstract fun observeIsEnabled(source: String): Flow<Boolean>
 

@@ -20,7 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
@@ -30,12 +29,10 @@ import org.koitharu.kotatsu.core.ui.BaseFragment
 import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
 import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
 import org.koitharu.kotatsu.core.util.ext.consumeAll
-import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.details.ui.pager.pages.ThumbGrid
 import org.koitharu.kotatsu.details.ui.pager.pages.ThumbRow
 import org.koitharu.kotatsu.details.ui.pager.pages.toThumbRows
-import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import org.koitharu.kotatsu.picker.ui.PageImagePickActivity
 import javax.inject.Inject
 
@@ -59,9 +56,12 @@ class PagePickerFragment : BaseFragment<ComposeBinding>() {
 			EngawaTheme(imageLoader) { Content() }
 		}
 		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.composeView, this))
-		viewModel.manga.observe(viewLifecycleOwner, Lifecycle.State.RESUMED) {
-			activity?.title = it?.toManga()?.title.ifNullOrEmpty { getString(R.string.pick_manga_page) }
-		}
+	}
+
+	// The manga list before this step may set a title of its own when it comes back
+	override fun onResume() {
+		super.onResume()
+		activity?.setTitle(R.string.pick_manga_page)
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
@@ -95,6 +95,8 @@ class PagePickerFragment : BaseFragment<ComposeBinding>() {
 					rows = rows,
 					// A cover is chosen by looking at it, so the pages are larger than in the pages tab
 					scale = scale * COVER_CHOICE_SCALE,
+					cornerRadius = 28.dp,
+					gap = 12.dp,
 					selectedIds = emptySet(),
 					// A failed load leaves the grid empty, and the error is in a snackbar
 					message = when {

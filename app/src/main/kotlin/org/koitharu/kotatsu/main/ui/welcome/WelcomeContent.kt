@@ -95,7 +95,7 @@ fun WelcomeContent(
 		Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
 			WayIn(stringResource(R.string.restore_backup), R.drawable.ic_backup_restore, 0, onRestoreClick)
 			WayIn(stringResource(R.string.sync_auth), R.drawable.ic_sync, 1, onSyncClick)
-			WayIn(stringResource(R.string.welcome_folders), R.drawable.ic_storage, 2, onFoldersClick)
+			WayIn(stringResource(R.string.welcome_folders), R.drawable.ic_folder_file, 2, onFoldersClick)
 		}
 	}
 }

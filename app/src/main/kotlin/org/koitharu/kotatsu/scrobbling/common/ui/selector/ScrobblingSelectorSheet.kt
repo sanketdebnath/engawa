@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,7 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.details.ui.dialog.SheetSearchField
 import org.koitharu.kotatsu.library.ui.LoadingMark
+import org.koitharu.kotatsu.list.ui.model.LoadingFooter
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.ui.selector.model.ScrobblerHint
 
@@ -109,6 +111,20 @@ class ScrobblingSelectorSheet : ComposeSheet() {
 					iconOf = { it.scrobblerService.iconResId },
 				)
 			}
+			val service = viewModel.availableScrobblers.getOrNull(serviceIndex)?.scrobblerService
+			if (service != null && matches.isNotEmpty()) {
+				// Further pages load only when swiped towards, so until then there may be more
+				val line = if (content.any { it is LoadingFooter }) {
+					R.plurals.tracking_matches_so_far
+				} else {
+					R.plurals.tracking_matches
+				}
+				Text(
+					text = pluralStringResource(line, matches.size, matches.size, stringResource(service.titleResId)),
+					style = MaterialTheme.typography.bodyLarge,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
 			when {
 				matches.isNotEmpty() -> TrackerMatches(
 					matches = matches,
@@ -124,19 +140,22 @@ class ScrobblingSelectorSheet : ComposeSheet() {
 						.height(MatchesHeight),
 				)
 			}
-			SheetSearchField(
-				query = query,
-				hint = viewModel.manga.title,
-				clearLabel = stringResource(R.string.clear),
-				onQueryChange = { query = it },
-				onClear = { query = "" },
-				onSubmit = {
-					val text = query.trim()
-					if (text.length >= MIN_QUERY_LENGTH && !isSaving) {
-						viewModel.search(text)
-					}
-				},
-			)
+			Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+				Text(stringResource(R.string.tracking_search_label), style = MaterialTheme.typography.labelLarge)
+				SheetSearchField(
+					query = query,
+					hint = viewModel.manga.title,
+					clearLabel = stringResource(R.string.clear),
+					onQueryChange = { query = it },
+					onClear = { query = "" },
+					onSubmit = {
+						val text = query.trim()
+						if (text.length >= MIN_QUERY_LENGTH && !isSaving) {
+							viewModel.search(text)
+						}
+					},
+				)
+			}
 		}
 	}
 

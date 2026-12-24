@@ -59,6 +59,8 @@ private val SelectionBarHeight = 64.dp
 
 interface BookmarksListener : HeaderListener {
 
+	fun onExploreClick()
+
 	fun onCardChange(bookmark: Bookmark?)
 
 	fun onOpenPage(bookmark: Bookmark)
@@ -145,11 +147,11 @@ fun BookmarksScreen(
 					state = EmptyState(
 						icon = R.drawable.ic_bookmark,
 						textPrimary = R.string.no_bookmarks_yet,
-						textSecondary = R.string.no_bookmarks_summary,
-						actionStringRes = 0,
+						textSecondary = R.string.empty_bookmarks_hint,
+						actionStringRes = R.string.deck_explore_sources,
 					),
 					firstCoverAction = null,
-					onAction = {},
+					onAction = listener::onExploreClick,
 					modifier = bottomPadding,
 				)
 

@@ -24,6 +24,7 @@ import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.append
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.core.util.ext.require
+import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.list.domain.MangaListMapper
 import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -38,6 +39,7 @@ class AlternativesViewModel @Inject constructor(
 	private val alternativesUseCase: AlternativesUseCase,
 	private val migrateUseCase: MigrateUseCase,
 	private val mangaListMapper: MangaListMapper,
+	private val historyRepository: HistoryRepository,
 ) : BaseViewModel() {
 
 	val manga = savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga
@@ -46,6 +48,8 @@ class AlternativesViewModel @Inject constructor(
 	private val isMoving = MutableStateFlow(false)
 	private val current = MutableStateFlow<MangaAlternativeModel?>(null)
 	private val results = MutableStateFlow<List<MangaAlternativeModel>>(emptyList())
+
+	private val place = MutableStateFlow<ReadingPlace?>(null)
 
 	private var migrationJob: Job? = null
 	private var searchJob: Job? = null
@@ -71,6 +75,8 @@ class AlternativesViewModel @Inject constructor(
 			isMoving = isMoving,
 			canSearchMore = !isDisabledIncluded,
 		)
+	}.combine(place) { state, place ->
+		state.copy(place = place)
 	}.stateIn(
 		viewModelScope + Dispatchers.Default,
 		SharingStarted.Eagerly,
@@ -130,9 +136,20 @@ class AlternativesViewModel @Inject constructor(
 			}
 			val ref = mangaDetails.getOrDefault(manga)
 			val refCount = ref.chaptersCount()
-			current.value = ref.toModel(refCount)
+			val history = historyRepository.getOne(ref)
+			val refPlace = history?.let { h -> ref.findChapter(h.chapterId)?.let { ReadingPlace(it, h.page + 1) } }
+			place.value = refPlace
+			current.value = ref.toModel(refCount).copy(hasPlace = refPlace != null)
+			val refChapters = ref.longestBranch()
 			alternativesUseCase.invoke(ref, throughDisabledSources)
-				.collect { results.append(it.toModel(refCount)) }
+				.collect { result ->
+					results.append(
+						result.toModel(refCount).copy(
+							missing = missingChapters(refChapters, result.longestBranch()),
+							hasPlace = refPlace != null && result.hasChapterOf(refPlace),
+						),
+					)
+				}
 		}
 	}
 

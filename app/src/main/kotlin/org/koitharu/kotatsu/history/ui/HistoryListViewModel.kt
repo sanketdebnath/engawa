@@ -240,9 +240,10 @@ class HistoryListViewModel @Inject constructor(
 		)
 	} else {
 		EmptyState(
-			textPrimary = R.string.text_history_holder_primary,
-			textSecondary = R.string.text_history_holder_secondary,
-			actionStringRes = 0,
+			textPrimary = R.string.deck_first_cover,
+			textSecondary = R.string.deck_first_cover_hint,
+			actionStringRes = R.string.deck_explore_sources,
+			icon = R.drawable.ic_add,
 		)
 	}
 }
