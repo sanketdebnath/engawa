@@ -38,7 +38,7 @@ class TagsCatalogViewModel @AssistedInject constructor(
 	val searchQuery = MutableStateFlow("")
 
 	/** By genre name in lower case. */
-	val covers: StateFlow<Map<String, Cover>> = flow { emit(historyRepository.getGenreCovers()) }
+	val covers: StateFlow<Map<String, List<Cover>>> = flow { emit(historyRepository.getGenreCovers()) }
 		.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, emptyMap())
 

@@ -54,7 +54,7 @@ internal val UsualOrders =listOf(SortOrder.POPULARITY, SortOrder.UPDATED, SortOr
 fun FilterSections(
 	filter: FilterCoordinator,
 	selection: MangaListFilter,
-	genreCovers: Map<String, Cover>,
+	genreCovers: Map<String, List<Cover>>,
 	onAllGenresClick: () -> Unit,
 	onRenameClick: (PersistableFilter) -> Unit,
 ) {
@@ -154,7 +154,7 @@ private fun OrderSection(property: FilterProperty<SortOrder>, onClick: (SortOrde
 private fun GenreSection(
 	filter: FilterCoordinator,
 	selection: MangaListFilter,
-	covers: Map<String, Cover>,
+	covers: Map<String, List<Cover>>,
 	onAllGenresClick: () -> Unit,
 ) {
 	val tags by filter.tags.collectAsStateWithLifecycle()
@@ -189,7 +189,7 @@ private fun GenreSection(
 						onClick = { filter.chooseNext(genre) },
 						// Large letters need wider tiles, or long genre names break inside a word
 						modifier = Modifier.width(164.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)),
-						cover = covers[genre.title.lowercase()],
+						covers = covers[genre.title.lowercase()].orEmpty(),
 					)
 				}
 			}

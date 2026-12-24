@@ -77,10 +77,9 @@ private fun GenreTileCover(cover: Cover, modifier: Modifier) {
 		jacketColor = Color.Black.copy(alpha = 0.3f),
 		letter = "",
 		modifier = modifier
-			.offset(x = (-12).dp, y = 12.dp)
 			.rotate(COVER_TILT)
-			.size(46.dp, 66.dp)
-			.clip(RoundedCornerShape(8.dp)),
+			.size(56.dp, 80.dp)
+			.clip(RoundedCornerShape(10.dp)),
 	)
 }
 
@@ -90,7 +89,7 @@ fun GenreTile(
 	choice: GenreChoice,
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
-	cover: Cover? = null,
+	covers: List<Cover> = emptyList(),
 ) {
 	val colors = MaterialTheme.colorScheme
 	val isIncluded = choice == GenreChoice.INCLUDED
@@ -128,8 +127,11 @@ fun GenreTile(
 				.heightIn(min = 112.dp),
 			contentAlignment = Alignment.TopStart,
 		) {
-			if (cover != null) {
-				GenreTileCover(cover, Modifier.align(Alignment.BottomEnd))
+			if (covers.isNotEmpty()) {
+				covers.getOrNull(1)?.let {
+					GenreTileCover(it, Modifier.align(Alignment.BottomEnd).offset(x = (-42).dp, y = 34.dp))
+				}
+				GenreTileCover(covers.first(), Modifier.align(Alignment.BottomEnd).offset(x = (-4).dp, y = 22.dp))
 			} else {
 				JacketLetter(
 					letter = genre.title.jacketLetter(),
@@ -141,14 +143,14 @@ fun GenreTile(
 				)
 			}
 			Row(
-				// The cover stays clear of the name, however many lines that takes
-				modifier = Modifier.padding(16.dp).padding(bottom = if (cover != null) 44.dp else 0.dp),
+				// The covers stay clear of the name, however many lines that takes
+				modifier = Modifier.padding(16.dp).padding(bottom = if (covers.isNotEmpty()) 48.dp else 0.dp),
 				horizontalArrangement = Arrangement.spacedBy(6.dp),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
 				when (choice) {
 					GenreChoice.ANY -> Unit
-					GenreChoice.INCLUDED -> Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+					GenreChoice.INCLUDED -> Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null)
 					GenreChoice.EXCLUDED -> Icon(painterResource(R.drawable.ic_block), contentDescription = null)
 				}
 				Text(

@@ -61,7 +61,7 @@ fun TagsCatalogScreen(
 	onQueryChange: (String) -> Unit,
 	onTagClick: (MangaTag) -> Unit,
 	onClose: () -> Unit,
-	covers: Map<String, Cover> = emptyMap(),
+	covers: Map<String, List<Cover>> = emptyMap(),
 ) {
 	// Large letters need wider tiles, or long genre names break inside a word
 	val columnWidth = 150.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)
@@ -111,7 +111,7 @@ fun TagsCatalogScreen(
 							choice = selection.choiceOf(tag),
 							onClick = { onTagClick(tag) },
 							modifier = Modifier.heightIn(min = 132.dp),
-							cover = covers[tag.title.lowercase()],
+							covers = covers[tag.title.lowercase()].orEmpty(),
 						)
 					}
 					when {

@@ -45,7 +45,7 @@ class FilterSheetFragment : ComposeSheet() {
 
 	@Composable
 	override fun Content() {
-		val genreCovers by produceState(emptyMap<String, Cover>()) { value = historyRepository.getGenreCovers() }
+		val genreCovers by produceState(emptyMap<String, List<Cover>>()) { value = historyRepository.getGenreCovers() }
 		val filter = remember { FilterCoordinator.require(this) }
 		val dialogs = remember { SavedFilterDialogs(requireContext(), filter) }
 		val snapshot by remember { filter.observe() }.collectAsStateWithLifecycle(filter.snapshot())
