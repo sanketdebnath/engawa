@@ -19,7 +19,8 @@ against Kotatsu.
 
 - Performance matters more than elegance when the two conflict.
 - Use the Kotlin official style. `.editorconfig` holds the formatting rules.
-- Keep shared logic free of Android classes where you can, because desktop versions are planned.
+- `core` is the code that Android and the planned desktop version share. It is built for both, so it cannot use Android
+  classes. Put new logic there when nothing in it needs Android. `app` is the Android app.
 - Comments explain why, not what.
 - Commit messages say what changed and why.
 
@@ -37,14 +38,14 @@ All versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
   are in place: the Android Gradle plugin is 9.5.3 although Kotlin 2.5.0 is only fully tested up to 9.4.1, and
   `app/build.gradle` forces `kotlin-metadata-jvm` because Hilt 2.61 cannot read Kotlin 2.5 classes without it. Remove
   each one when the next release makes it unnecessary.
-- `app/build.gradle` also raises jsoup above the version the parsers ask for, to fix known vulnerabilities. Drop that
+- `core/build.gradle` raises jsoup above the version the parsers ask for, to fix known vulnerabilities. Drop that
   once the parsers catch up.
 - R8 changes only show up in minified builds. After an update, run a nightly build as well as a debug build.
 
 ## Tests
 
 ```shell
-./gradlew :app:testDebugUnitTest :app:lintDebug
+./gradlew :core:jvmTest :app:testDebugUnitTest :app:lintDebug
 ./gradlew :app:connectedDebugAndroidTest
 ```
 

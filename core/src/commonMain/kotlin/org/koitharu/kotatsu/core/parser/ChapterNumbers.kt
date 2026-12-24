@@ -8,7 +8,7 @@ private val NumberedTitle = Regex("""^(?:chapter|chap\.?|ch\.?|episode|ep\.?|Ð³Ð
  * Many sources only count their chapters, so that "Chapter 67" of a manga whose first chapters were taken down
  * arrives as number 5. The number in the title is the one a reader and a tracker know.
  */
-internal fun List<MangaChapter>.withNumbersFromTitles(): List<MangaChapter> {
+fun List<MangaChapter>.withNumbersFromTitles(): List<MangaChapter> {
 	val fixed = groupBy { it.branch }.values.flatMap { it.numbersOfBranch() }.toMap()
 	return if (fixed.isEmpty()) this else map { chapter -> fixed[chapter.id]?.let { chapter.copy(number = it) } ?: chapter }
 }
