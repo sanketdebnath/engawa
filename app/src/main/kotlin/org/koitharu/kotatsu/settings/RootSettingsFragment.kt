@@ -199,7 +199,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 			} else {
 				stringResource(R.string.service_connected, names.joinToString())
 			},
-			art = { IconArt(connectedServices.singleOrNull()?.iconResId ?: R.drawable.ic_sync) },
+			art = { IconArt(connectedServices.singleOrNull()?.iconResId ?: R.drawable.ic_sync_alt) },
 		) { open(ServicesSettingsFragment::class.java) }
 	}
 
@@ -211,7 +211,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 			support = lastBackup?.let {
 				DateUtils.getRelativeTimeSpanString(it.time, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString()
 			} ?: stringResource(R.string.keep_library_copy),
-			art = { IconArt(R.drawable.ic_backup_restore) },
+			art = { IconArt(R.drawable.ic_cloud_upload) },
 		) { open(BackupsSettingsFragment::class.java) }
 	}
 
@@ -221,7 +221,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 		return OverviewTile(
 			title = stringResource(R.string.privacy),
 			support = stringResource(if (isLocked) R.string.settings_lock_on else R.string.settings_lock_off),
-			art = { IconArt(R.drawable.ic_lock) },
+			art = { IconArt(if (isLocked) R.drawable.ic_lock else R.drawable.ic_lock_open) },
 		) { open(PrivacySettingsFragment::class.java) }
 	}
 
@@ -283,7 +283,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 					title = stringResource(R.string.favourites_categories),
 					corners = corners,
 					onClick = { router.openFavoriteCategories() },
-					icon = R.drawable.ic_heart_outline,
+					icon = R.drawable.ic_folder_star,
 				)
 			}
 			row { corners ->
@@ -291,7 +291,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 					title = stringResource(R.string.import_from_files),
 					corners = corners,
 					onClick = { router.showImportDialog() },
-					icon = R.drawable.ic_add,
+					icon = R.drawable.ic_folder_file,
 				)
 			}
 			row { corners ->

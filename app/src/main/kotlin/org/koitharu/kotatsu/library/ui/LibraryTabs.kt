@@ -210,7 +210,7 @@ class LocalDeckFragment : FilterableLibraryFragment() {
 			LibraryMenuItem(stringResource(R.string.directories), R.drawable.ic_folder_file) {
 				router.openDirectoriesSettings()
 			},
-			LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_sync) { viewModel.onRefresh() },
+			LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_refresh) { viewModel.onRefresh() },
 		)
 	}
 
@@ -281,7 +281,7 @@ class SuggestionsDeckFragment : LibraryFragment() {
 
 	@Composable
 	override fun sectionMenu() = listOf(
-		LibraryMenuItem(stringResource(R.string.update), R.drawable.ic_sync, onClick = ::findSuggestions),
+		LibraryMenuItem(stringResource(R.string.update), R.drawable.ic_refresh, onClick = ::findSuggestions),
 		LibraryMenuItem(stringResource(R.string.settings), R.drawable.ic_settings) {
 			router.openSuggestionsSettings()
 		},

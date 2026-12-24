@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +52,8 @@ import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
 import org.koitharu.kotatsu.core.ui.compose.BottomActions
 import org.koitharu.kotatsu.core.ui.compose.EngawaTheme
+import org.koitharu.kotatsu.core.ui.compose.FadeBehindButtons
+import org.koitharu.kotatsu.core.ui.compose.shrinkToFit
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.settings.SettingsActivity
 import javax.inject.Inject
@@ -104,7 +107,9 @@ abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragm
 			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 			setContent {
 				EngawaTheme(imageLoader) {
-					CompositionLocalProvider(LocalFocusedSetting provides focusedKey) { PageFrame() }
+					CompositionLocalProvider(LocalFocusedSetting provides focusedKey) {
+						FadeBehindButtons { PageFrame() }
+					}
 				}
 			}
 		}
@@ -147,6 +152,9 @@ abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragm
 							.weight(1f)
 							.semantics { heading() },
 						style = MaterialTheme.typography.titleLarge,
+						autoSize = shrinkToFit(MaterialTheme.typography.titleLarge, smallest = 18.dp),
+						maxLines = 1,
+						overflow = TextOverflow.Ellipsis,
 					)
 					Actions()
 				}

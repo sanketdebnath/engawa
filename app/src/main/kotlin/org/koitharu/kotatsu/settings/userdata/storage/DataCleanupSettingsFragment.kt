@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,9 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -73,27 +71,49 @@ class DataCleanupSettingsFragment : SettingsPageFragment(R.string.free_up_space)
 		viewModel.onChaptersCleanedUp.observeEvent(viewLifecycleOwner, ::onChaptersCleanedUp)
 	}
 
-	@Composable
-	override fun ColumnScope.Page() {
-		val context = LocalContext.current
+	override val bottomActions: @Composable RowScope.() -> Unit = {
 		val loading by viewModel.loadingKeys.collectAsStateWithLifecycle()
+		val selected by viewModel.selectedKeys.collectAsStateWithLifecycle()
+		val total = clearableBytes(selected, cacheSizes())
+		PrimaryButton(
+			title = if (total > 0L) {
+				stringResource(R.string.clear_size_pattern, FileSize.BYTES.format(LocalContext.current, total))
+			} else {
+				stringResource(R.string.clear)
+			},
+			onClick = {
+				clear(selected) { viewModel.selectedKeys.value = emptySet() }
+			},
+			modifier = Modifier.weight(1f),
+			isEnabled = selected.isNotEmpty() && selected.none { it in loading },
+		)
+	}
+
+	@Composable
+	private fun cacheSizes(): Map<String, Long> {
 		val pages by checkNotNull(viewModel.cacheSizes[CacheDir.PAGES]).collectAsStateWithLifecycle()
 		val thumbs by checkNotNull(viewModel.cacheSizes[CacheDir.THUMBS]).collectAsStateWithLifecycle()
 		val http by viewModel.httpCacheSize.collectAsStateWithLifecycle()
-		val searches by viewModel.searchHistoryCount.collectAsStateWithLifecycle()
-		val updates by viewModel.feedItemsCount.collectAsStateWithLifecycle()
-		var selected by rememberSaveable {
-			mutableStateOf(arrayListOf(AppSettings.KEY_PAGES_CACHE_CLEAR, AppSettings.KEY_THUMBS_CACHE_CLEAR))
-		}
-		val sizes = mapOf(
+		return mapOf(
 			AppSettings.KEY_PAGES_CACHE_CLEAR to pages,
 			AppSettings.KEY_THUMBS_CACHE_CLEAR to thumbs,
 			AppSettings.KEY_HTTP_CACHE_CLEAR to http,
 		)
-		val total = clearableBytes(selected, sizes)
+	}
+
+	@Composable
+	override fun ColumnScope.Page() {
+		val loading by viewModel.loadingKeys.collectAsStateWithLifecycle()
+		val searches by viewModel.searchHistoryCount.collectAsStateWithLifecycle()
+		val updates by viewModel.feedItemsCount.collectAsStateWithLifecycle()
+		val selected by viewModel.selectedKeys.collectAsStateWithLifecycle()
+		val sizes = cacheSizes()
 
 		Column(Modifier.padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-			Text(FileSize.BYTES.format(context, total), style = MaterialTheme.typography.displaySmall)
+			Text(
+				text = FileSize.BYTES.format(LocalContext.current, clearableBytes(selected, sizes)),
+				style = MaterialTheme.typography.displaySmall,
+			)
 			Text(
 				text = stringResource(R.string.ready_to_clear),
 				style = MaterialTheme.typography.bodyMedium,
@@ -105,9 +125,9 @@ class DataCleanupSettingsFragment : SettingsPageFragment(R.string.free_up_space)
 			CleanupItem.entries.forEach { item ->
 				row { corners ->
 					val support = when (item) {
-						CleanupItem.PAGES -> sizeText(pages)
-						CleanupItem.THUMBS -> sizeText(thumbs)
-						CleanupItem.NETWORK -> sizeText(http)
+						CleanupItem.PAGES,
+						CleanupItem.THUMBS,
+						CleanupItem.NETWORK -> sizeText(sizes.getValue(item.key))
 						CleanupItem.SEARCH_HISTORY -> countText(searches)
 						CleanupItem.FEED -> countText(updates)
 					}
@@ -118,25 +138,14 @@ class DataCleanupSettingsFragment : SettingsPageFragment(R.string.free_up_space)
 						isEnabled = item.key !in loading,
 						corners = corners,
 						onClick = {
-							selected = ArrayList(if (item.key in selected) selected - item.key else selected + item.key)
+							viewModel.selectedKeys.value =
+								if (item.key in selected) selected - item.key else selected + item.key
 						},
 						modifier = Modifier.setting(item.key),
 					)
 				}
 			}
 		}
-		PrimaryButton(
-			title = if (total > 0L) {
-				stringResource(R.string.clear_size_pattern, FileSize.BYTES.format(context, total))
-			} else {
-				stringResource(R.string.clear)
-			},
-			onClick = {
-				clear(selected) { selected = arrayListOf() }
-			},
-			modifier = Modifier.fillMaxWidth(),
-			isEnabled = selected.isNotEmpty() && selected.none { it in loading },
-		)
 
 		MoreGroup(loading)
 	}
@@ -314,7 +323,7 @@ class DataCleanupSettingsFragment : SettingsPageFragment(R.string.free_up_space)
 		LocalContext.current.resources.getQuantityStringSafe(R.plurals.items, count, count)
 	}
 
-	private fun clear(keys: List<String>, onStarted: () -> Unit) {
+	private fun clear(keys: Set<String>, onStarted: () -> Unit) {
 		val start = {
 			CleanupItem.entries.filter { it.key in keys }.forEach { item ->
 				when (item) {

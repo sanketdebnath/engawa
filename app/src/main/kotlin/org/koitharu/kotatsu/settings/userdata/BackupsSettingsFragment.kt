@@ -93,7 +93,7 @@ class BackupsSettingsFragment : SettingsPageFragment(R.string.settings_tile_back
 				modifier = Modifier
 					.weight(1f)
 					.setting(AppSettings.KEY_BACKUP),
-				icon = R.drawable.ic_backup_restore,
+				icon = R.drawable.ic_cloud_upload,
 			)
 			TonalButton(
 				title = stringResource(R.string.restore),

@@ -61,6 +61,10 @@ abstract class BaseActivity<B : ViewBinding> :
 		putDataToExtras(intent)
 		exceptionResolver = entryPoint.exceptionResolverFactory.create(this)
 		enableEdgeToEdge()
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+			// Android would draw a strip of its own colour behind the three buttons, on every screen
+			window.isNavigationBarContrastEnforced = false
+		}
 		super.onCreate(savedInstanceState)
 	}
 

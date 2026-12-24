@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runInterruptible
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseViewModel
-import org.koitharu.kotatsu.core.util.ext.computeSize
 import org.koitharu.kotatsu.core.util.ext.isReadable
 import org.koitharu.kotatsu.core.util.ext.isWriteable
 import org.koitharu.kotatsu.local.data.LocalStorageManager
@@ -92,7 +91,7 @@ class MangaDirectoriesViewModel @Inject constructor(
         isAppPrivate = isAppPrivate,
         // Each manga is one file or folder here
         mangaCount = runInterruptible(Dispatchers.IO) { listFiles().orEmpty().count { !it.isHidden } },
-        size = computeSize(),
-        available = StatFs(this.absolutePath).availableBytes,
+        available = StatFs(absolutePath).availableBytes,
+        total = StatFs(absolutePath).totalBytes,
     )
 }

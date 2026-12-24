@@ -242,7 +242,7 @@ private fun OrderSection(current: SourcesSortOrder, onClick: (SourcesSortOrder) 
 				color = MaterialTheme.colorScheme.surfaceContainerLow,
 				trailing = {
 					if (isSelected) {
-						Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+						Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null)
 					}
 				},
 			)

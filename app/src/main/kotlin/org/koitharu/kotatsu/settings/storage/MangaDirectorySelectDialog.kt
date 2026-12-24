@@ -130,7 +130,8 @@ class MangaDirectorySelectDialog : ComposeSheet() {
 							.background(colors.secondaryContainer, RoundedCornerShape(20.dp)),
 						contentAlignment = Alignment.Center,
 					) {
-						Icon(painterResource(R.drawable.ic_storage), contentDescription = null, Modifier.size(28.dp))
+						val icon = if (item.isAppPrivate) R.drawable.ic_phone else R.drawable.ic_folder_file
+						Icon(painterResource(icon), contentDescription = null, Modifier.size(28.dp))
 					}
 					Column(Modifier.weight(1f)) {
 						Text(item.title ?: stringResource(item.titleRes), style = MaterialTheme.typography.titleSmall)
@@ -143,7 +144,7 @@ class MangaDirectorySelectDialog : ComposeSheet() {
 						)
 					}
 					if (item.isChecked) {
-						Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+						Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null)
 					}
 				}
 				if (item.total > 0) {

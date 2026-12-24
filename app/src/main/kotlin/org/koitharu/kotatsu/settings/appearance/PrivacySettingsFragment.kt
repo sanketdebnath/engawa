@@ -130,7 +130,8 @@ class PrivacySettingsFragment : SettingsPageFragment(R.string.privacy) {
 							.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(26.dp)),
 						contentAlignment = Alignment.Center,
 					) {
-						Icon(painterResource(R.drawable.ic_lock), contentDescription = null, Modifier.size(36.dp))
+						val icon = if (isLocked) R.drawable.ic_lock else R.drawable.ic_lock_open
+						Icon(painterResource(icon), contentDescription = null, Modifier.size(36.dp))
 					}
 					Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
 						Text(

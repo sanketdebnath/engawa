@@ -80,7 +80,7 @@ class TrackerCategoriesConfigSheet : ComposeSheet() {
 									handle = if (isChecked) {
 										{
 											Icon(
-												painter = painterResource(R.drawable.ic_check),
+												painter = painterResource(R.drawable.ic_check_circle),
 												contentDescription = null,
 												modifier = Modifier.padding(end = 12.dp),
 											)

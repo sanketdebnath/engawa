@@ -1,7 +1,9 @@
 package org.koitharu.kotatsu.settings.reader
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -26,9 +28,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,18 +44,22 @@ import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.DialogButton
 import org.koitharu.kotatsu.core.ui.compose.EngawaDialog
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.library.ui.Cover
 import org.koitharu.kotatsu.library.ui.HeaderButton
+import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.reader.domain.TapGridArea
 import org.koitharu.kotatsu.reader.ui.tapgrid.TapAction
 import org.koitharu.kotatsu.settings.sources.catalog.ConfirmDialog
 
 private const val COLUMNS = 3
 
-// TapAction has no alpha in its colour
-private const val TINT_ALPHA = 0.16f
+/** Lets the page show through and keeps the names readable on any page. */
+private const val ZONE_ALPHA = 0.9f
+private const val PAGE_ALPHA = 0.4f
 
+/** @param page the manga whose cover stands for the page behind the zones */
 @Composable
-fun TapGridScreen(viewModel: ReaderTapGridConfigViewModel, onBack: () -> Unit) {
+fun TapGridScreen(viewModel: ReaderTapGridConfigViewModel, page: Manga?, onBack: () -> Unit) {
 	val content by viewModel.content.collectAsStateWithLifecycle()
 	var selectedArea by rememberSaveable { mutableStateOf<TapGridArea?>(null) }
 	var isLongTap by rememberSaveable { mutableStateOf(false) }
@@ -74,35 +79,22 @@ fun TapGridScreen(viewModel: ReaderTapGridConfigViewModel, onBack: () -> Unit) {
 						.semantics { heading() },
 					style = MaterialTheme.typography.titleLarge,
 				)
-				HeaderButton(R.drawable.ic_revert, stringResource(R.string.reset)) { isResetAsked = true }
+				HeaderButton(R.drawable.ic_restart, stringResource(R.string.reset)) { isResetAsked = true }
 			}
-			Column(
-				modifier = Modifier
-					.weight(1f)
-					.padding(horizontal = 16.dp),
-				verticalArrangement = Arrangement.spacedBy(4.dp),
-			) {
-				val rows = TapGridArea.entries.chunked(COLUMNS)
-				rows.forEachIndexed { row, areas ->
-					Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-						areas.forEachIndexed { column, area ->
-							// The four zones in the corners of the screen are rounder
-							val isCorner = (row == 0 || row == rows.lastIndex) &&
-								(column == 0 || column == areas.lastIndex)
-							Zone(
-								corner = if (isCorner) 30.dp else 12.dp,
-								actions = content[area],
-								onTap = {
-									selectedArea = area
-									isLongTap = false
-								},
-								onLongTap = {
-									selectedArea = area
-									isLongTap = true
-								},
-							)
-						}
-					}
+			Box(Modifier.weight(1f)) {
+				if (page != null) {
+					Cover(
+						manga = page,
+						coverUrl = page.largeCoverUrl ?: page.coverUrl,
+						modifier = Modifier
+							.fillMaxSize()
+							.padding(vertical = 32.dp)
+							.alpha(PAGE_ALPHA),
+					)
+				}
+				Zones(content) { area, isLong ->
+					selectedArea = area
+					isLongTap = isLong
 				}
 			}
 			Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -143,6 +135,30 @@ fun TapGridScreen(viewModel: ReaderTapGridConfigViewModel, onBack: () -> Unit) {
 }
 
 @Composable
+private fun Zones(
+	content: Map<TapGridArea, ReaderTapGridConfigViewModel.TapActions>,
+	onSelect: (TapGridArea, isLongTap: Boolean) -> Unit,
+) {
+	Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+		val rows = TapGridArea.entries.chunked(COLUMNS)
+		rows.forEachIndexed { row, areas ->
+			Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+				areas.forEachIndexed { column, area ->
+					// The four zones in the corners of the screen are rounder
+					val isCorner = (row == 0 || row == rows.lastIndex) && (column == 0 || column == areas.lastIndex)
+					Zone(
+						corner = if (isCorner) 30.dp else 12.dp,
+						actions = content[area],
+						onTap = { onSelect(area, false) },
+						onLongTap = { onSelect(area, true) },
+					)
+				}
+			}
+		}
+	}
+}
+
+@Composable
 private fun RowScope.Zone(
 	corner: Dp,
 	actions: ReaderTapGridConfigViewModel.TapActions?,
@@ -150,7 +166,6 @@ private fun RowScope.Zone(
 	onLongTap: () -> Unit,
 ) {
 	val colors = MaterialTheme.colorScheme
-	val tint = actions?.tapAction?.let { Color(it.color).copy(alpha = TINT_ALPHA) } ?: Color.Transparent
 	val shape = RoundedCornerShape(corner)
 	Surface(
 		modifier = Modifier
@@ -164,8 +179,9 @@ private fun RowScope.Zone(
 				onClick = onTap,
 			),
 		shape = shape,
-		color = tint.compositeOver(colors.surfaceContainerHigh),
+		color = colors.surfaceContainer.copy(alpha = ZONE_ALPHA),
 		contentColor = colors.onSurface,
+		border = BorderStroke(1.dp, colors.outlineVariant),
 	) {
 		Column(
 			modifier = Modifier

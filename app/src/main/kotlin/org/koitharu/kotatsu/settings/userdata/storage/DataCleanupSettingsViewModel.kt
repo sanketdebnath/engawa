@@ -44,6 +44,7 @@ class DataCleanupSettingsViewModel @Inject constructor(
 
     val onActionDone = MutableEventFlow<ReversibleAction>()
     val loadingKeys = MutableStateFlow(emptySet<String>())
+    val selectedKeys = MutableStateFlow(setOf(AppSettings.KEY_PAGES_CACHE_CLEAR, AppSettings.KEY_THUMBS_CACHE_CLEAR))
 
     val searchHistoryCount = MutableStateFlow(-1)
     val feedItemsCount = MutableStateFlow(-1)

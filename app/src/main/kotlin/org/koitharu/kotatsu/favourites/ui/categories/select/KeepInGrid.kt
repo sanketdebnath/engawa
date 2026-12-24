@@ -138,7 +138,7 @@ private fun CategoryTile(item: KeepInCategory, onClick: () -> Unit) {
 					CategorySupport(item)
 				}
 				when (item.state) {
-					ToggleableState.On -> Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+					ToggleableState.On -> Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null)
 					ToggleableState.Indeterminate -> Icon(
 						painter = painterResource(R.drawable.ic_minus),
 						contentDescription = null,

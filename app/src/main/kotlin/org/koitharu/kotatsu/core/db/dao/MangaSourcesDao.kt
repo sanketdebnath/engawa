@@ -24,6 +24,11 @@ class SourceLibraryCount(
 	val count: Int,
 )
 
+data class SourceLibraryCover(
+	val source: String,
+	val coverUrl: String,
+)
+
 @Dao
 abstract class MangaSourcesDao {
 
@@ -50,6 +55,15 @@ abstract class MangaSourcesDao {
 		""",
 	)
 	abstract fun observeLibraryCounts(): Flow<List<SourceLibraryCount>>
+
+	@Query(
+		"""
+		SELECT source, cover_url AS coverUrl FROM manga WHERE nsfw = 0 AND cover_url != '' AND manga_id IN (
+			SELECT manga_id FROM favourites WHERE deleted_at = 0 UNION SELECT manga_id FROM history WHERE deleted_at = 0
+		)
+		""",
+	)
+	abstract fun observeLibraryCovers(): Flow<List<SourceLibraryCover>>
 
 	@Query(
 		"""

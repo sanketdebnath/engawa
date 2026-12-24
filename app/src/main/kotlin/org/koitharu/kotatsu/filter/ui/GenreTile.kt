@@ -37,7 +37,6 @@ import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.favourites.domain.model.Cover
 import org.koitharu.kotatsu.library.ui.CoverImage
-import org.koitharu.kotatsu.library.ui.INK_ALPHA
 import org.koitharu.kotatsu.library.ui.JacketLetter
 import org.koitharu.kotatsu.library.ui.jacketLetter
 import org.koitharu.kotatsu.parsers.model.MangaTag
@@ -56,6 +55,9 @@ private val GenreColors = listOf(
 )
 
 private const val COVER_TILT = 11f
+
+/** Stronger than on a cover, because the letter is all the tile has. */
+internal const val TILE_INK_ALPHA = 0.22f
 
 /** The same genre has the same colour in every source. */
 private fun MangaTag.tileColor(): Color = GenreColors[title.lowercase().hashCode().mod(GenreColors.size)]
@@ -132,7 +134,7 @@ fun GenreTile(
 				JacketLetter(
 					letter = genre.title.jacketLetter(),
 					size = 96.dp,
-					color = LocalContentColor.current.copy(alpha = INK_ALPHA),
+					color = LocalContentColor.current.copy(alpha = TILE_INK_ALPHA),
 					modifier = Modifier
 						.align(Alignment.BottomEnd)
 						.offset(x = 4.dp, y = 26.dp),

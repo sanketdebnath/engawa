@@ -206,11 +206,11 @@
     <string name="suggestions">Suggestions</string>
     <string name="suggestions_enable">Suggest manga</string>
     <string name="suggestions_summary">Suggest manga based on your preferences</string>
-    <string name="suggestions_info">All data is only analyzed locally on this device and never sent anywhere.</string>
+    <string name="suggestions_info">All data is only analysed locally on this device and never sent anywhere.</string>
     <string name="text_suggestion_holder">Start reading manga and you will get suggestions that fit</string>
     <string name="exclude_nsfw_from_suggestions">No adult manga</string>
     <string name="enabled">Enabled</string>
-    <string name="disabled">Disabled</string>
+    <string name="disabled">Off</string>
     <string name="reset_filter">Reset filter</string>
     <string name="enter_name">Enter name</string>
     <string name="pinned_sources_only">Pinned sources only</string>
@@ -408,6 +408,7 @@
     <string name="cancel_all_downloads_confirm">All active downloads will be cancelled, partially downloaded data will be lost</string>
     <string name="remove_completed_downloads_confirm">Your downloads history will be permanently deleted. No downloaded files will be affected</string>
     <string name="text_downloads_list_holder">You don\'t have any downloads</string>
+    <string name="downloads_empty_hint">Tap the download button on a manga to read it without internet. You can follow it here.</string>
     <string name="downloads_resumed">Downloads have been resumed</string>
     <string name="downloads_paused">Downloads have been paused</string>
     <string name="downloads_removed">Downloads have been removed</string>

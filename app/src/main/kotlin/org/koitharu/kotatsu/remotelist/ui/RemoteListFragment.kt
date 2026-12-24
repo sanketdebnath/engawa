@@ -61,7 +61,7 @@ class RemoteListFragment : FilterableLibraryFragment() {
 	@Composable
 	override fun sectionMenu(): List<LibraryMenuItem> = filterMenu() + listOfNotNull(
 		LibraryMenuItem(stringResource(R.string.source_random), R.drawable.ic_dice) { viewModel.openRandom() },
-		LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_sync) { viewModel.onRefresh() },
+		LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_refresh) { viewModel.onRefresh() },
 		viewModel.website?.let { url ->
 			LibraryMenuItem(stringResource(R.string.source_website), R.drawable.ic_web) { openInBrowser(url) }
 		},
