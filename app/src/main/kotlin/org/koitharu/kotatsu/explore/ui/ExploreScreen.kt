@@ -343,6 +343,9 @@ private fun SourceFront(
 		Row(
 			modifier = Modifier
 				.align(Alignment.BottomStart)
+				.fillMaxWidth()
+				// Large text reaches up to the covers
+				.background(Brush.verticalGradient(0f to Color.Transparent, 0.25f to item.color()))
 				.padding(20.dp),
 			horizontalArrangement = Arrangement.spacedBy(12.dp),
 			verticalAlignment = Alignment.CenterVertically,
