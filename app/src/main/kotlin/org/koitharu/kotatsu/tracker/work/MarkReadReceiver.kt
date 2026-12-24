@@ -12,10 +12,22 @@ import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
+import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.history.domain.MarkAsReadUseCase
+import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.tracker.domain.TrackingRepository
 import javax.inject.Inject
+
+/**
+ * Whether the [newCount] new chapters are all that is left to read. Only then can marking them as read move the
+ * place of the reader. Anyone further back would lose it.
+ */
+internal fun isCaughtUp(chapters: List<MangaChapter>, currentId: Long, newCount: Int): Boolean {
+	val current = chapters.find { it.id == currentId } ?: return false
+	val branch = chapters.filter { it.branch == current.branch }
+	return branch.size - 1 - branch.indexOf(current) <= newCount
+}
 
 /** The "Mark as read" button of a notification about new chapters. */
 @AndroidEntryPoint
@@ -28,6 +40,9 @@ class MarkReadReceiver : BroadcastReceiver() {
 	lateinit var mangaDataRepository: MangaDataRepository
 
 	@Inject
+	lateinit var historyRepository: HistoryRepository
+
+	@Inject
 	lateinit var markAsReadUseCase: MarkAsReadUseCase
 
 	override fun onReceive(context: Context, intent: Intent) {
@@ -38,9 +53,14 @@ class MarkReadReceiver : BroadcastReceiver() {
 		processLifecycleScope.launch(Dispatchers.Default) {
 			try {
 				runCatchingCancellable {
+					val newCount = trackingRepository.getNewChaptersCount(mangaId)
 					// First, because it works without a connection, which finding the last page may need
-					trackingRepository.clearUpdates(listOf(mangaId))
-					mangaDataRepository.findMangaById(mangaId, withChapters = true)?.let { markAsReadUseCase(it) }
+					trackingRepository.dismissUpdates(mangaId)
+					val manga = mangaDataRepository.findMangaById(mangaId, withChapters = true)
+					val place = manga?.let { historyRepository.getOne(it) }
+					if (place != null && isCaughtUp(manga.chapters.orEmpty(), place.chapterId, newCount)) {
+						markAsReadUseCase(manga)
+					}
 				}.onFailure { it.printStackTraceDebug() }
 			} finally {
 				result.finish()
