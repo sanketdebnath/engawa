@@ -26,7 +26,7 @@ class MangaLinkResolver @Inject constructor(
 ) {
 
 	suspend fun resolve(uri: Uri): Manga {
-		return if (uri.scheme == "kotatsu" || uri.host == "kotatsu.app") {
+		return if (uri.scheme in APP_SCHEMES || uri.host == "kotatsu.app") {
 			resolveAppLink(uri)
 		} else {
 			resolveExternalLink(uri.toString())
@@ -117,8 +117,11 @@ class MangaLinkResolver @Inject constructor(
 
 	companion object {
 
+		// Links that were saved or shared from Kotatsu keep working
+		private val APP_SCHEMES = arrayOf("engawa", "kotatsu")
+
 		fun isValidLink(str: String): Boolean {
-			return str.isHttpUrl() || str.startsWith("kotatsu://", ignoreCase = true)
+			return str.isHttpUrl() || APP_SCHEMES.any { str.startsWith("$it://", ignoreCase = true) }
 		}
 	}
 }
