@@ -5,7 +5,6 @@
 	android:id="@+id/rootLayout"
 	android:layout_width="match_parent"
 	android:layout_height="156dp"
-	android:background="@drawable/bg_appwidget_root"
 	android:baselineAligned="false"
 	android:gravity="center_vertical"
 	android:orientation="horizontal"
@@ -14,18 +13,20 @@
 
 	<ImageView
 		android:id="@+id/imageView_cover"
-		android:layout_width="0dp"
+		android:layout_width="wrap_content"
 		android:layout_height="match_parent"
-		android:layout_weight="2"
-		android:scaleType="fitCenter"
+		android:adjustViewBounds="true"
+		android:maxWidth="112dp"
+		android:scaleType="fitStart"
 		tools:ignore="ContentDescription"
 		tools:src="@tools:sample/backgrounds/scenic" />
 
 	<LinearLayout
+		android:id="@+id/layout_text"
 		android:layout_width="0dp"
 		android:layout_height="wrap_content"
-		android:layout_marginStart="12dp"
-		android:layout_weight="3"
+		android:layout_marginStart="16dp"
+		android:layout_weight="1"
 		android:orientation="vertical">
 
 		<TextView

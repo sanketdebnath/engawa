@@ -927,6 +927,6 @@
     <string name="restore_hint">Tap a tile to leave it out. Manga you already have stay.</string>
     <string name="widget_shelf_setup">Shelf widget</string>
     <string name="widget_recent_setup">Recent widget</string>
-    <string name="widget_dark_background">Dark background</string>
-    <string name="widget_dark_background_summary">Off shows only the covers</string>
+    <string name="widget_background">Background</string>
+    <string name="widget_background_summary">Off shows only the covers</string>
 </resources>

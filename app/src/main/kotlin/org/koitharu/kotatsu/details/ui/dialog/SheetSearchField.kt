@@ -18,13 +18,14 @@ import androidx.compose.ui.text.input.ImeAction
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.library.ui.HeaderButton
 
+/** @param onClear null while there is nothing to clear or close */
 @Composable
 fun SheetSearchField(
 	query: String,
 	hint: String,
 	clearLabel: String,
 	onQueryChange: (String) -> Unit,
-	onClear: () -> Unit,
+	onClear: (() -> Unit)?,
 	modifier: Modifier = Modifier,
 	onSubmit: () -> Unit = {},
 ) {
@@ -36,7 +37,7 @@ fun SheetSearchField(
 		modifier = modifier.fillMaxWidth(),
 		placeholder = { Text(hint) },
 		leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-		trailingIcon = { HeaderButton(R.drawable.ic_close, clearLabel, onClick = onClear) },
+		trailingIcon = onClear?.let { { HeaderButton(R.drawable.ic_close, clearLabel, onClick = it) } },
 		keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
 		keyboardActions = KeyboardActions(
 			onSearch = {

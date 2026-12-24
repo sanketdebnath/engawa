@@ -143,7 +143,13 @@ fun StatusChoice(status: ScrobblingStatus?, onChoose: (ScrobblingStatus) -> Unit
 			verticalArrangement = Arrangement.spacedBy(6.dp),
 		) {
 			for (item in ScrobblingStatus.entries) {
-				ChoiceChip(names[item.ordinal], isSelected = item == status, onClick = { onChoose(item) })
+				val isSelected = item == status
+				ChoiceChip(
+					title = names[item.ordinal],
+					isSelected = isSelected,
+					onClick = { onChoose(item) },
+					icon = if (isSelected) R.drawable.ic_check else 0,
+				)
 			}
 		}
 	}

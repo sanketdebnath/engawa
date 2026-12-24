@@ -168,6 +168,7 @@ Roboto Flex is the only family. Titles use its width axis at 108 to 118. Body te
 ## Shapes
 
 - **Joined groups:** items sit 3 apart. Outer corners are 26 and inner corners are 10.
+- Rows that scroll sideways run to the edge of the screen, not to the margin (`reachIntoMargins`).
 - **Selected items get rounder.** Pressed items get tighter, to 12.
 - Cards are 40, sheets 38 and panels 32.
 - Fanned covers show what is inside a source or category. Side covers tilt 11 degrees.
@@ -178,6 +179,7 @@ Roboto Flex is the only family. Titles use its width axis at 108 to 118. Body te
 - **Card back, manga:** Chapters and About, plus an icon that opens the full page.
 - **Card back, source:** About and Options, plus a pin.
 - **Action row:** the orange button, joined to one tonal button that turns the card.
+- **Buttons that cannot be used yet:** a control at rest with supporting text, never a faded orange.
 - **Small covers:** 48 wide touch areas. A dot marks new chapters.
 - **Navigation bar:** a floating glass pill, 64 high. Only the open section shows its name.
 - **Reader controls:** a glass bar on the right and page thumbnails below. They hide together after 4 seconds.
@@ -190,7 +192,7 @@ Roboto Flex is the only family. Titles use its width axis at 108 to 118. Body te
 
 ### Large text
 
-- Titles and tabs shrink before they are cut (`shrinkToFit`). Deck titles use up to two lines at a fixed height, so the Deck does not move.
+- Titles, tabs and buttons shrink before they are cut or a word is split (`shrinkToFit`). Titles below covers keep their size and are cut after two lines, but shrink rather than split a word (`keepWordsWhole`). Deck titles use up to two lines at a fixed height, so the Deck does not move.
 - A label and its value stack from 130% on (`FactRow`).
 - Badges and marks are pictures and keep their size.
 

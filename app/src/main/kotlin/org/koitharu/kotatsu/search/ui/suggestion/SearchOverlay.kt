@@ -50,6 +50,7 @@ import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.os.VoiceInputContract
 import org.koitharu.kotatsu.core.ui.compose.DialogAction
 import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
+import org.koitharu.kotatsu.core.ui.compose.fadeBehindButtons
 import org.koitharu.kotatsu.core.ui.compose.showDialog
 import org.koitharu.kotatsu.core.util.ext.resolve
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
@@ -152,7 +153,11 @@ fun SearchOverlay(
 						)
 					}
 				} else {
-					Column(Modifier.windowInsetsPadding(topInsets)) {
+					Column(
+						Modifier
+							.windowInsetsPadding(topInsets)
+							.fadeBehindButtons(),
+					) {
 						header()
 						when {
 							shown == null -> LoadingMark(Modifier.fillMaxSize())

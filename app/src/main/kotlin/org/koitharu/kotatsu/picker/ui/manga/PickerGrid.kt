@@ -22,10 +22,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.koitharu.kotatsu.core.ui.compose.fadeBehindButtons
 import org.koitharu.kotatsu.library.ui.CompactCoverRow
 import org.koitharu.kotatsu.library.ui.Cover
+import org.koitharu.kotatsu.library.ui.CoverTitle
 import org.koitharu.kotatsu.library.ui.DetailedCoverRow
 import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
 import org.koitharu.kotatsu.list.ui.model.MangaDetailedListModel
@@ -45,6 +46,7 @@ fun PickerGrid(
 ) {
 	LazyVerticalGrid(
 		columns = GridCells.Adaptive(MinCellWidth * gridScale),
+		modifier = Modifier.fadeBehindButtons(),
 		state = gridState,
 		contentPadding = contentPadding,
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -96,11 +98,6 @@ private fun PickerCover(item: MangaListModel, onClick: () -> Unit) {
 				.clip(RoundedCornerShape(22.dp)),
 			showTitleOnError = false,
 		)
-		Text(
-			text = item.title,
-			style = MaterialTheme.typography.labelMedium,
-			maxLines = 2,
-			overflow = TextOverflow.Ellipsis,
-		)
+		CoverTitle(item.title)
 	}
 }

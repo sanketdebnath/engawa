@@ -4,7 +4,7 @@ Date: 2026-12-25. Update this file with every pull request that changes a screen
 
 A screen is **done** only when the running app was put next to its approved board and matches it. **Done, sample data** means the same, but the page was filled with made-up entries, because the real ones need an account or a published version. All of it was seen on Android 17.
 
-On 2026-12-25 the screens were compared a second time. Not repeated: the pages with sample data, app lock, notifications, the loading deck, error details and the widgets on a home screen. Their layout had not changed since the first comparison. The covers to swipe through in "Which one is it" follow the new rule of one cover per swipe, which a device test covers.
+On 2026-12-25 every screen was compared a second time, including the pages with sample data, app lock, notifications, the loading deck, error details and both widgets on a home screen.
 
 ## Settings
 
@@ -58,7 +58,7 @@ On 2026-12-25 the screens were compared a second time. Not repeated: the pages w
 | Selection, welcome | Done | Welcome has no covers, because there are none at the first start |
 | New chapter notification | Done | "Mark as read" only moves the place of a reader who had nothing else left |
 | Suggestions, Bookmarks, Updated | Done | |
-| Recent and shelf widgets, their setup | Done | Both were placed on a home screen |
+| Recent and shelf widgets, their setup | Done | Both were placed on a home screen. Without a background they show only covers |
 | Tablet | Done | History, Explore, Details and settings |
 | Short messages at the bottom | Done | Not on a board. Round like the other groups, with the action in the colour of the text |
 | Launcher icon, start screen | Placeholder | No board draws an icon. The owner designs it, two cards of the Deck stand in until then |
@@ -66,6 +66,14 @@ On 2026-12-25 the screens were compared a second time. Not repeated: the pages w
 ## Design critique
 
 A critique with the impeccable method on 2026-12-24 gave 33 of 40. All its issues were fixed and looked at again on the emulator, at normal and at double text size: sources have two-letter marks, long titles shrink and use two lines, facts stack with large text, "Allow once" is the highlighted answer about mobile data, and the English is British throughout. The screens that use the changed parts were put next to their boards once more after that.
+
+A second critique on 2026-12-25 gave 35 of 40. Its issues are fixed too and were looked at again on the emulator:
+
+- Large text no longer splits a word or cuts a label. Long manga titles are still cut after two lines.
+- The shelf widget shows its name, the cover of "Recent" sits in its place, and the setup of each widget previews that widget.
+- Buttons that cannot be used yet are grey with readable text instead of dark orange.
+- Welcome comes before the question about notifications, and only sources that were opened count as recent.
+- Chips, genres and related covers run to the edge of the screen, and covers fade out behind the buttons of Android.
 
 ## Still Android views, on purpose
 

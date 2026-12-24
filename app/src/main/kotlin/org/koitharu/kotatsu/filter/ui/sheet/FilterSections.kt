@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
@@ -30,6 +31,7 @@ import org.koitharu.kotatsu.core.ui.compose.ChoiceChip
 import org.koitharu.kotatsu.core.ui.compose.SectionTitle
 import org.koitharu.kotatsu.core.ui.compose.SegmentedRow
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.core.ui.compose.reachIntoMargins
 import org.koitharu.kotatsu.core.ui.model.titleRes
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.favourites.domain.model.Cover
@@ -181,7 +183,11 @@ private fun GenreSection(
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)
 
-			else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+			else -> LazyRow(
+				modifier = Modifier.reachIntoMargins(20.dp),
+				contentPadding = PaddingValues(horizontal = 20.dp),
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+			) {
 				items(genres) { genre ->
 					GenreTile(
 						genre = genre,

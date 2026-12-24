@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.main.ui.welcome
 
 import android.accounts.AccountManager
+import android.content.DialogInterface
 import android.net.Uri
 import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,6 +15,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
+import org.koitharu.kotatsu.main.ui.MainActivity
 
 @AndroidEntryPoint
 class WelcomeSheet : ComposeSheet(), ActivityResultCallback<Uri?> {
@@ -39,6 +41,11 @@ class WelcomeSheet : ComposeSheet(), ActivityResultCallback<Uri?> {
 			onFoldersClick = { router.openDirectoriesSettings() },
 			onStartClick = ::dismiss,
 		)
+	}
+
+	override fun onDismiss(dialog: DialogInterface) {
+		super.onDismiss(dialog)
+		(activity as? MainActivity)?.requestNotificationsPermission()
 	}
 
 	override fun onActivityResult(result: Uri?) {

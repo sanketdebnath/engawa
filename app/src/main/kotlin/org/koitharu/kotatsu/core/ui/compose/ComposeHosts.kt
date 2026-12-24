@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -53,6 +54,9 @@ import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
 import javax.inject.Inject
 import com.google.android.material.R as materialR
+
+/** As tall as the space below the content of a sheet, so that nothing is faded at its end. */
+private val FadeHeight = 20.dp
 
 /** Lets the activity and sheet base classes, which are built around view binding, hold a Compose screen. */
 class ComposeBinding(val composeView: ComposeView) : ViewBinding {
@@ -89,31 +93,34 @@ abstract class ComposeActivity : BaseActivity<ComposeBinding>() {
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat = insets
 }
 
-/** Keeps Android's three buttons readable above scrolling text. With gestures there is nothing to protect. */
 @Composable
 fun FadeBehindButtons(content: @Composable () -> Unit) {
+	Box(Modifier.fadeBehindButtons(), propagateMinConstraints = true) { content() }
+}
+
+/**
+ * Keeps Android's three buttons readable above scrolling content that reaches the bottom of the window.
+ * With gestures there is nothing to protect.
+ */
+@Composable
+fun Modifier.fadeBehindButtons(): Modifier {
 	val color = MaterialTheme.colorScheme.surface
 	val buttons = WindowInsets.tappableElement
-	Box(
-		modifier = Modifier.drawWithContent {
-			drawContent()
-			val height = buttons.getBottom(this).toFloat()
-			if (height > 0f) {
-				val top = size.height - height
-				drawRect(
-					brush = Brush.verticalGradient(
-						0f to color.copy(alpha = 0f),
-						0.35f to color.copy(alpha = 0.9f),
-						startY = top,
-						endY = size.height,
-					),
-					topLeft = Offset(0f, top),
-				)
-			}
-		},
-		propagateMinConstraints = true,
-	) {
-		content()
+	return drawWithContent {
+		drawContent()
+		val height = buttons.getBottom(this).toFloat()
+		if (height > 0f) {
+			val top = size.height - height
+			drawRect(
+				brush = Brush.verticalGradient(
+					0f to color.copy(alpha = 0f),
+					0.35f to color.copy(alpha = 0.9f),
+					startY = top,
+					endY = size.height,
+				),
+				topLeft = Offset(0f, top),
+			)
+		}
 	}
 }
 
@@ -195,6 +202,7 @@ fun SheetScaffold(
 			Column(
 				modifier = Modifier
 					.weight(1f, fill = false)
+					.then(if (isScrollable && footer != null) Modifier.fadeAtBottom(colors.surfaceContainerLow) else Modifier)
 					.then(
 						if (isScrollable) {
 							Modifier
@@ -221,6 +229,16 @@ fun SheetScaffold(
 			}
 		}
 	}
+}
+
+/** Shows that there is more below, where scrolling content would otherwise be cut off by a button. */
+private fun Modifier.fadeAtBottom(color: Color): Modifier = drawWithContent {
+	drawContent()
+	val top = size.height - FadeHeight.toPx()
+	drawRect(
+		brush = Brush.verticalGradient(listOf(color.copy(alpha = 0f), color), startY = top, endY = size.height),
+		topLeft = Offset(0f, top),
+	)
 }
 
 /** Hands leftover scrolling to the sheet, so that it can be dragged away from the top of a list. */

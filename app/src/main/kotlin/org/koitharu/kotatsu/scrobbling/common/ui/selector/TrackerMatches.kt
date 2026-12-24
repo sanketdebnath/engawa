@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
@@ -41,6 +42,7 @@ val MatchesHeight = 256.dp
 private const val SIDE_SCALE = 0.68f
 private const val PAGES_BEFORE_END = 4
 private val MatchWidth = 178.dp
+private val SheetMargin = 20.dp
 
 /** Covers to swipe through. The one in the middle is the choice. */
 @Composable
@@ -68,12 +70,14 @@ fun TrackerMatches(
 	}
 	Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
 		BoxWithConstraints(Modifier.fillMaxWidth()) {
+			// Reaches over the margins of the sheet, so that the next cover runs off its edge
+			val rowWidth = maxWidth + SheetMargin * 2
 			HorizontalPager(
 				state = pagerState,
 				modifier = Modifier
-					.fillMaxWidth()
+					.requiredWidth(rowWidth)
 					.height(MatchesHeight),
-				contentPadding = PaddingValues(horizontal = ((maxWidth - MatchWidth) / 2).coerceAtLeast(0.dp)),
+				contentPadding = PaddingValues(horizontal = ((rowWidth - MatchWidth) / 2).coerceAtLeast(0.dp)),
 				pageSize = PageSize.Fixed(MatchWidth),
 				flingBehavior = rememberCardFling(pagerState),
 				verticalAlignment = Alignment.CenterVertically,

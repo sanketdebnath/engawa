@@ -37,6 +37,7 @@ import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.asFixedText
+import org.koitharu.kotatsu.core.ui.compose.shrinkToFit
 
 private const val MAX_LABEL_FONT_SCALE = 1.5f
 private val BarHeight = 64.dp
@@ -124,6 +125,7 @@ private fun MainBarItem(
 			if (isSelected && LocalDensity.current.fontScale <= MAX_LABEL_FONT_SCALE) {
 				Text(
 					text = title,
+					autoSize = shrinkToFit(MaterialTheme.typography.labelMedium),
 					style = MaterialTheme.typography.labelMedium,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,

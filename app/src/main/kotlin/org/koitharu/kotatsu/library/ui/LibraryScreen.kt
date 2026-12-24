@@ -45,12 +45,15 @@ import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.glassSource
 import org.koitharu.kotatsu.core.ui.compose.hidesMainBar
+import org.koitharu.kotatsu.core.ui.compose.reachIntoMargins
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.main.ui.ContinueButton
 
 private const val LOAD_MORE_DISTANCE = 6
+
+private val SideMargin = 16.dp
 
 /** The bottom inset includes the main bar, and the selection bar takes that bar's place. */
 private val SelectionBarHeight = 64.dp
@@ -186,8 +189,8 @@ fun LibraryScreen(
 			if (covers != null && showsGrid) {
 				val context = LocalContext.current
 				val gridPadding = PaddingValues(
-					start = 16.dp,
-					end = 16.dp,
+					start = SideMargin,
+					end = SideMargin,
 					top = 4.dp,
 					bottom = insets.calculateBottomPadding() + 16.dp +
 						(if (isSelecting && place != null) SelectionBarHeight else 0.dp) +
@@ -227,7 +230,7 @@ fun LibraryScreen(
 				}
 			} else {
 				Column(Modifier.padding(bottom = insets.calculateBottomPadding())) {
-					Box(Modifier.padding(horizontal = 16.dp)) {
+					Box(Modifier.padding(horizontal = SideMargin)) {
 						ListExtras(state, showFilters = state.hasActiveFilter, listener)
 					}
 					when (val content = state.content) {
@@ -328,7 +331,14 @@ private fun ListExtras(state: LibraryState, showFilters: Boolean, listener: Libr
 			Notice(notice, listener)
 		}
 		if (showFilters && state.filters.isNotEmpty()) {
-			ChipRow(state.filters, listener::onChipClick, Modifier.padding(bottom = 4.dp))
+			ChipRow(
+				chips = state.filters,
+				onClick = listener::onChipClick,
+				modifier = Modifier
+					.reachIntoMargins(SideMargin)
+					.padding(bottom = 4.dp),
+				contentPadding = PaddingValues(horizontal = SideMargin),
+			)
 		}
 	}
 }

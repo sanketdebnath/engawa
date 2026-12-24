@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.library.ui.Cover
+import org.koitharu.kotatsu.library.ui.CoverTitle
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 
 /** A cover in a row that scrolls sideways. */
@@ -60,12 +61,7 @@ fun FoundCover(
 				.then(if (isSelected) Modifier.border(4.dp, colors.onSurface, shape) else Modifier),
 			showTitleOnError = false,
 		)
-		Text(
-			text = item.title,
-			style = MaterialTheme.typography.labelMedium,
-			maxLines = 2,
-			overflow = TextOverflow.Ellipsis,
-		)
+		CoverTitle(item.title)
 		if (support != null) {
 			Text(
 				text = support,

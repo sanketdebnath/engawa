@@ -42,6 +42,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.shrinkToFit
 
 /**
  * The header of a screen that was opened from another one. It has a way back, and no settings button.
@@ -129,6 +130,7 @@ private fun TitleMenu(title: String, subtitle: String?, menu: List<LibraryMenuIt
 					Text(
 						text = title,
 						modifier = Modifier.semantics { heading() },
+						autoSize = shrinkToFit(MaterialTheme.typography.titleLarge, smallest = 18.dp),
 						style = MaterialTheme.typography.titleLarge,
 						maxLines = 1,
 						overflow = TextOverflow.Ellipsis,

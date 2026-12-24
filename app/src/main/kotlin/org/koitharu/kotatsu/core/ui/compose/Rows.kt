@@ -17,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -290,14 +291,15 @@ private fun WideButton(
 	color: Color,
 	height: Dp,
 ) {
+	val colors = MaterialTheme.colorScheme
 	PressableSurface(
 		onClick = onClick,
 		corners = Corners(height / 2),
-		color = color,
+		// Faded orange with faded text on it could not be read
+		color = if (isEnabled) color else colors.surfaceContainerHigh,
+		contentColor = if (isEnabled) contentColorFor(color) else colors.onSurfaceVariant,
 		isEnabled = isEnabled,
-		modifier = modifier
-			.heightIn(min = height)
-			.alpha(if (isEnabled) 1f else DISABLED_ALPHA),
+		modifier = modifier.heightIn(min = height),
 	) {
 		Row(
 			modifier = Modifier
@@ -309,7 +311,12 @@ private fun WideButton(
 			if (icon != 0) {
 				Icon(painterResource(icon), contentDescription = null)
 			}
-			Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+			Text(
+				text = title,
+				autoSize = keepWordsWhole(MaterialTheme.typography.titleMedium),
+				style = MaterialTheme.typography.titleMedium,
+				textAlign = TextAlign.Center,
+			)
 		}
 	}
 }
@@ -341,6 +348,7 @@ fun ActionTile(
 			Icon(painterResource(icon), contentDescription = null, Modifier.size(28.dp))
 			Text(
 				text = title,
+				autoSize = shrinkToFit(MaterialTheme.typography.labelMedium),
 				style = MaterialTheme.typography.labelMedium,
 				textAlign = TextAlign.Center,
 				maxLines = 2,
