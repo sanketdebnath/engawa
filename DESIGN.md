@@ -184,6 +184,20 @@ Roboto Flex is the only family. Titles use its width axis at 108 to 118. Body te
 - **Rows:** at least 60 high.
 - **Progress:** a wavy line while something is active.
 - **Empty and error states:** an outlined or grey card in the Deck's place, with one clear action.
+- **Form actions:** a solid bar at the bottom with the shape of the glass one. Nothing passes below it, so there is nothing to blur.
+- **Source marks:** two initials on the colour of the source, such as MD for MangaDex, because most names start alike.
+- **Launcher icon:** two cards of the Deck on ink, the front one vermilion. The start screen fans them out.
+
+### Large text
+
+- Titles and tabs shrink before they are cut (`shrinkToFit`). Deck titles use up to two lines at a fixed height, so the Deck does not move.
+- A label and its value stack from 130% on (`FactRow`).
+- Badges and marks are pictures and keep their size.
+
+### Words
+
+- British English: favourites, colour, catalogue. "Mobile data", not "cellular". "Sign in", not "log in".
+- The highlighted answer is the one that is easy to take back.
 
 ## Do's and Don'ts
 

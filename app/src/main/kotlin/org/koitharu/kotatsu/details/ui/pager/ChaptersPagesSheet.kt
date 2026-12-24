@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.details.ui.pager
 
 import android.content.DialogInterface
 import android.os.Bundle
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -165,7 +164,7 @@ class ChaptersPagesSheet : ComposeSheet() {
 		}
 		LaunchedEffect(query) { viewModel.performChapterSearch(query) }
 		SearchBackHandler(enabled = query != null) { query = null }
-		BackHandler(enabled = isSelecting, onBack = stopSelecting)
+		SearchBackHandler(enabled = isSelecting, onBack = stopSelecting)
 		KeepExpanded(isSelecting || query != null)
 
 		val header: @Composable (onSelectAll: () -> Unit) -> Unit = { onSelectAll ->
