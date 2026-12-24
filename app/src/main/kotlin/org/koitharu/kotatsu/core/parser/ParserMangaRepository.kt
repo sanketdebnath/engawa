@@ -89,7 +89,7 @@ class ParserMangaRepository(
 	override suspend fun getRelatedMangaImpl(seed: Manga): List<Manga> = parser.getRelatedManga(seed)
 
 	override suspend fun getDetailsImpl(manga: Manga): Manga = withMirrors {
-		parser.getDetails(manga)
+		parser.getDetails(manga).let { it.copy(chapters = it.chapters?.withNumbersFromTitles()) }
 	}
 
 	fun getAuthProvider(): MangaParserAuthProvider? = parser.authorizationProvider

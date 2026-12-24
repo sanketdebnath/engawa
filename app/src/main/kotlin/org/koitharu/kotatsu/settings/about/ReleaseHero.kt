@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -15,8 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,14 +29,15 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.favourites.domain.model.Cover
+import org.koitharu.kotatsu.favourites.ui.categories.CoverFan
 import org.koitharu.kotatsu.history.data.HistoryRepository
-import org.koitharu.kotatsu.library.ui.Cover
 import org.koitharu.kotatsu.parsers.model.Manga
 import javax.inject.Inject
 
 private const val COVER_COUNT = 3
 private const val LOOK_AT = 12
-private const val TILT = 11f
+private const val COVER_RATIO = 124f / 178f
 
 private val HeroColor = Color(0xFF103E4A)
 
@@ -67,6 +64,12 @@ internal fun releaseHeadline(notes: String): String? = notes.lineSequence()
 	?.trim()
 	?.takeIf { it.isNotEmpty() }
 
+/** The notes without the heading that [releaseHeadline] already shows above them. */
+internal fun releaseBody(notes: String): String {
+	val text = notes.trim()
+	return if (text.startsWith("#")) text.substringAfter('\n', "").trim() else text
+}
+
 @Composable
 internal fun ReleaseHero(title: String, text: String?, covers: List<Manga>, modifier: Modifier = Modifier) {
 	Surface(
@@ -77,7 +80,15 @@ internal fun ReleaseHero(title: String, text: String?, covers: List<Manga>, modi
 	) {
 		Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 			if (covers.isNotEmpty()) {
-				CoverFan(covers)
+				Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+					CoverFan(
+						covers = covers.map { Cover(it.coverUrl, it.source.name) },
+						coverWidth = 124.dp,
+						coverRatio = COVER_RATIO,
+						sideDrop = 8.dp,
+						cornerRadius = 22.dp,
+					)
+				}
 			}
 			Text(
 				text = title,
@@ -89,30 +100,4 @@ internal fun ReleaseHero(title: String, text: String?, covers: List<Manga>, modi
 			}
 		}
 	}
-}
-
-@Composable
-private fun CoverFan(covers: List<Manga>) {
-	Box(
-		modifier = Modifier
-			.fillMaxWidth()
-			.height(200.dp),
-		contentAlignment = Alignment.Center,
-	) {
-		// The side covers are drawn first, so that the first one lies on top of them
-		covers.getOrNull(1)?.let { FanCover(it, Modifier.offset(x = (-76).dp, y = 8.dp).rotate(-TILT)) }
-		covers.getOrNull(2)?.let { FanCover(it, Modifier.offset(x = 76.dp, y = 8.dp).rotate(TILT)) }
-		FanCover(covers.first(), Modifier)
-	}
-}
-
-@Composable
-private fun FanCover(manga: Manga, modifier: Modifier) {
-	Cover(
-		manga = manga,
-		coverUrl = manga.coverUrl,
-		modifier = modifier
-			.size(width = 124.dp, height = 178.dp)
-			.clip(RoundedCornerShape(22.dp)),
-	)
 }

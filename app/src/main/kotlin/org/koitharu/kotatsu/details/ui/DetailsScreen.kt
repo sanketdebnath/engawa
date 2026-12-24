@@ -54,6 +54,7 @@ import org.koitharu.kotatsu.core.ui.compose.GLASS_FILL_OVER_PAGES
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.LocalGlassFill
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
+import org.koitharu.kotatsu.core.ui.compose.TopFade
 import org.koitharu.kotatsu.core.ui.compose.glassSource
 import org.koitharu.kotatsu.details.ui.pager.chapters.ChapterSheetRow
 import org.koitharu.kotatsu.details.ui.pager.chapters.toChapterSheetRows
@@ -318,6 +319,7 @@ private fun DetailsContent(
 				}
 			}
 		}
+		TopFade(aboutListState, padding.calculateTopPadding())
 	}
 }
 

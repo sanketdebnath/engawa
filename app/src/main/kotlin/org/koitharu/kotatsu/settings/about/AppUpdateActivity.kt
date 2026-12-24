@@ -46,6 +46,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.github.AppVersion
 import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.ui.compose.BottomActions
 import org.koitharu.kotatsu.core.ui.compose.ComposeActivity
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
@@ -142,10 +143,7 @@ class AppUpdateActivity : ComposeActivity() {
 					}
 					Details(version)
 				}
-				Row(
-					modifier = Modifier.padding(16.dp),
-					horizontalArrangement = Arrangement.spacedBy(10.dp),
-				) {
+				BottomActions(Modifier.align(Alignment.CenterHorizontally)) {
 					TonalButton(
 						title = stringResource(R.string.update_later),
 						onClick = ::finishAfterTransition,
@@ -201,7 +199,7 @@ class AppUpdateActivity : ComposeActivity() {
 			style = MaterialTheme.typography.bodyLarge,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 		)
-		MarkdownText(version.description, onOpenLink = ::openLink)
+		MarkdownText(releaseBody(version.description),onOpenLink = ::openLink)
 	}
 
 	private fun doUpdate() {

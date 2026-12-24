@@ -13,6 +13,8 @@ data class ReaderUiState(
 	val totalPages: Int,
 	val percent: Float,
 	val incognito: Boolean,
+	/** The page beside [currentPage] when two are open side by side, otherwise the same one. */
+	val secondPage: Int = currentPage,
 ) {
 
 	val chapterNumber: Int

@@ -17,6 +17,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.MarkwonConfiguration
+import io.noties.markwon.core.MarkwonTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.core.ui.widgets.SelectableTextView
@@ -62,9 +63,19 @@ internal fun MarkdownText(
 internal fun isWebLink(link: String): Boolean =
 	link.startsWith("https://", ignoreCase = true) || link.startsWith("http://", ignoreCase = true)
 
+/** The page already has its large title, so headings in the notes stay close to the text. */
+private val HeadingSizes = floatArrayOf(1.3f, 1.15f, 1f, 1f, 1f, 1f)
+
 private fun webLinkMarkwon(context: Context, onOpenLink: (String) -> Unit) = Markwon.builder(context)
 	.usePlugin(
 		object : AbstractMarkwonPlugin() {
+			override fun configureTheme(builder: MarkwonTheme.Builder) {
+				builder
+					.headingBreakHeight(0)
+					.headingTextSizeMultipliers(HeadingSizes)
+					.bulletWidth((4 * context.resources.displayMetrics.density).toInt())
+			}
+
 			override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
 				builder.linkResolver { _, link ->
 					if (isWebLink(link)) {

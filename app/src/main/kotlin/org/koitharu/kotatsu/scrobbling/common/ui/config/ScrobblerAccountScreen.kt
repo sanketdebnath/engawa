@@ -218,7 +218,8 @@ private fun NotTracked(manga: List<Manga>, onClick: (Manga) -> Unit) {
 private fun TrackedManga(item: ScrobblingInfo, totalChapters: Int?, onClick: () -> Unit) {
 	PressableSurface(
 		onClick = onClick,
-		corners = Corners(24.dp),
+		// Round at the bottom would cut the first star
+		corners = Corners(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 4.dp, bottomStart = 4.dp),
 		color = Color.Transparent,
 		contentColor = MaterialTheme.colorScheme.onSurface,
 	) {

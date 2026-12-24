@@ -110,6 +110,8 @@ class ReaderViewModel @Inject constructor(
     private var loadingJob: Job? = null
     private var pageSaveJob: Job? = null
     private var bookmarkJob: Job? = null
+    @Volatile
+    private var secondPage = 0
     private var stateChangeJob: Job? = null
 
     init {
@@ -348,6 +350,9 @@ class ReaderViewModel @Inject constructor(
                 readingState.update { cs ->
                     cs?.copy(chapterId = page.chapterId, page = page.index)
                 }
+                val isPaged = readerMode.value == ReaderMode.STANDARD || readerMode.value == ReaderMode.REVERSED
+                val beside = pages.getOrNull(upperPos)?.takeIf { isPaged && it.chapterId == page.chapterId }
+                secondPage = beside?.index ?: page.index
             }
             notifyStateChanged()
             if (pages.isEmpty() || loadingJob?.isActive == true) {
@@ -523,6 +528,7 @@ class ReaderViewModel @Inject constructor(
             currentPage = state.page,
             percent = computePercent(state.chapterId, state.page),
             incognito = isIncognitoMode.value == true,
+            secondPage = secondPage.coerceAtLeast(state.page),
         )
         uiState.value = newState
         if (isIncognitoMode.value == false) {

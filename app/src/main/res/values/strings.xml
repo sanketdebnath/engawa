@@ -276,7 +276,7 @@
     <string name="status_on_hold">On hold</string>
     <string name="status_dropped">Dropped</string>
     <string name="disable_all">Disable all</string>
-    <string name="use_fingerprint">Use biometric if available</string>
+    <string name="use_fingerprint">Use fingerprint if available</string>
     <string name="appwidget_shelf_description">Manga from your favorites</string>
     <string name="appwidget_recent_description">Your recently read manga</string>
     <string name="report">Report</string>
@@ -699,7 +699,7 @@
     <string name="plugin_incompatible">Incompatible plugin or internal error. Make sure you are using the latest version of the plugin and Engawa</string>
     <string name="plugin_incompatible_with_cause">Plugin error: %s\n Make sure you are using the latest version of the plugin and Engawa</string>
     <string name="connection_ok">Connection is OK</string>
-    <string name="invalid_proxy_configuration">Invalid proxy configuration</string>
+    <string name="invalid_proxy_configuration">The proxy is on, but it has no address or port</string>
     <string name="show_quick_filters">Quick filters above lists</string>
     <string name="show_quick_filters_summary">Provides the ability to filter manga lists by certain parameters</string>
     <string name="sfw">SFW</string>

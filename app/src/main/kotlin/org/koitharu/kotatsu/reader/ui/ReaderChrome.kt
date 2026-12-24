@@ -223,6 +223,7 @@ private fun AnimatedVisibilityScope.Controls(
 							thumbnails = sources.thumbnails.takeIf { mode != ReaderMode.WEBTOON && !isShort },
 							listener = listener,
 							modifier = Modifier.floatingBar(),
+							isSlim = isShort,
 						)
 					}
 				}
