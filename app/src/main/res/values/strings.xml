@@ -91,9 +91,12 @@
     <string name="new_chapters">New chapters</string>
     <string name="download">Download</string>
     <string name="notifications_settings">Notifications settings</string>
-    <string name="notification_sound">Notification sound</string>
-    <string name="light_indicator">LED indicator</string>
-    <string name="vibration">Vibration</string>
+    <string name="notification_sound">Sound</string>
+    <string name="notification_sound_choose">Choose</string>
+    <string name="notification_sample_title">A manga you follow</string>
+    <string name="light_indicator">Blink the light</string>
+    <string name="light_indicator_hint">On phones that have one</string>
+    <string name="vibration">Vibrate</string>
     <string name="favourites_categories">Favourite categories</string>
     <string name="remove_category">Remove</string>
     <string name="text_empty_holder_primary">It\'s kind of empty here…</string>
@@ -204,7 +207,7 @@
     <string name="suggestions_enable">Suggest manga</string>
     <string name="suggestions_summary">Suggest manga based on your preferences</string>
     <string name="suggestions_info">All data is only analyzed locally on this device and never sent anywhere.</string>
-    <string name="text_suggestion_holder">Start reading manga and you will get personalized suggestions</string>
+    <string name="text_suggestion_holder">Start reading manga and you will get suggestions that fit</string>
     <string name="exclude_nsfw_from_suggestions">No adult manga</string>
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>
@@ -239,7 +242,7 @@
     <string name="canceled">Cancelled</string>
     <string name="account_already_exists">Account already exists</string>
     <string name="back">Back</string>
-    <string name="sync">Synchronization</string>
+    <string name="sync">Sync</string>
     <string name="sync_title">Sync your data</string>
     <string name="email_enter_hint">Enter your email to continue</string>
     <string name="hide">Hide</string>
@@ -247,7 +250,7 @@
     <string name="check_new_chapters_title">Check for new chapters and notify about it</string>
     <string name="show_notification_new_chapters_on">You are told about new chapters</string>
     <string name="show_notification_new_chapters_off">Notifications are off. New chapters are still marked in the lists</string>
-    <string name="notifications_enable">Enable notifications</string>
+    <string name="notifications_enable">Show notifications</string>
     <string name="name">Name</string>
     <string name="edit">Edit</string>
     <string name="edit_category">Edit category</string>
@@ -344,7 +347,7 @@
     <string name="webtoon_zoom">Pinch to zoom</string>
     <string name="network_unavailable">Network is not available</string>
     <string name="network_unavailable_hint">Turn on Wi-Fi or mobile network to read manga online</string>
-    <string name="server_error">Server side error (%1$d). Please try again later</string>
+    <string name="server_error">The website has a problem (%1$d). Try again later</string>
     <string name="clear_new_chapters_counters">Also clear information about new chapters</string>
     <string name="compact">Compact</string>
     <string name="mal" translatable="false">MyAnimeList</string>
@@ -383,7 +386,7 @@
     <string name="show_on_shelf">Show in Favourites</string>
     <string name="sync_auth_hint">History and favourites stay the same everywhere. New here? This also creates your account.</string>
     <string name="find_similar">Find similar</string>
-    <string name="sync_settings">Synchronization settings</string>
+    <string name="sync_settings">Sync settings</string>
     <string name="server_address">Server address</string>
     <string name="sync_host_description">The server that keeps your history and favourites in step. Change it only to use a server of your own.</string>
     <string name="ignore_ssl_errors">Ignore SSL errors</string>
@@ -409,7 +412,7 @@
     <string name="downloads_paused">Downloads have been paused</string>
     <string name="downloads_removed">Downloads have been removed</string>
     <string name="downloads_cancelled">Downloads have been cancelled</string>
-    <string name="suggestions_enable_prompt">Do you want to receive personalized manga suggestions?</string>
+    <string name="suggestions_enable_prompt">Suggest manga that fit what you read?</string>
     <string name="web_view_unavailable">WebView not available: check if WebView provider is installed</string>
     <string name="clear_network_cache">Clear network cache</string>
     <string name="type">Type</string>
@@ -478,7 +481,7 @@
     <string name="manga_list">Manga list</string>
     <string name="error_corrupted_file">Invalid data is returned or file is corrupted</string>
     <string name="on_device">On device</string>
-    <string name="directories">Directories</string>
+    <string name="directories">Folders</string>
     <string name="main_screen_sections">Main screen sections</string>
     <string name="items_limit_exceeded">The bar is full. Remove one first</string>
     <string name="to_top">To top</string>
@@ -778,7 +781,9 @@
     <string name="portrait">Portrait</string>
     <string name="landscape">Landscape</string>
     <string name="breadcrumbs_separator" translatable="false"><![CDATA[" > "]]></string>
-    <string name="access_denied_403">Access denied (403)</string>
+    <string name="access_denied_403">The website refused the request (403)</string>
+    <string name="error_source_check">The website wants to check that you are a person. Open it, then try again.</string>
+    <string name="error_source_answer">The website gave an answer that could not be read</string>
     <string name="max_backups_count">Max number of backups</string>
     <string name="delete_old_backups">Delete old backups</string>
     <string name="delete_old_backups_summary">Automatically delete old backup files to save storage space</string>
@@ -852,7 +857,7 @@
     <string name="page_switch_timer">The page will switch every ~%d seconds</string>
     <string name="dont_ask_again">Don\'t ask again</string>
     <string name="incognito_mode_hint_nsfw">This manga may contain adult content. Do you want to use incognito mode?</string>
-    <string name="incognito_for_nsfw">Incognito mode for NSFW manga</string>
+    <string name="incognito_for_nsfw">Private reading for adult manga</string>
     <string name="additional_action_required">Additional action is required</string>
     <string name="hide_from_main_screen">Hide from main screen</string>
     <string name="changelog">What is new</string>

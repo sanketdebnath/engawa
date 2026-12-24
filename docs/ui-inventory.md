@@ -18,7 +18,7 @@ A screen is **done** only when the running app was put next to its approved boar
 | App lock and its setup | Done | The backdrop is a few pixels of the last cover, never of an adult one. Android does not allow pictures of these pages, so a test took them |
 | Sources, manage sources | Done | No switch for broken sources, because they are always hidden. A sentence says so |
 | New chapters, check log, categories to check | Done | The real choices are by hand, less often, normal and more often |
-| Notifications | Not seen | This page only exists below Android 8. Above it the system page opens |
+| Notifications | Done | Only opens below Android 8, above it the system page does. A test opened it on Android 17. The preview shows the manga read last |
 | Downloads, folders, folder picker | Done | "One CBZ" and "CBZ per chapter" instead of a folder. A tap on a folder chooses it, so there is no Done button |
 | Storage and network, proxy | Done | |
 | Free up space | Done | Also counts chapters |
@@ -42,10 +42,10 @@ A screen is **done** only when the running app was put next to its approved boar
 | Reader, its options, chapter end, page error, loading | Done | Offline pages load by themselves once there is a connection |
 | Two pages, reader on its side | Done | The buttons lie in a row at the top and the page slider stays, both in one slim line. The board has a column and no slider |
 | Explore | Done | The cards for a broken source and for a website check were only seen with sample data |
-| Source list, not answering, offline | Done | The notice for a source that is not added yet was not seen |
+| Source list, not answering, not added yet, offline | Done | Technical messages of a source are put in plain words |
 | Search, filter, genres, list options | Done | Genre tiles show one cover where the library has one, else a letter |
 | Add sources, languages, look inside a source | Done | Languages keep their order, yours first, and are not sorted by count |
-| Download sheet, downloads | Done | The queue cannot be reordered. A stopped download was not seen |
+| Download sheet, downloads | Done | The queue cannot be reordered. Running, paused and waiting were seen with a real download, the stopped card with a made-up one |
 | Alternatives, move, delete, files | Done | |
 | Tracking sheet, which one is it | Done, sample data | |
 | Statistics, one manga's statistics | Done | Five periods instead of four |
@@ -62,7 +62,7 @@ A screen is **done** only when the running app was put next to its approved boar
 
 ## Design critique
 
-A critique with the impeccable method on 2026-12-24 gave 33 of 40. All its issues were fixed and looked at again on the emulator, at normal and at double text size: sources have two-letter marks, long titles shrink and use two lines, facts stack with large text, "Allow once" is the highlighted answer about mobile data, and the English is British throughout.
+A critique with the impeccable method on 2026-12-24 gave 33 of 40. All its issues were fixed and looked at again on the emulator, at normal and at double text size: sources have two-letter marks, long titles shrink and use two lines, facts stack with large text, "Allow once" is the highlighted answer about mobile data, and the English is British throughout. The screens that use the changed parts were put next to their boards once more after that.
 
 ## Still Android views, on purpose
 
@@ -70,7 +70,7 @@ The old page engine stays behind a switch until the owner has confirmed the new 
 
 ## Not checked yet
 
-Real sign-ins to trackers, Kitsu, sync and Discord, a real website check, the notifications page and widgets below Android 8, and smoothness on a real phone.
+Real sign-ins to trackers, Kitsu, sync and Discord, a real website check, notification sounds and widgets below Android 8, and smoothness on a real phone.
 
 ## Open decisions
 

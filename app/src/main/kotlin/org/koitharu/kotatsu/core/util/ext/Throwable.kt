@@ -56,6 +56,7 @@ private const val MSG_NO_SPACE_LEFT = "No space left on device"
 private const val MSG_CONNECTION_RESET = "Connection reset"
 private const val IMAGE_FORMAT_NOT_SUPPORTED = "Image format not supported"
 
+private val STATUS_REGEX = Regex("status[ =:]+(\\d{3})\\b", RegexOption.IGNORE_CASE)
 private val FNFE_MESSAGE_REGEX = Regex("^(/[^\\s:]+)?.+?\\s([A-Z]{2,6})?\\s.+$")
 
 fun Throwable.getDisplayMessage(resources: Resources): String = getDisplayMessageOrNull(resources)
@@ -104,7 +105,7 @@ private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = w
     is SyncApiException,
     is ContentUnavailableException -> message
 
-    is ParseException -> shortMessage
+    is ParseException -> mapDisplayMessage(shortMessage, resources) ?: shortMessage
     is ConnectException,
     is UnknownHostException,
     is NoRouteToHostException -> resources.getString(R.string.network_error)
@@ -188,7 +189,31 @@ private fun mapDisplayMessage(msg: String?, resources: Resources): String? = whe
     msg == SEARCH_NOT_SUPPORTED -> resources.getString(R.string.error_search_not_supported)
     msg == FILTER_BOTH_LOCALE_GENRES_NOT_SUPPORTED -> resources.getString(R.string.error_filter_locale_genre_not_supported)
     msg == FILTER_BOTH_STATES_GENRES_NOT_SUPPORTED -> resources.getString(R.string.error_filter_states_genre_not_supported)
-    else -> null
+    else -> when (val problem = sourceProblem(msg)) {
+        SourceProblem.Captcha -> resources.getString(R.string.error_source_check)
+        is SourceProblem.Status -> getHttpDisplayMessage(problem.code, resources)
+            ?: resources.getString(R.string.error_source_answer)
+
+        SourceProblem.Unreadable -> resources.getString(R.string.error_source_answer)
+        null -> null
+    }
+}
+
+internal sealed interface SourceProblem {
+    data object Captcha : SourceProblem
+    data class Status(val code: Int) : SourceProblem
+    data object Unreadable : SourceProblem
+}
+
+/** Sources write their errors for developers, with addresses and status codes. Those stay in the error details. */
+internal fun sourceProblem(message: String): SourceProblem? {
+    val status = STATUS_REGEX.find(message)?.groupValues?.get(1)?.toInt()
+    return when {
+        message.contains("captcha", ignoreCase = true) -> SourceProblem.Captcha
+        status != null -> SourceProblem.Status(status)
+        "://" in message -> SourceProblem.Unreadable
+        else -> null
+    }
 }
 
 fun Throwable.isReportable(): Boolean {

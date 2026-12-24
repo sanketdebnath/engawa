@@ -31,6 +31,7 @@
 	<string name="downloads_position_of">Chapter %1$d of %2$d, page %3$d of %4$d</string>
 	<string name="downloads_left_soon">Less than a minute left</string>
 	<string name="downloads_waits_wifi">Waits for Wi-Fi</string>
+	<string name="downloads_waits_network">Waits for a connection</string>
 	<string name="downloads_low_space">Only %1$s free on this device.</string>
 	<string name="downloads_free_space">Free up space</string>
 	<string name="tracking_chapter_less">One chapter less</string>

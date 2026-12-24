@@ -205,6 +205,7 @@ class LocalDeckFragment : FilterableLibraryFragment() {
 			)
 		}
 		return filterItems + listOf(
+			LibraryMenuItem(stringResource(R.string.downloads), R.drawable.ic_download) { router.openDownloads() },
 			LibraryMenuItem(stringResource(R.string._import), R.drawable.ic_add) { router.showImportDialog() },
 			LibraryMenuItem(stringResource(R.string.directories), R.drawable.ic_folder_file) {
 				router.openDirectoriesSettings()

@@ -217,6 +217,7 @@ private fun RowStatus(
 		DownloadGroup.ACTIVE -> null
 		DownloadGroup.UP_NEXT -> when {
 			item.isPaused -> stringResource(R.string.paused)
+			item.isWaitingForNetwork -> stringResource(R.string.downloads_waits_network)
 			item.isWaitingForWifi -> stringResource(R.string.downloads_waits_wifi)
 			count > 0 -> pluralStringResource(R.plurals.chapters, count, count)
 			else -> stringResource(R.string.queued)
