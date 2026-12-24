@@ -55,6 +55,8 @@ On 2026-12-25 every screen was compared a second time, including the pages with 
 | Edit details, cover viewer, share, import, page picker | Done | |
 | Error details | Done | A sheet instead of a dialog, because it can offer an update |
 | Browser, source sign-in, website check | Done | A real website check was not met |
+| Author sheet, "More like this" as a list, colour correction | Done | Looked at on 2026-12-25 for the design only, not put next to a board |
+| Settings of one source | Done | Looked at for the design only, not put next to a board. Uses the words of the source's card |
 | Selection, welcome | Done | Welcome has no covers, because there are none at the first start |
 | New chapter notification | Done | "Mark as read" only moves the place of a reader who had nothing else left |
 | Suggestions, Bookmarks, Updated | Done | |
@@ -73,6 +75,8 @@ A second critique on 2026-12-25 gave 35 of 40. Its issues are fixed too and were
 - The shelf widget shows its name, the cover of "Recent" sits in its place, and the setup of each widget previews that widget.
 - Buttons that cannot be used yet are grey with readable text instead of dark orange.
 - Welcome comes before the question about notifications, and only sources that were opened count as recent.
+- Source marks have a third, small letter, so far fewer sources look the same. With over 1,300 sources a few still do, and the name stands next to the mark wherever a choice is made.
+- The navigation bar shows the name of the open section at every text size.
 - Chips, genres and related covers run to the edge of the screen, and covers fade out behind the buttons of Android.
 
 ## Still Android views, on purpose

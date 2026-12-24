@@ -7,6 +7,7 @@ import androidx.annotation.DrawableRes
 import coil3.network.HttpException
 import com.davemorrissey.labs.subscaleview.decoder.ImageDecodeException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import okhttp3.Response
 import okhttp3.internal.http2.StreamResetException
 import okio.FileNotFoundException
@@ -63,6 +64,10 @@ fun Throwable.getDisplayMessage(resources: Resources): String = getDisplayMessag
     ?: resources.getString(R.string.error_occurred)
 
 private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = when (this) {
+    is SocketTimeoutException,
+    is TimeoutCancellationException -> resources.getString(R.string.error_website_slow)
+
+    // A timeout is also a cancellation, so it has to come first
     is CancellationException -> cause?.getDisplayMessageOrNull(resources) ?: message
     is WrapperIOException -> cause.getDisplayMessageOrNull(resources)
     is ScrobblerAuthRequiredException -> resources.getString(
@@ -109,8 +114,6 @@ private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = w
     is ConnectException,
     is UnknownHostException,
     is NoRouteToHostException -> resources.getString(R.string.network_error)
-
-    is SocketTimeoutException -> resources.getString(R.string.error_website_slow)
 
     is ImageDecodeException -> {
         val type = format?.substringBefore('/')

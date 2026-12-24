@@ -179,7 +179,7 @@ Roboto Flex is the only family. Titles use its width axis at 108 to 118. Body te
 - **Card back, manga:** Chapters and About, plus an icon that opens the full page.
 - **Card back, source:** About and Options, plus a pin.
 - **Action row:** the orange button, joined to one tonal button that turns the card.
-- **Buttons that cannot be used yet:** a control at rest with supporting text, never a faded orange.
+- **Buttons that cannot be used yet:** a control at rest with supporting text, never a faded orange. In a dialog, which is already grey, they have no fill.
 - **Small covers:** 48 wide touch areas. A dot marks new chapters.
 - **Navigation bar:** a floating glass pill, 64 high. Only the open section shows its name.
 - **Reader controls:** a glass bar on the right and page thumbnails below. They hide together after 4 seconds.
@@ -187,7 +187,7 @@ Roboto Flex is the only family. Titles use its width axis at 108 to 118. Body te
 - **Progress:** a wavy line while something is active.
 - **Empty and error states:** an outlined or grey card in the Deck's place, with one clear action.
 - **Form actions:** a solid bar at the bottom with the shape of the glass one. Nothing passes below it, so there is nothing to blur.
-- **Source marks:** two initials on the colour of the source, such as MD for MangaDex, because most names start alike.
+- **Source marks:** two initials and a small letter on the colour of the source, such as MFi for MangaFire, because most names start alike.
 - **Launcher icon:** two cards of the Deck on ink, the front one vermilion. The start screen fans them out.
 
 ### Large text

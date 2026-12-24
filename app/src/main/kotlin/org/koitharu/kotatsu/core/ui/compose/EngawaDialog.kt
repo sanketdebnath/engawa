@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -79,7 +80,8 @@ fun DialogButton(
 		onClick = onClick,
 		corners = Corners(28.dp),
 		color = when {
-			!isEnabled -> colors.surfaceContainerLow
+			// Every lighter tone would stand out from the grey dialog in the light theme
+			!isEnabled -> Color.Transparent
 			isPrimary -> colors.primary
 			else -> colors.secondaryContainer
 		},

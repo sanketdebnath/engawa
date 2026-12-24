@@ -83,7 +83,7 @@
     <string name="search_history_cleared">Cleared</string>
     <string name="internal_storage">Internal storage</string>
     <string name="external_storage">External storage</string>
-    <string name="domain">Domain</string>
+    <string name="domain">Web address</string>
     <string name="app_update_available">A new version of the app is available</string>
     <string name="open_in_browser">Open in web browser</string>
     <string name="notifications">Notifications</string>
@@ -235,8 +235,8 @@
     <string name="removal_completed">Removal completed</string>
     <string name="shikimori" translatable="false">Shikimori</string>
     <string name="anilist" translatable="false">AniList</string>
-    <string name="download_slowdown">Download slowdown</string>
-    <string name="download_slowdown_summary">Helps avoid blocking your IP address</string>
+    <string name="download_slowdown">Download slowly</string>
+    <string name="download_slowdown_summary">Helps avoid being blocked</string>
     <string name="local_manga_processing">Saved manga processing</string>
     <string name="chapters_will_removed_background">Chapters will be removed in the background</string>
     <string name="canceled">Cancelled</string>
@@ -289,7 +289,7 @@
     <string name="exclude_nsfw_from_history_summary">Manga marked as NSFW will never be added to the history and your progress will not be saved</string>
     <string name="clear_cookies_summary">Can help when a source fails. Signs you out of sources</string>
     <string name="show_all">Show all</string>
-    <string name="invalid_domain_message">Invalid domain</string>
+    <string name="invalid_domain_message">This is not a valid address</string>
     <string name="invalid_server_address_message">Invalid server address</string>
     <string name="select_range">Select range</string>
     <string name="clear_all_history">Clear all history</string>
@@ -378,7 +378,7 @@
     <string name="download_started">Download started</string>
     <string name="got_it">Got it</string>
     <string name="sources_reorder_tip">Tap and hold on an item to reorder them</string>
-    <string name="user_agent">UserAgent header</string>
+    <string name="user_agent">Browser name sent to the website</string>
     <string name="settings_apply_restart_required">Please restart the application to apply these changes</string>
     <string name="comics_archive_import_description">One manga per .cbz or .zip file</string>
     <string name="folder_with_images_import_description">One chapter per folder or file inside</string>
@@ -441,7 +441,7 @@
     <string name="pull_bottom_no_next">No next chapter</string>
     <string name="reader_info_bar_summary">At the top of the page</string>
     <string name="show_pages_numbers_summary">Show page numbers in bottom corner</string>
-    <string name="clear_source_cookies_summary">Clear cookies for specified domain only. In most cases will invalidate authorization</string>
+    <string name="clear_source_cookies_summary">Only for this source. You may have to sign in again</string>
     <string name="download_option_all_chapters">All chapters with translation %s</string>
     <string name="download_option_whole_manga">The whole manga</string>
     <string name="download_option_first_n_chapters">First %s</string>
@@ -829,8 +829,8 @@
     <string name="search_everywhere">Search everywhere</string>
     <string name="simple">Simple</string>
     <string name="global_search">Global search</string>
-    <string name="disable_captcha_notifications">Disable captcha notifications</string>
-    <string name="disable_captcha_notifications_summary">You will not receive notifications about solving CAPTCHA for this source but this can lead to breaking background operations (checking for new chapters, obtaining recommendations, etc)</string>
+    <string name="disable_captcha_notifications">No website check alerts</string>
+    <string name="disable_captcha_notifications_summary">New chapters and suggestions may stop until you open the source and pass its check</string>
     <string name="chapter_volume_number">Vol %1$s Chapter %2$s</string>
     <string name="chapter_number">Chapter %s</string>
     <string name="unnamed_chapter">Unnamed chapter</string>
