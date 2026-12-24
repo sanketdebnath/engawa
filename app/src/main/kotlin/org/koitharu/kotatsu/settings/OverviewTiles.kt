@@ -142,7 +142,7 @@ internal fun SwatchArt() {
 @Composable
 internal fun SourcesArt(sources: List<MangaSource>) {
 	val ground = MaterialTheme.colorScheme.surfaceContainerLow
-	Row(horizontalArrangement = Arrangement.spacedBy((-18).dp)) {
+	Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
 		sources.take(3).forEach { source ->
 			Box(
 				Modifier

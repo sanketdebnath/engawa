@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +39,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.SourceSettings
 import org.koitharu.kotatsu.core.ui.compose.CardTab
 import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.FactRow
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.util.ext.calculateTimeAgo
 import org.koitharu.kotatsu.explore.data.SourceCard
@@ -143,17 +143,7 @@ fun lastUsedText(card: SourceCard): String {
 }
 
 @Composable
-private fun Fact(name: String, value: String) {
-	Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-		Text(
-			text = name,
-			modifier = Modifier.width(78.dp),
-			style = MaterialTheme.typography.bodyMedium,
-			color = MaterialTheme.colorScheme.onSurfaceVariant,
-		)
-		Text(value, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-	}
-}
+private fun Fact(name: String, value: String) = FactRow(name, value, nameWidth = 78.dp)
 
 @Composable
 private fun AboutAction(@DrawableRes icon: Int, title: String, index: Int, onClick: () -> Unit) {

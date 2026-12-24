@@ -38,6 +38,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailHeight
 import org.koitharu.kotatsu.core.ui.compose.DeckThumbnailWidth
+import org.koitharu.kotatsu.core.ui.compose.shrinkToFit
 
 @Composable
 internal fun SourceDeckItem.title(): String = when (this) {
@@ -197,6 +198,7 @@ internal fun SourceTile(
 			) {
 				Text(
 					text = item.title(),
+					autoSize = shrinkToFit(MaterialTheme.typography.titleSmall),
 					style = MaterialTheme.typography.titleSmall,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,

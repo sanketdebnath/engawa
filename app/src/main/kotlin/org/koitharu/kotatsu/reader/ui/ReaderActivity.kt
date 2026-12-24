@@ -18,6 +18,8 @@ import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -104,6 +106,7 @@ class ReaderActivity :
     }
 
     // Tracks whether the foldable device is in an unfolded state (half-opened or flat)
+    private var loadingToastJob: Job? = null
     private var isFoldUnfolded: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -252,8 +255,13 @@ class ReaderActivity :
     private fun onLoadingStateChanged(value: Pair<Boolean, Boolean>) {
         val (isLoading, hasPages) = value
         hud.isLoading = isLoading && !hasPages
+        loadingToastJob?.cancel()
         if (isLoading && hasPages) {
-            hud.showToast(getString(R.string.loading_))
+            // A page that loads says so itself, so this is only for a wait that has no other sign
+            loadingToastJob = lifecycleScope.launch {
+                delay(LOADING_TOAST_DELAY)
+                hud.showToast(getString(R.string.loading_))
+            }
         } else {
             hud.hideToast()
         }
@@ -461,5 +469,6 @@ class ReaderActivity :
     companion object {
 
         private const val TOAST_DURATION = 2000L
+        private const val LOADING_TOAST_DELAY = 1500L
     }
 }

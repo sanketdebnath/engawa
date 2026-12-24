@@ -57,7 +57,7 @@
 	<string name="sheet_chapter_current">You are here</string>
 	<string name="sheet_delete_hint">The files are removed from this device. Your reading progress stays, and you can download the chapters again.</string>
 	<string name="sheet_delete_forever">The files are removed from this device for good. Your reading progress stays.</string>
-	<string name="details_favorite">Favorite</string>
+	<string name="details_favorite">Favourite</string>
 	<string name="details_tracker_mal" translatable="false">MAL</string>
 	<string name="details_tracking_of">%1$s, %2$d of %3$d</string>
 	<string name="sheet_share_website">Website link</string>

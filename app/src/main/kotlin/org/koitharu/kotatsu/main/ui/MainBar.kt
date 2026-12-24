@@ -36,6 +36,7 @@ import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
+import org.koitharu.kotatsu.core.ui.compose.asFixedText
 
 private const val MAX_LABEL_FONT_SCALE = 1.5f
 private val BarHeight = 64.dp
@@ -139,7 +140,10 @@ fun CountBadge(count: Int, icon: @Composable () -> Unit) = BadgedBox(
 			Badge(
 				containerColor = MaterialTheme.colorScheme.onSurface,
 				contentColor = MaterialTheme.colorScheme.surface,
-			) { Text(count.toString()) }
+			) {
+				// The badge cannot grow with large text, it would cover the icon
+				Text(count.toString(), fontSize = 11.dp.asFixedText(), lineHeight = 16.dp.asFixedText())
+			}
 		}
 	},
 ) {

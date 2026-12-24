@@ -51,6 +51,7 @@ import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.ui.compose.CardTab
 import org.koitharu.kotatsu.core.ui.compose.Corners
 import org.koitharu.kotatsu.core.ui.compose.DeckCardShape
+import org.koitharu.kotatsu.core.ui.compose.FactRow
 import org.koitharu.kotatsu.core.ui.compose.FlipCard
 import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
@@ -355,20 +356,7 @@ private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: Libr
 }
 
 @Composable
-private fun Fact(name: String, value: String) {
-	if (value.isBlank()) {
-		return
-	}
-	Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-		Text(
-			text = name,
-			modifier = Modifier.width(66.dp),
-			style = MaterialTheme.typography.bodyMedium,
-			color = MaterialTheme.colorScheme.onSurfaceVariant,
-		)
-		Text(value, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-	}
-}
+private fun Fact(name: String, value: String) = FactRow(name, value, nameWidth = 66.dp)
 
 @Composable
 private fun BackAction(icon: Int, title: String, corners: Corners, modifier: Modifier, onClick: () -> Unit) {

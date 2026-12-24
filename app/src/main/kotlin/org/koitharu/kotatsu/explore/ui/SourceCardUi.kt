@@ -25,6 +25,7 @@ import coil3.request.crossfade
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.ui.compose.asFixedText
 import org.koitharu.kotatsu.core.util.ext.getDisplayName
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.library.ui.CoverImage
@@ -94,7 +95,26 @@ private fun FannedCover(source: MangaSource, url: String, width: Dp, modifier: M
 	)
 }
 
-/** The first letter of the source on its colour, for places too small for covers. */
+/**
+ * Two letters, because so many sources start with the same one: MangaDex is MD and MangaTop is MT. A name without a
+ * second word gives one letter.
+ */
+internal fun sourceInitials(title: String): String {
+	// What follows in brackets is the language
+	val name = title.substringBefore(" (").trim()
+	val first = name.indexOfFirst { it.isLetterOrDigit() }
+	if (first < 0) {
+		return ""
+	}
+	val afterSpace = (first + 1 until name.length).find { name[it].isLetterOrDigit() && name[it - 1] == ' ' }
+	val afterSmallLetter = (first + 1 until name.length).find {
+		name[it].isUpperCase() && (name[it - 1].isLowerCase() || name[it - 1].isDigit())
+	}
+	val second = afterSpace ?: afterSmallLetter
+	return name[first].uppercase() + second?.let { name[it].uppercase() }.orEmpty()
+}
+
+/** The initials of the source on its colour, for places too small for covers. */
 @Composable
 fun SourceMark(
 	source: MangaSource,
@@ -112,13 +132,10 @@ fun SourceMark(
 		contentAlignment = Alignment.Center,
 	) {
 		Text(
-			text = title.firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty(),
-			style = if (size >= 48.dp) {
-				MaterialTheme.typography.titleLarge
-			} else {
-				MaterialTheme.typography.labelMedium
-			},
+			text = sourceInitials(title),
+			style = MaterialTheme.typography.titleLarge.copy(fontSize = (size * 0.38f).asFixedText()),
 			color = textColor,
+			softWrap = false,
 		)
 	}
 }

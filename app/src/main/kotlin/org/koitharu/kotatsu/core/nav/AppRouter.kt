@@ -511,11 +511,11 @@ class AppRouter private constructor(
                             settings.allowDownloadOnMeteredNetwork = TriStateOption.DISABLED
                             onConfirmed(false)
                         },
-                        DialogAction(context.getString(R.string.allow_once)) {
+                        DialogAction(context.getString(R.string.allow_always)) {
+                            settings.allowDownloadOnMeteredNetwork = TriStateOption.ENABLED
                             onConfirmed(true)
                         },
-                        DialogAction(context.getString(R.string.allow_always), isPrimary = true) {
-                            settings.allowDownloadOnMeteredNetwork = TriStateOption.ENABLED
+                        DialogAction(context.getString(R.string.allow_once), isPrimary = true) {
                             onConfirmed(true)
                         },
                     ),
