@@ -1,6 +1,5 @@
 package org.koitharu.kotatsu.details.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -53,6 +52,7 @@ import org.koitharu.kotatsu.core.ui.compose.FastScroller
 import org.koitharu.kotatsu.core.ui.compose.GLASS_FILL_OVER_PAGES
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.LocalGlassFill
+import org.koitharu.kotatsu.core.ui.compose.SearchBackHandler
 import org.koitharu.kotatsu.core.ui.compose.TonalButton
 import org.koitharu.kotatsu.core.ui.compose.TopFade
 import org.koitharu.kotatsu.core.ui.compose.glassSource
@@ -234,7 +234,7 @@ private fun DetailsContent(
 	}
 	// The field keeps its text through process death, while the list below it does not stay filtered
 	LaunchedEffect(query) { query?.let(listener::onChapterSearch) }
-	BackHandler(enabled = query != null) {
+	SearchBackHandler(enabled = query != null) {
 		query = null
 		listener.onChapterSearch("")
 	}

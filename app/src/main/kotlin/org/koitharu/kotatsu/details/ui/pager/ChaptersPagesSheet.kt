@@ -41,6 +41,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.compose.ComposeBinding
 import org.koitharu.kotatsu.core.ui.compose.ComposeSheet
 import org.koitharu.kotatsu.core.ui.compose.DialogAction
+import org.koitharu.kotatsu.core.ui.compose.SearchBackHandler
 import org.koitharu.kotatsu.core.ui.compose.SheetScaffold
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.findParentCallback
@@ -163,7 +164,7 @@ class ChaptersPagesSheet : ComposeSheet() {
 			}
 		}
 		LaunchedEffect(query) { viewModel.performChapterSearch(query) }
-		BackHandler(enabled = query != null) { query = null }
+		SearchBackHandler(enabled = query != null) { query = null }
 		BackHandler(enabled = isSelecting, onBack = stopSelecting)
 		KeepExpanded(isSelecting || query != null)
 

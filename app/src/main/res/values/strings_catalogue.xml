@@ -38,6 +38,9 @@
 		<item quantity="other">%1$d language versions</item>
 	</plurals>
 	<string name="catalogue_look_inside">Look inside %1$s</string>
+	<string name="catalogue_shows_now">What it shows right now</string>
+	<string name="catalogue_add_it_in">Add it in</string>
+	<string name="catalogue_more_versions">%1$d more</string>
 	<string name="catalogue_new_only">Only new sources</string>
 	<string name="catalogue_new_only_hint">The ones that came with the last update</string>
 	<plurals name="catalogue_count">

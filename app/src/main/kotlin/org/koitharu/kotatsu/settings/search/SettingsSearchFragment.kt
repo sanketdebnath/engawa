@@ -4,7 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.compose.BackHandler
+import org.koitharu.kotatsu.core.ui.compose.SearchBackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -84,7 +84,7 @@ class SettingsSearchFragment : Fragment() {
 		val results by viewModel.content.collectAsStateWithLifecycle()
 		val listState = rememberLazyListState()
 		LaunchedEffect(results.size) { listState.scrollToItem(0) }
-		BackHandler(onBack = viewModel::discardSearch)
+		SearchBackHandler(enabled = true, onBack = viewModel::discardSearch)
 		Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
 			Column(
 				Modifier

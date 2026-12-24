@@ -37,6 +37,17 @@ import org.koitharu.kotatsu.core.util.ext.toLocale
 import org.koitharu.kotatsu.library.ui.HeaderButton
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 
+/** Two versions can share a language, such as Spanish and Latin American Spanish. Their titles differ. */
+@Composable
+internal fun versionName(source: ParserMangaSource, siteId: SiteId, versions: List<CatalogSource>): String {
+	val language = source.locale.toLocale().getDisplayName(LocalContext.current)
+	return if (versions.count { it.source.locale == source.locale } == 1) {
+		language
+	} else {
+		source.title.removePrefix(siteId.title).trim().removeSurrounding("(", ")").ifEmpty { language }
+	}
+}
+
 /** The language versions of one site. Each can be looked into before it is added. */
 @AndroidEntryPoint
 class SiteLanguagesSheet : ComposeSheet() {
@@ -65,22 +76,11 @@ class SiteLanguagesSheet : ComposeSheet() {
 				versions.forEachIndexed { index, version ->
 					VersionRow(
 						version = version,
-						name = nameOf(version.source, siteId, versions),
+						name = versionName(version.source, siteId, versions),
 						corners = Corners.column(index, versions.size, 26.dp),
 					)
 				}
 			}
-		}
-	}
-
-	/** Two versions can share a language, such as Spanish and Latin American Spanish. Their titles differ. */
-	@Composable
-	private fun nameOf(source: ParserMangaSource, siteId: SiteId, versions: List<CatalogSource>): String {
-		val language = source.locale.toLocale().getDisplayName(LocalContext.current)
-		return if (versions.count { it.source.locale == source.locale } == 1) {
-			language
-		} else {
-			source.title.removePrefix(siteId.title).trim().removeSurrounding("(", ")").ifEmpty { language }
 		}
 	}
 
