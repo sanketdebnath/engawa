@@ -69,7 +69,7 @@ The full list is in [kotatsu-name-inventory.md](kotatsu-name-inventory.md).
 
 | # | Planned | Actual |
 |---|---|---|
-| 1 | Android, Windows and Linux | Only Android has an app. `:core` passes its tests on Windows and Linux, but there is no desktop window, design or written plan |
+| 1 | Android, Windows and Linux | Only Android has an app. `:core` passes its tests on Windows and Linux, but there is no desktop window or design. The [plan](multiplatform-plan.md) is a draft |
 | 2 | Shared logic is free of Android | The database and part of the logic are. Networking, the connection to the parsers, downloads, settings storage, sync and trackers are still in `:app` |
 | 3 | The redesign covers tablets | It was checked against a drawing only for History. A first look on 2026-12-25 found two faults: buttons on empty pages stretch across the window, and an empty details pane stands beside an empty list. Most other screens were not checked at that size |
 | 4 | The app is stable | At tablet size the settings stopped responding once, while waiting for the graphics system. Whether the app or the emulator caused it is not known |
@@ -82,6 +82,7 @@ The full list is in [kotatsu-name-inventory.md](kotatsu-name-inventory.md).
 
 - **A. Parsers.** Which repository to fork: the archived original, or the maintained fork that Engawa uses now. The
   original lacks a year of repairs. Then whether the code inside keeps its package name. Keeping it lets later repairs
-  merge directly. Renaming it means that every later repair has to be translated.
+  merge directly. Renaming it means that every later repair has to be translated. The [plan](multiplatform-plan.md)
+  proposes the maintained fork with its name kept, delivered through JitPack.
 - **B. Sync.** Run a copy of the maintained sync server, write a new one, or remove sync.
 - **C. Share links.** Choose a domain for Engawa, or share the address of the manga at its source.
