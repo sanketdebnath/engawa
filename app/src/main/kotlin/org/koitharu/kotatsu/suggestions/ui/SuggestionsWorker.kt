@@ -48,6 +48,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.CloudFlareException
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler
 import org.koitharu.kotatsu.core.model.distinctById
+import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.nav.AppRouter
@@ -306,7 +307,7 @@ class SuggestionsWorker @AssistedInject constructor(
 		val title = applicationContext.getString(R.string.suggestion_manga, manga.title)
 		val builder = NotificationCompat.Builder(applicationContext, MANGA_CHANNEL_ID)
 			.setEngawaColor(applicationContext)
-		val tagsText = manga.tags.joinToString(", ") { it.title }
+		val tagsText = manga.genreNames.joinToString()
 		with(builder) {
 			setContentText(tagsText)
 			setContentTitle(title)

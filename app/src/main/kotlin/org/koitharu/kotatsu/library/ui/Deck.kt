@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.core.model.getLocalizedTitle
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.ui.compose.DeckActionRow
@@ -121,7 +122,7 @@ private fun positionText(item: MangaListModel, progress: DeckProgress?): String 
 		chapter != null -> stringResource(R.string.deck_position, chapter, progress.page)
 		progress != null -> stringResource(R.string.deck_page, progress.page)
 		item.counter > 0 -> pluralStringResource(R.plurals.new_chapters, item.counter, item.counter)
-		item.manga.tags.isNotEmpty() -> item.manga.tags.take(3).joinToString { it.title }
+		item.manga.tags.isNotEmpty() -> item.manga.genreNames.take(3).joinToString()
 		else -> item.source.getTitle(LocalContext.current)
 	}
 }

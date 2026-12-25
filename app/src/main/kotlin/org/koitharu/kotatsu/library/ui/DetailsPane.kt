@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.core.ui.compose.PrimaryButton
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -149,7 +150,7 @@ private fun PaneHeader(item: MangaListModel, back: DeckBack, onClose: (() -> Uni
 					overflow = TextOverflow.Ellipsis,
 				)
 			}
-			val tags = manga.tags.take(2).joinToString { it.title }
+			val tags = manga.genreNames.take(2).joinToString()
 			val chapters = ready?.chapters?.size?.let { pluralStringResource(R.plurals.chapters, it, it) }
 			Text(
 				text = listOfNotNull(tags.ifEmpty { null }, chapters).joinToString(" · "),

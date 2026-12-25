@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.distinctByTitle
 import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.model.titleResId
@@ -317,7 +318,7 @@ private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: Libr
 			}
 		}
 		if (links != null && manga.tags.isNotEmpty()) {
-			TagChips(manga.tags.map { ChipsView.ChipModel(title = it.title, data = it) }) { chip ->
+			TagChips(manga.tags.distinctByTitle().map { ChipsView.ChipModel(title = it.title, data = it) }) { chip ->
 				(chip.data as? MangaTag)?.let(links::onTagClick)
 			}
 		}

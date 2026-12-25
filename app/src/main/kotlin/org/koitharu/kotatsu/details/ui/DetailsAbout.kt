@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
@@ -114,7 +115,7 @@ fun DetailsHeader(state: DetailsState, listener: DetailsListener) {
 			}
 			if (manga.tags.isNotEmpty()) {
 				Text(
-					text = manga.tags.take(3).joinToString { it.title },
+					text = manga.genreNames.take(3).joinToString(),
 					style = MaterialTheme.typography.bodyMedium,
 					maxLines = 2,
 					overflow = TextOverflow.Ellipsis,

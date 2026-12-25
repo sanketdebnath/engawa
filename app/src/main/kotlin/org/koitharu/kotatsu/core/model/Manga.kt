@@ -20,6 +20,7 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaState
+import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.findById
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import org.koitharu.kotatsu.parsers.util.mapToSet
@@ -30,9 +31,11 @@ fun Collection<Manga>.ids() = mapToSet { it.id }
 
 fun Collection<Manga>.distinctById() = distinctBy { it.id }
 
-/** Each genre once. Sources repeat them in other letters, and so does a manga saved from two of them. */
+/** Each genre once. Sources repeat them in other letters or under a second key. */
+fun Collection<MangaTag>.distinctByTitle() = distinctBy { it.title.trim().lowercase() }
+
 val Manga.genreNames: List<String>
-	get() = tags.map { it.title.trim() }.distinctBy { it.lowercase() }
+	get() = tags.distinctByTitle().map { it.title.trim() }
 
 @JvmName("chaptersIds")
 fun Collection<MangaChapter>.ids() = mapToSet { it.id }
