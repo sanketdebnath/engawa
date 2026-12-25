@@ -139,14 +139,7 @@ androidComponents {
 }
 
 dependencies {
-	implementation(libs.manga.parsers) {
-		exclude group: 'org.json', module: 'json'
-	}
-	constraints {
-		implementation(libs.jsoup) {
-			because 'The version the parsers ask for has known vulnerabilities, and it reads untrusted pages'
-		}
-	}
+	implementation project(':core')
 
 	coreLibraryDesugaring libs.desugar.jdk.libs
 	implementation libs.kotlin.stdlib
