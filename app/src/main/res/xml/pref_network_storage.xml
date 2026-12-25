@@ -10,7 +10,7 @@
         <Preference android:key="storage_usage" />
 
         <Preference
-            android:fragment="org.koitharu.kotatsu.settings.userdata.storage.DataCleanupSettingsFragment"
+            android:fragment="io.github.sanketdebnath.engawa.settings.userdata.storage.DataCleanupSettingsFragment"
             android:persistent="false"
             android:title="@string/free_up_space" />
 
@@ -35,7 +35,7 @@
         app:useSimpleSummaryProvider="true" />
 
     <PreferenceScreen
-        android:fragment="org.koitharu.kotatsu.settings.ProxySettingsFragment"
+        android:fragment="io.github.sanketdebnath.engawa.settings.ProxySettingsFragment"
         android:key="proxy"
         android:title="@string/proxy"
         app:allowDividerAbove="true" />

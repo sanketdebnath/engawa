@@ -16,11 +16,11 @@
 -dontwarn com.google.j2objc.annotations.**
 -dontwarn coil3.PlatformContext
 
--keep class org.koitharu.kotatsu.settings.NotificationSettingsLegacyFragment { <init>(); }
--keep class org.koitharu.kotatsu.settings.about.changelog.ChangelogFragment { <init>(); }
+-keep class io.github.sanketdebnath.engawa.settings.NotificationSettingsLegacyFragment { <init>(); }
+-keep class io.github.sanketdebnath.engawa.settings.about.changelog.ChangelogFragment { <init>(); }
 
--keep class org.koitharu.kotatsu.core.exceptions.* { *; }
--keep class org.koitharu.kotatsu.core.prefs.ScreenshotsPolicy { *; }
--keep class org.koitharu.kotatsu.backups.ui.periodical.PeriodicalBackupSettingsFragment { *; }
+-keep class io.github.sanketdebnath.engawa.core.exceptions.* { *; }
+-keep class io.github.sanketdebnath.engawa.core.prefs.ScreenshotsPolicy { *; }
+-keep class io.github.sanketdebnath.engawa.backups.ui.periodical.PeriodicalBackupSettingsFragment { *; }
 -keep class org.jsoup.parser.Tag
 -keep class org.jsoup.internal.StringUtil

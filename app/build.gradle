@@ -15,7 +15,7 @@ android {
 	compileSdk {
 		version = release(37) { minorApiLevel = 1 }
 	}
-	namespace = 'org.koitharu.kotatsu'
+	namespace = 'io.github.sanketdebnath.engawa'
 
 	defaultConfig {
 		applicationId = 'io.github.sanketdebnath.engawa'
@@ -23,7 +23,7 @@ android {
 		targetSdk = 36
 		versionCode = 1
 		versionName = '1.0.0'
-		testInstrumentationRunner = 'org.koitharu.kotatsu.HiltTestRunner'
+		testInstrumentationRunner = 'io.github.sanketdebnath.engawa.HiltTestRunner'
 		def localProperties = new Properties()
 		def localPropertiesFile = rootProject.file('local.properties')
 		if (localPropertiesFile.exists()) {

@@ -23,7 +23,7 @@ Engawa needs Android 7.0 or newer.
 Engawa starts from Kotatsu commit
 [`34f6e5232`](https://github.com/KotatsuApp/Kotatsu/commit/34f6e5232), the last one before the archive. It has been modified since December 2026:
 
-- **Identity:** Engawa has its own name, application ID and signing key. It installs next to Kotatsu and cannot update an
+- **Identity:** Engawa has its own name, application ID, code package and signing key. It installs next to Kotatsu and cannot update an
   existing Kotatsu installation.
 - **Sources:** the archived parser library is replaced by its maintained fork,
   [kotatsu-parsers-redo](https://github.com/Kotatsu-Redo/kotatsu-parsers-redo).
@@ -36,7 +36,6 @@ The Git history lists every change. How the fork is maintained is described in [
 
 ### Still tied to Kotatsu
 
-- Code packages are still named `org.koitharu.kotatsu`. Renaming them would make upstream history hard to follow.
 - Links that start with `kotatsu://` or `https://kotatsu.app` still open in the app.
 - The tracker and Discord integrations still use the client IDs registered for Kotatsu.
 - The default sync server is Kotatsu's. It may be offline, so do not rely on sync as a backup.

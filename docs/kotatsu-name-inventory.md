@@ -2,15 +2,15 @@
 
 Date: 2026-12-23. Scope: the Engawa repository, excluding `build/`, `.gradle/`, `.claude/` and `.git/`. Search terms (case-insensitive): `kotatsu`, `koitharu`, `KotatsuApp`, `Kotatsu-Redo`, `nv95`. Counts come from search scripts unless marked "not checked". The tables show the state on that date.
 
-## Status, 2026-12-24
+## Status, 2026-12-25
 
 Update this list with every rename.
 
-- **Done:** the launcher icon and the start screen, the English app text, the Gradle project name, and the two Portuguese strings that held a Weblate link. `engawa://` opens manga, the About page and the sync settings, and Engawa creates only `engawa://` links. `kotatsu://` links keep working.
+- **Done:** the code package, now `io.github.sanketdebnath.engawa`, with the namespace, the application class, the intent actions and the keep rules. Backups, cookies, settings and the database hold no class names, so they are unaffected. Home screen widgets placed with an earlier build have to be placed again. No version was published before the change.
+- **Done earlier:** the launcher icon and the start screen, the English app text, the Gradle project name, and the two Portuguese strings that held a Weblate link. `engawa://` opens manga, the About page and the sync settings, and Engawa creates only `engawa://` links. `kotatsu://` links keep working.
 - **Next:** 235 matches in the translations, theme and style names, store screenshots.
 - **Stays until Engawa has its own registration:** the tracker client IDs, their `kotatsu://` redirects, the Discord application and the Shikimori user agent. Shikimori expects the user agent to be the name of the registered application, so it changes together with the client ID.
 - **Stays until there is a replacement:** the sync server, the `kotatsu.app` share links, and the Telegram bot with its name in the text.
-- **Undecided:** the code package `org.koitharu.kotatsu`. Renaming is cheapest before the first release, because widgets and scheduled jobs store class names.
 - **Stays:** licence and credits, `kotatsu-db`, `.bk.zip`, `app.kotatsu.parser.PROVIDE_MANGA`, the parser library.
 
 Secret values were not written into this file. Where a secret is listed, only the location and the kind are given.

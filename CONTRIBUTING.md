@@ -10,7 +10,16 @@ against Kotatsu.
 - `main` is Engawa. Start topic branches from it and merge them back into it.
 - `devel` is Kotatsu as it was archived, at commit `34f6e5232`, and never changes. Compare against it to see everything
   Engawa changed: `git diff devel main`.
-- Keep the `org.koitharu.kotatsu` package names. File history and patches from other Kotatsu forks depend on them.
+- The code package is `io.github.sanketdebnath.engawa`. Until 25 December 2026 it was Kotatsu's `org.koitharu.kotatsu`.
+  One commit renamed it and changed nothing else, so `git log --follow` and `git blame -M` still reach the old history.
+  Only `org.koitharu.kotatsu.parsers` stays, because it is the parser library.
+- Patches from other Kotatsu forks need the new names before they apply. Parts that no longer fit land in `.rej` files.
+  Do not use `git apply -3`, it looks for the old file versions and fails:
+
+  ```sh
+  sed -E 's#org/koitharu/kotatsu/#io/github/sanketdebnath/engawa/#g; s#org\.koitharu\.kotatsu\.parsers#PARSERS#g; s#org\.koitharu\.kotatsu#io.github.sanketdebnath.engawa#g; s#PARSERS#org.koitharu.kotatsu.parsers#g' fork.patch | git apply --reject
+  ```
+
 - Anything the user or a server sees uses the Engawa name and the `io.github.sanketdebnath.engawa` application ID.
 - Keep `LICENSE` and existing copyright notices. When you take code from another fork, check that its license is
   compatible with GPLv3 and name the source in the commit message.
