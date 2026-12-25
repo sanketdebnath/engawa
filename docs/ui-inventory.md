@@ -61,7 +61,7 @@ On 2026-12-25 every screen was compared a second time, including the pages with 
 | New chapter notification | Done | "Mark as read" only moves the place of a reader who had nothing else left |
 | Suggestions, Bookmarks, Updated | Done | |
 | Recent and shelf widgets, their setup | Done | Both were placed on a home screen. Without a background they show only covers |
-| Tablet | Done | History, Explore, Details and settings |
+| Tablet | Partly | Only History has a board. History, Explore, Details and settings have wide layouts. Seen on 2026-12-25: buttons on empty pages stretch across the window, and an empty details pane stands beside an empty list. Most other screens were not checked at this size |
 | Short messages at the bottom | Done | Not on a board. Round like the other groups, with the action in the colour of the text |
 | Launcher icon, start screen | Placeholder | No board draws an icon. The owner designs it, two cards of the Deck stand in until then |
 

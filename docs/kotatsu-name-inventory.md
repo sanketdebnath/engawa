@@ -8,10 +8,12 @@ Update this list with every rename.
 
 - **Done:** the code package, now `io.github.sanketdebnath.engawa`, with the namespace, the application class, the intent actions and the keep rules. Backups, cookies, settings and the database hold no class names, so they are unaffected. Home screen widgets placed with an earlier build have to be placed again. No version was published before the change.
 - **Done earlier:** the launcher icon and the start screen, the English app text, the Gradle project name, and the two Portuguese strings that held a Weblate link. `engawa://` opens manga, the About page and the sync settings, and Engawa creates only `engawa://` links. `kotatsu://` links keep working.
-- **Next:** 235 matches in the translations, theme and style names, store screenshots.
-- **Stays until Engawa has its own registration:** the tracker client IDs, their `kotatsu://` redirects, the Discord application and the Shikimori user agent. Shikimori expects the user agent to be the name of the registered application, so it changes together with the client ID.
-- **Stays until there is a replacement:** the sync server, the `kotatsu.app` share links, and the Telegram bot with its name in the text.
-- **Stays:** licence and credits, `kotatsu-db`, `.bk.zip`, `app.kotatsu.parser.PROVIDE_MANGA`, the parser library.
+- **Done on the branch `desktop-start`:** the translations, the theme, style and colour names, and the internal Kitsu links. The database file is now `engawa-db`, and an existing `kotatsu-db` is moved on the first start. The name of the Telegram bot is read from `local.properties` next to its token.
+- **Next:** store screenshots.
+- **Stays until Engawa has its own registration:** the tracker client IDs, the `kotatsu://` redirects of AniList, MyAnimeList and Shikimori, the Discord application and the Shikimori user agent. Shikimori expects the user agent to be the name of the registered application, so it changes together with the client ID.
+- **Stays until there is a replacement:** the sync server and the `kotatsu.app` share links.
+- **Stays until the owner decides:** the parser library and its package. See [architecture and discrepancies](architecture-and-discrepancies.md).
+- **Stays:** licence and credits, `.bk.zip`, `app.kotatsu.parser.PROVIDE_MANGA`.
 
 Secret values were not written into this file. Where a secret is listed, only the location and the kind are given.
 
@@ -126,6 +128,8 @@ Client ids and secrets are listed by location and kind only. Their values are no
 - Credit text in the store descriptions (section 1) and in the About screen (not checked in full).
 
 ## Suggested order of work for a later rename
+
+Written on 2026-12-23. Steps 1, 4, 5 and 7 and the database part of step 3 are done, see the status at the top.
 
 1. Decide the package question first, since CONTRIBUTING line 13 says to keep it. A package rename touches all 1090 files, the manifest, the proguard rules and the namespace.
 2. Before renaming any scheme or redirect URI, re-register the OAuth apps at AniList, MAL, Shikimori and Kitsu, and keep the `kotatsu` scheme as an alias.
