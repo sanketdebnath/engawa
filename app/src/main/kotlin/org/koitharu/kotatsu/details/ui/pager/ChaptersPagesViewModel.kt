@@ -155,7 +155,7 @@ abstract class ChaptersPagesViewModel(
 		).orEmpty()
 		if (branches.size > 1) {
 			branches.map {
-				val option = ListFilterOption.Branch(titleText = it.first, chaptersCount = it.second.size)
+				val option = ListFilterOption.Branch(name = it.first, chaptersCount = it.second.size)
 				option.toChipModel(isChecked = it.first == branch)
 			}
 		} else {

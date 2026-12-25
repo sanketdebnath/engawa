@@ -15,6 +15,6 @@ class UpdatesListQuickFilter @Inject constructor(
 		favouritesRepository.getMostUpdatedCategories(
 			limit = 4,
 		).map {
-			ListFilterOption.Favorite(it)
+			ListFilterOption.Favorite(categoryId = it.id, title = it.title)
 		}
 }

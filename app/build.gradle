@@ -5,7 +5,6 @@ plugins {
 	id 'com.google.devtools.ksp'
 	id 'kotlin-parcelize'
 	id 'dagger.hilt.android.plugin'
-	id 'androidx.room'
 	id 'org.jetbrains.kotlin.plugin.serialization'
 	id 'org.jetbrains.kotlin.plugin.compose'
 	// enable if needed
@@ -78,7 +77,7 @@ android {
 		}
 	}
 	sourceSets {
-		androidTest.assets.directories.add("$projectDir/schemas".toString())
+		androidTest.assets.directories.add("$rootDir/core/schemas".toString())
 	}
 	compileOptions {
 		coreLibraryDesugaringEnabled = true
@@ -113,14 +112,6 @@ kotlin {
 	}
 }
 
-ksp {
-	arg('room.generateKotlin', 'true')
-}
-
-room {
-	schemaDirectory "$projectDir/schemas"
-}
-
 configurations.configureEach {
 	// Unused by the view binding delegates, and duplicates classes from kotlin-parcelize-runtime
 	exclude group: 'org.jetbrains.kotlin', module: 'kotlin-android-extensions-runtime'
@@ -139,14 +130,7 @@ androidComponents {
 }
 
 dependencies {
-	implementation(libs.manga.parsers) {
-		exclude group: 'org.json', module: 'json'
-	}
-	constraints {
-		implementation(libs.jsoup) {
-			because 'The version the parsers ask for has known vulnerabilities, and it reads untrusted pages'
-		}
-	}
+	implementation project(':core')
 
 	coreLibraryDesugaring libs.desugar.jdk.libs
 	implementation libs.kotlin.stdlib
@@ -193,7 +177,6 @@ dependencies {
 
 	implementation libs.androidx.room.runtime
 	implementation libs.androidx.room.ktx
-	ksp libs.androidx.room.compiler
 
 	implementation libs.okhttp
 	implementation libs.okhttp.tls

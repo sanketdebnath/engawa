@@ -1,0 +1,68 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+	id 'org.jetbrains.kotlin.multiplatform'
+	id 'com.android.kotlin.multiplatform.library'
+	id 'com.google.devtools.ksp'
+	id 'androidx.room'
+}
+
+kotlin {
+	android {
+		namespace = 'org.koitharu.kotatsu.shared'
+		compileSdk {
+			version = release(37) { minorApiLevel = 1 }
+		}
+		minSdk = 24
+		compilerOptions.jvmTarget = JvmTarget.JVM_17
+	}
+	jvm {
+		compilerOptions.jvmTarget = JvmTarget.JVM_17
+	}
+
+	compilerOptions {
+		optIn.addAll(
+			'kotlin.ExperimentalStdlibApi',
+			'kotlinx.coroutines.ExperimentalCoroutinesApi',
+			'kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi',
+			'kotlinx.coroutines.InternalForInheritanceCoroutinesApi',
+			'kotlin.contracts.ExperimentalContracts',
+			'org.koitharu.kotatsu.parsers.InternalParsersApi',
+		)
+		freeCompilerArgs.add('-Xjspecify-annotations=strict')
+	}
+
+	sourceSets {
+		commonMain.dependencies {
+			// Android has its own org.json
+			api project.dependencies.create(libs.manga.parsers.get()) {
+				exclude group: 'org.json', module: 'json'
+			}
+			// The version the parsers ask for has known vulnerabilities, and it reads untrusted pages
+			api libs.jsoup
+			api libs.kotlinx.coroutines.core
+			api libs.okhttp
+			api libs.okio
+			api libs.androidx.room.runtime
+			implementation libs.androidx.annotation
+			implementation libs.androidx.collection
+		}
+		jvmMain.dependencies {
+			implementation libs.json
+			implementation libs.androidx.sqlite.bundled
+		}
+		jvmTest.dependencies {
+			implementation libs.junit
+			implementation libs.kotlinx.coroutines.test
+		}
+	}
+}
+
+room {
+	schemaDirectory "$projectDir/schemas"
+}
+
+dependencies {
+	kspAndroid libs.androidx.room.compiler
+	kspJvm libs.androidx.room.compiler
+}
