@@ -1,0 +1,206 @@
+package io.github.sanketdebnath.engawa.alternatives.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
+import io.github.sanketdebnath.engawa.library.ui.Cover
+import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import org.koitharu.kotatsu.parsers.model.Manga
+import io.github.sanketdebnath.engawa.settings.sources.catalog.SourceScreen
+
+interface AlternativesListener {
+
+	fun onBack()
+
+	fun onOpenDetails(manga: Manga)
+
+	/** Shows everything the source of [manga] finds under the title that is being moved. */
+	fun onSearchInSource(manga: Manga)
+
+	fun onMove(target: Manga)
+
+	fun onSearchMore()
+
+	fun onRetry()
+}
+
+@Composable
+fun AlternativesScreen(manga: Manga, state: AlternativesState, listener: AlternativesListener) {
+	var targetId by rememberSaveable { mutableStateOf<Long?>(null) }
+	SourceScreen(title = stringResource(R.string.move_title), onBack = listener::onBack) {
+		if (state.isMoving) {
+			Moving()
+			return@SourceScreen
+		}
+		val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+		LazyColumn(
+			modifier = Modifier.fillMaxSize(),
+			contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 24.dp),
+			verticalArrangement = Arrangement.spacedBy(22.dp),
+		) {
+			item(key = "manga") {
+				MovedManga(manga, state.current?.mangaModel?.title ?: manga.title, state.current?.mangaModel?.coverUrl)
+			}
+			state.current?.let { current ->
+				item(key = "current") { CurrentSource(current, state.longest(), state.place) }
+			}
+			items(state.results, key = { it.manga.id }, contentType = { "result" }) { item ->
+				AlternativeCard(
+					item = item,
+					longest = state.longest(),
+					readChapters = state.current?.readChapters() ?: 0f,
+					place = state.place,
+					movedTitle = state.current?.mangaModel?.title ?: manga.title,
+					listener = listener,
+					onMoveClick = { targetId = item.manga.id },
+				)
+			}
+			footer(state, listener)
+		}
+	}
+	val target = state.results.find { it.manga.id == targetId }
+	if (target != null && !state.isMoving) {
+		MoveDialog(
+			manga = manga,
+			target = target,
+			place = state.place,
+			onConfirm = {
+				targetId = null
+				listener.onMove(target.manga)
+			},
+			onDismiss = { targetId = null },
+		)
+	}
+}
+
+private fun AlternativesState.longest(): Int =
+	maxOf(current?.chaptersCount ?: 0, results.maxOfOrNull { it.chaptersCount } ?: 0)
+
+private fun LazyListScope.footer(state: AlternativesState, listener: AlternativesListener) {
+	if (state.isLoading) {
+		item(key = "loading") {
+			Column(
+				modifier = Modifier
+					.fillMaxWidth()
+					.padding(vertical = 24.dp),
+				horizontalAlignment = Alignment.CenterHorizontally,
+				verticalArrangement = Arrangement.spacedBy(12.dp),
+			) {
+				LoadingMark()
+				Text(
+					text = stringResource(R.string.move_looking),
+					style = MaterialTheme.typography.bodyLarge,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
+		}
+		return
+	}
+	if (state.results.isEmpty()) {
+		item(key = "empty") {
+			Column(
+				modifier = Modifier
+					.fillMaxWidth()
+					.padding(vertical = 24.dp),
+				horizontalAlignment = Alignment.CenterHorizontally,
+				verticalArrangement = Arrangement.spacedBy(6.dp),
+			) {
+				Text(stringResource(R.string.nothing_found), style = MaterialTheme.typography.headlineSmall)
+				Text(
+					text = stringResource(R.string.move_nothing_hint),
+					style = MaterialTheme.typography.bodyLarge,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+					textAlign = TextAlign.Center,
+				)
+			}
+		}
+		item(key = "retry") {
+			TonalButton(
+				title = stringResource(R.string.try_again),
+				onClick = listener::onRetry,
+				modifier = Modifier.fillMaxWidth(),
+				icon = R.drawable.ic_retry,
+			)
+		}
+	}
+	if (state.canSearchMore) {
+		item(key = "more") {
+			TonalButton(
+				title = stringResource(R.string.move_search_more),
+				onClick = listener::onSearchMore,
+				modifier = Modifier.fillMaxWidth(),
+				icon = R.drawable.ic_search,
+			)
+		}
+	}
+}
+
+@Composable
+private fun Moving() {
+	Column(
+		modifier = Modifier.fillMaxSize(),
+		horizontalAlignment = Alignment.CenterHorizontally,
+		verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+	) {
+		LoadingMark()
+		Text(stringResource(R.string.move_moving), style = MaterialTheme.typography.titleMedium)
+	}
+}
+
+@Composable
+private fun MovedManga(manga: Manga, title: String, coverUrl: String?) {
+	Row(
+		horizontalArrangement = Arrangement.spacedBy(18.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		Cover(
+			manga = manga,
+			coverUrl = coverUrl ?: manga.coverUrl,
+			modifier = Modifier
+				.size(104.dp, 149.dp)
+				.clip(RoundedCornerShape(26.dp)),
+		)
+		Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+			Text(
+				text = title,
+				style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 28.sp),
+				maxLines = 4,
+				overflow = TextOverflow.Ellipsis,
+			)
+			Text(
+				text = stringResource(R.string.move_comes_along),
+				style = MaterialTheme.typography.bodyMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+		}
+	}
+}

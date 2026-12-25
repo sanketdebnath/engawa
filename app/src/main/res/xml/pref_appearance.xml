@@ -24,7 +24,7 @@
         android:summary="@string/glass_summary"
         android:title="@string/glass" />
 
-    <org.koitharu.kotatsu.settings.utils.ActivityListPreference
+    <io.github.sanketdebnath.engawa.settings.utils.ActivityListPreference
         android:key="app_locale"
         android:title="@string/language" />
 

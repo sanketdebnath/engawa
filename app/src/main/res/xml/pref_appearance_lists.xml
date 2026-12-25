@@ -10,7 +10,7 @@
         android:title="@string/list_mode"
         app:useSimpleSummaryProvider="true" />
 
-    <org.koitharu.kotatsu.settings.utils.SliderPreference
+    <io.github.sanketdebnath.engawa.settings.utils.SliderPreference
         android:key="grid_size"
         android:stepSize="5"
         android:title="@string/appearance_cover_size"
