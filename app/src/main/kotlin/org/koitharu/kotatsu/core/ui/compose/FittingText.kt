@@ -55,8 +55,9 @@ private data class WholeWords(
 			.takeWhile { it > smallest.value }
 			.map { it.sp }
 			.firstOrNull { size -> performLayout(constraints, text, size).isWhole(lineBreaks) }
-			// With a small text size on the phone, the floor can lie above the usual size
-			?: minOf(smallest.value, largest.value).sp
+			// With a small text size on the phone, the floor can lie above the usual size. A word that is split at every
+			// size gains nothing from being small as well.
+			?: if (mayBeCut) largest else minOf(smallest.value, largest.value).sp
 	}
 
 	private fun TextLayoutResult.isWhole(lineBreaks: BreakIterator): Boolean =

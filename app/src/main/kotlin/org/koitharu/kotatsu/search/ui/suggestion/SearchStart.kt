@@ -43,6 +43,7 @@ import org.koitharu.kotatsu.search.ui.suggestion.model.SearchContent
 
 private const val COVER_TILT = 9f
 private const val MIN_COLUMNS = 2
+private const val LONG_WORD_LETTERS = 9
 private val TileWidth = 170.dp
 
 /** Fixed colours from the design. White text is readable on each of them. */
@@ -115,6 +116,8 @@ fun SearchStart(
 
 @Composable
 private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onClick: () -> Unit) {
+	// Beside the cover such a word would be split, so it gets the full width and the cover sits below it
+	val hasLongWord = tile.tag.title.split(' ').any { it.length > LONG_WORD_LETTERS }
 	PressableSurface(
 		onClick = onClick,
 		corners = Corners(28.dp),
@@ -130,7 +133,7 @@ private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onClick: () -> Un
 						manga = tile.cover,
 						coverUrl = tile.cover.coverUrl,
 						modifier = Modifier
-							.offset(x = (-2).dp, y = 30.dp)
+							.offset(x = (-2).dp, y = if (hasLongWord) 54.dp else 30.dp)
 							.rotate(COVER_TILT)
 							.size(72.dp, 103.dp)
 							.clip(RoundedCornerShape(14.dp)),
@@ -150,7 +153,7 @@ private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onClick: () -> Un
 					start = 16.dp,
 					top = 14.dp,
 					bottom = 14.dp,
-					end = if (tile.cover != null) 80.dp else 16.dp,
+					end = if (tile.cover != null && !hasLongWord) 80.dp else 16.dp,
 				),
 				autoSize = shrinkToFit(MaterialTheme.typography.titleSmall),
 				style = MaterialTheme.typography.titleSmall,

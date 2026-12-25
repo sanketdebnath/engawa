@@ -29,12 +29,15 @@ class DialogErrorObserver(
 		if (canResolve(value)) {
 			val title = context.getString(ExceptionResolver.getResolveStringId(value))
 			actions += DialogAction(title, isPrimary = true) { resolve(value) }
-		} else if (value is ParseException) {
+		} else {
 			val router = router()
-			if (router != null && value.isSerializable()) {
-				actions += DialogAction(context.getString(R.string.details), isPrimary = true) {
+			if (value is ParseException && router != null && value.isSerializable()) {
+				actions += DialogAction(context.getString(R.string.details), isPrimary = onResolved == null) {
 					router.showErrorDialog(value)
 				}
+			}
+			if (onResolved != null) {
+				actions += DialogAction(context.getString(R.string.try_again), isPrimary = true) { onResolved.accept(true) }
 			}
 		}
 		context.showDialog(

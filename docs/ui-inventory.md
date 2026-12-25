@@ -29,7 +29,7 @@ On 2026-12-25 every screen was compared a second time, including the pages with 
 | Backup, back up by itself, restore | Done | Six intervals. A real backup was saved and brought back |
 | Suggestions | Done | |
 | Discord | Done | "Watching", because that is what Discord shows. A key can also be typed in |
-| Sign-ins for sync, Kitsu and Discord | Done | Not used with real accounts. The sync server is changed in a sheet |
+| Sign-ins for sync, Kitsu and Discord | Done | Not used with real accounts. The sync server is changed in a sheet. Progress is sent "as you read", not "when you finish a chapter", because trackers get the chapter when it is opened |
 | About | Done | |
 | Update | Done, sample data | |
 | What is new | Done | Says that notes will appear, until a version is released |
@@ -41,9 +41,9 @@ On 2026-12-25 every screen was compared a second time, including the pages with 
 | History, Favourites, On device, Feed | Done | With their empty states and the number of manga in each category |
 | Covers that are slow or cannot be loaded | Done | A plain jacket in the colour of the source with the title, and a retry button on large covers. Not on a board, asked for by the owner |
 | Turning card, Details, its menu, genre sheet | Done | Files of a saved manga can be deleted from the menu |
-| Reader, its options, chapter end, page error, loading | Done | Offline pages load by themselves once there is a connection. Strips have a slider instead of small pages. "Rotate" shows only while the phone does not rotate by itself |
+| Reader, its options, chapter end, page error, loading | Done | Offline pages load by themselves once there is a connection. When the whole chapter cannot be opened, a dialog offers "Try again". Strips have a slider instead of small pages. "Rotate" shows only while the phone does not rotate by itself |
 | Two pages, reader on its side | Done | The buttons lie in a row at the top and the page slider stays, both in one slim line. The board has a column and no slider |
-| Explore | Done | The cards for a broken source and for a website check were only seen with sample data |
+| Explore | Done | The cards for a broken source and for a website check were only seen with sample data. In search results both were seen with real sources |
 | Source list, not answering, not added yet, offline | Done | Technical messages of a source are put in plain words. "Find the same manga elsewhere" shows only after a search, because it needs a title. All manga of a source can be moved from its card |
 | Search, filter, genres, list options | Done | Genre tiles show two covers where the library has them, else a letter |
 | Add sources, languages, look inside a source | Done | Languages keep their order, yours first, and are not sorted by count |
@@ -54,9 +54,9 @@ On 2026-12-25 every screen was compared a second time, including the pages with 
 | Categories, category editor, Keep it in | Done | The editor is a full screen instead of a sheet |
 | Edit details, cover viewer, share, import, page picker | Done | |
 | Error details | Done | A sheet instead of a dialog, because it can offer an update |
-| Browser, source sign-in, website check | Done | A real website check was not met |
-| Author sheet, "More like this" as a list, colour correction | Done | Looked at on 2026-12-25 for the design only, not put next to a board |
-| Settings of one source | Done | Looked at for the design only, not put next to a board. Uses the words of the source's card |
+| Browser, source sign-in, website check | Done | Sign-in and check show the address of the page with a lock, and have no button for another browser, because the source would not notice what is done there. A real check opened from a search passed by itself, closed, and the source left the list of those that did not answer |
+| "More like this" as a list, colour correction | Done | The options of the list are behind the arrow next to its title. No reasons under the titles, because sources give none |
+| Author sheet, settings of one source | Done, no board | No board draws them. The sheet was compared with the genre sheet, the settings with the options of Explore |
 | Selection, welcome | Done | Welcome has no covers, because there are none at the first start |
 | New chapter notification | Done | "Mark as read" only moves the place of a reader who had nothing else left |
 | Suggestions, Bookmarks, Updated | Done | |
@@ -79,13 +79,22 @@ A second critique on 2026-12-25 gave 35 of 40. Its issues are fixed too and were
 - The navigation bar shows the name of the open section at every text size.
 - Chips, genres and related covers run to the edge of the screen, and covers fade out behind the buttons of Android.
 
+A third critique on the same day looked at more screens, among them slow and blocked websites. The app earned 33 of 40 as found and 35 after the fixes. Its issues are fixed and were looked at again:
+
+- A chapter that took too long to open could only be closed. It can be tried again now.
+- Long words, mostly in Russian titles, were split on covers without a picture and on genre tiles. They stay whole now.
+- A website check was still called a captcha in search results and notifications. The button says "Open" instead of "Solve".
+- "Clear all" stood lower than the title next to it, and "Yellowish background" carried its explanation in brackets.
+
+Two remarks stay as they are, because the approved boards draw it that way: the navigation bar names only the open section, and a page shows a loading mark for up to ten seconds before the app says that the website is slow.
+
 ## Still Android views, on purpose
 
 The old page engine stays behind a switch until the owner has confirmed the new one on a real phone. Widgets, the browser and the web sign-ins cannot be Compose.
 
 ## Not checked yet
 
-Real sign-ins to trackers, Kitsu, sync and Discord, a real website check, notification sounds and widgets below Android 8, and smoothness on a real phone.
+Real sign-ins to trackers, Kitsu, sync and Discord, a website check that has to be solved by hand, the notification about one, notification sounds and widgets below Android 8, and smoothness on a real phone.
 
 ## Open decisions
 
