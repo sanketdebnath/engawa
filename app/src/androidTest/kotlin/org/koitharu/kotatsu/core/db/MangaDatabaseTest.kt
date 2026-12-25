@@ -1,8 +1,10 @@
 package org.koitharu.kotatsu.core.db
 
+import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -30,15 +32,14 @@ class MangaDatabaseTest {
 	}
 
 	@Test
-	fun prePopulate() {
-		val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
-		helper.createDatabase(TEST_DB, DATABASE_VERSION).use {
-			DatabasePrePopulateCallback(resources).onCreate(it)
+	fun prePopulate() = runTest {
+		val database = Room.inMemoryDatabaseBuilder<MangaDatabase>(InstrumentationRegistry.getInstrumentation().targetContext)
+			.addCallback(DatabasePrePopulateCallback("Read later"))
+			.build()
+		try {
+			assertEquals("Read later", database.getFavouriteCategoriesDao().findAll().single().title)
+		} finally {
+			database.close()
 		}
-	}
-
-	private companion object {
-
-		const val TEST_DB = "test-db"
 	}
 }

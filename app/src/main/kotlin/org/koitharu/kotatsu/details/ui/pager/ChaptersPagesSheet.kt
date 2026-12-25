@@ -240,7 +240,7 @@ class ChaptersPagesSheet : ComposeSheet() {
 						},
 						onClick = { option ->
 							if (option is ListFilterOption.Branch) {
-								viewModel.setSelectedBranch(option.titleText)
+								viewModel.setSelectedBranch(option.name)
 							}
 						},
 					)

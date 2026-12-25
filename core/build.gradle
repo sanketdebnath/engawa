@@ -3,6 +3,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
 	id 'org.jetbrains.kotlin.multiplatform'
 	id 'com.android.kotlin.multiplatform.library'
+	id 'com.google.devtools.ksp'
+	id 'androidx.room'
 }
 
 kotlin {
@@ -41,15 +43,26 @@ kotlin {
 			api libs.kotlinx.coroutines.core
 			api libs.okhttp
 			api libs.okio
+			api libs.androidx.room.runtime
 			implementation libs.androidx.annotation
 			implementation libs.androidx.collection
 		}
-		commonTest.dependencies {
+		jvmMain.dependencies {
+			implementation libs.json
+			implementation libs.androidx.sqlite.bundled
+		}
+		jvmTest.dependencies {
 			implementation libs.junit
 			implementation libs.kotlinx.coroutines.test
 		}
-		jvmMain.dependencies {
-			implementation libs.json
-		}
 	}
+}
+
+room {
+	schemaDirectory "$projectDir/schemas"
+}
+
+dependencies {
+	kspAndroid libs.androidx.room.compiler
+	kspJvm libs.androidx.room.compiler
 }
