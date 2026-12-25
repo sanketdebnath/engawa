@@ -165,8 +165,8 @@
     <string name="tap_to_try_again">Tap to try again</string>
     <string name="reader_mode_hint">Remembered for this manga</string>
     <string name="silent">Silent</string>
-    <string name="captcha_required">CAPTCHA required</string>
-    <string name="captcha_solve">Solve</string>
+    <string name="captcha_required">Website check needed</string>
+    <string name="captcha_solve">Open</string>
     <string name="clear_cookies">Clear cookies</string>
     <string name="cookies_cleared">All cookies were removed</string>
     <string name="clear_feed">Clear feed</string>
@@ -422,7 +422,7 @@
     <string name="proxy">Proxy</string>
     <string name="invalid_value_message">Invalid value</string>
     <string name="kitsu" translatable="false">Kitsu</string>
-    <string name="email_password_enter_hint">Engawa sends your progress to Kitsu as you read.</string>
+    <string name="email_password_enter_hint">Engawa sends your progress when you finish a chapter.</string>
     <string name="downloaded">Downloaded</string>
     <string name="images_proxy_title">Smaller images through a service</string>
     <string name="images_procy_description">Use the wsrv.nl service to reduce traffic usage and speed up image loading if possible</string>
@@ -470,7 +470,7 @@
     <string name="progress">Progress</string>
     <string name="order_added">Added</string>
     <string name="show">Show</string>
-    <string name="captcha_required_summary">%s requires a captcha to be resolved to work properly</string>
+    <string name="captcha_required_summary">%s needs a website check</string>
     <string name="languages">Languages</string>
     <string name="unknown">Unknown</string>
     <string name="in_progress">In progress</string>
@@ -791,7 +791,7 @@
     <string name="handle_links">Open manga links in Engawa</string>
     <string name="handle_links_summary">From your browser and other apps. Android may ask you to allow it in its settings</string>
     <string name="email">Email</string>
-    <string name="captcha_required_message">This source requires solving a captcha to continue</string>
+    <string name="captcha_required_message">The website wants to check that you are a person</string>
     <string name="author">Author</string>
     <string name="rating">Rating</string>
     <string name="source">Source</string>
@@ -874,7 +874,8 @@
     <string name="reader_multitask_summary">Each one appears in recent apps</string>
     <string name="theme_name_itsuka">Itsuka</string>
     <string name="theme_name_totoro">Totoro</string>
-    <string name="book_effect">Yellowish background (blue filter)</string>
+    <string name="book_effect">Yellowish background</string>
+    <string name="book_effect_summary">Blue light filter</string>
     <string name="local_storage_cleanup">Local storage cleanup</string>
     <string name="packup_creation_failed">Failed to create backup</string>
     <string name="main_screen">Main screen</string>

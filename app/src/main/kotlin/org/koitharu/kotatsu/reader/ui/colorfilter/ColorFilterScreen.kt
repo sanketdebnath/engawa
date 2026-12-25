@@ -288,6 +288,7 @@ private fun Options(
 				isChecked = current.isBookBackground,
 				corners = Corners.column(0, 3, 26.dp),
 				onChange = viewModel::setBookEffect,
+				support = stringResource(R.string.book_effect_summary),
 				isEnabled = isEnabled,
 				color = rowColor,
 			)

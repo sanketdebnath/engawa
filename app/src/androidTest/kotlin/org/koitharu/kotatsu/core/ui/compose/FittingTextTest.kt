@@ -41,6 +41,12 @@ class FittingTextTest {
 		assertTrue(layout.isLineEllipsized(1))
 	}
 
+	@Test
+	fun wordTooLongForAnySizeKeepsTheUsualSize() {
+		val layout = layoutOf("Donaudampfschifffahrtsgesellschaft") { keepWordsWhole(style) }
+		assertEquals(style.fontSize, layout.layoutInput.style.fontSize)
+	}
+
 	private fun layoutOf(text: String, autoSize: @Composable () -> TextAutoSize): TextLayoutResult {
 		lateinit var result: TextLayoutResult
 		compose.setContent {

@@ -57,8 +57,8 @@ internal fun LazyListScope.recentQueryRows(
 		return
 	}
 	item(key = "recentTitle") {
-		Row(verticalAlignment = Alignment.Bottom) {
-			ListSectionTitle(stringResource(R.string.recent_queries), Modifier.weight(1f))
+		Row(verticalAlignment = Alignment.CenterVertically) {
+			SectionTitle(stringResource(R.string.recent_queries), Modifier.weight(1f))
 			PressableSurface(onClick = onClear, corners = Corners(24.dp), color = Color.Transparent) {
 				Box(
 					modifier = Modifier

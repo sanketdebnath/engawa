@@ -42,6 +42,7 @@ import coil3.request.ImageRequest
 import kotlinx.coroutines.delay
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.LocalCoverLoader
+import org.koitharu.kotatsu.core.ui.compose.keepWordsWhole
 
 private val TitleMinWidth = 84.dp
 private val LargeMinWidth = 200.dp
@@ -129,11 +130,13 @@ internal fun CoverJacket(
 			.align(Alignment.BottomEnd)
 			.offset(x = width * 0.1f, y = width * 0.22f),
 	)
+	val style = (if (isLarge) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleSmall)
+		.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
 	Text(
 		text = title,
 		modifier = Modifier.padding(if (isLarge) 26.dp else 12.dp),
-		style = (if (isLarge) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleSmall)
-			.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
+		autoSize = keepWordsWhole(style),
+		style = style,
 		color = Color.White,
 		maxLines = if (isLarge) 6 else 4,
 		overflow = TextOverflow.Ellipsis,
