@@ -85,8 +85,9 @@ A third critique on the same day looked at more screens, among them slow and blo
 - Long words, mostly in Russian titles, were split on covers without a picture and on genre tiles. They stay whole now.
 - A website check was still called a captcha in search results and notifications. The button says "Open" instead of "Solve".
 - "Clear all" stood lower than the title next to it, and "Yellowish background" carried its explanation in brackets.
+- A chapter could load for ten seconds before anything was said. After four seconds the reader now says that it takes longer than usual.
 
-Two remarks stay as they are, because the approved boards draw it that way: the navigation bar names only the open section, and a page shows a loading mark for up to ten seconds before the app says that the website is slow.
+One remark stays as it is, because the approved boards draw it that way: the navigation bar names only the open section. TalkBack reads the names of all of them.
 
 ## Still Android views, on purpose
 

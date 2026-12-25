@@ -14,6 +14,7 @@
 	<string name="reader_colors_after">After</string>
 	<string name="reader_page_failed">Page %1$d did not load</string>
 	<string name="reader_page_offline">You are offline. It loads by itself when you are back, and pages you have seen still work.</string>
+	<string name="reader_loading_slow">This takes longer than usual</string>
 	<string name="error_website_slow">The website took too long to answer.</string>
 	<string name="reader_preview_failed">This page did not load</string>
 	<string name="mark_as_read">Mark as read</string>

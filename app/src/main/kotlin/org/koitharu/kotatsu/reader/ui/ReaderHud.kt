@@ -27,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +42,9 @@ import org.koitharu.kotatsu.core.ui.compose.GLASS_FILL_OVER_PAGES
 import org.koitharu.kotatsu.core.ui.compose.GlassSurface
 import org.koitharu.kotatsu.core.ui.compose.LocalGlassFill
 import org.koitharu.kotatsu.databinding.ActivityReaderBinding
+
+/** A website has ten seconds to answer, so this comes well before the error. */
+private const val SLOW_LOADING_MILLIS = 4_000L
 
 /** The message and the first loading, which the activity decides on. */
 class ReaderHudState {
@@ -153,6 +159,11 @@ private fun ReaderToast(state: ReaderHudState) {
 @Composable
 private fun FirstLoading(isShown: Boolean) {
 	val colors = MaterialTheme.colorScheme
+	var isSlow by remember(isShown) { mutableStateOf(false) }
+	LaunchedEffect(isShown) {
+		delay(SLOW_LOADING_MILLIS)
+		isSlow = isShown
+	}
 	AnimatedVisibility(isShown, enter = fadeIn(), exit = fadeOut()) {
 		Box(
 			Modifier
@@ -174,6 +185,14 @@ private fun FirstLoading(isShown: Boolean) {
 					color = colors.onSurface,
 					style = MaterialTheme.typography.titleSmall,
 				)
+				if (isSlow) {
+					Text(
+						text = stringResource(R.string.reader_loading_slow),
+						modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+						color = colors.onSurfaceVariant,
+						style = MaterialTheme.typography.bodyMedium,
+					)
+				}
 			}
 		}
 	}
