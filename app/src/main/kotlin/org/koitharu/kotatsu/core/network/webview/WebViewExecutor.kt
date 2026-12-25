@@ -12,7 +12,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koitharu.kotatsu.core.exceptions.CloudFlareException
 import org.koitharu.kotatsu.core.network.CommonHeaders
 import org.koitharu.kotatsu.core.network.cookies.MutableCookieJar
@@ -80,7 +80,8 @@ class WebViewExecutor @Inject constructor(
 					exception.source.getUserAgent()?.let {
 						webView.settings.userAgentString = it
 					}
-					withTimeout(timeout) {
+					// The exception of withTimeout counts as a cancellation and would stop the caller too
+					withTimeoutOrNull(timeout) {
 						suspendCancellableCoroutine { cont ->
 							webView.webViewClient = CaptchaContinuationClient(
 								cookieJar = cookieJar,
@@ -89,7 +90,7 @@ class WebViewExecutor @Inject constructor(
 							)
 							webView.loadUrl(exception.url)
 						}
-					}
+					} != null
 				} finally {
 					webView.reset()
 				}
@@ -97,7 +98,7 @@ class WebViewExecutor @Inject constructor(
 		}.onFailure { e ->
 			exception.addSuppressed(e)
 			e.printStackTraceDebug()
-		}.isSuccess
+		}.getOrDefault(false)
 	}
 
 	private suspend fun obtainWebView(): WebView {

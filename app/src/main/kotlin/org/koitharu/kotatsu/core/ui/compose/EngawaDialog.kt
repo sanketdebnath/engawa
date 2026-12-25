@@ -53,7 +53,14 @@ fun EngawaDialog(
 				Box(Modifier.weight(1f, fill = false)) {
 					// Cursors and field outlines are ink, orange is kept for the confirm button
 					val colors = MaterialTheme.colorScheme
-					MaterialTheme(colorScheme = colors.copy(primary = colors.onSurface), content = content)
+					MaterialTheme(
+						colorScheme = colors.copy(
+							primary = colors.onSurface,
+							// The dialog itself has this colour, so choices would have no visible edge
+							surfaceContainerHigh = colors.surfaceContainerHighest,
+						),
+						content = content,
+					)
 				}
 				FlowRow(
 					modifier = Modifier.align(Alignment.End),

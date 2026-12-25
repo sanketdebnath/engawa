@@ -4,15 +4,27 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -25,10 +37,16 @@ import org.koitharu.kotatsu.core.parser.EmptyMangaRepository
 import org.koitharu.kotatsu.core.parser.ParserMangaRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.SourceSettings
+import org.koitharu.kotatsu.core.ui.compose.ActionRow
+import org.koitharu.kotatsu.core.ui.compose.Corners
+import org.koitharu.kotatsu.core.ui.compose.PressableSurface
 import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.withArgs
+import org.koitharu.kotatsu.explore.ui.SourceMark
+import org.koitharu.kotatsu.explore.ui.cardColor
+import org.koitharu.kotatsu.parsers.config.ConfigKey
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.settings.compose.DisabledRow
 import org.koitharu.kotatsu.settings.compose.LinkRow
@@ -77,25 +95,28 @@ class SourceSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 		val parser = repository as? ParserMangaRepository
 		val isValidSource = repository !is EmptyMangaRepository
 		val isAllEnabled = settingOf(AppSettings.KEY_SOURCES_ENABLED_ALL) { isAllSourcesEnabled }
+		WebsiteCard()
 		if (isValidSource && !isAllEnabled) {
 			EnableGroup()
 		}
 		if (parser != null) {
-			val keys = remember(parser) { parser.getConfigKeys().filter(::isShownConfigKey) }
-			SettingsGroup(null) {
-				keys.forEach { key -> row { corners -> ConfigKeyRow(key, sourcePrefs, corners) } }
+			val (contentKeys, websiteKeys) = remember(parser) {
+				parser.getConfigKeys().filter(::isShownConfigKey).partition(::isContentKey)
 			}
+			KeyGroup(stringResource(R.string.details_website), websiteKeys)
+			KeyGroup(stringResource(R.string.chapters), contentKeys)
 			AccountGroup(parser)
 		}
-		SettingsGroup(null) {
+		SettingsGroup(stringResource(R.string.source_trouble)) {
 			row { corners ->
 				SourceSwitchRow(
-					title = stringResource(R.string.disable_captcha_notifications),
-					support = stringResource(R.string.disable_captcha_notifications_summary),
+					title = stringResource(R.string.source_check_alerts),
+					support = stringResource(R.string.source_check_alerts_hint),
 					key = SourceSettings.KEY_NO_CAPTCHA,
 					defaultValue = false,
 					prefs = sourcePrefs,
 					corners = corners,
+					isInverted = true,
 				)
 			}
 			if (isValidSource) {
@@ -111,7 +132,6 @@ class SourceSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 				}
 			}
 		}
-		BrowserGroup()
 		if (!isValidSource) {
 			Text(
 				text = stringResource(R.string.unsupported_source),
@@ -144,7 +164,7 @@ class SourceSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 		val isAuthorized by viewModel.isAuthorized.collectAsStateWithLifecycle()
 		val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 		val username by viewModel.username.collectAsStateWithLifecycle()
-		SettingsGroup(null) {
+		SettingsGroup(stringResource(R.string.source_account)) {
 			if (hasAuth) {
 				row { corners ->
 					val modifier = Modifier.setting(KEY_AUTH)
@@ -164,38 +184,66 @@ class SourceSettingsFragment : SettingsPageFragment(R.string.remote_sources) {
 				}
 			}
 			row { corners ->
-				LinkRow(
+				ActionRow(
 					title = stringResource(R.string.clear_cookies),
 					corners = corners,
 					onClick = viewModel::clearCookies,
 					modifier = Modifier.setting(AppSettings.KEY_COOKIES_CLEAR),
 					support = stringResource(R.string.clear_source_cookies_summary),
+					color = MaterialTheme.colorScheme.surfaceContainerLow,
 				)
 			}
 		}
 	}
 
 	@Composable
-	private fun BrowserGroup() {
+	private fun KeyGroup(title: String, keys: List<ConfigKey<*>>) {
+		if (keys.isEmpty()) {
+			return
+		}
+		SettingsGroup(title) {
+			keys.forEach { key -> row { corners -> ConfigKeyRow(key, sourcePrefs, corners) } }
+		}
+	}
+
+	@Composable
+	private fun WebsiteCard() {
 		val url by viewModel.browserUrl.collectAsStateWithLifecycle()
 		val browserUrl = url ?: return
 		val context = LocalContext.current
-		SettingsGroup(null) {
-			row { corners ->
-				LinkRow(
-					title = stringResource(R.string.open_in_browser),
-					corners = corners,
-					onClick = {
-						router.openBrowser(
-							url = browserUrl,
-							source = viewModel.source,
-							title = viewModel.source.getTitle(context),
-						)
-					},
-					modifier = Modifier.setting(AppSettings.KEY_OPEN_BROWSER),
-					support = browserUrl,
-					icon = R.drawable.ic_open_external,
+		val source = viewModel.source
+		val color = source.cardColor()
+		PressableSurface(
+			onClick = {
+				router.openBrowser(url = browserUrl, source = source, title = source.getTitle(context))
+			},
+			corners = Corners(32.dp),
+			color = color,
+			modifier = Modifier
+				.fillMaxWidth()
+				.setting(AppSettings.KEY_OPEN_BROWSER),
+			contentColor = Color.White,
+		) {
+			Row(
+				modifier = Modifier.padding(18.dp),
+				horizontalArrangement = Arrangement.spacedBy(14.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				SourceMark(
+					source = source,
+					size = 56.dp,
+					modifier = Modifier.clearAndSetSemantics { },
+					background = Color.White,
+					textColor = color,
 				)
+				Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+					Text(
+						text = stringResource(R.string.source_website),
+						style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
+					)
+					Text(browserUrl.substringAfter("://"), style = MaterialTheme.typography.bodyMedium)
+				}
+				Icon(painterResource(R.drawable.ic_open_external), contentDescription = null)
 			}
 		}
 	}

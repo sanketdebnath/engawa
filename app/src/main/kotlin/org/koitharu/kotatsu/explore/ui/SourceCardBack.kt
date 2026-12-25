@@ -35,6 +35,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.SourceSettings
 import org.koitharu.kotatsu.core.ui.compose.CardTab
@@ -172,6 +173,12 @@ private fun OptionsSide(card: SourceCard, account: SourceAccount?, listener: Sou
 	val sourceSettings = remember(card.source.name) { SourceSettings(context, card.source) }
 	var isSlow by remember(sourceSettings) { mutableStateOf(sourceSettings.isSlowdownEnabled) }
 	var isAlertOn by remember(sourceSettings) { mutableStateOf(!sourceSettings.isCaptchaNotificationsDisabled) }
+	// "More settings" has the same two switches
+	LifecycleResumeEffect(sourceSettings) {
+		isSlow = sourceSettings.isSlowdownEnabled
+		isAlertOn = !sourceSettings.isCaptchaNotificationsDisabled
+		onPauseOrDispose { }
+	}
 	Column(
 		modifier = Modifier
 			.fillMaxSize()

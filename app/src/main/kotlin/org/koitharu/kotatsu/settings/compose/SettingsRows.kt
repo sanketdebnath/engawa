@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,6 +35,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.ActionRow
@@ -214,18 +217,43 @@ fun TextRow(
 			)
 		},
 	) {
-		TextField(
+		DialogTextField(
 			value = text,
 			onValueChange = { text = it },
-			placeholder = hint?.let { { Text(it) } },
-			supportingText = problem?.let { { Text(it) } },
-			isError = problem != null,
-			singleLine = true,
+			placeholder = hint,
+			problem = problem,
 			keyboardOptions = keyboardOptions,
 			visualTransformation = visualTransformation,
 		)
 	}
 }
+
+@Composable
+internal fun DialogTextField(
+	value: String,
+	onValueChange: (String) -> Unit,
+	placeholder: String?,
+	problem: String?,
+	keyboardOptions: KeyboardOptions,
+	visualTransformation: VisualTransformation = VisualTransformation.None,
+) = TextField(
+	value = value,
+	onValueChange = onValueChange,
+	modifier = Modifier.fillMaxWidth(),
+	placeholder = placeholder?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+	supportingText = problem?.let { { Text(it) } },
+	isError = problem != null,
+	singleLine = true,
+	keyboardOptions = keyboardOptions,
+	visualTransformation = visualTransformation,
+	shape = RoundedCornerShape(18.dp),
+	colors = TextFieldDefaults.colors(
+		focusedIndicatorColor = Color.Transparent,
+		unfocusedIndicatorColor = Color.Transparent,
+		errorIndicatorColor = Color.Transparent,
+		cursorColor = MaterialTheme.colorScheme.onSurface,
+	),
+)
 
 /** Saves once the finger is lifted. */
 @Composable

@@ -56,7 +56,7 @@ On 2026-12-25 every screen was compared a second time, including the pages with 
 | Error details | Done | A sheet instead of a dialog, because it can offer an update |
 | Browser, source sign-in, website check | Done | Sign-in and check show the address of the page with a lock, and have no button for another browser, because the source would not notice what is done there. A real check opened from a search passed by itself, closed, and the source left the list of those that did not answer |
 | "More like this" as a list, colour correction | Done | The options of the list are behind the arrow next to its title. No reasons under the titles, because sources give none |
-| Author sheet, settings of one source | Done, no board | No board draws them. The sheet was compared with the genre sheet, the settings with the options of Explore |
+| Author sheet, settings of one source, choice of browser | Matches its board, board not approved yet | The boards were drawn on 2026-12-25, page 9 of the canvas. The app has "Reset" for a changed web address |
 | Selection, welcome | Done | Welcome has no covers, because there are none at the first start |
 | New chapter notification | Done | "Mark as read" only moves the place of a reader who had nothing else left |
 | Suggestions, Bookmarks, Updated | Done | |
@@ -87,7 +87,13 @@ A third critique on the same day looked at more screens, among them slow and blo
 - "Clear all" stood lower than the title next to it, and "Yellowish background" carried its explanation in brackets.
 - A chapter could load for ten seconds before anything was said. After four seconds the reader now says that it takes longer than usual.
 
-One remark stays as it is, because the approved boards draw it that way: the navigation bar names only the open section. TalkBack reads the names of all of them.
+One remark stays as it is, because the approved boards draw it that way: the navigation bar names only the open section. TalkBack reads the names of all of them. Page 9 of the canvas shows a bar with all five names next to it, for the owner to choose.
+
+Drawing the boards that were missing showed more, fixed on the same day:
+
+- The settings of one source had no colour or titles, showed the technical name of a browser, and had a switch that said the opposite of the same one in Explore.
+- Choices in dialogs had the colour of the dialog, so only the chosen one had a visible shape.
+- The notification about a website check never came when the check could not be passed in the background, and the search for new chapters or suggestions stopped with it. It comes now, and was seen for one and for two sources.
 
 ## Still Android views, on purpose
 
@@ -95,11 +101,13 @@ The old page engine stays behind a switch until the owner has confirmed the new 
 
 ## Not checked yet
 
-Real sign-ins to trackers, Kitsu, sync and Discord, a website check that has to be solved by hand, the notification about one, notification sounds and widgets below Android 8, and smoothness on a real phone.
+Real sign-ins to trackers, Kitsu, sync and Discord, a website check that has to be solved by hand, notification sounds and widgets below Android 8, and smoothness on a real phone.
 
 ## Open decisions
 
-These are for the planning phase after the redesign, together with the sync server, the tracker and Discord registrations and the new package name.
+For the redesign itself: the boards on page 9 of the canvas, one name or five in the navigation bar, and the launcher icon.
+
+The others are for the planning phase after the redesign, together with the sync server, the tracker and Discord registrations and the new package name.
 
 - Which five sections the navigation bar shows by default.
 - Whether adult sources should come first in the catalogue. They do now, because the list is alphabetical.

@@ -32,6 +32,7 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 
 private const val SIDE_TILT = 11f
+private const val PAIR_TILT = 7f
 
 /** What to do with a genre or an author: look in the same source, or everywhere. */
 @Composable
@@ -77,6 +78,11 @@ private fun MatchCovers(matches: List<Manga>, source: MangaSource) {
 			.background(source.cardColor()),
 		contentAlignment = Alignment.TopCenter,
 	) {
+		if (matches.size == 2) {
+			MatchCover(matches[1], Modifier.offset((-40).dp, 30.dp).rotate(-PAIR_TILT))
+			MatchCover(matches[0], Modifier.offset(40.dp, 24.dp).rotate(PAIR_TILT))
+			return@Box
+		}
 		matches.getOrNull(1)?.let { MatchCover(it, Modifier.offset((-46).dp, 34.dp).rotate(-SIDE_TILT)) }
 		matches.getOrNull(2)?.let { MatchCover(it, Modifier.offset(46.dp, 34.dp).rotate(SIDE_TILT)) }
 		MatchCover(matches.first(), Modifier.offset(y = 24.dp))
