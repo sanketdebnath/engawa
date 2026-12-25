@@ -41,6 +41,7 @@ import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.details.ui.dialog.SheetSearchField
 import org.koitharu.kotatsu.library.ui.LoadingMark
 import org.koitharu.kotatsu.list.ui.model.LoadingFooter
+import org.koitharu.kotatsu.scrobbling.common.domain.ScrobblerAuthRequiredException
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.ui.selector.model.ScrobblerHint
 
@@ -167,7 +168,10 @@ class ScrobblingSelectorSheet : ComposeSheet() {
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
-			Text(stringResource(hint.textPrimary), style = MaterialTheme.typography.titleMedium)
+			// Being signed out is no error, and the line below already says what to do
+			if (error !is ScrobblerAuthRequiredException) {
+				Text(stringResource(hint.textPrimary), style = MaterialTheme.typography.titleMedium)
+			}
 			Text(
 				text = when {
 					error != null -> error.getDisplayMessage(LocalResources.current)

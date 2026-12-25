@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +33,7 @@ import org.koitharu.kotatsu.core.ui.compose.SwitchRow
 import org.koitharu.kotatsu.parsers.config.ConfigKey
 import org.koitharu.kotatsu.parsers.network.UserAgents
 import org.koitharu.kotatsu.settings.compose.ChoiceRow
+import org.koitharu.kotatsu.settings.compose.DialogTextField
 import org.koitharu.kotatsu.settings.compose.setting
 import org.koitharu.kotatsu.settings.utils.validation.DomainValidator
 
@@ -49,6 +49,10 @@ internal fun isShownConfigKey(key: ConfigKey<*>): Boolean = when (key) {
 	is ConfigKey.InterceptCloudflare -> false
 }
 
+/** Whether [key] changes what the source lists. All others are about reaching its website. */
+internal fun isContentKey(key: ConfigKey<*>): Boolean =
+	key is ConfigKey.ShowSuspiciousContent || key is ConfigKey.SplitByTranslations
+
 /** One setting that the parser of a source defines, stored in the preferences of that source. */
 @Composable
 internal fun ConfigKeyRow(key: ConfigKey<*>, prefs: SharedPreferences, corners: Corners) {
@@ -58,12 +62,12 @@ internal fun ConfigKeyRow(key: ConfigKey<*>, prefs: SharedPreferences, corners: 
 			title = stringResource(R.string.domain),
 			key = key.key,
 			defaultValue = key.defaultValue,
-			presets = key.presetValues.takeIf { it.size > 1 }?.filterNotNull().orEmpty(),
+			presets = key.presetValues.takeIf { it.size > 1 }?.filterNotNull().orEmpty().associateWith { it },
+			placeholder = key.defaultValue,
 			prefs = prefs,
 			corners = corners,
 			modifier = modifier,
 			keyboardType = KeyboardType.Uri,
-			canReset = true,
 			isValid = ::isValidSourceDomain,
 			problem = R.string.invalid_domain_message,
 		)
@@ -72,19 +76,21 @@ internal fun ConfigKeyRow(key: ConfigKey<*>, prefs: SharedPreferences, corners: 
 			title = stringResource(R.string.user_agent),
 			key = key.key,
 			defaultValue = key.defaultValue,
-			presets = listOf(
-				UserAgents.FIREFOX_MOBILE,
-				UserAgents.CHROME_MOBILE,
-				UserAgents.FIREFOX_DESKTOP,
-				UserAgents.CHROME_DESKTOP,
+			presets = mapOf(
+				"" to stringResource(R.string.automatic),
+				UserAgents.FIREFOX_MOBILE to stringResource(R.string.source_browser_firefox_phone),
+				UserAgents.CHROME_MOBILE to stringResource(R.string.source_browser_chrome_phone),
+				UserAgents.FIREFOX_DESKTOP to stringResource(R.string.source_browser_firefox_computer),
+				UserAgents.CHROME_DESKTOP to stringResource(R.string.source_browser_chrome_computer),
 			),
+			placeholder = stringResource(R.string.source_browser_own),
 			prefs = prefs,
 			corners = corners,
 			modifier = modifier,
 			keyboardType = KeyboardType.Text,
-			canReset = false,
 			isValid = ::isValidUserAgent,
 			problem = R.string.invalid_value_message,
+			hint = stringResource(R.string.source_browser_hint),
 		)
 
 		is ConfigKey.ShowSuspiciousContent -> SourceSwitchRow(
@@ -138,15 +144,16 @@ internal fun SourceSwitchRow(
 	defaultValue: Boolean,
 	prefs: SharedPreferences,
 	corners: Corners,
+	isInverted: Boolean = false,
 ) {
-	var isChecked by remember { mutableStateOf(prefs.getBoolean(key, defaultValue)) }
+	var isSet by remember { mutableStateOf(prefs.getBoolean(key, defaultValue)) }
 	SwitchRow(
 		title = title,
-		isChecked = isChecked,
+		isChecked = isSet != isInverted,
 		corners = corners,
 		onChange = {
-			isChecked = it
-			prefs.edit { putBoolean(key, it) }
+			isSet = it != isInverted
+			prefs.edit { putBoolean(key, isSet) }
 		},
 		modifier = Modifier.setting(key),
 		support = support,
@@ -154,20 +161,22 @@ internal fun SourceSwitchRow(
 	)
 }
 
+/** [presets] are the names of values. An empty value stands for the default of the source. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TextConfigRow(
 	title: String,
 	key: String,
 	defaultValue: String,
-	presets: List<String>,
+	presets: Map<String, String>,
+	placeholder: String,
 	prefs: SharedPreferences,
 	corners: Corners,
 	modifier: Modifier,
 	keyboardType: KeyboardType,
-	canReset: Boolean,
 	isValid: (String) -> Boolean,
 	problem: Int,
+	hint: String? = null,
 ) {
 	var value by remember { mutableStateOf(prefs.getString(key, null).orEmpty()) }
 	var isOpen by rememberSaveable { mutableStateOf(false) }
@@ -181,7 +190,7 @@ private fun TextConfigRow(
 		corners = corners,
 		onClick = { isOpen = true },
 		modifier = modifier,
-		support = value.ifEmpty { stringResource(R.string.default_s, defaultValue) },
+		support = presets[value] ?: value.ifEmpty { stringResource(R.string.default_s, defaultValue) },
 		color = MaterialTheme.colorScheme.surfaceContainerLow,
 	)
 	if (!isOpen) {
@@ -193,7 +202,7 @@ private fun TextConfigRow(
 		title = title,
 		onDismiss = { isOpen = false },
 		buttons = {
-			if (canReset) {
+			if (value.isNotEmpty() && "" !in presets) {
 				DialogButton(stringResource(R.string.reset), onClick = { save("") })
 			}
 			DialogButton(stringResource(android.R.string.cancel), onClick = { isOpen = false })
@@ -207,25 +216,26 @@ private fun TextConfigRow(
 	) {
 		Column(
 			modifier = Modifier.verticalScroll(rememberScrollState()),
-			verticalArrangement = Arrangement.spacedBy(10.dp),
+			verticalArrangement = Arrangement.spacedBy(16.dp),
 		) {
-			TextField(
-				value = text,
-				onValueChange = { text = it },
-				placeholder = { Text(defaultValue) },
-				supportingText = problem.takeUnless { isTextValid }?.let { { Text(stringResource(it)) } },
-				isError = !isTextValid,
-				singleLine = true,
-				keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false),
-			)
-			FlowRow(
-				horizontalArrangement = Arrangement.spacedBy(6.dp),
-				verticalArrangement = Arrangement.spacedBy(6.dp),
-			) {
-				presets.forEach { preset ->
-					ChoiceChip(title = preset, isSelected = preset == text, onClick = { text = preset })
+			hint?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+			if (presets.isNotEmpty()) {
+				FlowRow(
+					horizontalArrangement = Arrangement.spacedBy(6.dp),
+					verticalArrangement = Arrangement.spacedBy(6.dp),
+				) {
+					presets.forEach { (preset, name) ->
+						ChoiceChip(title = name, isSelected = preset == text, onClick = { text = preset })
+					}
 				}
 			}
+			DialogTextField(
+				value = text,
+				onValueChange = { text = it },
+				placeholder = placeholder,
+				problem = problem.takeUnless { isTextValid }?.let { stringResource(it) },
+				keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false),
+			)
 		}
 	}
 }

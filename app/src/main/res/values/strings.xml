@@ -378,7 +378,7 @@
     <string name="download_started">Download started</string>
     <string name="got_it">Got it</string>
     <string name="sources_reorder_tip">Tap and hold on an item to reorder them</string>
-    <string name="user_agent">Browser name sent to the website</string>
+    <string name="user_agent">Browser the website sees</string>
     <string name="settings_apply_restart_required">Please restart the application to apply these changes</string>
     <string name="comics_archive_import_description">One manga per .cbz or .zip file</string>
     <string name="folder_with_images_import_description">One chapter per folder or file inside</string>

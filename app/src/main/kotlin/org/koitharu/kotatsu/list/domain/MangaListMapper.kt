@@ -9,6 +9,8 @@ import androidx.collection.ScatterSet
 import dagger.Reusable
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.distinctByTitle
+import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
@@ -86,7 +88,7 @@ class MangaListMapper @Inject constructor(
 		isNew = logItem.isNew,
 	)
 
-	fun mapTags(tags: Collection<MangaTag>) = tags.map {
+	fun mapTags(tags: Collection<MangaTag>) = tags.distinctByTitle().map {
 		ChipsView.ChipModel(
 			tint = getTagTint(it),
 			title = it.title,
@@ -101,7 +103,7 @@ class MangaListMapper @Inject constructor(
 	) = MangaCompactListModel(
 		manga = manga,
 		override = override,
-		subtitle = manga.tags.joinToString(", ") { it.title },
+		subtitle = manga.genreNames.joinToString(),
 		counter = getCounter(manga.id, options),
 	)
 

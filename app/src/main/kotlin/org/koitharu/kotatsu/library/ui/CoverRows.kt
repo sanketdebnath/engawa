@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.list.domain.ReadingProgress
 import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
@@ -79,7 +80,7 @@ fun DetailedCoverRow(
 		RowTitle(item.title)
 		item.subtitle?.let { SupportText(it, maxLines = 1) }
 		if (item.manga.tags.isNotEmpty()) {
-			SupportText(item.manga.tags.joinToString { it.title }, maxLines = 2)
+			SupportText(item.manga.genreNames.joinToString(), maxLines = 2)
 		}
 		Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
 			item.progress?.takeIf { it.isValid() }?.let { progress ->

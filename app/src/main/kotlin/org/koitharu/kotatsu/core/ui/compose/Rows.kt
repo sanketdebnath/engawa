@@ -4,9 +4,12 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -172,14 +175,15 @@ fun <T> SegmentedRow(
 		}
 		return
 	}
-	Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+	// A name on two lines makes its choice taller, so the others follow
+	Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
 		items.forEachIndexed { index, item ->
 			Choice(
 				title = nameOf(item),
 				isSelected = isSelected(item),
 				corners = Corners.row(index, items.size, 24.dp),
 				onClick = { onClick(item) },
-				modifier = Modifier.weight(1f),
+				modifier = Modifier.weight(1f).fillMaxHeight(),
 				icon = iconOf?.invoke(item) ?: 0,
 				minHeight = if (iconOf == null) 48.dp else 72.dp,
 			)

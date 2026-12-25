@@ -56,7 +56,7 @@ On 2026-12-25 every screen was compared a second time, including the pages with 
 | Error details | Done | A sheet instead of a dialog, because it can offer an update |
 | Browser, source sign-in, website check | Done | Sign-in and check show the address of the page with a lock, and have no button for another browser, because the source would not notice what is done there. A real check opened from a search passed by itself, closed, and the source left the list of those that did not answer |
 | "More like this" as a list, colour correction | Done | The options of the list are behind the arrow next to its title. No reasons under the titles, because sources give none |
-| Author sheet, settings of one source | Done, no board | No board draws them. The sheet was compared with the genre sheet, the settings with the options of Explore |
+| Author sheet, settings of one source, choice of browser | Done | The boards are on page 9 of the canvas, approved on 2026-12-25. The app has "Reset" for a changed web address. Groups that a source has no settings for are left out |
 | Selection, welcome | Done | Welcome has no covers, because there are none at the first start |
 | New chapter notification | Done | "Mark as read" only moves the place of a reader who had nothing else left |
 | Suggestions, Bookmarks, Updated | Done | |
@@ -87,7 +87,21 @@ A third critique on the same day looked at more screens, among them slow and blo
 - "Clear all" stood lower than the title next to it, and "Yellowish background" carried its explanation in brackets.
 - A chapter could load for ten seconds before anything was said. After four seconds the reader now says that it takes longer than usual.
 
-One remark stays as it is, because the approved boards draw it that way: the navigation bar names only the open section. TalkBack reads the names of all of them.
+One remark stays as it is, because the approved boards draw it that way: the navigation bar names only the open section. TalkBack reads the names of all of them. The owner chose this over a bar with all five names on 2026-12-25.
+
+Drawing the boards that were missing showed more, fixed on the same day:
+
+- The settings of one source had no colour or titles, showed the technical name of a browser, and had a switch that said the opposite of the same one in Explore.
+- Choices in dialogs had the colour of the dialog, so only the chosen one had a visible shape.
+- The notification about a website check never came when the check could not be passed in the background, and the search for new chapters or suggestions stopped with it. It comes now, and was seen for one and for two sources.
+
+A last walk through the app next to its boards, in dark, light and black, found three more, also fixed:
+
+- Some sources give the same genre under two keys, and Details listed it twice.
+- "Which one is it" was headed "An error occurred" when only the sign-in was missing.
+- Choices in a row had different heights when one name took two lines.
+
+The pages that need an account, a published version or a first start were not opened again on that walk. They keep their result from earlier the same day.
 
 ## Still Android views, on purpose
 
@@ -95,11 +109,13 @@ The old page engine stays behind a switch until the owner has confirmed the new 
 
 ## Not checked yet
 
-Real sign-ins to trackers, Kitsu, sync and Discord, a website check that has to be solved by hand, the notification about one, notification sounds and widgets below Android 8, and smoothness on a real phone.
+Real sign-ins to trackers, Kitsu, sync and Discord, a website check that has to be solved by hand, notification sounds and widgets below Android 8, and smoothness on a real phone.
 
 ## Open decisions
 
-These are for the planning phase after the redesign, together with the sync server, the tracker and Discord registrations and the new package name.
+For the redesign itself only the launcher icon, which the owner designs.
+
+The others are for the planning phase after the redesign, together with the sync server and the tracker and Discord registrations.
 
 - Which five sections the navigation bar shows by default.
 - Whether adult sources should come first in the catalogue. They do now, because the list is alphabetical.

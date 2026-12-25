@@ -26,6 +26,13 @@
 	<string name="source_check_alerts">Website check alerts</string>
 	<string name="source_check_alerts_hint">Tell me when it needs one</string>
 	<string name="source_more_settings">More settings</string>
+	<string name="source_account">Account</string>
+	<string name="source_browser_hint">Some websites only answer certain browsers. Change this if the source stops loading.</string>
+	<string name="source_browser_own">Or type your own</string>
+	<string name="source_browser_firefox_phone">Firefox, phone</string>
+	<string name="source_browser_chrome_phone">Chrome, phone</string>
+	<string name="source_browser_firefox_computer">Firefox, computer</string>
+	<string name="source_browser_chrome_computer">Chrome, computer</string>
 	<string name="source_remove">Remove source</string>
 	<string name="source_pin">Keep at the front</string>
 	<string name="source_unpin">Stop keeping at the front</string>

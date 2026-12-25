@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.list.ui.model
 import android.content.Context
 import androidx.core.text.bold
 import androidx.core.text.buildSpannedString
+import org.koitharu.kotatsu.core.model.genreNames
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.withOverride
 import org.koitharu.kotatsu.core.ui.model.MangaOverride
@@ -37,7 +38,7 @@ sealed class MangaListModel : ListModel {
 		}
 		appendLine()
 		if (manga.tags.isNotEmpty()) {
-			manga.tags.joinTo(this) { it.title }
+			manga.genreNames.joinTo(this)
 			appendLine()
 		}
 		append(manga.source.getTitle(context))
