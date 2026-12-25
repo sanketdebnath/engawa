@@ -37,6 +37,8 @@ import io.github.sanketdebnath.engawa.core.db.migrations.Migration7To8
 import io.github.sanketdebnath.engawa.core.db.migrations.Migration8To9
 import io.github.sanketdebnath.engawa.core.db.migrations.Migration9To10
 import io.github.sanketdebnath.engawa.core.util.ext.processLifecycleScope
+import java.io.File
+import java.io.IOException
 
 fun getDatabaseMigrations(context: Context): Array<Migration> = arrayOf(
 	Migration1To2(),
@@ -68,11 +70,30 @@ fun getDatabaseMigrations(context: Context): Array<Migration> = arrayOf(
 	Migration26To27(),
 )
 
-fun MangaDatabase(context: Context): MangaDatabase = Room
-	.databaseBuilder(context, MangaDatabase::class.java, "kotatsu-db")
-	.addMigrations(*getDatabaseMigrations(context))
-	.addCallback(DatabasePrePopulateCallback(context.getString(R.string.read_later)))
-	.build()
+private const val DATABASE_NAME = "engawa-db"
+private const val OLD_DATABASE_NAME = "kotatsu-db"
+
+fun MangaDatabase(context: Context): MangaDatabase {
+	moveOldDatabase(context.getDatabasePath(OLD_DATABASE_NAME), context.getDatabasePath(DATABASE_NAME))
+	return Room
+		.databaseBuilder(context, MangaDatabase::class.java, DATABASE_NAME)
+		.addMigrations(*getDatabaseMigrations(context))
+		.addCallback(DatabasePrePopulateCallback(context.getString(R.string.read_later)))
+		.build()
+}
+
+/** Test builds before 1.0.0 kept Kotatsu's file name. The main file goes last, so a move that was cut off continues. */
+internal fun moveOldDatabase(old: File, new: File) {
+	if (!old.exists() || new.exists()) {
+		return
+	}
+	for (suffix in arrayOf("-wal", "-shm", "")) {
+		val part = File(old.path + suffix)
+		if (part.exists() && !part.renameTo(File(new.path + suffix))) {
+			throw IOException("Cannot move ${part.name}")
+		}
+	}
+}
 
 fun InvalidationTracker.removeObserverAsync(observer: InvalidationTracker.Observer) {
 	val scope = processLifecycleScope

@@ -54,9 +54,8 @@ abstract class BaseActivity<B : ViewBinding> :
 	override fun onCreate(savedInstanceState: Bundle?) {
 		val settings = entryPoint.settings
 		isAmoledTheme = settings.isAmoledTheme
-		setTheme(R.style.ThemeOverlay_Engawa)
 		if (isAmoledTheme) {
-			setTheme(R.style.ThemeOverlay_Kotatsu_Amoled)
+			setTheme(R.style.ThemeOverlay_Engawa_Amoled)
 		}
 		putDataToExtras(intent)
 		exceptionResolver = entryPoint.exceptionResolverFactory.create(this)

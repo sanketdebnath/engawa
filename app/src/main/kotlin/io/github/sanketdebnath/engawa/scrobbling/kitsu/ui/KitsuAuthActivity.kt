@@ -90,7 +90,7 @@ class KitsuAuthActivity : ComposeActivity() {
 	}
 
 	private fun continueAuth(email: String, password: String) {
-		val url = "kotatsu://kitsu-auth?code=" + "$email;$password".urlEncoded()
+		val url = "engawa://kitsu-auth?code=" + "$email;$password".urlEncoded()
 		// The address carries the password, so no other app may be offered it
 		val intent = Intent(Intent.ACTION_VIEW, url.toUri()).setPackage(packageName)
 		startActivity(intent)

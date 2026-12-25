@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-	<style name="Base.V31.Kotatsu" parent="Base.V27.Kotatsu">
+	<style name="Base.V31.Engawa" parent="Base.V27.Engawa">
 		<item name="android:windowSplashScreenAnimatedIcon">@drawable/avd_splash</item>
 		<item name="android:windowSplashScreenAnimationDuration">@integer/splash_screen_duration</item>
 		<item name="android:windowSplashScreenBackground">@color/engawa_ground</item>
 	</style>
 
-	<style name="Theme.Kotatsu" parent="Base.V31.Kotatsu" />
+	<style name="Theme.Engawa" parent="Base.V31.Engawa" />
 
-	<style name="Theme.Kotatsu.AppWidgetContainer" parent="@android:style/Theme.DeviceDefault.DayNight">
+	<style name="Theme.Engawa.AppWidgetContainer" parent="@android:style/Theme.DeviceDefault.DayNight">
 		<item name="android:colorBackground">@color/engawa_ground</item>
 		<item name="android:panelColorBackground">@color/engawa_raised</item>
 		<item name="android:textColorPrimary">@color/engawa_text</item>

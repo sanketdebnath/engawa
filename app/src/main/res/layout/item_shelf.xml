@@ -5,7 +5,7 @@
 	android:id="@+id/rootLayout"
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
-	android:theme="@style/Theme.Kotatsu.AppWidgetContainer">
+	android:theme="@style/Theme.Engawa.AppWidgetContainer">
 
 	<ImageView
 		android:id="@+id/imageView_cover"

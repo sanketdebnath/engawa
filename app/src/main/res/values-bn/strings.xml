@@ -129,7 +129,7 @@
     <string name="protect_application">অ্যাপটি রক্ষা করুন</string>
     <string name="passwords_mismatch">অমিল পাসওয়ার্ড</string>
     <string name="check_for_updates">হালনাগাদ এর জন্য অনুসন্ধান করুন</string>
-    <string name="protect_application_summary">কোটাটসু শুরু করার সময় পাসওয়ার্ডের জন্য জিজ্ঞাসা করুন</string>
+    <string name="protect_application_summary">Engawa শুরু করার সময় পাসওয়ার্ডের জন্য জিজ্ঞাসা করুন</string>
     <string name="right_to_left">ডান থেকে বাম</string>
     <string name="mirror_switching">স্বয়ংক্রিয়ভাবে আয়না চয়ন করুন</string>
     <string name="clear_updates_feed">সাফ আপডেট ফিড</string>
@@ -208,8 +208,8 @@
     <string name="chapters_read">অধ্যায় পড়া</string>
     <string name="chapters_left">অধ্যায় বাকি আছে</string>
     <string name="external_source">বাহ্যিক/প্লাগইন</string>
-    <string name="plugin_incompatible">বেমানান প্লাগইন বা অভ্যন্তরীণ ত্রুটি. আপনি প্লাগইন এবং Kotatsu এর সর্বশেষ সংস্করণ ব্যবহার করছেন তা নিশ্চিত করুন৷</string>
-    <string name="plugin_incompatible_with_cause">প্লাগইন ত্রুটি: %s \n· নিশ্চিত করুন যে আপনি প্লাগইন এবং Kotatsu এর সর্বশেষ সংস্করণ ব্যবহার করছেন</string>
+    <string name="plugin_incompatible">বেমানান প্লাগইন বা অভ্যন্তরীণ ত্রুটি. আপনি প্লাগইন এবং Engawa এর সর্বশেষ সংস্করণ ব্যবহার করছেন তা নিশ্চিত করুন৷</string>
+    <string name="plugin_incompatible_with_cause">প্লাগইন ত্রুটি: %s \n· নিশ্চিত করুন যে আপনি প্লাগইন এবং Engawa এর সর্বশেষ সংস্করণ ব্যবহার করছেন</string>
     <string name="connection_ok">সংযোগ ঠিক আছে</string>
     <string name="invalid_proxy_configuration">অবৈধ প্রক্সি কনফিগারেশন</string>
     <string name="show_quick_filters">দ্রুত ফিল্টার দেখান</string>

@@ -13,7 +13,7 @@
 	<color name="engawa_error">#BA1A1A</color>
 	<color name="engawa_onError">#FFFFFF</color>
 
-	<style name="ThemeOverlay.Engawa" parent="">
+	<style name="Base.Theme.Engawa.Colors" parent="Theme.Material3.DayNight.NoActionBar">
 		<item name="colorPrimary">@color/engawa_primary</item>
 		<item name="colorOnPrimary">@color/engawa_onPrimary</item>
 		<item name="colorPrimaryContainer">@color/engawa_selected</item>
@@ -30,6 +30,8 @@
 		<item name="colorOnTertiaryContainer">@color/engawa_text</item>
 		<item name="colorError">@color/engawa_error</item>
 		<item name="colorOnError">@color/engawa_onError</item>
+		<item name="colorErrorContainer">@color/errorContainer</item>
+		<item name="colorOnErrorContainer">@color/onErrorContainer</item>
 		<item name="android:colorBackground">@color/engawa_ground</item>
 		<item name="colorOnBackground">@color/engawa_text</item>
 		<item name="colorSurface">@color/engawa_ground</item>

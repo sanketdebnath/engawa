@@ -2,42 +2,42 @@
 
 	<!--AlertDialog-->
 
-	<style name="ThemeOverlay.Kotatsu.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-		<item name="alertDialogStyle">@style/AlertDialog.Kotatsu</item>
+	<style name="ThemeOverlay.Engawa.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+		<item name="alertDialogStyle">@style/AlertDialog.Engawa</item>
 		<item name="dialogCornerRadius">36dp</item>
 		<item name="colorBackgroundFloating">?attr/colorSurfaceContainerHigh</item>
 		<!-- Selection is ink, orange is kept for the confirm button -->
 		<item name="colorControlActivated">?attr/colorOnSurface</item>
 		<item name="android:colorControlActivated">?attr/colorOnSurface</item>
-		<item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.Kotatsu.Title</item>
-		<item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialog.Kotatsu.Body</item>
-		<item name="buttonBarPositiveButtonStyle">@style/Widget.Kotatsu.Button.Dialog</item>
-		<item name="buttonBarNegativeButtonStyle">@style/Widget.Kotatsu.Button.Dialog.Tonal</item>
+		<item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.Engawa.Title</item>
+		<item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialog.Engawa.Body</item>
+		<item name="buttonBarPositiveButtonStyle">@style/Widget.Engawa.Button.Dialog</item>
+		<item name="buttonBarNegativeButtonStyle">@style/Widget.Engawa.Button.Dialog.Tonal</item>
 		<!-- Neutral is a real choice in some dialogs, so it looks like one -->
-		<item name="buttonBarNeutralButtonStyle">@style/Widget.Kotatsu.Button.Dialog.Tonal</item>
+		<item name="buttonBarNeutralButtonStyle">@style/Widget.Engawa.Button.Dialog.Tonal</item>
 	</style>
 
-	<style name="AlertDialog.Kotatsu" parent="MaterialAlertDialog.Material3">
+	<style name="AlertDialog.Engawa" parent="MaterialAlertDialog.Material3">
 		<item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
-		<item name="shapeAppearance">@style/ShapeAppearance.Kotatsu.Dialog</item>
+		<item name="shapeAppearance">@style/ShapeAppearance.Engawa.Dialog</item>
 	</style>
 
-	<style name="ShapeAppearance.Kotatsu.Dialog" parent="">
+	<style name="ShapeAppearance.Engawa.Dialog" parent="">
 		<item name="cornerFamily">rounded</item>
 		<item name="cornerSize">36dp</item>
 	</style>
 
-	<style name="MaterialAlertDialog.Kotatsu.Title" parent="MaterialAlertDialog.Material3.Title.Text">
-		<item name="android:textAppearance">@style/TextAppearance.Kotatsu.DialogTitle</item>
+	<style name="MaterialAlertDialog.Engawa.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+		<item name="android:textAppearance">@style/TextAppearance.Engawa.DialogTitle</item>
 		<item name="android:textColor">?attr/colorOnSurface</item>
 	</style>
 
-	<style name="MaterialAlertDialog.Kotatsu.Body" parent="MaterialAlertDialog.Material3.Body.Text">
+	<style name="MaterialAlertDialog.Engawa.Body" parent="MaterialAlertDialog.Material3.Body.Text">
 		<item name="android:textAppearance">@style/TextAppearance.Material3.BodyLarge</item>
 		<item name="android:textColor">?attr/colorOnSurface</item>
 	</style>
 
-	<style name="TextAppearance.Kotatsu.DialogTitle" parent="TextAppearance.Material3.HeadlineSmall">
+	<style name="TextAppearance.Engawa.DialogTitle" parent="TextAppearance.Material3.HeadlineSmall">
 		<item name="android:textSize">23sp</item>
 		<item name="lineHeight">28sp</item>
 		<item name="android:fontFamily">roboto-flex</item>
@@ -45,7 +45,7 @@
 		<item name="android:fontVariationSettings" tools:targetApi="p">\'wght\' 730,\'wdth\' 110</item>
 	</style>
 
-	<style name="TextAppearance.Kotatsu.DialogButton" parent="TextAppearance.Material3.LabelLarge">
+	<style name="TextAppearance.Engawa.DialogButton" parent="TextAppearance.Material3.LabelLarge">
 		<item name="android:textSize">16sp</item>
 		<item name="android:fontFamily">roboto-flex</item>
 		<item name="fontFamily">roboto-flex</item>
@@ -53,7 +53,7 @@
 	</style>
 
 	<!-- 62dp with 3dp insets: a 56dp pill, and 6dp between pills when they stack -->
-	<style name="Widget.Kotatsu.Button.Dialog" parent="Widget.Material3.Button">
+	<style name="Widget.Engawa.Button.Dialog" parent="Widget.Material3.Button">
 		<item name="android:minWidth">64dp</item>
 		<item name="android:minHeight">62dp</item>
 		<item name="android:insetTop">3dp</item>
@@ -61,68 +61,61 @@
 		<item name="android:paddingLeft">24dp</item>
 		<item name="android:paddingRight">24dp</item>
 		<item name="android:layout_marginStart">6dp</item>
-		<item name="android:textAppearance">@style/TextAppearance.Kotatsu.DialogButton</item>
+		<item name="android:textAppearance">@style/TextAppearance.Engawa.DialogButton</item>
 		<item name="cornerRadius">28dp</item>
 	</style>
 
-	<style name="Widget.Kotatsu.Button.Dialog.Tonal">
+	<style name="Widget.Engawa.Button.Dialog.Tonal">
 		<item name="materialThemeOverlay">@style/ThemeOverlay.Material3.Button.TonalButton</item>
 	</style>
 
 	<!-- Bottom sheet -->
 
-	<style name="ThemeOverlay.Kotatsu.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
-		<item name="android:windowAnimationStyle">@style/Animation.Kotatsu.BottomSheetDialog</item>
-		<item name="bottomSheetStyle">@style/Widget.Kotatsu.BottomSheet.Modal</item>
+	<style name="ThemeOverlay.Engawa.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+		<item name="android:windowAnimationStyle">@style/Animation.Engawa.BottomSheetDialog</item>
+		<item name="bottomSheetStyle">@style/Widget.Engawa.BottomSheet.Modal</item>
 	</style>
 
-	<style name="ThemeOverlay.Kotatsu.SideSheetDialog" parent="ThemeOverlay.Material3.SideSheetDialog" />
+	<style name="ThemeOverlay.Engawa.SideSheetDialog" parent="ThemeOverlay.Material3.SideSheetDialog" />
 
-	<style name="Widget.Kotatsu.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
+	<style name="Widget.Engawa.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
 		<item name="paddingBottomSystemWindowInsets">false</item>
 	</style>
 
-	<style name="Widget.Kotatsu.BottomSheet.DragHandle" parent="Widget.Material3.BottomSheet.DragHandle">
+	<style name="Widget.Engawa.BottomSheet.DragHandle" parent="Widget.Material3.BottomSheet.DragHandle">
 		<!-- Fix weird bottom padding -->
 		<item name="android:paddingBottom">0dp</item>
 	</style>
 
-	<style name="Widget.Kotatsu.Spinner.DropDown" parent="Widget.AppCompat.Spinner.DropDown">
+	<style name="Widget.Engawa.Spinner.DropDown" parent="Widget.AppCompat.Spinner.DropDown">
 		<item name="android:popupBackground">@drawable/m3_spinner_popup_background</item>
 		<item name="android:elevation">8dp</item>
 		<item name="android:popupElevation">3dp</item>
 	</style>
 
-	<style name="Animation.Kotatsu.BottomSheetDialog" parent="Animation.AppCompat.Dialog">
+	<style name="Animation.Engawa.BottomSheetDialog" parent="Animation.AppCompat.Dialog">
 		<item name="android:windowEnterAnimation">@anim/bottom_sheet_slide_in</item>
 		<item name="android:windowExitAnimation">@anim/bottom_sheet_slide_out</item>
 	</style>
 
 	<!-- Widget styles -->
 
-	<style name="Widget.Kotatsu.CircularProgressIndicator" parent="Widget.Material3.CircularProgressIndicator">
+	<style name="Widget.Engawa.CircularProgressIndicator" parent="Widget.Material3.CircularProgressIndicator">
 		<item name="trackCornerRadius">@dimen/mtrl_progress_indicator_full_rounded_corner_radius</item>
 	</style>
 
-	<style name="Widget.Kotatsu.LinearProgressIndicator" parent="Widget.Material3.LinearProgressIndicator">
+	<style name="Widget.Engawa.LinearProgressIndicator" parent="Widget.Material3.LinearProgressIndicator">
 		<item name="trackCornerRadius">@dimen/mtrl_progress_indicator_full_rounded_corner_radius</item>
 	</style>
 
-	<style name="Widget.Kotatsu.RecyclerView" parent="">
+	<style name="Widget.Engawa.RecyclerView" parent="">
 		<item name="android:scrollbarStyle">outsideOverlay</item>
 		<item name="android:clipToPadding">false</item>
 	</style>
 
-	<!-- Shapes -->
-
-	<style name="ShapeAppearanceOverlay.Kotatsu.Cover" parent="">
-		<item name="cornerSize">12dp</item>
-	</style>
-
-
 	<!--Preferences-->
 
-	<style name="PreferenceThemeOverlay.Kotatsu">
+	<style name="PreferenceThemeOverlay.Engawa">
 		<item name="singleLineTitle">false</item>
 	</style>
 
