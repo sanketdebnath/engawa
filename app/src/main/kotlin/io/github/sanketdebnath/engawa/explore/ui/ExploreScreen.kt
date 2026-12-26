@@ -47,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import io.github.sanketdebnath.engawa.R
@@ -378,6 +379,8 @@ private fun SourceFront(
 				},
 				style = MaterialTheme.typography.labelLarge,
 				color = Color.White,
+				maxLines = 2,
+				overflow = TextOverflow.Ellipsis,
 			)
 		}
 	}
