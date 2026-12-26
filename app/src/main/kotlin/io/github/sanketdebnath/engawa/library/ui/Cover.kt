@@ -19,13 +19,15 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import io.github.sanketdebnath.engawa.core.ui.compose.BACKDROP_ALPHA
 import io.github.sanketdebnath.engawa.core.ui.compose.LocalCoverLoader
+import io.github.sanketdebnath.engawa.core.ui.compose.backdropFilter
+import io.github.sanketdebnath.engawa.core.ui.compose.fadeIntoNeighbours
 import io.github.sanketdebnath.engawa.core.util.ext.mangaExtra
 import io.github.sanketdebnath.engawa.explore.ui.cardColor
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 
-private const val BACKDROP_ALPHA = 0.42f
 private const val BACKDROP_PIXELS = 24
 
 /** A cover without a description, because every place that shows one also names the manga. */
@@ -68,7 +70,9 @@ fun CoverBackdrop(manga: Manga?, coverUrl: String?, modifier: Modifier = Modifie
 	val context = LocalContext.current
 	Crossfade(
 		targetState = coverUrl,
-		modifier = modifier.alpha(BACKDROP_ALPHA),
+		modifier = modifier
+			.fadeIntoNeighbours()
+			.alpha(BACKDROP_ALPHA),
 		animationSpec = tween(durationMillis = 400),
 		label = "backdrop",
 	) { targetUrl ->
@@ -92,6 +96,7 @@ fun CoverBackdrop(manga: Manga?, coverUrl: String?, modifier: Modifier = Modifie
 					.background(if (isFailed) manga.source.cardColor() else Color.Transparent)
 					.blur(48.dp),
 				contentScale = ContentScale.Crop,
+				colorFilter = backdropFilter(),
 				onError = { isFailed = true },
 			)
 		}

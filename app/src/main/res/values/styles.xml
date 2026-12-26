@@ -76,7 +76,15 @@
 		<item name="bottomSheetStyle">@style/Widget.Engawa.BottomSheet.Modal</item>
 	</style>
 
-	<style name="ThemeOverlay.Engawa.SideSheetDialog" parent="ThemeOverlay.Material3.SideSheetDialog" />
+	<style name="ThemeOverlay.Engawa.SideSheetDialog" parent="ThemeOverlay.Material3.SideSheetDialog">
+		<item name="sideSheetModalStyle">@style/Widget.Engawa.SideSheet.Modal</item>
+	</style>
+
+	<!-- The sheet draws its own shape. Its behavior sets the background again at every first layout, so it is cleared here -->
+	<style name="Widget.Engawa.SideSheet.Modal" parent="Widget.Material3.SideSheet.Modal">
+		<item name="backgroundTint">@android:color/transparent</item>
+		<item name="android:elevation">0dp</item>
+	</style>
 
 	<style name="Widget.Engawa.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
 		<item name="paddingBottomSystemWindowInsets">false</item>

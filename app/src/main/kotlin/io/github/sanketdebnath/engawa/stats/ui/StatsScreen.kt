@@ -97,10 +97,10 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 		val records = state.data?.records.orEmpty()
 		val days = state.data?.days.orEmpty()
 		val total = records.sumOf { it.duration }
-		val charts: LazyListScope.() -> Unit = {
+		val charts: LazyListScope.(Alignment) -> Unit = { alignment ->
 			if (records.isNotEmpty()) {
 				item("mosaic") {
-					Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+					Box(Modifier.fillMaxWidth(), contentAlignment = alignment) {
 						CoverMosaic(
 							records = records,
 							onClick = listener::onMangaClick,
@@ -112,7 +112,7 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 				}
 			}
 			if (days.any { it > 0L }) {
-				item("week") { WeekCard(days) }
+				item("week") { WeekCard(days, alignment) }
 			}
 		}
 		// With nothing on screen yet, the list shows its own loading mark
@@ -125,7 +125,7 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 				Row {
 					LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = padding) {
 						header(state, total, listener)
-						charts()
+						charts(Alignment.CenterStart)
 					}
 					LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = padding) {
 						records(records, listener)
@@ -134,7 +134,7 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 			} else {
 				LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
 					header(state, total, listener)
-					charts()
+					charts(Alignment.Center)
 					records(records, listener)
 					if (records.isEmpty()) {
 						item("empty") { Empty(state, listener) }
@@ -230,8 +230,8 @@ private fun Total(total: Long, period: StatsPeriod) {
 }
 
 @Composable
-private fun WeekCard(days: List<Long>) {
-	Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+private fun WeekCard(days: List<Long>, alignment: Alignment) {
+	Box(Modifier.fillMaxWidth(), contentAlignment = alignment) {
 		Surface(
 			modifier = Modifier
 				.widthIn(max = 480.dp)

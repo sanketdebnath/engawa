@@ -56,6 +56,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.DeckCardShape
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckFrame
 import io.github.sanketdebnath.engawa.core.ui.compose.FlipCard
 import io.github.sanketdebnath.engawa.core.ui.compose.fadeBehindButtons
+import io.github.sanketdebnath.engawa.core.ui.compose.fadeIntoNeighbours
 import io.github.sanketdebnath.engawa.core.ui.compose.glassSource
 import io.github.sanketdebnath.engawa.core.ui.compose.hidesMainBar
 import io.github.sanketdebnath.engawa.explore.data.SourceCard
@@ -280,6 +281,7 @@ private fun SourceBackdrop(color: Color) {
 		Modifier
 			.fillMaxWidth()
 			.fillMaxHeight(0.8f)
+			.fadeIntoNeighbours()
 			.background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.5f), Color.Transparent))),
 	)
 }

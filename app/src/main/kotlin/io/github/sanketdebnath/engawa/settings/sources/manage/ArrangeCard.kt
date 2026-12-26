@@ -33,6 +33,7 @@ import io.github.sanketdebnath.engawa.core.model.getSummary
 import io.github.sanketdebnath.engawa.core.model.getTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
+import io.github.sanketdebnath.engawa.core.ui.compose.keepWordsWhole
 import io.github.sanketdebnath.engawa.explore.ui.FannedCovers
 import io.github.sanketdebnath.engawa.explore.ui.SourceMark
 import io.github.sanketdebnath.engawa.explore.ui.cardColor
@@ -103,6 +104,7 @@ fun ArrangeCard(
 				Column(Modifier.weight(1f)) {
 					Text(
 						text = title,
+						autoSize = keepWordsWhole(MaterialTheme.typography.titleSmall),
 						style = MaterialTheme.typography.titleSmall,
 						maxLines = 2,
 						overflow = TextOverflow.Ellipsis,

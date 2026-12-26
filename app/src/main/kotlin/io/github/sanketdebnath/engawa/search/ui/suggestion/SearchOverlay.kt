@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,6 +50,7 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.os.VoiceInputContract
 import io.github.sanketdebnath.engawa.core.ui.compose.DialogAction
+import io.github.sanketdebnath.engawa.core.ui.compose.MaxActionsWidth
 import io.github.sanketdebnath.engawa.core.ui.compose.SegmentedRow
 import io.github.sanketdebnath.engawa.core.ui.compose.fadeBehindButtons
 import io.github.sanketdebnath.engawa.core.ui.compose.showDialog
@@ -217,7 +219,9 @@ private fun ResultTabs(isElsewhere: Boolean, onChange: (Boolean) -> Unit) {
 		isSelected = { it == isElsewhere },
 		nameOf = { stringResource(if (it) R.string.search_elsewhere else R.string.search_your_manga) },
 		onClick = onChange,
-		modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+		modifier = Modifier
+			.padding(horizontal = 16.dp, vertical = 4.dp)
+			.widthIn(max = MaxActionsWidth),
 	)
 }
 

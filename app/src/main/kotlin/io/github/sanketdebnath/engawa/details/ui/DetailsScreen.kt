@@ -52,6 +52,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.FastScroller
 import io.github.sanketdebnath.engawa.core.ui.compose.GLASS_FILL_OVER_PAGES
 import io.github.sanketdebnath.engawa.core.ui.compose.GlassSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.LocalGlassFill
+import io.github.sanketdebnath.engawa.core.ui.compose.MaxActionsWidth
 import io.github.sanketdebnath.engawa.core.ui.compose.SearchBackHandler
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.core.ui.compose.TopFade
@@ -83,7 +84,7 @@ fun DetailsScreen(
 	val direction = LocalLayoutDirection.current
 	val start = insets.calculateStartPadding(direction)
 	val end = insets.calculateEndPadding(direction)
-	Box(Modifier.fillMaxSize()) {
+	BoxWithConstraints(Modifier.fillMaxSize()) {
 		Surface(
 			Modifier
 				.fillMaxSize()
@@ -138,15 +139,20 @@ fun DetailsScreen(
 			}
 		}
 		if (state != null) {
+			val isNarrow = this@BoxWithConstraints.maxWidth < WideScreen
 			Box(
-				Modifier
-					.align(Alignment.BottomCenter)
-					.padding(start = start + 12.dp, end = end + 12.dp)
-					.padding(bottom = insets.calculateBottomPadding() + 12.dp)
-					.widthIn(max = 480.dp),
+				modifier = Modifier
+					.align(if (isNarrow) Alignment.BottomCenter else Alignment.BottomStart)
+					// Beside each other, the bar belongs to the manga and leaves the chapters free
+					.fillMaxWidth(if (isNarrow) 1f else 0.5f)
+					.padding(start = start + 12.dp, end = if (isNarrow) end + 12.dp else 12.dp)
+					.padding(bottom = insets.calculateBottomPadding() + 12.dp),
+				contentAlignment = Alignment.Center,
 			) {
-				actionBarAnchor(Modifier.matchParentSize())
-				ReadBar(state, listener)
+				Box(Modifier.widthIn(max = MaxActionsWidth)) {
+					actionBarAnchor(Modifier.matchParentSize())
+					ReadBar(state, listener)
+				}
 			}
 		}
 	}
@@ -310,7 +316,8 @@ private fun DetailsContent(
 						start = 16.dp,
 						end = 16.dp,
 						top = 16.dp,
-						bottom = padding.calculateBottomPadding(),
+						// The floating bar is over the other half
+						bottom = padding.calculateBottomPadding() - FloatingBarSpace + 16.dp,
 					)
 					Box {
 						LazyColumn(state = chapterListState, contentPadding = chapterPadding, content = chapters)

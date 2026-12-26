@@ -58,18 +58,18 @@ import androidx.lifecycle.withResumed
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.core.ui.compose.BACKDROP_ALPHA
 import io.github.sanketdebnath.engawa.core.ui.compose.ComposeActivity
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.PrimaryButton
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
+import io.github.sanketdebnath.engawa.core.ui.compose.backdropFilter
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
 import io.github.sanketdebnath.engawa.core.util.ext.getParcelableExtraCompat
 import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
 import io.github.sanketdebnath.engawa.settings.protect.FormField
 import io.github.sanketdebnath.engawa.settings.protect.MAX_PASSWORD_LENGTH
-
-private const val BACKDROP_ALPHA = 0.42f
 
 @AndroidEntryPoint
 class ProtectActivity :
@@ -158,6 +158,7 @@ class ProtectActivity :
 						.alpha(BACKDROP_ALPHA)
 						.blur(48.dp),
 					contentScale = ContentScale.Crop,
+					colorFilter = backdropFilter(),
 				)
 			}
 			Column(

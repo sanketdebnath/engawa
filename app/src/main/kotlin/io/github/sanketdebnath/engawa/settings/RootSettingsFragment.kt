@@ -98,6 +98,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 			support = stringArrayResource(R.array.reader_modes)[mode.ordinal] + ", " +
 				stringArrayResource(R.array.zoom_modes)[zoom.ordinal].replaceFirstChar { it.lowercase() },
 			art = { lastRead?.let { CoverArt(it) } ?: IconArt(R.drawable.ic_book_page) },
+			isOpen = isOpen(ReaderSettingsFragment::class.java),
 		) { open(ReaderSettingsFragment::class.java) }
 	}
 
@@ -109,6 +110,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 			title = stringResource(R.string.appearance),
 			support = stringArrayResource(R.array.themes).getOrNull(index),
 			art = { SwatchArt() },
+			isOpen = isOpen(AppearanceSettingsFragment::class.java),
 		) { open(AppearanceSettingsFragment::class.java) }
 	}
 
@@ -122,6 +124,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 				val added = sources.orEmpty()
 				if (added.isEmpty()) IconArt(R.drawable.ic_manga_source) else SourcesArt(added)
 			},
+			isOpen = isOpen(SourcesSettingsFragment::class.java),
 		) { open(SourcesSettingsFragment::class.java) }
 	}
 
@@ -146,6 +149,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 					IconArt(R.drawable.ic_feed)
 				}
 			},
+			isOpen = isOpen(TrackerSettingsFragment::class.java),
 		) { open(TrackerSettingsFragment::class.java) }
 	}
 
@@ -165,6 +169,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 			title = stringResource(R.string.downloads),
 			support = listOfNotNull(network, size).joinToString(),
 			art = { IconArt(R.drawable.ic_download) },
+			isOpen = isOpen(DownloadsSettingsFragment::class.java),
 		) { open(DownloadsSettingsFragment::class.java) }
 	}
 
@@ -173,11 +178,12 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 		val saved by viewModel.savedBytes.collectAsStateWithLifecycle()
 		val cache by viewModel.cacheBytes.collectAsStateWithLifecycle()
 		val free by viewModel.freeBytes.collectAsStateWithLifecycle()
-		val colors = MaterialTheme.colorScheme
 		return OverviewTile(
 			title = stringResource(R.string.settings_tile_storage),
 			support = cache?.let { stringResource(R.string.size_can_be_cleared, formatSize(it)) },
+			isOpen = isOpen(StorageAndNetworkSettingsFragment::class.java),
 			art = {
+				val colors = MaterialTheme.colorScheme
 				val savedShare = (saved ?: 0L).toFloat()
 				val cacheShare = (cache ?: 0L).toFloat()
 				val total = (savedShare + cacheShare + (free ?: 0L)).coerceAtLeast(1f)
@@ -200,6 +206,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 				stringResource(R.string.service_connected, names.joinToString())
 			},
 			art = { IconArt(connectedServices.singleOrNull()?.iconResId ?: R.drawable.ic_sync_alt) },
+			isOpen = isOpen(ServicesSettingsFragment::class.java),
 		) { open(ServicesSettingsFragment::class.java) }
 	}
 
@@ -212,6 +219,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 				DateUtils.getRelativeTimeSpanString(it.time, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString()
 			} ?: stringResource(R.string.keep_library_copy),
 			art = { IconArt(R.drawable.ic_cloud_upload) },
+			isOpen = isOpen(BackupsSettingsFragment::class.java),
 		) { open(BackupsSettingsFragment::class.java) }
 	}
 
@@ -222,6 +230,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 			title = stringResource(R.string.privacy),
 			support = stringResource(if (isLocked) R.string.settings_lock_on else R.string.settings_lock_off),
 			art = { IconArt(if (isLocked) R.drawable.ic_lock else R.drawable.ic_lock_open) },
+			isOpen = isOpen(PrivacySettingsFragment::class.java),
 		) { open(PrivacySettingsFragment::class.java) }
 	}
 
@@ -301,6 +310,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 					onClick = { open(AboutSettingsFragment::class.java) },
 					support = stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
 					icon = R.drawable.ic_info_outline,
+					isOpen = isOpen(AboutSettingsFragment::class.java),
 				)
 			}
 			debugPages.forEach { page ->
@@ -327,6 +337,8 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 			List(screen.preferenceCount) { screen[it] }.filter { it.fragment != null && it.title != null }
 		}
 	}
+
+	private fun isOpen(page: Class<out Fragment>): Boolean = (activity as? SettingsActivity)?.openPage == page
 
 	private fun open(fragmentClass: Class<out Fragment>) {
 		(requireActivity() as SettingsActivity).openFragment(fragmentClass, args = null, isFromRoot = true)
