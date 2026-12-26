@@ -39,8 +39,8 @@ All versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
 - Prefer stable releases. Add a new library only when a few lines of code cannot do the job.
 - Libraries from JitPack are pinned to a tag or commit, never to a branch.
-- Source parsers come from [kotatsu-parsers-redo](https://github.com/Kotatsu-Redo/kotatsu-parsers-redo). To update them,
-  read the changes since the pinned commit, then change `parsers` to the new commit. Report broken sources there. Its
+- Source parsers come from [engawa-parsers](https://github.com/sanketdebnath/engawa-parsers), our fork of [kotatsu-parsers-redo](https://github.com/Kotatsu-Redo/kotatsu-parsers-redo). To update them,
+  merge the original into the fork, read the changes since the pinned tag, tag the fork and change `parsers` to the new tag. Report broken sources to the original. Its
   feature for downloading parser code at runtime must stay unused.
 - Kotlin, KSP, Hilt, Gradle and the Android Gradle plugin depend on each other. Update them together, and check the
   [versions Kotlin supports](https://kotlinlang.org/docs/gradle-configure-project.html#apply-the-plugin). Two exceptions

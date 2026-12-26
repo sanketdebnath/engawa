@@ -25,7 +25,8 @@ Engawa starts from Kotatsu commit
 - **Identity:** Engawa has its own name, application ID, code package and signing key. It installs next to Kotatsu and cannot update an
   existing Kotatsu installation.
 - **Sources:** the archived parser library is replaced by its maintained fork,
-  [kotatsu-parsers-redo](https://github.com/Kotatsu-Redo/kotatsu-parsers-redo).
+  [kotatsu-parsers-redo](https://github.com/Kotatsu-Redo/kotatsu-parsers-redo), taken from our own copy,
+  [engawa-parsers](https://github.com/sanketdebnath/engawa-parsers).
 - **Design:** every screen is rebuilt in Jetpack Compose, with one ink, paper and vermilion palette in light, dark and
   black. The page engine of the reader is new. The old one can be turned on again in the reader settings.
 - **Security:** see [below](#security).

@@ -1,6 +1,6 @@
 # Multiplatform plan
 
-Date: 2026-12-26. Status: draft. The parser fork `sanketdebnath/engawa-parsers` exists, but Engawa does not use it yet. The tablet layouts of step 2 are done. Nothing else has been started.
+Date: 2026-12-26. Status: draft. The parser fork `sanketdebnath/engawa-parsers` exists, and Engawa uses it since 2026-12-26 (step 1). The tablet layouts of step 2 are done. Nothing else has been started.
 
 Goal: everything Kotatsu could do on Android, Engawa does on Android, Windows and Linux, from code its owner controls.
 What Engawa depends on today is listed in [architecture and discrepancies](architecture-and-discrepancies.md).
@@ -10,7 +10,7 @@ What Engawa depends on today is listed in [architecture and discrepancies](archi
 | Repository | Content | When |
 |---|---|---|
 | `engawa` | The apps and all code they share | Exists |
-| `engawa-parsers` | The code that reads manga websites, forked from `Kotatsu-Redo/kotatsu-parsers-redo` | Exists, used from step 1 on |
+| `engawa-parsers` | The code that reads manga websites, forked from `Kotatsu-Redo/kotatsu-parsers-redo` | Exists, in use |
 | Sync server | A copy of the maintained server, or a new one | Only after the decision about sync |
 
 The other archived repositories of Kotatsu are not taken over. Engawa either does not use them, or replaces them: its
