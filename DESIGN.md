@@ -155,7 +155,12 @@ Roboto Flex is the only family. Titles use its width axis at 108 to 118. Body te
 - Phone design size is 390 by 844. The Deck card is 274 by 392, centred, with a 12 gap, so the next card shows at the edge.
 - From the top: screen title, card, name and progress, action button, small covers, navigation bar.
 - Lists switch between Deck and a three-column grid. Sources use two columns.
-- Tablets use a navigation rail, with the Deck beside a details pane.
+- Tablets use a navigation rail, with the Deck beside a details pane. Without a manga to show there is no pane.
+- On a wide window, pages with two kinds of content (details, statistics, search results, settings) put them side by side. An upright or split window gets one column.
+- Buttons that stand alone are at most `MaxActionsWidth` wide and centred. Buttons in a list are as wide as its cards.
+- Sheets come from the side on tablets, over the full height, with a close button. On phones they come from below.
+- Where the blurred cover ends beside a rail or pane, it fades out. In dark mode it is dimmed.
+- In settings, the tile of the open page is lighter, and a page beside the overview has no back arrow of its own.
 - The action button stays in the same place on every Deck.
 
 ## Elevation & Depth

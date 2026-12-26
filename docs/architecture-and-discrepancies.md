@@ -71,8 +71,8 @@ The full list is in [kotatsu-name-inventory.md](kotatsu-name-inventory.md).
 |---|---|---|
 | 1 | Android, Windows and Linux | Only Android has an app. `:core` passes its tests on Windows and Linux, but there is no desktop window or design. The [plan](multiplatform-plan.md) is a draft |
 | 2 | Shared logic is free of Android | The database and part of the logic are. Networking, the connection to the parsers, downloads, settings storage, sync and trackers are still in `:app` |
-| 3 | The redesign covers tablets | It was checked against a drawing only for History. A first look on 2026-12-25 found two faults: buttons on empty pages stretch across the window, and an empty details pane stands beside an empty list. Most other screens were not checked at that size |
-| 4 | The app is stable | At tablet size the settings stopped responding once, while waiting for the graphics system. Whether the app or the emulator caused it is not known |
+| 3 | The redesign covers tablets | Since 2026-12-26 it does. Only History has a drawing at that size. The other screens follow the layout rules in `DESIGN.md`, and the owner has not seen them yet |
+| 4 | The app is stable | At tablet size the settings stopped responding once, while waiting for the graphics system. Whether the app or the emulator caused it is not known. It did not happen again on 2026-12-26, when every page of the settings overview was opened at that size |
 | 5 | 1.0.0 can be downloaded | No version has been published |
 | 6 | Only Compose screens | Every screen is drawn in Compose, but activities, fragments and 28 layout files of the old view system still hold them. Desktop cannot use those |
 | 7 | One page engine | Both are included. The old one stays until the new one is confirmed on a real phone |
@@ -80,9 +80,9 @@ The full list is in [kotatsu-name-inventory.md](kotatsu-name-inventory.md).
 
 ## 6. Decisions for the owner
 
-- **A. Parsers.** Which repository to fork: the archived original, or the maintained fork that Engawa uses now. The
-  original lacks a year of repairs. Then whether the code inside keeps its package name. Keeping it lets later repairs
-  merge directly. Renaming it means that every later repair has to be translated. The [plan](multiplatform-plan.md)
-  proposes the maintained fork with its name kept, delivered through JitPack.
+- **A. Parsers.** Decided: `sanketdebnath/engawa-parsers`, a fork of the maintained repository, delivered through
+  JitPack. It exists, and Engawa switches to it after the redesign. Still open is whether the code inside keeps its
+  package name. Keeping it lets later repairs merge directly. Renaming it means that every later repair has to be
+  translated. The [plan](multiplatform-plan.md) proposes to keep it.
 - **B. Sync.** Run a copy of the maintained sync server, write a new one, or remove sync.
 - **C. Share links.** Choose a domain for Engawa, or share the address of the manga at its source.
