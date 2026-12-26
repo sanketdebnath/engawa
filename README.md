@@ -3,8 +3,7 @@
 Engawa is a free and open-source manga reader for Android. It is a modified fork of
 [Kotatsu](https://github.com/KotatsuApp/Kotatsu), which was shut down and archived in 2025.
 
-Version 1.0.0 is being tested. Get the release candidate from the
-[releases page](https://github.com/sanketdebnath/engawa/releases), or [build it from source](#building).
+Version 1.0.0 is being tested and not published yet. Until then, [build it from source](#building).
 
 ## Features
 
@@ -36,10 +35,12 @@ The Git history lists every change. How the fork is maintained is described in [
 
 ### Still tied to Kotatsu
 
-- Links that start with `kotatsu://` or `https://kotatsu.app` still open in the app.
+- Links that start with `kotatsu://` or `https://kotatsu.app` still open in the app, and shared links point to `kotatsu.app`.
 - The tracker and Discord integrations still use the client IDs registered for Kotatsu.
 - The default sync server is Kotatsu's. It may be offline, so do not rely on sync as a backup.
-- Some text in the app still says Kotatsu, in English and in the translations.
+
+Everything that Engawa takes from other repositories is listed in
+[architecture and discrepancies](docs/architecture-and-discrepancies.md).
 
 ## Security
 

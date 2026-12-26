@@ -59,7 +59,7 @@
 		android:requestLegacyExternalStorage="true"
 		android:roundIcon="@mipmap/ic_launcher_round"
 		android:supportsRtl="true"
-		android:theme="@style/Theme.Kotatsu"
+		android:theme="@style/Theme.Engawa"
 		tools:ignore="UnusedAttribute">
 
 		<activity
@@ -234,6 +234,8 @@
 				<category android:name="android.intent.category.DEFAULT" />
 				<category android:name="android.intent.category.BROWSABLE" />
 
+				<data android:scheme="engawa" />
+				<!-- The address that is registered with the trackers -->
 				<data android:scheme="kotatsu" />
 				<data android:host="shikimori-auth" />
 				<data android:host="anilist-auth" />
@@ -253,7 +255,7 @@
 			<intent-filter>
 				<action android:name="android.intent.action.VIEW" />
 				<category android:name="android.intent.category.DEFAULT" />
-				<data android:scheme="kotatsu+kitsu" />
+				<data android:scheme="engawa+kitsu" />
 			</intent-filter>
 		</activity>
 		<activity

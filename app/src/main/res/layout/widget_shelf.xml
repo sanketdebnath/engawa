@@ -9,7 +9,7 @@
 	android:orientation="vertical"
 	android:outlineProvider="background"
 	android:padding="14dp"
-	android:theme="@style/Theme.Kotatsu.AppWidgetContainer"
+	android:theme="@style/Theme.Engawa.AppWidgetContainer"
 	tools:background="@drawable/bg_appwidget_root"
 	tools:ignore="UnusedAttribute">
 

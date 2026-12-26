@@ -809,7 +809,7 @@
     <string name="send_backups_telegram">Send backups in Telegram</string>
     <string name="test_connection">Test connection</string>
     <string name="telegram_chat_id_summary">Enter the chat ID where backups should be sent</string>
-    <string name="open_telegram_bot_summary">Press to open chat with Kotatsu Backup Bot</string>
+    <string name="open_telegram_bot_summary">Press to open chat with Engawa Backup Bot</string>
     <string name="clear_database">Forget manga you do not use</string>
     <string name="clear_database_summary">Delete information about manga that is not used</string>
     <string name="enable_all_sources">Use every source</string>
