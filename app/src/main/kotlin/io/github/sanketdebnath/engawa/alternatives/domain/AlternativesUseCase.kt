@@ -26,7 +26,12 @@ class AlternativesUseCase @Inject constructor(
 	private val mangaRepositoryFactory: MangaRepository.Factory,
 ) {
 
-	suspend operator fun invoke(manga: Manga, throughDisabledSources: Boolean): Flow<Manga> {
+	/** @param onSourceSearched gets the number of all sources each time one of them has answered or failed */
+	suspend operator fun invoke(
+		manga: Manga,
+		throughDisabledSources: Boolean,
+		onSourceSearched: (total: Int) -> Unit = {},
+	): Flow<Manga> {
 		val sources = getSources(manga.source, throughDisabledSources)
 		if (sources.isEmpty()) {
 			return emptyFlow()
@@ -41,6 +46,7 @@ class AlternativesUseCase @Inject constructor(
 							searchHelper(manga.title, SearchKind.TITLE)?.manga
 						}
 					}.getOrNull()
+					onSourceSearched(sources.size)
 					list?.forEach { m ->
 						if (m.id != manga.id) {
 							launch {

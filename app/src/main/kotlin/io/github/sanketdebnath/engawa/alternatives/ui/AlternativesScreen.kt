@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.core.ui.compose.MaxActionsWidth
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.library.ui.Cover
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
@@ -105,6 +109,7 @@ fun AlternativesScreen(manga: Manga, state: AlternativesState, listener: Alterna
 private fun AlternativesState.longest(): Int =
 	maxOf(current?.chaptersCount ?: 0, results.maxOfOrNull { it.chaptersCount } ?: 0)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun LazyListScope.footer(state: AlternativesState, listener: AlternativesListener) {
 	if (state.isLoading) {
 		item(key = "loading") {
@@ -115,12 +120,29 @@ private fun LazyListScope.footer(state: AlternativesState, listener: Alternative
 				horizontalAlignment = Alignment.CenterHorizontally,
 				verticalArrangement = Arrangement.spacedBy(12.dp),
 			) {
-				LoadingMark()
+				val progress = state.progress
+				if (progress == null) {
+					LoadingMark()
+				} else {
+					LinearWavyProgressIndicator(
+						progress = { progress.searched.toFloat() / progress.total },
+						modifier = Modifier
+							.widthIn(max = MaxActionsWidth)
+							.fillMaxWidth(),
+					)
+				}
 				Text(
 					text = stringResource(R.string.move_looking),
 					style = MaterialTheme.typography.bodyLarge,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
+				if (progress != null) {
+					Text(
+						text = stringResource(R.string.move_searched, progress.searched, progress.total),
+						style = MaterialTheme.typography.bodyMedium,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
 			}
 		}
 		return

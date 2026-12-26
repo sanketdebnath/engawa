@@ -3,6 +3,9 @@ package io.github.sanketdebnath.engawa.search.ui
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -43,6 +46,10 @@ class MangaListActivity : BaseActivity<ActivityMangaListBinding>(), FilterCoordi
 		get() = checkNotNull(findFilterOwner()) {
 			"Cannot find FilterCoordinator.Owner fragment in ${supportFragmentManager.fragments}"
 		}.filterCoordinator
+
+	/** Whether the filter is open beside the list, so that nothing else has to offer it. */
+	var isFilterBeside by mutableStateOf(false)
+		private set
 
 	private lateinit var source: MangaSource
 
@@ -109,8 +116,12 @@ class MangaListActivity : BaseActivity<ActivityMangaListBinding>(), FilterCoordi
 	}
 
 	private fun initSidePane() {
-		if (supportFragmentManager.findFragmentById(R.id.container_side) == null) {
+		val sideFragment = supportFragmentManager.findFragmentById(R.id.container_side)
+		if (sideFragment == null) {
 			hidePreview()
+		} else {
+			// The fragment is restored after a rotation, also into a window that has no room for it
+			isFilterBeside = viewBinding.containerSide != null && sideFragment is FilterSheetFragment
 		}
 	}
 
@@ -126,6 +137,7 @@ class MangaListActivity : BaseActivity<ActivityMangaListBinding>(), FilterCoordi
 			setReorderingAllowed(true)
 			replace(R.id.container_side, cls, args)
 		}
+		isFilterBeside = cls == FilterSheetFragment::class.java
 		return true
 	}
 }
