@@ -79,7 +79,8 @@ Only History has a tablet board. The other screens were designed from their phon
 | Statistics, welcome, empty library | Designed by rule and seen |
 | Reader with real pages, read mode panel | Seen, needs nothing of its own |
 | App lock and its setup, sync sign-in, proxy, back up by itself, browser, cover viewer, a source without a connection | Designed by rule and seen. For the two lock pages the protection against screenshots was lifted in a local build |
-| Tracker accounts, restoring a backup, website check, error details | Not opened at this size. They use the same components |
+| Tracker account, error details | Designed by rule and seen with sample data in a local build |
+| Restoring a backup, website check | Designed by rule and seen. A real backup was brought back, and a real check was opened but not solved |
 
 History, Explore, Details and settings were also seen on an upright tablet, in two split sizes, in light, dark and black, or with text at 150%.
 
