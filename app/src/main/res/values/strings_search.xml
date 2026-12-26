@@ -15,7 +15,7 @@
 	<string name="search_found_at">Found on %1$s</string>
 	<string name="search_read_here">You read it here</string>
 	<string name="search_same_chapters">Same chapters</string>
-	<string name="search_shown_above">Everything it found is shown above</string>
+	<string name="search_shown_above">Nothing beyond the best match</string>
 	<string name="search_open_source">Open %1$s</string>
 	<string name="search_no_answer">%1$s did not answer</string>
 	<string name="bookmark_open_page">Open page %1$d</string>

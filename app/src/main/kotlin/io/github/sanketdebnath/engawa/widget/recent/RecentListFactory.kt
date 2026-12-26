@@ -5,12 +5,7 @@ import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
-import androidx.core.graphics.drawable.toBitmap
 import coil3.ImageLoader
-import coil3.executeBlocking
-import coil3.request.ImageRequest
-import coil3.request.transformations
-import coil3.size.Size
 import coil3.transform.RoundedCornersTransformation
 import dagger.Lazy
 import kotlinx.coroutines.flow.first
@@ -20,9 +15,8 @@ import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.AppWidgetConfig
-import io.github.sanketdebnath.engawa.core.util.ext.getDrawableOrThrow
-import io.github.sanketdebnath.engawa.core.util.ext.mangaExtra
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
+import io.github.sanketdebnath.engawa.widget.WidgetCovers
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.replaceWith
 
@@ -36,12 +30,10 @@ class RecentListFactory(
 ) : RemoteViewsService.RemoteViewsFactory {
 
 	private val dataSet = ArrayList<Manga>()
-	private val transformation = RoundedCornersTransformation(
-		context.resources.getDimension(R.dimen.widget_recent_cover_radius),
-	)
-	private val coverSize = Size(
-		context.resources.getDimensionPixelSize(R.dimen.widget_cover_width),
-		context.resources.getDimensionPixelSize(R.dimen.widget_cover_height),
+	private val covers = WidgetCovers(
+		context,
+		coilLazy,
+		RoundedCornersTransformation(context.resources.getDimension(R.dimen.widget_recent_cover_radius)),
 	)
 
 	override fun onCreate() = Unit
@@ -59,6 +51,7 @@ class RecentListFactory(
 				emptyList()
 			}
 		}.onSuccess { dataSet.replaceWith(it) }
+		covers.onDataSetChanged()
 	}
 
 	override fun hasStableIds() = true
@@ -66,18 +59,10 @@ class RecentListFactory(
 	override fun getViewAt(position: Int): RemoteViews {
 		val views = RemoteViews(context.packageName, R.layout.item_recent)
 		val item = dataSet.getOrNull(position) ?: return views
-		runCatching {
-			coilLazy.get().executeBlocking(
-				ImageRequest.Builder(context)
-					.data(item.coverUrl)
-					.size(coverSize)
-					.mangaExtra(item)
-					.transformations(transformation)
-					.build(),
-			).getDrawableOrThrow().toBitmap()
-		}.onSuccess { cover ->
+		val cover = covers.load(item)
+		if (cover != null) {
 			views.setImageViewBitmap(R.id.imageView_cover, cover)
-		}.onFailure {
+		} else {
 			views.setImageViewResource(R.id.imageView_cover, R.drawable.ic_placeholder)
 		}
 		// Without the text, a screen reader has only the cover

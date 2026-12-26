@@ -4,10 +4,14 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentFactory
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
 import androidx.fragment.app.commit
 import androidx.preference.Preference
@@ -43,10 +47,17 @@ class SettingsActivity :
 
 	private val viewModel: SettingsSearchViewModel by viewModels()
 
+	/** The page beside the overview, which marks it there. Null while there is only one pane. */
+	var openPage: Class<out Fragment>? by mutableStateOf(null)
+		private set
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(ActivitySettingsBinding.inflate(layoutInflater))
 		val fm = supportFragmentManager
+		if (isMasterDetails) {
+			fm.registerFragmentLifecycleCallbacks(PageObserver(), false)
+		}
 		val currentFragment = fm.findFragmentById(R.id.container)
 		if (currentFragment == null || (isMasterDetails && currentFragment is RootSettingsFragment)) {
 			openDefaultFragment()
@@ -81,6 +92,10 @@ class SettingsActivity :
 	fun openFragment(fragmentClass: Class<out Fragment>, args: Bundle?, isFromRoot: Boolean) {
 		viewModel.discardSearch()
 		val hasFragment = supportFragmentManager.findFragmentById(R.id.container) != null
+		if (isMasterDetails && isFromRoot) {
+			// Another page starts over. Subpages of the one before would otherwise come back on top of it
+			supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+		}
 		supportFragmentManager.commit {
 			setReorderingAllowed(true)
 			replace(R.id.container, fragmentClass, args)
@@ -148,6 +163,18 @@ class SettingsActivity :
 			putString(ARG_PREF_KEY, item.key)
 		}
 		openFragment(item.fragmentClass, args, true)
+	}
+
+	private inner class PageObserver : FragmentManager.FragmentLifecycleCallbacks() {
+
+		override fun onFragmentResumed(fm: FragmentManager, f: Fragment) {
+			when {
+				f.id != R.id.container || fm.backStackEntryCount != 0 -> return
+				// Left over from when the tablet was upright. The overview has its own pane now
+				f is RootSettingsFragment -> openDefaultFragment()
+				else -> openPage = f.javaClass
+			}
+		}
 	}
 
 	companion object {

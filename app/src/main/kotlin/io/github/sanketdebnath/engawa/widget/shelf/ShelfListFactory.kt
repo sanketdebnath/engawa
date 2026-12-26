@@ -4,12 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
-import androidx.core.graphics.drawable.toBitmap
 import coil3.ImageLoader
-import coil3.executeBlocking
-import coil3.request.ImageRequest
-import coil3.request.transformations
-import coil3.size.Size
 import coil3.transform.RoundedCornersTransformation
 import dagger.Lazy
 import kotlinx.coroutines.runBlocking
@@ -18,9 +13,8 @@ import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.AppWidgetConfig
 import io.github.sanketdebnath.engawa.core.ui.image.TrimTransformation
-import io.github.sanketdebnath.engawa.core.util.ext.getDrawableOrThrow
-import io.github.sanketdebnath.engawa.core.util.ext.mangaExtra
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
+import io.github.sanketdebnath.engawa.widget.WidgetCovers
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.replaceWith
 
@@ -34,12 +28,12 @@ class ShelfListFactory(
 
 	private val dataSet = ArrayList<Manga>()
 	private val config = AppWidgetConfig(context, ShelfWidgetProvider::class.java, widgetId)
-	private val transformation = RoundedCornersTransformation(
-		context.resources.getDimension(R.dimen.widget_shelf_cover_radius),
-	)
-	private val coverSize = Size(
-		context.resources.getDimensionPixelSize(R.dimen.widget_cover_width),
-		context.resources.getDimensionPixelSize(R.dimen.widget_cover_height),
+	private val covers = WidgetCovers(
+		context,
+		coilLazy,
+		// Trimming after rounding would cut the corners off again
+		TrimTransformation(),
+		RoundedCornersTransformation(context.resources.getDimension(R.dimen.widget_shelf_cover_radius)),
 	)
 
 	override fun onCreate() = Unit
@@ -64,6 +58,7 @@ class ShelfListFactory(
 				emptyList()
 			}
 		}.onSuccess { dataSet.replaceWith(it) }
+		covers.onDataSetChanged()
 	}
 
 	override fun hasStableIds() = true
@@ -73,19 +68,10 @@ class ShelfListFactory(
 		val item = dataSet.getOrNull(position) ?: return views
 		// Only the cover is drawn, so the title is what a screen reader has
 		views.setContentDescription(R.id.rootLayout, item.title)
-		runCatching {
-			coilLazy.get().executeBlocking(
-				ImageRequest.Builder(context)
-					.data(item.coverUrl)
-					.size(coverSize)
-					.mangaExtra(item)
-					// Trimming after rounding would cut the corners off again
-					.transformations(TrimTransformation(), transformation)
-					.build(),
-			).getDrawableOrThrow().toBitmap()
-		}.onSuccess { cover ->
+		val cover = covers.load(item)
+		if (cover != null) {
 			views.setImageViewBitmap(R.id.imageView_cover, cover)
-		}.onFailure {
+		} else {
 			views.setImageViewResource(R.id.imageView_cover, R.drawable.ic_placeholder)
 		}
 		val intent = Intent()

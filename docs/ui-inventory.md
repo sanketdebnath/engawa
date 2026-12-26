@@ -1,6 +1,6 @@
 # Engawa UI status
 
-Date: 2026-12-25. Update this file with every pull request that changes a screen. Colours, type and shapes are in `DESIGN.md`, behaviour is in `deck-brief.md`.
+Date: 2026-12-26. Update this file with every pull request that changes a screen. Colours, type and shapes are in `DESIGN.md`, behaviour is in `deck-brief.md`.
 
 A screen is **done** only when the running app was put next to its approved board and matches it. **Done, sample data** means the same, but the page was filled with made-up entries, because the real ones need an account or a published version. All of it was seen on Android 17.
 
@@ -61,9 +61,27 @@ On 2026-12-25 every screen was compared a second time, including the pages with 
 | New chapter notification | Done | "Mark as read" only moves the place of a reader who had nothing else left |
 | Suggestions, Bookmarks, Updated | Done | |
 | Recent and shelf widgets, their setup | Done | Both were placed on a home screen. Without a background they show only covers |
-| Tablet | Partly | Only History has a board. History, Explore, Details and settings have wide layouts. Seen on 2026-12-25: buttons on empty pages stretch across the window, and an empty details pane stands beside an empty list. Most other screens were not checked at this size |
+| Tablet | See "Tablets" below | |
 | Short messages at the bottom | Done | Not on a board. Round like the other groups, with the action in the colour of the text |
 | Launcher icon, start screen | Placeholder | No board draws an icon. The owner designs it, two cards of the Deck stand in until then |
+
+## Tablets
+
+Only History has a tablet board. The other screens were designed from their phone board and the layout rules in `DESIGN.md`. The owner has not seen them yet. All of this was looked at on 2026-12-26 on Android 17, at 2560 by 1600 with 320 dpi.
+
+| Screen | State |
+|---|---|
+| History | Done, matches its board |
+| Favourites, Explore, Feed, On device, Suggestions, Bookmarks | Designed by rule and seen |
+| Details and its menu, download, page, category and statistics sheets, edit, move to another source | Designed by rule and seen |
+| Search and its results, the list of a source with its filter | Designed by rule and seen |
+| Every page of the settings overview, categories, folders, arrange sources, import, downloads (empty) | Designed by rule and seen |
+| Statistics, welcome, empty library | Designed by rule and seen |
+| Reader with real pages, read mode panel | Seen, needs nothing of its own |
+| App lock and its setup, sync sign-in, proxy, back up by itself, browser, cover viewer, a source without a connection | Designed by rule and seen. For the two lock pages the protection against screenshots was lifted in a local build |
+| Tracker accounts, restoring a backup, website check, error details | Not opened at this size. They use the same components |
+
+History, Explore, Details and settings were also seen on an upright tablet, in two split sizes, in light, dark and black, or with text at 150%.
 
 ## Design critique
 
@@ -102,6 +120,8 @@ A last walk through the app next to its boards, in dark, light and black, found 
 - Choices in a row had different heights when one name took two lines.
 
 The pages that need an account, a published version or a first start were not opened again on that walk. They keep their result from earlier the same day.
+
+A fourth critique on 2026-12-26 looked at tablets and at both widgets and gave 36 of 40 after its fixes. The largest fault had nothing to do with tablets: the shelf widget said "No favourites yet" for minutes when the website of a cover did not answer. All covers of a widget now share six seconds of network time. If a dead website uses them up, later covers that are not on the device yet stay blank until the app has shown them once. Two small things stay: on a phone on its side the navigation rail scrolls and cuts its fourth section, and "Move to another source" does not say how far its search is.
 
 ## Still Android views, on purpose
 

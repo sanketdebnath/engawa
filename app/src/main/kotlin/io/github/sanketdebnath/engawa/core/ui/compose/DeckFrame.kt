@@ -36,6 +36,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -43,6 +48,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -57,8 +65,11 @@ private const val CARD_RATIO = 274f / 392f
 private const val CARD_WIDTH_FRACTION = 0.703f
 private const val NEIGHBOUR_SCALE = 0.92f
 private val CardGap = 12.dp
-private val MaxCardHeight = 560.dp
-private val MaxActionsWidth = 480.dp
+private val MaxCardHeight = 700.dp
+
+/** Wider buttons would leave the reach of the thumb and look like banners on a tablet. */
+val MaxActionsWidth = 480.dp
+private val EndFade = 64.dp
 private val ShortScreen = 440.dp
 private val TitleHeight = 42.sp
 private val MaxTitleHeight = 60.dp
@@ -66,6 +77,12 @@ private val MaxTitleHeight = 60.dp
 val DeckCardShape = RoundedCornerShape(40.dp)
 val DeckThumbnailWidth = 48.dp
 val DeckThumbnailHeight = 60.dp
+
+/** The size of a card in the room there is for the Deck, so that a loading Deck can have the same. */
+fun deckCardSize(roomWidth: Dp, roomHeight: Dp): DpSize {
+	val height = min(roomHeight, roomWidth * CARD_WIDTH_FRACTION / CARD_RATIO).coerceAtMost(MaxCardHeight)
+	return DpSize(height * CARD_RATIO, height)
+}
 
 /** Where a card is in the Deck. [show] brings it to the middle. */
 class DeckCardScope(
@@ -101,7 +118,8 @@ fun <T> DeckFrame(
 					latestItems, key, pagerState, card,
 					Modifier
 						.weight(1f)
-						.fillMaxHeight(),
+						.fillMaxHeight()
+						.fadeOutAtEnd(),
 				)
 				Column(
 					modifier = Modifier
@@ -133,6 +151,19 @@ fun <T> DeckFrame(
 	}
 }
 
+/** Beside the caption the next card ends in the middle of the screen, where nothing covers its cut edge. */
+private fun Modifier.fadeOutAtEnd(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+	.drawWithContent {
+		drawContent()
+		val isLtr = layoutDirection == LayoutDirection.Ltr
+		val end = if (isLtr) size.width else 0f
+		val start = if (isLtr) end - EndFade.toPx() else EndFade.toPx()
+		drawRect(
+			brush = Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = start, endX = end),
+			blendMode = BlendMode.DstIn,
+		)
+	}
+
 @Composable
 private fun <T> DeckCards(
 	latestItems: () -> List<T>,
@@ -143,8 +174,7 @@ private fun <T> DeckCards(
 ) {
 	val scope = rememberCoroutineScope()
 	BoxWithConstraints(modifier) {
-		val cardHeight = min(maxHeight, maxWidth * CARD_WIDTH_FRACTION / CARD_RATIO).coerceAtMost(MaxCardHeight)
-		val cardWidth = cardHeight * CARD_RATIO
+		val (cardWidth, cardHeight) = deckCardSize(maxWidth, maxHeight)
 		HorizontalPager(
 			state = pagerState,
 			modifier = Modifier.fillMaxSize(),

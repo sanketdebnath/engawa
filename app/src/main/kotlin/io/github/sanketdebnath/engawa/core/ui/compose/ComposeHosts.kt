@@ -6,12 +6,16 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -22,6 +26,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,6 +44,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.res.booleanResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -48,6 +57,7 @@ import coil3.ImageLoader
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import dev.chrisbanes.haze.HazeState
+import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
 import io.github.sanketdebnath.engawa.core.ui.BaseActivity
@@ -167,7 +177,8 @@ abstract class ComposeSheet : BaseAdaptiveSheet<ComposeBinding>() {
 }
 
 /**
- * The surface of a sheet, with its handle and title.
+ * The surface of a sheet, with its handle and title. At the side of a tablet it is as tall as the window and has a
+ * button to close it, because a handle at the top would promise that it can be dragged down.
  *
  * @param isScrollable false when [content] has a lazy list of its own. That list then needs [sheetScroll].
  * @param footer stays in place below the scrolling content
@@ -181,9 +192,16 @@ fun SheetScaffold(
 	content: @Composable ColumnScope.() -> Unit,
 ) {
 	val colors = MaterialTheme.colorScheme
+	val isAtSide = booleanResource(R.bool.is_tablet)
 	Surface(
-		modifier = modifier.fillMaxWidth(),
-		shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
+		modifier = modifier
+			.fillMaxWidth()
+			.then(if (isAtSide) Modifier.fillMaxHeight() else Modifier),
+		shape = if (isAtSide) {
+			RoundedCornerShape(topStart = 38.dp, bottomStart = 38.dp)
+		} else {
+			RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp)
+		},
 		color = colors.surfaceContainerLow,
 		contentColor = colors.onSurface,
 	) {
@@ -192,13 +210,17 @@ fun SheetScaffold(
 				.navigationBarsPadding()
 				.imePadding(),
 		) {
-			Box(
-				Modifier
-					.align(Alignment.CenterHorizontally)
-					.padding(top = 12.dp, bottom = 11.dp)
-					.size(36.dp, 5.dp)
-					.background(colors.onSurfaceVariant, CircleShape),
-			)
+			if (isAtSide) {
+				SideSheetHeader(title)
+			} else {
+				Box(
+					Modifier
+						.align(Alignment.CenterHorizontally)
+						.padding(top = 12.dp, bottom = 11.dp)
+						.size(36.dp, 5.dp)
+						.background(colors.onSurfaceVariant, CircleShape),
+				)
+			}
 			Column(
 				modifier = Modifier
 					.weight(1f, fill = false)
@@ -215,18 +237,41 @@ fun SheetScaffold(
 					.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
 				verticalArrangement = Arrangement.spacedBy(20.dp),
 			) {
-				if (title != null) {
-					Text(
-						text = title,
-						modifier = Modifier.semantics { heading() },
-						style = MaterialTheme.typography.titleLarge,
-					)
+				if (title != null && !isAtSide) {
+					SheetTitle(title)
 				}
 				content()
 			}
 			if (footer != null) {
 				Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) { footer() }
 			}
+		}
+	}
+}
+
+@Composable
+private fun SheetTitle(title: String, modifier: Modifier = Modifier) = Text(
+	text = title,
+	modifier = modifier.semantics { heading() },
+	style = MaterialTheme.typography.titleLarge,
+)
+
+@Composable
+private fun SideSheetHeader(title: String?) {
+	val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		if (title != null) {
+			SheetTitle(title, Modifier.weight(1f))
+		} else {
+			Spacer(Modifier.weight(1f))
+		}
+		IconButton(onClick = { backDispatcher?.onBackPressed() }) {
+			Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close))
 		}
 	}
 }

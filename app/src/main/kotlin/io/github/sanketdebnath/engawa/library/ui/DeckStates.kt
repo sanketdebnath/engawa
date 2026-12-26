@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -51,8 +52,10 @@ import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.getTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckCardShape
+import io.github.sanketdebnath.engawa.core.ui.compose.MaxActionsWidth
 import io.github.sanketdebnath.engawa.core.ui.compose.PrimaryButton
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
+import io.github.sanketdebnath.engawa.core.ui.compose.deckCardSize
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
 import io.github.sanketdebnath.engawa.explore.ui.FannedCovers
 import io.github.sanketdebnath.engawa.explore.ui.SourceMark
@@ -84,16 +87,14 @@ fun LoadingDeck(modifier: Modifier = Modifier) {
 	Column(
 		modifier = modifier
 			.fillMaxSize()
-			.padding(horizontal = 24.dp)
 			.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
 		// The same shares of the height as the Deck: card, caption, actions and the strip of small covers
-		Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+		BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
 			Box(
 				Modifier
-					.heightIn(max = 392.dp)
-					.aspectRatio(274f / 392f, matchHeightConstraintsFirst = true)
+					.size(deckCardSize(maxWidth, maxHeight))
 					.peekingCard(colors.surfaceContainerLow, Fill)
 					.background(colors.surfaceContainerHigh, DeckCardShape),
 			)
@@ -112,7 +113,8 @@ fun LoadingDeck(modifier: Modifier = Modifier) {
 		)
 		Box(
 			Modifier
-				.padding(top = 20.dp, bottom = 76.dp)
+				.widthIn(max = MaxActionsWidth)
+				.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 76.dp)
 				.fillMaxWidth()
 				.height(64.dp)
 				.background(colors.surfaceContainerHigh, CircleShape),
@@ -332,7 +334,7 @@ private fun DeckMessage(
 				}
 			}
 			if (action != null || secondaryAction != null) {
-				Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+				Column(Modifier.widthIn(max = MaxActionsWidth), verticalArrangement = Arrangement.spacedBy(6.dp)) {
 					if (action != null) {
 						PrimaryButton(action, onAction, Modifier.fillMaxWidth())
 					}

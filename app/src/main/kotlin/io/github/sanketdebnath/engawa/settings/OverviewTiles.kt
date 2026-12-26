@@ -22,8 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
@@ -39,6 +42,7 @@ internal class OverviewTile(
 	val title: String,
 	val support: String?,
 	val art: @Composable () -> Unit,
+	val isOpen: Boolean = false,
 	val onClick: () -> Unit,
 )
 
@@ -70,6 +74,30 @@ internal fun OverviewGrid(tiles: List<OverviewTile>) {
 
 @Composable
 private fun Tile(tile: OverviewTile, modifier: Modifier) {
+	val colors = MaterialTheme.colorScheme
+	if (!tile.isOpen) {
+		TileSurface(tile, modifier)
+		return
+	}
+	val ground = colors.secondaryContainer
+	val content = colors.onSecondaryContainer
+	val raised = content.copy(alpha = 0.14f).compositeOver(ground)
+	// The pictures on the tile use the colours of the theme, so they have to follow its other ground
+	MaterialTheme(
+		colors.copy(
+			surfaceContainerLow = ground,
+			surfaceContainerHighest = raised,
+			secondaryContainer = raised,
+			onSurface = content,
+			onSurfaceVariant = content,
+		),
+	) {
+		TileSurface(tile, modifier.semantics { selected = true })
+	}
+}
+
+@Composable
+private fun TileSurface(tile: OverviewTile, modifier: Modifier) {
 	val colors = MaterialTheme.colorScheme
 	PressableSurface(
 		onClick = tile.onClick,

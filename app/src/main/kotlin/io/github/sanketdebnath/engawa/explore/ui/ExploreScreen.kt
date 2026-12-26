@@ -47,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import io.github.sanketdebnath.engawa.R
@@ -56,6 +57,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.DeckCardShape
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckFrame
 import io.github.sanketdebnath.engawa.core.ui.compose.FlipCard
 import io.github.sanketdebnath.engawa.core.ui.compose.fadeBehindButtons
+import io.github.sanketdebnath.engawa.core.ui.compose.fadeIntoNeighbours
 import io.github.sanketdebnath.engawa.core.ui.compose.glassSource
 import io.github.sanketdebnath.engawa.core.ui.compose.hidesMainBar
 import io.github.sanketdebnath.engawa.explore.data.SourceCard
@@ -280,6 +282,7 @@ private fun SourceBackdrop(color: Color) {
 		Modifier
 			.fillMaxWidth()
 			.fillMaxHeight(0.8f)
+			.fadeIntoNeighbours()
 			.background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.5f), Color.Transparent))),
 	)
 }
@@ -376,6 +379,8 @@ private fun SourceFront(
 				},
 				style = MaterialTheme.typography.labelLarge,
 				color = Color.White,
+				maxLines = 2,
+				overflow = TextOverflow.Ellipsis,
 			)
 		}
 	}

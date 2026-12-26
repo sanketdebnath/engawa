@@ -252,6 +252,8 @@ private fun ChapterStrip(count: Int, longest: Int, readChapters: Float) {
 			.height(26.dp),
 	) {
 		val step = size.width / bars
+		// On a wide card a share of the step alone would pull the bars apart
+		val gap = (step * 0.25f).coerceAtMost(3.dp.toPx())
 		val barHeight = 16.dp.toPx()
 		val corner = CornerRadius(2.dp.toPx())
 		repeat(bars) { index ->
@@ -265,7 +267,7 @@ private fun ChapterStrip(count: Int, longest: Int, readChapters: Float) {
 					else -> colors.onSurface
 				},
 				topLeft = Offset(position * step, (size.height - height) / 2),
-				size = Size(step * 0.75f, height),
+				size = Size(step - gap, height),
 				cornerRadius = corner,
 			)
 		}

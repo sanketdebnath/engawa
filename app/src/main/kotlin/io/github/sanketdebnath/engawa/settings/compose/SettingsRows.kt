@@ -84,7 +84,11 @@ fun SettingsGroup(title: String?, modifier: Modifier = Modifier, content: Settin
 	}
 }
 
-/** Opens another page or screen. */
+/**
+ * Opens another page or screen.
+ *
+ * @param isOpen whether that page is already shown beside this row
+ */
 @Composable
 fun LinkRow(
 	title: String,
@@ -93,13 +97,14 @@ fun LinkRow(
 	modifier: Modifier = Modifier,
 	support: String? = null,
 	icon: Int = 0,
+	isOpen: Boolean = false,
 ) = ActionRow(
 	title = title,
 	corners = corners,
 	onClick = onClick,
-	modifier = modifier,
+	modifier = if (isOpen) modifier.semantics { selected = true } else modifier,
 	support = support,
-	color = MaterialTheme.colorScheme.surfaceContainerLow,
+	color = with(MaterialTheme.colorScheme) { if (isOpen) secondaryContainer else surfaceContainerLow },
 	leading = if (icon != 0) {
 		{ Icon(painterResource(icon), contentDescription = null) }
 	} else {

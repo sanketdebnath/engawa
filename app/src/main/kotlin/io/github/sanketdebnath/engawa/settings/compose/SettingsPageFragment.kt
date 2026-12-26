@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -125,10 +126,15 @@ abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragm
 
 	/** With two panes side by side, each one only touches one edge of the screen. */
 	private fun screenEdges(): WindowInsetsSides = when {
-		activity?.findViewById<View>(R.id.container_master) == null -> WindowInsetsSides.Horizontal
+		!hasTwoPanes() -> WindowInsetsSides.Horizontal
 		id == R.id.container_master -> WindowInsetsSides.Start
 		else -> WindowInsetsSides.End
 	}
+
+	private fun hasTwoPanes() = activity?.findViewById<View>(R.id.container_master) != null
+
+	/** Beside the overview, only a subpage has something to go back to. The overview itself leaves the settings. */
+	private fun canGoBack() = !hasTwoPanes() || id != R.id.container || parentFragmentManager.backStackEntryCount > 0
 
 	@Composable
 	private fun PageFrame() {
@@ -138,13 +144,18 @@ abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragm
 					WindowInsets.safeDrawing.only(WindowInsetsSides.Top + screenEdges()),
 				),
 			) {
+				val canGoBack = remember { canGoBack() }
 				Row(
-					modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+					modifier = Modifier
+						.heightIn(min = 56.dp)
+						.padding(start = if (canGoBack) 8.dp else 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
 					horizontalArrangement = Arrangement.spacedBy(4.dp),
 					verticalAlignment = Alignment.CenterVertically,
 				) {
-					HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back)) {
-						requireActivity().onBackPressedDispatcher.onBackPressed()
+					if (canGoBack) {
+						HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back)) {
+							requireActivity().onBackPressedDispatcher.onBackPressed()
+						}
 					}
 					Text(
 						text = title(),

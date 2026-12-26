@@ -3,11 +3,14 @@ package io.github.sanketdebnath.engawa.search.ui.multi
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,6 +55,9 @@ import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.search.ui.FoundMangaActions
 
 private val SelectionBarSpace = 76.dp
+
+/** From here on, the best match and the other results are both wide enough beside each other. */
+private val TwoColumnsWidth = 840.dp
 
 interface SearchResultsListener : LibraryListener {
 
@@ -116,23 +122,41 @@ fun SearchResultsScreen(
 					top = 4.dp,
 					bottom = bottomInset + 16.dp + if (isSelecting) SelectionBarSpace else 0.dp,
 				)
-				Box {
-					LazyColumn(
-						modifier = Modifier.fillMaxSize(),
-						state = listState,
-						contentPadding = listPadding,
-						verticalArrangement = Arrangement.spacedBy(3.dp),
-					) {
-						val onClick = { manga: MergedManga ->
-							if (isSelecting) toggle(manga) else listener.onOpenDetails(manga.lead)
+				val onClick = { manga: MergedManga ->
+					if (isSelecting) toggle(manga) else listener.onOpenDetails(manga.lead)
+				}
+				BoxWithConstraints {
+					val isBestBeside = maxWidth >= TwoColumnsWidth && state.best != null
+					Row {
+						if (isBestBeside) {
+							LazyColumn(
+								modifier = Modifier
+									.weight(1f)
+									.fillMaxHeight(),
+								contentPadding = listPadding,
+								verticalArrangement = Arrangement.spacedBy(3.dp),
+							) {
+								bestMatch(state, selection, onClick, toggle, listener)
+							}
 						}
-						bestMatch(state, selection, onClick, toggle, listener)
-						groups(state, selection, onClick, toggle, listener)
-						failures(state, listener)
-						ending(state, listener)
-					}
-					FastScroller(listState, listPadding) { _, key ->
-						state.groups.find { it.itemKey == key }?.result?.getTitle(context)
+						Box(Modifier.weight(1f)) {
+							LazyColumn(
+								modifier = Modifier.fillMaxSize(),
+								state = listState,
+								contentPadding = listPadding,
+								verticalArrangement = Arrangement.spacedBy(3.dp),
+							) {
+								if (!isBestBeside) {
+									bestMatch(state, selection, onClick, toggle, listener)
+								}
+								groups(state, selection, onClick, toggle, listener, isFirst = isBestBeside)
+								failures(state, listener)
+								ending(state, listener)
+							}
+							FastScroller(listState, listPadding) { _, key ->
+								state.groups.find { it.itemKey == key }?.result?.getTitle(context)
+							}
+						}
 					}
 				}
 			}
@@ -212,10 +236,14 @@ private fun LazyListScope.groups(
 	onClick: (MergedManga) -> Unit,
 	onLongClick: (MergedManga) -> Unit,
 	listener: SearchResultsListener,
+	isFirst: Boolean,
 ) {
 	if (state.best != null && state.groups.any { it.manga.isNotEmpty() || it.result.hasList }) {
 		item(key = "groupTitle") {
-			SectionTitle(stringResource(R.string.search_also_found), Modifier.padding(top = 19.dp, bottom = 7.dp))
+			SectionTitle(
+				text = stringResource(R.string.search_also_found),
+				modifier = Modifier.padding(top = if (isFirst) 0.dp else 19.dp, bottom = 7.dp),
+			)
 		}
 	}
 	val selectedIds = selection.toSet()

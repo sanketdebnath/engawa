@@ -1,6 +1,6 @@
 # Multiplatform plan
 
-Date: 2026-12-25. Status: draft, nothing in the steps below has been started and no repository has been forked.
+Date: 2026-12-26. Status: draft. The parser fork `sanketdebnath/engawa-parsers` exists, but Engawa does not use it yet. The tablet layouts of step 2 are done. Nothing else has been started.
 
 Goal: everything Kotatsu could do on Android, Engawa does on Android, Windows and Linux, from code its owner controls.
 What Engawa depends on today is listed in [architecture and discrepancies](architecture-and-discrepancies.md).
@@ -10,7 +10,7 @@ What Engawa depends on today is listed in [architecture and discrepancies](archi
 | Repository | Content | When |
 |---|---|---|
 | `engawa` | The apps and all code they share | Exists |
-| Parser fork, proposed name `engawa-parsers` | The code that reads manga websites, forked from `Kotatsu-Redo/kotatsu-parsers-redo` | Step 1 |
+| `engawa-parsers` | The code that reads manga websites, forked from `Kotatsu-Redo/kotatsu-parsers-redo` | Exists, used from step 1 on |
 | Sync server | A copy of the maintained server, or a new one | Only after the decision about sync |
 
 The other archived repositories of Kotatsu are not taken over. Engawa either does not use them, or replaces them: its
@@ -86,7 +86,7 @@ has to keep working after each move.
 
 Each step ends with something that runs, and Android is tested in the emulator every time.
 
-1. **Parser fork.** Create the fork, tag it, point Engawa at it. Done when the Android app reads from several sources
+1. **Parser fork.** Tag the fork and point Engawa at it. Done when the Android app reads from several sources
    with it and all tests pass.
 2. **Finish what is open on Android.** Merge the name changes, repair the tablet layouts and find the cause of the
    freeze in the settings. The desktop screens build on the tablet layouts.
@@ -104,7 +104,6 @@ A backup made on Android has to open on desktop from step 6 on, and the other wa
 
 ## Decisions before step 1
 
-- The name of the fork. Proposed: `engawa-parsers`.
-- Whether the package name inside it stays. Proposed: yes.
+- Whether the package name inside the fork stays. Proposed: yes.
 
 Later: the sync server, the domain for share links and the registrations with trackers and Discord.

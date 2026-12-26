@@ -139,7 +139,6 @@ private fun TitleMenu(title: String, subtitle: String?, menu: List<LibraryMenuIt
 						Text(
 							text = subtitle,
 							style = MaterialTheme.typography.labelMedium,
-							color = MaterialTheme.colorScheme.onSurfaceVariant,
 							maxLines = 1,
 							overflow = TextOverflow.Ellipsis,
 						)
