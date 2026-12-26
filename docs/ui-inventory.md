@@ -78,7 +78,8 @@ Only History has a tablet board. The other screens were designed from their phon
 | Every page of the settings overview, categories, folders, arrange sources, import, downloads (empty) | Designed by rule and seen |
 | Statistics, welcome, empty library | Designed by rule and seen |
 | Reader with real pages, read mode panel | Seen, needs nothing of its own |
-| Tracker accounts, app lock, sync, restore, proxy, browser and website check, cover viewer, error details | Not opened at this size. They use the same components |
+| App lock and its setup, sync sign-in, proxy, back up by itself, browser, cover viewer, a source without a connection | Designed by rule and seen. For the two lock pages the protection against screenshots was lifted in a local build |
+| Tracker accounts, restoring a backup, website check, error details | Not opened at this size. They use the same components |
 
 History, Explore, Details and settings were also seen on an upright tablet, in two split sizes, in light, dark and black, or with text at 150%.
 
@@ -120,7 +121,7 @@ A last walk through the app next to its boards, in dark, light and black, found 
 
 The pages that need an account, a published version or a first start were not opened again on that walk. They keep their result from earlier the same day.
 
-A fourth critique on 2026-12-26 looked at tablets and at both widgets and gave 36 of 40 after its fixes. The largest fault had nothing to do with tablets: the shelf widget said "No favourites yet" for minutes when the website of a cover did not answer. All covers of a widget now share six seconds of network time. Two small things stay: on a phone on its side the navigation rail scrolls and cuts its fourth section, and "Move to another source" does not say how far its search is.
+A fourth critique on 2026-12-26 looked at tablets and at both widgets and gave 36 of 40 after its fixes. The largest fault had nothing to do with tablets: the shelf widget said "No favourites yet" for minutes when the website of a cover did not answer. All covers of a widget now share six seconds of network time. If a dead website uses them up, later covers that are not on the device yet stay blank until the app has shown them once. Two small things stay: on a phone on its side the navigation rail scrolls and cuts its fourth section, and "Move to another source" does not say how far its search is.
 
 ## Still Android views, on purpose
 

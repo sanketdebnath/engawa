@@ -71,7 +71,7 @@ The full list is in [kotatsu-name-inventory.md](kotatsu-name-inventory.md).
 |---|---|---|
 | 1 | Android, Windows and Linux | Only Android has an app. `:core` passes its tests on Windows and Linux, but there is no desktop window or design. The [plan](multiplatform-plan.md) is a draft |
 | 2 | Shared logic is free of Android | The database and part of the logic are. Networking, the connection to the parsers, downloads, settings storage, sync and trackers are still in `:app` |
-| 3 | The redesign covers tablets | Since 2026-12-26 it does. Only History has a drawing at that size. The other screens follow the layout rules in `DESIGN.md`, and the owner has not seen them yet |
+| 3 | The redesign covers tablets | Since 2026-12-26 it does, except for four pages that were not opened at that size (`ui-inventory.md`). Only History has a drawing at that size. The other screens follow the layout rules in `DESIGN.md`, and the owner has not seen them yet |
 | 4 | The app is stable | At tablet size the settings stopped responding once, while waiting for the graphics system. Whether the app or the emulator caused it is not known. It did not happen again on 2026-12-26, when every page of the settings overview was opened at that size |
 | 5 | 1.0.0 can be downloaded | No version has been published |
 | 6 | Only Compose screens | Every screen is drawn in Compose, but activities, fragments and 28 layout files of the old view system still hold them. Desktop cannot use those |
