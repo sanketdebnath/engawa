@@ -80,7 +80,7 @@ abstract class FilterableLibraryFragment : LibraryFragment(), FilterCoordinator.
 			} else {
 				null
 			},
-			onFilter = ::showFilter,
+			onFilter = if (isFilterBeside()) null else ::showFilter,
 			isFiltered = snapshot.listFilter.hasNonSearchOptions(),
 		)
 	}
@@ -130,7 +130,7 @@ abstract class FilterableLibraryFragment : LibraryFragment(), FilterCoordinator.
 		} + listOfNotNull(
 			// The filter has them all
 			LibraryMenuItem(stringResource(R.string.list_more_orders), R.drawable.ic_sort_desc, onClick = ::showFilter)
-				.takeIf { offered.size < orders.availableItems.size },
+				.takeIf { offered.size < orders.availableItems.size && !isFilterBeside() },
 			LibraryMenuItem(stringResource(R.string.browse_search_everywhere), R.drawable.ic_search, onClick = ::onFooterClick)
 				.takeIf { filter.globalSearch() != null },
 			LibraryMenuItem(stringResource(R.string.reset_filter), R.drawable.ic_clear_all) { filterCoordinator.reset() }
@@ -141,6 +141,8 @@ abstract class FilterableLibraryFragment : LibraryFragment(), FilterCoordinator.
 	@Composable
 	private fun filterSnapshot(): State<FilterCoordinator.Snapshot> =
 		remember { filterCoordinator.observe() }.collectAsStateWithLifecycle(filterCoordinator.snapshot())
+
+	private fun isFilterBeside() = (activity as? MangaListActivity)?.isFilterBeside == true
 
 	private fun showFilter() {
 		// On wide screens the filter has its own place beside the list

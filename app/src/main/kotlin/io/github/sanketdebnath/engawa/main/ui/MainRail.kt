@@ -2,6 +2,7 @@ package io.github.sanketdebnath.engawa.main.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -41,6 +42,12 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.prefs.NavItem
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 
+/** A section with its name and the gap below it. */
+private val RoomyItemHeight = 78.dp
+
+/** The button to continue reading and the space above and below the sections. */
+private val RoomyExtraHeight = 100.dp
+
 /**
  * The main sections beside the content, on wide screens.
  *
@@ -58,29 +65,36 @@ fun MainRail(
 		color = MaterialTheme.colorScheme.surface,
 		contentColor = MaterialTheme.colorScheme.onSurface,
 	) {
-		Column(
-			modifier = Modifier
-				.windowInsetsPadding(
-					WindowInsets.systemBars.union(WindowInsets.displayCutout)
-						.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
-				)
-				.width(96.dp)
-				.verticalScroll(rememberScrollState())
-				.padding(vertical = 22.dp),
-			horizontalAlignment = Alignment.CenterHorizontally,
-			verticalArrangement = Arrangement.spacedBy(8.dp),
+		BoxWithConstraints(
+			Modifier.windowInsetsPadding(
+				WindowInsets.systemBars.union(WindowInsets.displayCutout)
+					.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
+			),
 		) {
-			if (onContinue != null) {
-				ContinueButton(onContinue)
-			}
-			for (item in state.items) {
-				RailItem(
-					item = item,
-					isSelected = item == state.selected,
-					count = if (item == NavItem.FEED) state.feedCount else 0,
-					hasLabel = hasLabels,
-					onClick = { onClick(item) },
-				)
+			// On a phone on its side the full rail would cut a section in half
+			val isCompact = maxHeight < RoomyItemHeight * state.items.size + RoomyExtraHeight
+			Column(
+				modifier = Modifier
+					.width(96.dp)
+					.verticalScroll(rememberScrollState())
+					.padding(vertical = if (isCompact) 6.dp else 22.dp),
+				horizontalAlignment = Alignment.CenterHorizontally,
+				verticalArrangement = Arrangement.spacedBy(if (isCompact) 2.dp else 8.dp),
+			) {
+				if (onContinue != null) {
+					ContinueButton(onContinue)
+				}
+				for (item in state.items) {
+					val isSelected = item == state.selected
+					RailItem(
+						item = item,
+						isSelected = isSelected,
+						count = if (item == NavItem.FEED) state.feedCount else 0,
+						// Like the bar of a phone, a compact rail names only the open section
+						hasLabel = hasLabels && (isSelected || !isCompact),
+						onClick = { onClick(item) },
+					)
+				}
 			}
 		}
 	}

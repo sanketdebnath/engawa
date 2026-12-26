@@ -122,7 +122,7 @@ A last walk through the app next to its boards, in dark, light and black, found 
 
 The pages that need an account, a published version or a first start were not opened again on that walk. They keep their result from earlier the same day.
 
-A fourth critique on 2026-12-26 looked at tablets and at both widgets and gave 36 of 40 after its fixes. The largest fault had nothing to do with tablets: the shelf widget said "No favourites yet" for minutes when the website of a cover did not answer. All covers of a widget now share six seconds of network time. If a dead website uses them up, later covers that are not on the device yet stay blank until the app has shown them once. Two small things stay: on a phone on its side the navigation rail scrolls and cuts its fourth section, and "Move to another source" does not say how far its search is.
+A fourth critique on 2026-12-26 looked at tablets and at both widgets and gave 36 of 40 after its fixes. The largest fault had nothing to do with tablets: the shelf widget said "No favourites yet" for minutes when the website of a cover did not answer. All covers of a widget now share six seconds of network time. If a dead website uses them up, later covers that are not on the device yet stay blank until the app has shown them once. Its last three small points are fixed as well: a phone on its side gets a compact navigation rail, the filter button of a source is gone while the filter is open beside the list, and "Move to another source" counts the sources it has searched.
 
 ## Still Android views, on purpose
 

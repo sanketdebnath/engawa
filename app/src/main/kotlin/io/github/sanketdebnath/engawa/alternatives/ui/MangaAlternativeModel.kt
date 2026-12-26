@@ -34,4 +34,9 @@ data class AlternativesState(
 	val isMoving: Boolean,
 	val canSearchMore: Boolean,
 	val place: ReadingPlace? = null,
+	val progress: SearchProgress? = null,
 )
+
+/** How many sources have answered or failed, out of all that are asked. */
+@Immutable
+data class SearchProgress(val searched: Int, val total: Int)

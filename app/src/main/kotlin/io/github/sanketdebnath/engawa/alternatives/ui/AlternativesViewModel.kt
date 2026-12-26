@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
 import io.github.sanketdebnath.engawa.alternatives.domain.AlternativesUseCase
 import io.github.sanketdebnath.engawa.alternatives.domain.MigrateUseCase
@@ -50,6 +51,7 @@ class AlternativesViewModel @Inject constructor(
 	private val results = MutableStateFlow<List<MangaAlternativeModel>>(emptyList())
 
 	private val place = MutableStateFlow<ReadingPlace?>(null)
+	private val progress = MutableStateFlow<SearchProgress?>(null)
 
 	private var migrationJob: Job? = null
 	private var searchJob: Job? = null
@@ -77,6 +79,8 @@ class AlternativesViewModel @Inject constructor(
 		)
 	}.combine(place) { state, place ->
 		state.copy(place = place)
+	}.combine(progress) { state, progress ->
+		state.copy(progress = progress)
 	}.stateIn(
 		viewModelScope + Dispatchers.Default,
 		SharingStarted.Eagerly,
@@ -131,6 +135,7 @@ class AlternativesViewModel @Inject constructor(
 		val prevJob = searchJob
 		searchJob = launchLoadingJob(Dispatchers.Default) {
 			prevJob?.cancelAndJoin()
+			progress.value = null
 			if (current.value == null) {
 				current.value = manga.toModel(manga.chaptersCount())
 			}
@@ -141,7 +146,7 @@ class AlternativesViewModel @Inject constructor(
 			place.value = refPlace
 			current.value = ref.toModel(refCount).copy(hasPlace = refPlace != null)
 			val refChapters = ref.longestBranch()
-			alternativesUseCase.invoke(ref, throughDisabledSources)
+			alternativesUseCase.invoke(ref, throughDisabledSources, ::onSourceSearched)
 				.collect { result ->
 					results.append(
 						result.toModel(refCount).copy(
@@ -152,6 +157,9 @@ class AlternativesViewModel @Inject constructor(
 				}
 		}
 	}
+
+	private fun onSourceSearched(total: Int) =
+		progress.update { SearchProgress(searched = (it?.searched ?: 0) + 1, total = total) }
 
 	private suspend fun Manga.toModel(referenceChapters: Int) = MangaAlternativeModel(
 		mangaModel = mangaListMapper.toListModel(this, ListMode.GRID) as MangaGridModel,

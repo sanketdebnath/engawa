@@ -156,6 +156,7 @@ Roboto Flex is the only family. Titles use its width axis at 108 to 118. Body te
 - From the top: screen title, card, name and progress, action button, small covers, navigation bar.
 - Lists switch between Deck and a three-column grid. Sources use two columns.
 - Tablets use a navigation rail, with the Deck beside a details pane. Without a manga to show there is no pane.
+- Where the window is too low for the full rail, such as on a phone on its side, the rail is compact and names only the open section.
 - On a wide window, pages with two kinds of content (details, statistics, search results, settings) put them side by side. An upright or split window gets one column.
 - Buttons that stand alone are at most `MaxActionsWidth` wide and centred. Buttons in a list are as wide as its cards.
 - On a wide window sheets come from the side, over the full height, with a close button. On phones and upright tablets they come from below.
