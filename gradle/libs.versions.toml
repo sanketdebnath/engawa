@@ -36,7 +36,7 @@ material = "1.14.0"
 moshi = "1.15.2"
 okhttp = "5.5.1"
 okio = "3.19.0"
-parsers = "e3c7c00ce8"
+parsers = "2026.12.22"
 preference = "1.2.1"
 recyclerview = "1.4.0"
 room = "2.8.5"
@@ -123,7 +123,7 @@ lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.r
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 lifecycle-service = { module = "androidx.lifecycle:lifecycle-service", version.ref = "lifecycle" }
 lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
-manga-parsers = { module = "com.github.Kotatsu-Redo:kotatsu-parsers-redo", version.ref = "parsers" }
+manga-parsers = { module = "com.github.sanketdebnath:engawa-parsers", version.ref = "parsers" }
 markwon = { module = "io.noties.markwon:core", version.ref = "markwon" }
 material = { module = "com.google.android.material:material", version.ref = "material" }
 moshi-kotlin = { module = "com.squareup.moshi:moshi-kotlin", version.ref = "moshi" }

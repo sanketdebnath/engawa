@@ -22,7 +22,8 @@ The organisation [KotatsuApp](https://github.com/orgs/KotatsuApp/repositories) h
 | `build-sdk`, `developer-portal`, `kotatsuapp.github.io`, `Emanon`, `Emanon-GO` | Build setup, old pages, Discord bots | Not used |
 
 A separate group, [Kotatsu-Redo](https://github.com/Kotatsu-Redo), continues some of them: its own app, the parsers, the
-sync server and a new server for social features and source statistics. Engawa takes only the parsers from it.
+sync server and a new server for social features and source statistics. Engawa takes only the parsers from it, through
+its own fork.
 
 ## 2. What Engawa is built from
 
@@ -30,7 +31,7 @@ sync server and a new server for social features and source statistics. Engawa t
 |---|---|---|
 | `:app`, the Android app (869 Kotlin files) | This repository | Engawa |
 | `:core`, the database and logic without Android code (121 shared Kotlin files) | This repository, also builds for desktop | Engawa |
-| Website parsers, `kotatsu-parsers-redo` at `e3c7c00ce8` | Kotatsu-Redo | Others. Active, last change 2026-12-22, 1,155 commits ahead of the archived original |
+| Website parsers, `engawa-parsers` 2026.12.22, the same commit as `kotatsu-parsers-redo` `e3c7c00ce8` | `sanketdebnath` | Engawa. Repairs come from Kotatsu-Redo, which is active |
 | Page view, `subsampling-scale-image-view` at `376930523c` | KotatsuApp | Nobody, archived |
 | Discord status, `KizzyRPC` at `ad8f2e32eb` | `dead8309` | One person, last change June 2025 |
 | Disk cache, `disk-lru-cache` 1.8 | `solkin` | One person |
@@ -81,7 +82,7 @@ The full list is in [kotatsu-name-inventory.md](kotatsu-name-inventory.md).
 ## 6. Decisions for the owner
 
 - **A. Parsers.** Decided: `sanketdebnath/engawa-parsers`, a fork of the maintained repository, delivered through
-  JitPack. It exists, and Engawa switches to it after the redesign. Still open is whether the code inside keeps its
+  JitPack. Engawa has used it since 2026-12-26. Still open is whether the code inside keeps its
   package name. Keeping it lets later repairs merge directly. Renaming it means that every later repair has to be
   translated. The [plan](multiplatform-plan.md) proposes to keep it.
 - **B. Sync.** Run a copy of the maintained sync server, write a new one, or remove sync.
