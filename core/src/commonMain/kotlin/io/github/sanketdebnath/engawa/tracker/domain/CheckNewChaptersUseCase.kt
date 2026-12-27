@@ -1,12 +1,7 @@
 package io.github.sanketdebnath.engawa.tracker.domain
 
-import android.util.Log
-import coil3.request.CachePolicy
-import io.github.sanketdebnath.engawa.BuildConfig
 import io.github.sanketdebnath.engawa.core.model.getPreferredBranch
 import io.github.sanketdebnath.engawa.core.model.isLocal
-import io.github.sanketdebnath.engawa.core.parser.CachingMangaRepository
-import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.util.MultiMutex
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import io.github.sanketdebnath.engawa.core.util.ext.toInstantOrNull
@@ -18,15 +13,13 @@ import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import io.github.sanketdebnath.engawa.tracker.domain.model.MangaTracking
 import io.github.sanketdebnath.engawa.tracker.domain.model.MangaUpdates
 import java.time.Instant
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class CheckNewChaptersUseCase @Inject constructor(
+/** @param fetchDetails asks the source of a manga, whatever it answered before */
+class CheckNewChaptersUseCase(
 	private val repository: TrackingRepository,
 	private val historyRepository: HistoryRepository,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
 	private val localMangaRepository: LocalMangaRepository,
+	private val fetchDetails: suspend (Manga) -> Manga,
 ) {
 
 	private val mutex = MultiMutex<Long>()
@@ -108,15 +101,6 @@ class CheckNewChaptersUseCase @Inject constructor(
 		else -> manga
 	}
 
-	private suspend fun fetchDetails(manga: Manga): Manga {
-		val repo = mangaRepositoryFactory.create(manga.source)
-		return if (repo is CachingMangaRepository) {
-			repo.getDetails(manga, CachePolicy.WRITE_ONLY)
-		} else {
-			repo.getDetails(manga)
-		}
-	}
-
 	/**
 	 * The main functionality of tracker: check new chapters in [manga] comparing to the [track]
 	 */
@@ -126,9 +110,6 @@ class CheckNewChaptersUseCase @Inject constructor(
 			return MangaUpdates.Success(manga, branch, emptyList(), isValid = false)
 		}
 		val chapters = requireNotNull(manga.getChapters(branch))
-		if (BuildConfig.DEBUG && chapters.findById(track.lastChapterId) == null) {
-			Log.e("Tracker", "Chapter ${track.lastChapterId} not found")
-		}
 		val newChapters = chapters.takeLastWhile { x -> x.id != track.lastChapterId }
 		return when {
 			newChapters.isEmpty() -> {

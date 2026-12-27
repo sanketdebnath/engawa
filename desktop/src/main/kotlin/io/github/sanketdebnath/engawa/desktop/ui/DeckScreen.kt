@@ -61,6 +61,7 @@ private const val WHEEL_LINE = 64f
  * @param rows [items] and the headers between them, which only the grid shows
  * @param onNearEnd called when only a few manga are left to look at
  * @param emptyContent stands in for the Deck while there are no manga
+ * @param body takes the place of the Deck and the grid, except while something is searched
  * @param header gets the buttons that belong to its right end
  */
 @Composable
@@ -76,6 +77,7 @@ fun DeckScreen(
 	filters: List<ChipsView.ChipModel> = emptyList(),
 	onFilter: (ChipsView.ChipModel) -> Unit = {},
 	emptyContent: @Composable () -> Unit,
+	body: (@Composable (current: MangaListModel) -> Unit)? = null,
 	header: @Composable (tools: @Composable () -> Unit) -> Unit,
 ) {
 	val current = items.find { it.id == chosen } ?: items.firstOrNull()
@@ -93,7 +95,7 @@ fun DeckScreen(
 		val hasPane = maxWidth >= RoomForPane
 		val paneRoom = if (hasPane) PaneWidth + PaneMargin else 0.dp
 		val filterRoom = if (filters.isEmpty()) 0.dp else ChipRowHeight
-		current?.let {
+		current?.takeIf { body == null }?.let {
 			Backdrop(
 				it.toMangaWithOverride(),
 				Modifier.padding(start = 60.dp, end = (paneRoom - 44.dp).coerceAtLeast(0.dp)),
@@ -102,6 +104,7 @@ fun DeckScreen(
 		Box(Modifier.fillMaxSize().padding(start = RailWidth, end = if (current == null) 0.dp else paneRoom)) {
 			when {
 				current == null -> emptyContent()
+				body != null && state.query.isBlank() -> body(current)
 				state.isGrid || state.query.isNotBlank() -> CoverGrid(rows, current, filterRoom, cards, onNearEnd) {
 					onChoose(it)
 					state.isPaneOpen = true
@@ -127,7 +130,11 @@ fun DeckScreen(
 		// Keeps its width without a pane, or the search box would jump while someone types
 		Column(Modifier.padding(start = RailWidth, end = paneRoom), Arrangement.spacedBy(16.dp)) {
 			header {
-				DeckTools(state, hasDetailsButton = !hasPane && current != null && !state.isPaneOpen)
+				DeckTools(
+					state,
+					hasLayoutButton = body == null,
+					hasDetailsButton = !hasPane && current != null && !state.isPaneOpen,
+				)
 			}
 			if (filters.isNotEmpty()) Filters(filters, onFilter)
 		}
@@ -217,12 +224,14 @@ fun DeckHeader(
 }
 
 @Composable
-private fun DeckTools(state: WindowState, hasDetailsButton: Boolean) {
-	RoundButton(
-		icon = if (state.isGrid) Icons.Carousel else Icons.Grid,
-		label = stringResource(if (state.isGrid) Res.string.show_deck else Res.string.show_grid),
-		onClick = { state.isGrid = !state.isGrid },
-	)
+private fun DeckTools(state: WindowState, hasLayoutButton: Boolean, hasDetailsButton: Boolean) {
+	if (hasLayoutButton) {
+		RoundButton(
+			icon = if (state.isGrid) Icons.Carousel else Icons.Grid,
+			label = stringResource(if (state.isGrid) Res.string.show_deck else Res.string.show_grid),
+			onClick = { state.isGrid = !state.isGrid },
+		)
+	}
 	if (hasDetailsButton) {
 		RoundButton(Icons.List, stringResource(Res.string.show_details), onClick = { state.isPaneOpen = true })
 	}

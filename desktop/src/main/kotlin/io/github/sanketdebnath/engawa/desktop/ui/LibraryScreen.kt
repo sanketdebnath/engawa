@@ -2,6 +2,7 @@ package io.github.sanketdebnath.engawa.desktop.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,11 +15,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.Section
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
+import io.github.sanketdebnath.engawa.desktop.resources.back
 import io.github.sanketdebnath.engawa.desktop.resources.change_category
 import io.github.sanketdebnath.engawa.desktop.resources.nothing_found
 import io.github.sanketdebnath.engawa.desktop.resources.search_manga
@@ -31,6 +34,7 @@ import io.github.sanketdebnath.engawa.list.domain.ListFilterOption
 import io.github.sanketdebnath.engawa.list.domain.QuickFilterListener
 import io.github.sanketdebnath.engawa.list.ui.MangaListViewModel
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.tracker.ui.updates.UpdatesViewModel
 import io.github.sanketdebnath.engawa.ui.resources.all_favourites
 import io.github.sanketdebnath.engawa.ui.resources.deck_load_failed
 import kotlinx.coroutines.delay
@@ -42,7 +46,7 @@ private const val LOADING_PAUSE_MS = 100L
 private const val LOADING_ATTEMPTS = 5
 
 /**
- * The history, or the favourites.
+ * The history, the favourites, or the manga with new chapters.
  *
  * @param models keeps the lists while other screens are open
  */
@@ -54,7 +58,12 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 	val covers = loaded.content as? LibraryContent.Covers
 	val query = state.query.trim()
 	val found by produceState<List<MangaListModel>?>(null, section, query) {
-		value = if (query.isEmpty()) null else library.search(section, query)
+		value = when {
+			query.isEmpty() -> null
+			section.parent == null -> library.search(section, query)
+			// These lists are loaded as a whole
+			else -> covers?.manga.orEmpty().filter { it.title.contains(query, ignoreCase = true) }
+		}
 	}
 	val items = if (query.isEmpty()) covers?.manga.orEmpty() else found.orEmpty()
 	val isWaiting = isLoadingChosen(section, items, state, list::requestMoreItems)
@@ -79,23 +88,33 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 					Notice(stringResource(SharedRes.string.deck_load_failed), failureText(shown.state.exception))
 
 				shown is LibraryContent.Empty -> EmptyDeck(shown.state) {
-					if (loaded.hasActiveFilter) filter?.clearFilter() else state.open(Section.EXPLORE)
+					when {
+						loaded.hasActiveFilter -> filter?.clearFilter()
+						list is UpdatesViewModel -> list.checkNow()
+						else -> state.open(Section.EXPLORE)
+					}
 				}
 			}
 		},
 	) { tools ->
 		val hasManga = covers != null || query.isNotEmpty()
 		DeckHeader(state, stringResource(Res.string.search_manga).takeIf { hasManga }, { if (hasManga) tools() }) {
+			section.parent?.let { parent ->
+				RoundButton(
+					Icons.ArrowBack, stringResource(Res.string.back), { state.open(parent) }, Modifier.offset(x = (-12).dp),
+				)
+			}
 			if (section == Section.FAVOURITES) FavouritesTitle(library, state) else ScreenTitle(stringResource(section.title))
 		}
 	}
 }
 
 private fun ViewModelStore.listOf(section: Section, library: Library, category: Long): MangaListViewModel =
-	if (section == Section.HISTORY) {
-		viewModel("history") { library.historyViewModel() }
-	} else {
-		viewModel("favourites $category") { library.favouritesViewModel(category) }
+	when (section) {
+		Section.HISTORY -> viewModel("history") { library.historyViewModel() }
+		Section.UPDATED -> viewModel("updated") { library.updatesViewModel() }
+		Section.FAVOURITES -> viewModel("favourites $category") { library.favouritesViewModel(category) }
+		Section.EXPLORE, Section.FEED -> error("$section is no list of manga")
 	}
 
 /** Another screen can choose a manga that the list has not reached yet. */
@@ -123,7 +142,7 @@ private fun isLoadingChosen(
 }
 
 @Composable
-private fun RowScope.ScreenTitle(title: String) = Text(
+fun RowScope.ScreenTitle(title: String) = Text(
 	title,
 	Modifier.weight(1f),
 	style = MaterialTheme.typography.headlineLarge,

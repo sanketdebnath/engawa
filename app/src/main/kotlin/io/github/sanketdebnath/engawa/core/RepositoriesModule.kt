@@ -1,6 +1,7 @@
 package io.github.sanketdebnath.engawa.core
 
 import android.content.Context
+import coil3.request.CachePolicy
 import dagger.Module
 import dagger.Provides
 import dagger.Reusable
@@ -11,6 +12,8 @@ import io.github.sanketdebnath.engawa.BuildConfig
 import io.github.sanketdebnath.engawa.bookmarks.domain.BookmarksRepository
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.os.AppShortcutManager
+import io.github.sanketdebnath.engawa.core.os.NetworkState
+import io.github.sanketdebnath.engawa.core.parser.CachingMangaRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.parser.external.observeExternalSources
@@ -35,6 +38,7 @@ import io.github.sanketdebnath.engawa.scrobbling.common.domain.Scrobbler
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.tryScrobble
 import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionRepository
 import io.github.sanketdebnath.engawa.tracker.domain.CheckNewChaptersUseCase
+import io.github.sanketdebnath.engawa.tracker.domain.GetTracksUseCase
 import io.github.sanketdebnath.engawa.tracker.domain.TrackingRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.combine
@@ -122,6 +126,44 @@ object RepositoriesModule {
 		settings: AppSettings,
 		updateProgress: Provider<ProgressUpdateUseCase>,
 	) = TrackingRepository(db, settings) { updateProgress.get()(it) }
+
+	@Provides
+	@Singleton
+	fun provideCheckNewChaptersUseCase(
+		repository: TrackingRepository,
+		historyRepository: HistoryRepository,
+		localMangaRepository: LocalMangaRepository,
+		factory: MangaRepository.Factory,
+	) = CheckNewChaptersUseCase(
+		repository = repository,
+		historyRepository = historyRepository,
+		localMangaRepository = localMangaRepository,
+		fetchDetails = { manga ->
+			val source = factory.create(manga.source)
+			if (source is CachingMangaRepository) {
+				source.getDetails(manga, CachePolicy.WRITE_ONLY)
+			} else {
+				source.getDetails(manga)
+			}
+		},
+	)
+
+	@Provides
+	fun provideProgressUpdateUseCase(
+		db: MangaDatabase,
+		localMangaRepository: LocalMangaRepository,
+		networkState: NetworkState,
+		factory: MangaRepository.Factory,
+	) = ProgressUpdateUseCase(
+		database = db,
+		localMangaRepository = localMangaRepository,
+		isOnline = { networkState.value },
+		fetchDetails = { factory.create(it.source).getDetails(it) },
+		fetchPages = { factory.create(it.source).getPages(it) },
+	)
+
+	@Provides
+	fun provideGetTracksUseCase(repository: TrackingRepository) = GetTracksUseCase(repository)
 
 	@Provides
 	fun provideSuggestionRepository(db: MangaDatabase) = SuggestionRepository(db)

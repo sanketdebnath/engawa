@@ -42,8 +42,12 @@ import io.github.sanketdebnath.engawa.desktop.resources.explore
 import io.github.sanketdebnath.engawa.desktop.resources.favourites
 import io.github.sanketdebnath.engawa.desktop.resources.history
 import io.github.sanketdebnath.engawa.desktop.resources.reader_title
+import io.github.sanketdebnath.engawa.ui.resources.feed
+import io.github.sanketdebnath.engawa.ui.resources.ic_feed
 import io.github.sanketdebnath.engawa.ui.resources.ic_timelapse
+import io.github.sanketdebnath.engawa.ui.resources.ic_updated
 import io.github.sanketdebnath.engawa.ui.resources.statistics
+import io.github.sanketdebnath.engawa.ui.resources.updated
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -60,6 +64,8 @@ val Section.title: StringResource
 		Section.HISTORY -> Res.string.history
 		Section.FAVOURITES -> Res.string.favourites
 		Section.EXPLORE -> Res.string.explore
+		Section.FEED -> SharedRes.string.feed
+		Section.UPDATED -> SharedRes.string.updated
 	}
 
 @Composable
@@ -67,6 +73,8 @@ private fun Section.icon(isOpen: Boolean): ImageVector = when (this) {
 	Section.HISTORY -> Icons.History
 	Section.FAVOURITES -> if (isOpen) Icons.Heart else Icons.HeartOutline
 	Section.EXPLORE -> if (isOpen) Icons.ExploreFilled else Icons.Explore
+	Section.FEED -> vectorResource(SharedRes.drawable.ic_feed)
+	Section.UPDATED -> vectorResource(SharedRes.drawable.ic_updated)
 }
 
 @Composable
@@ -100,6 +108,7 @@ fun WindowContent(
 				if (source == null) ExploreScreen(library, sources, state) else SourceScreen(source, library, models, state)
 			}
 
+			section == Section.FEED -> FeedScreen(library, models, state)
 			else -> key(section, state.category) { LibraryScreen(section, library, models, state) }
 		}
 		Rail(state)
@@ -118,8 +127,8 @@ private fun Rail(state: WindowState) = BoxWithConstraints {
 		horizontalAlignment = Alignment.CenterHorizontally,
 		verticalArrangement = Arrangement.spacedBy(if (hasNames) 18.dp else 6.dp),
 	) {
-		for (section in Section.entries) {
-			val isOpen = section == state.section && !state.isStatisticsOpen
+		for (section in Section.entries.filter { it.parent == null }) {
+			val isOpen = section == (state.section.parent ?: state.section) && !state.isStatisticsOpen
 			RailItem(stringResource(section.title), section.icon(isOpen), isOpen, hasNames || isOpen) { state.open(section) }
 		}
 		Spacer(Modifier.weight(1f))

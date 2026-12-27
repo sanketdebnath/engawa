@@ -129,7 +129,7 @@ private fun Tile(item: MangaListModel, isCurrent: Boolean, cards: DeckCardViewMo
 			.clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
 			.semantics { selected = isCurrent },
 	) {
-		Box(if (isCurrent) Modifier.ring(colors.onSurface) else Modifier) {
+		Box(if (isCurrent) Modifier.chosenRing(colors.onSurface, TileCorner) else Modifier) {
 			Cover(
 				item.toMangaWithOverride(),
 				Modifier.fillMaxWidth().aspectRatio(COVER_RATIO).clip(TileShape).indication(interactions, ripple()),
@@ -167,13 +167,13 @@ private fun Tile(item: MangaListModel, isCurrent: Boolean, cards: DeckCardViewMo
 }
 
 /** A line around the cover that leaves the ground visible in between. */
-private fun Modifier.ring(color: Color) = drawBehind {
+fun Modifier.chosenRing(color: Color, corner: Dp) = drawBehind {
 	val outset = (RingGap + RingWidth / 2).toPx()
 	drawRoundRect(
 		color,
 		topLeft = Offset(-outset, -outset),
 		size = Size(size.width + 2 * outset, size.height + 2 * outset),
-		cornerRadius = CornerRadius(TileCorner.toPx() + outset),
+		cornerRadius = CornerRadius(corner.toPx() + outset),
 		style = Stroke(RingWidth.toPx()),
 	)
 }

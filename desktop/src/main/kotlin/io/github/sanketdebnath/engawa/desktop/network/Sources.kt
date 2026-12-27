@@ -4,6 +4,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.disk.DiskCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import io.github.sanketdebnath.engawa.core.cache.MemoryContentCache
 import io.github.sanketdebnath.engawa.core.image.MangaSourceHeaderInterceptor
@@ -12,6 +13,7 @@ import io.github.sanketdebnath.engawa.core.network.baseHttpClient
 import io.github.sanketdebnath.engawa.core.network.cookies.PreferencesCookieJar
 import io.github.sanketdebnath.engawa.core.network.forManga
 import io.github.sanketdebnath.engawa.core.network.proxy.ProxyProvider
+import io.github.sanketdebnath.engawa.core.parser.CachingMangaRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.parser.MirrorSwitcher
 import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
@@ -52,7 +54,8 @@ interface Sources {
 
 	suspend fun list(source: ParserMangaSource, offset: Int, order: SortOrder, query: String): List<Manga>
 
-	suspend fun details(manga: Manga): Manga
+	/** @param isFresh asks the website even if it answered lately */
+	suspend fun details(manga: Manga, isFresh: Boolean = false): Manga
 
 	suspend fun pages(chapter: MangaChapter): List<MangaPage>
 
@@ -108,7 +111,9 @@ class WebSources(folder: File, settings: AppSettings) : Sources {
 	override suspend fun list(source: ParserMangaSource, offset: Int, order: SortOrder, query: String): List<Manga> =
 		onSource(source) { getList(offset, order, MangaListFilter(query = query.trim().ifEmpty { null })) }
 
-	override suspend fun details(manga: Manga): Manga = onSource(manga.source) { getDetails(manga) }
+	override suspend fun details(manga: Manga, isFresh: Boolean): Manga = onSource(manga.source) {
+		if (isFresh && this is CachingMangaRepository) getDetails(manga, CachePolicy.WRITE_ONLY) else getDetails(manga)
+	}
 
 	override suspend fun pages(chapter: MangaChapter): List<MangaPage> = onSource(chapter.source) { getPages(chapter) }
 

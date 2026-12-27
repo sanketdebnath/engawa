@@ -2,18 +2,18 @@ package io.github.sanketdebnath.engawa.details.domain
 
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.model.isLocal
-import io.github.sanketdebnath.engawa.core.os.NetworkState
-import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.list.domain.ReadingProgress.Companion.PROGRESS_NONE
 import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
 import org.koitharu.kotatsu.parsers.model.Manga
-import javax.inject.Inject
+import org.koitharu.kotatsu.parsers.model.MangaChapter
+import org.koitharu.kotatsu.parsers.model.MangaPage
 
-class ProgressUpdateUseCase @Inject constructor(
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+class ProgressUpdateUseCase(
 	private val database: MangaDatabase,
 	private val localMangaRepository: LocalMangaRepository,
-	private val networkState: NetworkState,
+	private val fetchDetails: suspend (Manga) -> Manga,
+	private val fetchPages: suspend (MangaChapter) -> List<MangaPage>,
+	private val isOnline: () -> Boolean = { true },
 ) {
 
 	suspend operator fun invoke(manga: Manga): Float {
@@ -23,28 +23,22 @@ class ProgressUpdateUseCase @Inject constructor(
 		} else {
 			manga
 		}
-		if (!seed.isLocal && !networkState.value) {
+		if (!seed.isLocal && !isOnline()) {
 			return PROGRESS_NONE
 		}
-		val repo = mangaRepositoryFactory.create(seed.source)
 		val details = if (manga.source != seed.source || seed.chapters.isNullOrEmpty()) {
-			repo.getDetails(seed)
+			fetchDetails(seed)
 		} else {
 			seed
 		}
 		val chapter = details.findChapterById(history.chapterId) ?: return PROGRESS_NONE
 		val chapters = details.getChapters(chapter.branch)
-		val chapterRepo = if (repo.source == chapter.source) {
-			repo
-		} else {
-			mangaRepositoryFactory.create(chapter.source)
-		}
 		val chaptersCount = chapters.size
 		if (chaptersCount == 0) {
 			return PROGRESS_NONE
 		}
 		val chapterIndex = chapters.indexOfFirst { x -> x.id == history.chapterId }
-		val pagesCount = chapterRepo.getPages(chapter).size
+		val pagesCount = fetchPages(chapter).size
 		if (pagesCount == 0) {
 			return PROGRESS_NONE
 		}

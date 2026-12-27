@@ -11,6 +11,7 @@ import io.github.sanketdebnath.engawa.desktop.network.Sources
 import io.github.sanketdebnath.engawa.desktop.ui.plainText
 import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
 import io.github.sanketdebnath.engawa.details.domain.DetailsLoader
+import io.github.sanketdebnath.engawa.details.domain.ProgressUpdateUseCase
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.FavoritesListQuickFilter
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
@@ -34,8 +35,14 @@ import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.stats.domain.StatsCollector
 import io.github.sanketdebnath.engawa.stats.ui.StatsViewModel
+import io.github.sanketdebnath.engawa.tracker.domain.CheckNewChaptersUseCase
+import io.github.sanketdebnath.engawa.tracker.domain.GetTracksUseCase
 import io.github.sanketdebnath.engawa.tracker.domain.TrackingRepository
+import io.github.sanketdebnath.engawa.tracker.domain.UpdatesListQuickFilter
+import io.github.sanketdebnath.engawa.tracker.ui.feed.FeedViewModel
+import io.github.sanketdebnath.engawa.tracker.ui.updates.UpdatesViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -73,26 +80,35 @@ class Library(
 		LocalMangaIndex(mangaData, database, FileStore(File(folder, "local_index.json"))) { localManga.getRawListAsFlow() }
 	private val localManga: LocalMangaRepository =
 		LocalMangaRepository(MangaFolder(File(folder, "manga")), localIndex, localChanges, settings, MangaLock())
-	private val history =
-		HistoryRepository(database, settings, mangaData, HistoryLocalObserver(localIndex, database)::observeAll)
+	private val history: HistoryRepository = HistoryRepository(
+		database, settings, mangaData, HistoryLocalObserver(localIndex, database)::observeAll,
+		onRead = { manga, chapterId -> checkNewChapters(manga, chapterId) },
+	)
 	private val favourites = FavouritesRepository(database, LocalFavoritesObserver(localIndex, database)::observeAll)
-	private val tracking = TrackingRepository(database, settings, onNewChapters = {})
+	private val updateProgress = ProgressUpdateUseCase(database, localManga, { websites.details(it) }, websites::pages)
+	private val tracking = TrackingRepository(database, settings) { updateProgress(it) }
+	private val checkNewChapters: CheckNewChaptersUseCase =
+		CheckNewChaptersUseCase(tracking, history, localManga) { websites.details(it, isFresh = true) }
+
+	/** Work that goes on when its screen is closed. */
+	private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+	private val chapterCheck = ChapterCheck(background, GetTracksUseCase(tracking), checkNewChapters)
 	private val sourcesRepository =
 		MangaSourcesRepository(database, settings, APP_VERSION, FileStore(File(folder, "source_covers.json")))
 	private val listMapper = MangaListMapper(settings, tracking, history, favourites, localIndex, mangaData)
-	private val markAsRead = MarkAsReadUseCase(history, websites::details, websites::pages)
+	private val markAsRead = MarkAsReadUseCase(history, { websites.details(it) }, websites::pages)
 	private val detailsLoader = DetailsLoader(
 		mangaDataRepository = mangaData,
 		localMangaRepository = localManga,
-		fetch = { manga, _ ->
+		fetch = { manga, isForced ->
 			delay(TURNING_PAUSE_MS)
-			websites.details(manga)
+			websites.details(manga, isForced)
 		},
 		parseHtml = { html, _ -> plainText(html).ifEmpty { null } },
 	)
 
 	/** Not tied to the reader, whose last page is still being counted when it closes. */
-	val statsCollector = StatsCollector(database, CoroutineScope(SupervisorJob()), isEnabled = settings::isStatsEnabled)
+	val statsCollector = StatsCollector(database, background, isEnabled = settings::isStatsEnabled)
 
 	val sources: List<ParserMangaSource> =
 		sourcesRepository.allMangaSources.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
@@ -133,6 +149,25 @@ class Library(
 		localStorageChanges = localChanges,
 	)
 
+	fun feedViewModel() = FeedViewModel(
+		settings = settings,
+		repository = tracking,
+		checkNow = chapterCheck::start,
+		isChecking = chapterCheck.isRunning,
+		mangaListMapper = listMapper,
+		quickFilter = UpdatesListQuickFilter(favourites, settings),
+	)
+
+	fun updatesViewModel() = UpdatesViewModel(
+		repository = tracking,
+		settings = settings,
+		mangaListMapper = listMapper,
+		quickFilter = UpdatesListQuickFilter(favourites, settings),
+		startCheck = chapterCheck::start,
+		mangaDataRepository = mangaData,
+		localStorageChanges = localChanges,
+	)
+
 	fun cardViewModel() = DeckCardViewModel(
 		historyRepository = history,
 		mangaDataRepository = mangaData,
@@ -151,13 +186,13 @@ class Library(
 	/** Adds what the reader has done with manga that come from a website. */
 	suspend fun listModels(manga: List<Manga>): List<MangaListModel> = listMapper.toListModelList(manga, ListMode.GRID)
 
-	/** Looks through all of a section, whether the window has loaded it yet or not. */
+	/** Looks through all of the history or the favourites, whether the window has loaded it yet or not. */
 	suspend fun search(section: Section, query: String): List<MangaListModel> {
 		val found = listOf(SearchKind.TITLE, SearchKind.AUTHOR).flatMap { kind ->
 			when (section) {
 				Section.HISTORY -> history.search(query, kind, Int.MAX_VALUE)
 				Section.FAVOURITES -> favourites.search(query, kind, Int.MAX_VALUE)
-				Section.EXPLORE -> emptyList()
+				Section.EXPLORE, Section.FEED, Section.UPDATED -> emptyList()
 			}
 		}
 		return listModels(found.distinctBy { it.id })

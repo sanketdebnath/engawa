@@ -15,9 +15,12 @@ import io.github.sanketdebnath.engawa.desktop.ui.EngawaTheme
 import io.github.sanketdebnath.engawa.desktop.ui.TitleBar
 import io.github.sanketdebnath.engawa.desktop.ui.WindowContent
 import io.github.sanketdebnath.engawa.desktop.ui.windowTitle
+import io.github.sanketdebnath.engawa.tracker.data.TrackEntity
+import io.github.sanketdebnath.engawa.tracker.ui.feed.model.FeedItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.junit.After
@@ -117,6 +120,38 @@ class WindowContentTest {
 			state.isGrid = true
 			click(420f, 140f)
 			state.isGrid = false
+		}
+	}
+
+	@Test
+	fun feedAndUpdated() {
+		runBlocking {
+			database.fillWithSamples()
+			database.fillWithUpdates()
+		}
+		val state = WindowState().apply { open(Section.FEED) }
+		draw("feed", state) { click(400f, 635f) }
+		assertEquals(6L, state.chosen[Section.FEED])
+		draw("feed-light", state, isDark = false)
+		draw("feed-small", WindowState().apply { open(Section.FEED) }, width = 760, height = 560)
+		state.open(Section.UPDATED)
+		draw("updated", state)
+		assertTrue(state.goBack())
+		assertEquals(Section.FEED, state.section)
+	}
+
+	@Test
+	fun checkPutsNewChaptersIntoTheFeed() {
+		draw("feed-empty", WindowState().apply { open(Section.FEED) })
+		runBlocking {
+			database.fillWithSamples()
+			database.getTracksDao().upsert(TrackEntity(FERRY, 59L, 0, 1L, 1L, TrackEntity.RESULT_NONE, null))
+			val feed = library.feedViewModel()
+			feed.update()
+			val found = withTimeout(10_000) {
+				feed.content.first { list -> list.any { it is FeedItem } }.filterIsInstance<FeedItem>().single()
+			}
+			assertEquals(FERRY to 2, found.manga.id to found.count)
 		}
 	}
 

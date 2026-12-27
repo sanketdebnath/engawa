@@ -1,9 +1,8 @@
 package io.github.sanketdebnath.engawa.tracker.domain
 
 import io.github.sanketdebnath.engawa.tracker.domain.model.MangaTracking
-import javax.inject.Inject
 
-class GetTracksUseCase @Inject constructor(
+class GetTracksUseCase(
 	private val repository: TrackingRepository,
 ) {
 

@@ -9,8 +9,12 @@ import io.github.sanketdebnath.engawa.favourites.ui.list.NO_ID
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 
-/** The sections that work so far. The others join the rail when they are built. */
-enum class Section { HISTORY, FAVOURITES, EXPLORE }
+/**
+ * The sections that work so far. The others join when they are built.
+ *
+ * @param parent the section it is opened from. Only sections without one are on the rail
+ */
+enum class Section(val parent: Section? = null) { HISTORY, FAVOURITES, EXPLORE, FEED, UPDATED(FEED) }
 
 /** Where the reader is in the window, and what the keys do there. */
 class WindowState {
@@ -43,6 +47,10 @@ class WindowState {
 	var chosenSource by mutableStateOf<String?>(null)
 	private val isChoosingSource: Boolean
 		get() = section == Section.EXPLORE && source == null
+
+	/** Whether the open screen can be a Deck or a grid. */
+	private val hasLayouts: Boolean
+		get() = !isChoosingSource && section != Section.FEED
 
 	/** Takes the place of everything else while it is there. */
 	var reader by mutableStateOf<ReaderState?>(null)
@@ -102,7 +110,7 @@ class WindowState {
 		key == Key.F && isCtrlPressed -> searchRequests.tryEmit(Unit)
 		// The other keys belong to the text
 		isSearchFocused || isCtrlPressed || isAddingSources -> false
-		key == Key.G && !isChoosingSource -> {
+		key == Key.G && hasLayouts -> {
 			isGrid = !isGrid
 			true
 		}
@@ -139,6 +147,6 @@ class WindowState {
 			true
 		}
 
-		else -> false
+		else -> section.parent?.let(::open) != null
 	}
 }

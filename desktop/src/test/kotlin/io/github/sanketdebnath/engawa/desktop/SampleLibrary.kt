@@ -9,6 +9,7 @@ import io.github.sanketdebnath.engawa.favourites.data.FavouriteEntity
 import io.github.sanketdebnath.engawa.history.data.HistoryEntity
 import io.github.sanketdebnath.engawa.stats.data.StatsEntity
 import io.github.sanketdebnath.engawa.tracker.data.TrackEntity
+import io.github.sanketdebnath.engawa.tracker.data.TrackLogEntity
 import kotlinx.coroutines.runBlocking
 import okio.IOException
 import org.koitharu.kotatsu.parsers.model.ContentRating
@@ -58,6 +59,7 @@ fun main(arguments: Array<String>) {
 	val database = openLibrary(folder)
 	runBlocking {
 		database.fillWithSamples()
+		database.fillWithUpdates()
 		database.fillWithReading()
 	}
 	database.close()
@@ -97,6 +99,22 @@ suspend fun MangaDatabase.fillWithSamples(copies: Int = 1) {
 	}
 }
 
+/** What the last checks for new chapters found, the newest first. */
+suspend fun MangaDatabase.fillWithUpdates() {
+	val found = listOf(1L to 3, 6L to 1, 5L to 3, 3L to 1, 2L to 1, 4L to 1)
+	val today = LocalDate.now().atStartOfDay(ZoneId.systemDefault())
+	found.forEachIndexed { index, (mangaId, count) ->
+		getTrackLogsDao().insert(
+			TrackLogEntity(
+				mangaId = mangaId,
+				chapters = List(count) { "Chapter $it" }.joinToString("\n"),
+				createdAt = today.minusDays(index / 2L).toInstant().toEpochMilli() - index,
+				isUnread = index < 2,
+			),
+		)
+	}
+}
+
 /** The week of the design board, today at the end. */
 suspend fun MangaDatabase.fillWithReading() {
 	val minutes = listOf(23, 5, 43, 96, 77, 36, 60)
@@ -124,7 +142,7 @@ class SampleSources(private val failure: IOException? = null, private val failin
 		return Samples.mapIndexed { index, sample -> sample.toManga(100L + index) }.drop(offset)
 	}
 
-	override suspend fun details(manga: Manga): Manga {
+	override suspend fun details(manga: Manga, isFresh: Boolean): Manga {
 		val sample = Samples.first { it.title == manga.title }
 		return manga.copy(
 			description = "<p>A ferry crosses <b>once</b> a day.</p><p>Someone always waits.</p>",
