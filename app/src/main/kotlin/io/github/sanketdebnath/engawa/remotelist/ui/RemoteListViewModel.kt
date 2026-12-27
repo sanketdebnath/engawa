@@ -55,6 +55,16 @@ import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.parsers.util.sizeOrZero
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.add
+import io.github.sanketdebnath.engawa.ui.resources.browse_search_everywhere
+import io.github.sanketdebnath.engawa.ui.resources.ic_add
+import io.github.sanketdebnath.engawa.ui.resources.nothing_found
+import io.github.sanketdebnath.engawa.ui.resources.open_in_browser
+import io.github.sanketdebnath.engawa.ui.resources.reset_filter
+import io.github.sanketdebnath.engawa.ui.resources.source_not_added
+import io.github.sanketdebnath.engawa.ui.resources.source_not_added_hint
+import io.github.sanketdebnath.engawa.ui.resources.source_website
 import javax.inject.Inject
 
 private const val FILTER_MIN_INTERVAL = 250L
@@ -115,7 +125,7 @@ open class RemoteListViewModel @Inject constructor(
 				list.isNullOrEmpty() && error != null -> add(
 					error.toErrorState(
 						canRetry = true,
-						secondaryAction = if (error.getCauseUrl().isNullOrEmpty()) 0 else R.string.open_in_browser,
+						secondaryAction = if (error.getCauseUrl().isNullOrEmpty()) null else Res.string.open_in_browser,
 					),
 				)
 
@@ -210,9 +220,8 @@ open class RemoteListViewModel @Inject constructor(
 	}
 
 	protected open fun createEmptyState(canResetFilter: Boolean) = EmptyState(
-		textPrimary = R.string.nothing_found,
-		textSecondary = 0,
-		actionStringRes = if (canResetFilter) R.string.reset_filter else 0,
+		textPrimary = Res.string.nothing_found,
+		action = if (canResetFilter) Res.string.reset_filter else null,
 	)
 
 	protected open suspend fun onBuildList(list: MutableList<ListModel>) = Unit
@@ -224,7 +233,7 @@ open class RemoteListViewModel @Inject constructor(
 	) = mangaListMapper.toListModelList(destination, manga, mode)
 
 	private fun getFooter(): ButtonFooter? =
-		filterCoordinator.snapshot().listFilter.globalSearch()?.let { ButtonFooter(R.string.global_search) }
+		filterCoordinator.snapshot().listFilter.globalSearch()?.let { ButtonFooter(Res.string.browse_search_everywhere) }
 
 	fun addSource() {
 		launchJob(Dispatchers.Default) {
@@ -235,11 +244,11 @@ open class RemoteListViewModel @Inject constructor(
 
 	private fun notAddedNotice() = TipModel(
 		key = "not_added",
-		title = R.string.source_not_added,
-		text = R.string.source_not_added_hint,
-		icon = R.drawable.ic_add,
-		primaryButtonText = R.string.add,
-		secondaryButtonText = R.string.source_website,
+		title = Res.string.source_not_added,
+		text = Res.string.source_not_added_hint,
+		icon = Res.drawable.ic_add,
+		primaryButtonText = Res.string.add,
+		secondaryButtonText = Res.string.source_website,
 	)
 
 	fun openRandom() {

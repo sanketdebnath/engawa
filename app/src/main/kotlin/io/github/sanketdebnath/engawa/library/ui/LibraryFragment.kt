@@ -36,6 +36,9 @@ import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import io.github.sanketdebnath.engawa.reader.ui.ReaderState
 import io.github.sanketdebnath.engawa.search.ui.MangaListActivity
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.deck_explore_sources
+import io.github.sanketdebnath.engawa.ui.resources.ic_list_detailed
 
 /** Shows one main section as a Deck or a grid. Sections differ only in their list, menu and actions. */
 abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListener {
@@ -167,7 +170,7 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 					title = title(),
 					menu = sectionMenu() + LibraryMenuItem(
 						title = stringResource(R.string.list_options),
-						icon = R.drawable.ic_list_detailed,
+						icon = Res.drawable.ic_list_detailed,
 					) { router.showListConfigSheet(listConfigSection) } + commonMenu(),
 					state = state,
 					isGrid = isGrid,
@@ -269,7 +272,7 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 	}
 
 	override fun onEmptyActionClick(state: EmptyState) {
-		if (state.actionStringRes == R.string.deck_explore_sources) {
+		if (state.action == Res.string.deck_explore_sources) {
 			// Screens opened from another one have no Explore section to switch to
 			libraryHost?.openExplore() ?: router.openSourcesCatalog()
 		} else {

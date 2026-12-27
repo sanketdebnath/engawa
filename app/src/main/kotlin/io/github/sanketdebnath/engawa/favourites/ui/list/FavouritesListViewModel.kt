@@ -36,6 +36,16 @@ import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
 import io.github.sanketdebnath.engawa.list.ui.model.toErrorState
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.deck_explore_sources
+import io.github.sanketdebnath.engawa.ui.resources.empty_category_hint
+import io.github.sanketdebnath.engawa.ui.resources.empty_category_title
+import io.github.sanketdebnath.engawa.ui.resources.empty_favourites_hint
+import io.github.sanketdebnath.engawa.ui.resources.ic_heart_outline
+import io.github.sanketdebnath.engawa.ui.resources.nothing_found
+import io.github.sanketdebnath.engawa.ui.resources.reset_filter
+import io.github.sanketdebnath.engawa.ui.resources.text_empty_holder_secondary_filtered
+import io.github.sanketdebnath.engawa.ui.resources.you_have_not_favourites_yet
 import org.koitharu.kotatsu.parsers.model.Manga
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -172,24 +182,24 @@ class FavouritesListViewModel @Inject constructor(
 
 	private fun getEmptyState(hasFilters: Boolean) = if (hasFilters) {
 		EmptyState(
-			textPrimary = R.string.nothing_found,
-			textSecondary = R.string.text_empty_holder_secondary_filtered,
-			actionStringRes = R.string.reset_filter,
+			textPrimary = Res.string.nothing_found,
+			textSecondary = Res.string.text_empty_holder_secondary_filtered,
+			action = Res.string.reset_filter,
 		)
 	} else {
 		EmptyState(
 			textPrimary = if (categoryId == NO_ID) {
-				R.string.you_have_not_favourites_yet
+				Res.string.you_have_not_favourites_yet
 			} else {
-				R.string.empty_category_title
+				Res.string.empty_category_title
 			},
 			textSecondary = if (categoryId == NO_ID) {
-				R.string.empty_favourites_hint
+				Res.string.empty_favourites_hint
 			} else {
-				R.string.empty_category_hint
+				Res.string.empty_category_hint
 			},
-			actionStringRes = R.string.deck_explore_sources,
-			icon = R.drawable.ic_heart_outline,
+			action = Res.string.deck_explore_sources,
+			icon = Res.drawable.ic_heart_outline,
 		)
 	}
 }

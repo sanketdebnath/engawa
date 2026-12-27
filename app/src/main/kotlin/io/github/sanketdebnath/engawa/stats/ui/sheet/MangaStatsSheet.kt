@@ -75,7 +75,7 @@ class MangaStatsSheet : ComposeSheet() {
 				if (stats.week.any { it > 0L }) {
 					WeekBars(stats.week)
 				} else if (stats.pagesByDay.any { it > 0 }) {
-					PagesChart(stats.pagesByDay, stats.startDate?.format(LocalContext.current).orEmpty())
+					PagesChart(stats.pagesByDay, stats.startDate?.text().orEmpty())
 				}
 				Figures(figuresOf(stats))
 			}

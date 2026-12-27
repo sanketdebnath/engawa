@@ -73,6 +73,7 @@ import io.github.sanketdebnath.engawa.reader.ui.ReaderNavigationCallback
 import io.github.sanketdebnath.engawa.reader.ui.ReaderState
 import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderPage
 import javax.inject.Inject
+import org.jetbrains.compose.resources.stringResource
 
 enum class SheetTab(val id: Int, @StringRes val title: Int) {
 
@@ -234,7 +235,7 @@ class ChaptersPagesSheet : ComposeSheet() {
 				if (branches.isNotEmpty()) {
 					FilterChips(
 						filters = branches.map { chip ->
-							val name = chip.title?.toString() ?: stringResource(chip.titleResId)
+							val name = chip.title ?: chip.titleRes?.let { stringResource(it) }.orEmpty()
 							chip.copy(title = stringResource(R.string.details_translation_count, name, chip.counter))
 						},
 						onClick = { option ->
@@ -315,7 +316,7 @@ class ChaptersPagesSheet : ComposeSheet() {
 		val rows = remember(content) { content.toThumbRows() }
 		val empty = content.firstNotNullOfOrNull { it as? EmptyState }
 		val message = if (empty != null) {
-			stringResource(empty.textPrimary) + "\n" + stringResource(empty.textSecondary)
+			listOfNotNull(empty.textPrimary, empty.textSecondary).map { stringResource(it) }.joinToString("\n")
 		} else {
 			emptyReason?.let { stringResource(it.msgResId) }
 		}

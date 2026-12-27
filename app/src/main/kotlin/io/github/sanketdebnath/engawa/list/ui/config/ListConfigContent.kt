@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
@@ -41,6 +41,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.SwitchRow
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.library.ui.InkSlider
 import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 private val UsualOrders = listOf(
@@ -143,7 +144,7 @@ private fun OrderSection(
 			) {
 				for (order in rest) {
 					ChoiceChip(
-						title = stringResource(order.titleResId),
+						title = stringResource(order.titleRes),
 						isSelected = order == selected,
 						onClick = { onSortOrderChange(order) },
 					)

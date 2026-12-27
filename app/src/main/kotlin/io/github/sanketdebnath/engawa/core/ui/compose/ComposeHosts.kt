@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -107,37 +105,6 @@ abstract class ComposeActivity : BaseActivity<ComposeBinding>() {
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat = insets
-}
-
-@Composable
-fun FadeBehindButtons(content: @Composable () -> Unit) {
-	Box(Modifier.fadeBehindButtons(), propagateMinConstraints = true) { content() }
-}
-
-/**
- * Keeps Android's three buttons readable above scrolling content that reaches the bottom of the window.
- * With gestures there is nothing to protect.
- */
-@Composable
-fun Modifier.fadeBehindButtons(): Modifier {
-	val color = MaterialTheme.colorScheme.surface
-	val buttons = WindowInsets.tappableElement
-	return drawWithContent {
-		drawContent()
-		val height = buttons.getBottom(this).toFloat()
-		if (height > 0f) {
-			val top = size.height - height
-			drawRect(
-				brush = Brush.verticalGradient(
-					0f to color.copy(alpha = 0f),
-					0.35f to color.copy(alpha = 0.9f),
-					startY = top,
-					endY = size.height,
-				),
-				topLeft = Offset(0f, top),
-			)
-		}
-	}
 }
 
 /** A bottom sheet drawn in Compose. On tablets it opens from the side, like the older sheets. */

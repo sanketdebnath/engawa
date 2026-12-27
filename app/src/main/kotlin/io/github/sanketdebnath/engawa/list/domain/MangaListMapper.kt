@@ -2,7 +2,6 @@ package io.github.sanketdebnath.engawa.list.domain
 
 import android.annotation.SuppressLint
 import android.content.Context
-import androidx.annotation.ColorRes
 import androidx.annotation.IntDef
 import androidx.collection.MutableScatterSet
 import androidx.collection.ScatterSet
@@ -90,7 +89,7 @@ class MangaListMapper @Inject constructor(
 
 	fun mapTags(tags: Collection<MangaTag>) = tags.distinctByTitle().map {
 		ChipsView.ChipModel(
-			tint = getTagTint(it),
+			isWarning = isWarningTag(it),
 			title = it.title,
 			data = it,
 		)
@@ -170,14 +169,8 @@ class MangaListMapper @Inject constructor(
 		return options.isBadgeEnabled(SAVED) && mangaId in localMangaIndex
 	}
 
-	@ColorRes
-	private fun getTagTint(tag: MangaTag): Int {
-		return if (settings.isTagsWarningsEnabled && tag.title.lowercase() in dict) {
-			R.color.warning
-		} else {
-			0
-		}
-	}
+	private fun isWarningTag(tag: MangaTag): Boolean =
+		settings.isTagsWarningsEnabled && tag.title.lowercase() in dict
 
 	private fun readTagsDict(context: Context): ScatterSet<String> =
 		context.resources.openRawResource(R.raw.tags_warnlist).use {

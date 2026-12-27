@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.ListMode
@@ -31,6 +30,11 @@ import io.github.sanketdebnath.engawa.tracker.domain.TrackingRepository
 import io.github.sanketdebnath.engawa.tracker.domain.UpdatesListQuickFilter
 import io.github.sanketdebnath.engawa.tracker.domain.model.MangaTracking
 import io.github.sanketdebnath.engawa.tracker.work.TrackWorker
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.feed_check_now
+import io.github.sanketdebnath.engawa.ui.resources.ic_updated
+import io.github.sanketdebnath.engawa.ui.resources.updated_empty
+import io.github.sanketdebnath.engawa.ui.resources.updated_empty_hint
 import javax.inject.Inject
 import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
@@ -62,10 +66,10 @@ class UpdatesViewModel @Inject constructor(
 			mangaList.isEmpty() -> listOfNotNull(
 				quickFilter.filterItem(filters),
 				EmptyState(
-					textPrimary = R.string.updated_empty,
-					textSecondary = R.string.updated_empty_hint,
-					actionStringRes = R.string.feed_check_now,
-					icon = R.drawable.ic_updated,
+					textPrimary = Res.string.updated_empty,
+					textSecondary = Res.string.updated_empty_hint,
+					action = Res.string.feed_check_now,
+					icon = Res.drawable.ic_updated,
 				),
 			)
 

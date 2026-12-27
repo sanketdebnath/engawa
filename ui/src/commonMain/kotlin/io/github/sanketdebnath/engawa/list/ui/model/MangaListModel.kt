@@ -1,10 +1,5 @@
 package io.github.sanketdebnath.engawa.list.ui.model
 
-import android.content.Context
-import androidx.core.text.bold
-import androidx.core.text.buildSpannedString
-import io.github.sanketdebnath.engawa.core.model.genreNames
-import io.github.sanketdebnath.engawa.core.model.getTitle
 import io.github.sanketdebnath.engawa.core.model.withOverride
 import io.github.sanketdebnath.engawa.core.ui.model.MangaOverride
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -30,16 +25,4 @@ sealed class MangaListModel : ListModel {
 		get() = manga.source
 
 	fun toMangaWithOverride() = manga.withOverride(override)
-
-	open fun getSummary(context: Context): CharSequence = buildSpannedString {
-		bold {
-			append(manga.title)
-		}
-		appendLine()
-		if (manga.tags.isNotEmpty()) {
-			manga.genreNames.joinTo(this)
-			appendLine()
-		}
-		append(manga.source.getTitle(context))
-	}
 }

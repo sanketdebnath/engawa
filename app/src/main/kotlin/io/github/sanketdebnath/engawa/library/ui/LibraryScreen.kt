@@ -34,9 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
@@ -50,6 +48,7 @@ import io.github.sanketdebnath.engawa.list.ui.model.ErrorState
 import io.github.sanketdebnath.engawa.list.ui.model.ListHeader
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.main.ui.ContinueButton
+import org.jetbrains.compose.resources.stringResource
 
 private const val LOAD_MORE_DISTANCE = 6
 
@@ -187,7 +186,6 @@ fun LibraryScreen(
 				LibraryHeader(title, menu, isGrid, listener, place = place)
 			}
 			if (covers != null && showsGrid) {
-				val context = LocalContext.current
 				val gridPadding = PaddingValues(
 					start = SideMargin,
 					end = SideMargin,
@@ -225,7 +223,7 @@ fun LibraryScreen(
 					FastScroller(gridState, gridPadding) { index, _ ->
 						// The first item of the grid is its header, so rows are one behind
 						val header = covers.rows.take(index).lastOrNull { it is ListHeader } as? ListHeader
-						header?.getText(context)?.toString()
+						header?.text()
 					}
 				}
 			} else {

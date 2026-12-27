@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.sp
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.genreNames
 import io.github.sanketdebnath.engawa.core.model.getTitle
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
@@ -67,6 +67,7 @@ import io.github.sanketdebnath.engawa.library.ui.CoverTitle
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.list.domain.ReadingProgress
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerService
@@ -130,9 +131,9 @@ fun DetailsHeader(state: DetailsState, listener: DetailsListener) {
 private fun statusText(state: DetailsState, manga: Manga): String {
 	val total = state.history.totalChapters
 	return listOfNotNull(
-		manga.state?.let { stringResource(it.titleResId) },
+		manga.state?.let { stringResource(it.titleRes) },
 		if (total > 0) pluralStringResource(R.plurals.chapters, total, total) else null,
-		manga.contentRating?.takeIf { it != ContentRating.SAFE }?.let { stringResource(it.titleResId) },
+		manga.contentRating?.takeIf { it != ContentRating.SAFE }?.let { stringResource(it.titleRes) },
 	).joinToString()
 }
 
@@ -281,12 +282,12 @@ fun DetailsDescription(
 internal fun TagChips(tags: List<ChipsView.ChipModel>, onTagClick: (ChipsView.ChipModel) -> Unit) {
 	FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
 		for (tag in tags) {
-			val title = tag.title?.toString().orEmpty()
+			val title = tag.title.orEmpty()
 			val onClick = { onTagClick(tag) }
-			if (tag.tint == 0) {
-				ChoiceChip(title, null, onClick, Modifier.padding(bottom = 6.dp), tag.icon)
+			if (tag.isWarning) {
+				WarningChip(title, colorResource(R.color.warning), onClick, Modifier.padding(bottom = 6.dp))
 			} else {
-				WarningChip(title, colorResource(tag.tint), onClick, Modifier.padding(bottom = 6.dp))
+				ChoiceChip(title, null, onClick, Modifier.padding(bottom = 6.dp))
 			}
 		}
 	}

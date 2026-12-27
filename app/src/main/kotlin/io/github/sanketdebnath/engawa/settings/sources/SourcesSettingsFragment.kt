@@ -32,7 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.SnackbarErrorObserver
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.nav.router
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.TriStateOption
@@ -51,6 +51,7 @@ import io.github.sanketdebnath.engawa.settings.compose.SettingsGroup
 import io.github.sanketdebnath.engawa.settings.compose.SettingsPageFragment
 import io.github.sanketdebnath.engawa.settings.compose.setting
 import io.github.sanketdebnath.engawa.settings.sources.manage.SourcesManageFragment
+import org.jetbrains.compose.resources.stringResource
 
 private const val MARKS_IN_CARD = 6
 
@@ -101,7 +102,7 @@ class SourcesSettingsFragment : SettingsPageFragment(R.string.settings_tile_sour
 					title = stringResource(R.string.sort_order),
 					items = SourcesSortOrder.entries,
 					selected = order,
-					nameOf = { stringResource(it.titleResId) },
+					nameOf = { stringResource(it.titleRes) },
 					corners = corners,
 					onSelect = { settings.sourcesSortOrder = it },
 					modifier = Modifier.setting(AppSettings.KEY_SOURCES_ORDER),

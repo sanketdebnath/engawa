@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.getTitle
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.FactRow
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
@@ -73,6 +73,7 @@ import io.github.sanketdebnath.engawa.details.ui.pager.SheetTab
 import io.github.sanketdebnath.engawa.library.ui.Cover
 import io.github.sanketdebnath.engawa.library.ui.CoverTitle
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.ContentRating
 
 private val CoverWidth = 272.dp
@@ -309,8 +310,8 @@ private fun Origin(state: DetailsState, listener: DetailsListener) {
 	val styles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
 	val facts = listOfNotNull(
 		if (total > 0) pluralStringResource(R.plurals.chapters, total, total) else null,
-		manga.state?.let { stringResource(it.titleResId) },
-		manga.contentRating?.takeIf { it != ContentRating.SAFE }?.let { stringResource(it.titleResId) },
+		manga.state?.let { stringResource(it.titleRes) },
+		manga.contentRating?.takeIf { it != ContentRating.SAFE }?.let { stringResource(it.titleRes) },
 	)
 	val text = buildAnnotatedString {
 		val separate = { if (length > 0) append(", ") }

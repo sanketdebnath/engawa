@@ -50,6 +50,8 @@ import io.github.sanketdebnath.engawa.settings.sources.catalog.ConfirmDialog
 import io.github.sanketdebnath.engawa.settings.sources.catalog.SourceScreen
 import io.github.sanketdebnath.engawa.settings.sources.manage.GridReorderState
 import io.github.sanketdebnath.engawa.settings.sources.manage.rememberGridReorderState
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.create_category
 
 internal interface CategoriesListener {
 
@@ -119,7 +121,7 @@ internal fun CategoriesScreen(content: List<ListModel>, listener: CategoriesList
 				state = EmptyState(
 					textPrimary = empty.textPrimary,
 					textSecondary = empty.textSecondary,
-					actionStringRes = R.string.create_category,
+					action = Res.string.create_category,
 				),
 				firstCoverAction = null,
 				onAction = listener::onCreateCategory,

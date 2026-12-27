@@ -42,6 +42,9 @@ import io.github.sanketdebnath.engawa.settings.compose.SettingsPageFragment
 import io.github.sanketdebnath.engawa.settings.sources.SourceSettingsFragment
 import io.github.sanketdebnath.engawa.settings.sources.catalog.SourceSearchField
 import io.github.sanketdebnath.engawa.settings.sources.model.SourceConfigItem
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_disable
+import io.github.sanketdebnath.engawa.ui.resources.ic_nsfw
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -92,13 +95,13 @@ class SourcesManageFragment : SettingsPageFragment(R.string.source_arrange), Sou
 	private fun menuItems(isEverySourceOn: Boolean): List<LibraryMenuItem> {
 		val isNsfwDisabled = settingOf(AppSettings.KEY_DISABLE_NSFW) { isNsfwContentDisabled }
 		return listOfNotNull(
-			LibraryMenuItem(stringResource(R.string.disable_nsfw), R.drawable.ic_nsfw, isNsfwDisabled) {
+			LibraryMenuItem(stringResource(R.string.disable_nsfw), Res.drawable.ic_nsfw, isNsfwDisabled) {
 				settings.isNsfwContentDisabled = !isNsfwDisabled
 			},
 			if (isEverySourceOn) {
 				null
 			} else {
-				LibraryMenuItem(stringResource(R.string.disable_all), R.drawable.ic_disable, onClick = ::confirmRemoveAll)
+				LibraryMenuItem(stringResource(R.string.disable_all), Res.drawable.ic_disable, onClick = ::confirmRemoveAll)
 			},
 		)
 	}

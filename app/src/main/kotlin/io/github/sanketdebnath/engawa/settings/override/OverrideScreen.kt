@@ -48,7 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionTile
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.GlassSurface
@@ -61,6 +61,10 @@ import io.github.sanketdebnath.engawa.library.ui.Cover
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.sheet_edit_rating_short
+import io.github.sanketdebnath.engawa.ui.resources.sheet_edit_rating_source
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
@@ -300,7 +304,7 @@ private fun RatingPart(rating: ContentRating?, listener: OverrideListener) {
 			SegmentedRow(
 				items = choices,
 				isSelected = { it == rating },
-				nameOf = { stringResource(it?.titleResId ?: R.string.sheet_edit_rating_short) },
+				nameOf = { stringResource(it?.titleRes ?: Res.string.sheet_edit_rating_short) },
 				onClick = listener::onRatingChange,
 			)
 		} else {
@@ -310,7 +314,7 @@ private fun RatingPart(rating: ContentRating?, listener: OverrideListener) {
 			) {
 				for (item in choices) {
 					ChoiceChip(
-						title = stringResource(item?.titleResId ?: R.string.sheet_edit_rating_source),
+						title = stringResource(item?.titleRes ?: Res.string.sheet_edit_rating_source),
 						isSelected = item == rating,
 						onClick = { listener.onRatingChange(item) },
 					)

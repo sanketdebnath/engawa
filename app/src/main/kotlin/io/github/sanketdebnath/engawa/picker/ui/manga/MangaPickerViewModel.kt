@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
@@ -23,6 +22,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.SharedFlow
 import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.history
 
 @HiltViewModel
 class MangaPickerViewModel @Inject constructor(
@@ -45,7 +46,7 @@ class MangaPickerViewModel @Inject constructor(
 	private suspend fun loadList() = buildList {
 		val history = historyRepository.getList(0, Int.MAX_VALUE)
 		if (history.isNotEmpty()) {
-			add(ListHeader(R.string.history))
+			add(ListHeader(Res.string.history))
 			mangaListMapper.toListModelList(this, history, settings.listMode)
 		}
 		val categories = favouritesRepository.observeCategoriesForLibrary().first()

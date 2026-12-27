@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
@@ -25,6 +24,17 @@ import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
 import io.github.sanketdebnath.engawa.list.ui.model.toErrorState
 import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionRepository
 import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionsListQuickFilter
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_find
+import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_hint
+import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_off_hint
+import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_off_title
+import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_title
+import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_turn_on
+import io.github.sanketdebnath.engawa.ui.resources.ic_suggestion
+import io.github.sanketdebnath.engawa.ui.resources.nothing_found
+import io.github.sanketdebnath.engawa.ui.resources.reset_filter
+import io.github.sanketdebnath.engawa.ui.resources.text_empty_holder_secondary_filtered
 import javax.inject.Inject
 import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
@@ -60,9 +70,9 @@ class SuggestionsViewModel @Inject constructor(
 				listOfNotNull(
 					quickFilter.filterItem(filters),
 					EmptyState(
-						textPrimary = R.string.nothing_found,
-						textSecondary = R.string.text_empty_holder_secondary_filtered,
-						actionStringRes = R.string.reset_filter,
+						textPrimary = Res.string.nothing_found,
+						textSecondary = Res.string.text_empty_holder_secondary_filtered,
+						action = Res.string.reset_filter,
 					),
 				)
 			}
@@ -100,10 +110,10 @@ class SuggestionsViewModel @Inject constructor(
 	override fun onRetry() = Unit
 
 	private fun emptyState(isEnabled: Boolean) = EmptyState(
-		textPrimary = if (isEnabled) R.string.empty_suggestions_title else R.string.empty_suggestions_off_title,
-		textSecondary = if (isEnabled) R.string.empty_suggestions_hint else R.string.empty_suggestions_off_hint,
-		actionStringRes = if (isEnabled) R.string.empty_suggestions_find else R.string.empty_suggestions_turn_on,
-		icon = R.drawable.ic_suggestion,
+		textPrimary = if (isEnabled) Res.string.empty_suggestions_title else Res.string.empty_suggestions_off_title,
+		textSecondary = if (isEnabled) Res.string.empty_suggestions_hint else Res.string.empty_suggestions_off_hint,
+		action = if (isEnabled) Res.string.empty_suggestions_find else Res.string.empty_suggestions_turn_on,
+		icon = Res.drawable.ic_suggestion,
 	)
 
 	fun updateSuggestions() {

@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -33,6 +32,7 @@ import io.github.sanketdebnath.engawa.details.ui.pager.pages.ThumbRow
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.toThumbRows
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
+import org.jetbrains.compose.resources.stringResource
 
 private val ThumbWidth = 150.dp
 private val ThumbGap = 12.dp
@@ -96,7 +96,7 @@ internal fun collectBookmarks(viewModel: DetailsViewModel, bookmarksViewModel: B
 		rows = remember(content) { content.toThumbRows() },
 		scale = scale,
 		message = if (empty != null) {
-			stringResource(empty.textPrimary) + "\n" + stringResource(empty.textSecondary)
+			listOfNotNull(empty.textPrimary, empty.textSecondary).map { stringResource(it) }.joinToString("\n")
 		} else {
 			emptyReason?.let { stringResource(it.msgResId) }
 		},
@@ -134,7 +134,7 @@ internal fun LazyListScope.thumbItems(
 	items(content.rows.toThumbLines(columns), key = { it.first().key }) { line ->
 		val first = line.first()
 		if (first is ThumbRow.Header) {
-			TabHeader(first.header.getText(LocalContext.current))
+			TabHeader(first.header.text())
 		} else {
 			Row(Modifier.padding(bottom = ThumbGap), horizontalArrangement = Arrangement.spacedBy(ThumbGap)) {
 				for (row in line) {

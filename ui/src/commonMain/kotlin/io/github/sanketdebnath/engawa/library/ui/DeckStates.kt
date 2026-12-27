@@ -12,21 +12,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckCardShape
-import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
+import io.github.sanketdebnath.engawa.core.ui.compose.errorText
 import io.github.sanketdebnath.engawa.explore.ui.FannedCovers
 import io.github.sanketdebnath.engawa.explore.ui.SourceMark
 import io.github.sanketdebnath.engawa.explore.ui.cardColor
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.list.ui.model.ErrorState
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.browse_not_answering
+import io.github.sanketdebnath.engawa.ui.resources.deck_explore_sources
+import io.github.sanketdebnath.engawa.ui.resources.deck_load_failed
+import io.github.sanketdebnath.engawa.ui.resources.ic_alert_outline
+import io.github.sanketdebnath.engawa.ui.resources.ic_search
+import io.github.sanketdebnath.engawa.ui.resources.offline_read_saved
+import io.github.sanketdebnath.engawa.ui.resources.offline_saved_count
+import io.github.sanketdebnath.engawa.ui.resources.offline_title
+import io.github.sanketdebnath.engawa.ui.resources.source_find_elsewhere
+import io.github.sanketdebnath.engawa.ui.resources.try_again
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.MangaSource
 
 private const val SILENT_ALPHA = 0.65f
@@ -40,16 +48,13 @@ fun EmptyDeck(
 	onAction: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
-	val explore = firstCoverAction.takeIf { state.actionStringRes == 0 }
+	val explore = firstCoverAction.takeIf { state.action == null }
+	val action = state.action ?: Res.string.deck_explore_sources.takeIf { explore != null }
 	OutlinedDeck(
-		icon = painterResource(if (state.icon != 0) state.icon else R.drawable.ic_search),
+		icon = painterResource(state.icon ?: Res.drawable.ic_search),
 		title = stringResource(state.textPrimary),
-		text = if (state.textSecondary != 0) stringResource(state.textSecondary) else "",
-		action = when {
-			state.actionStringRes != 0 -> stringResource(state.actionStringRes)
-			explore != null -> stringResource(R.string.deck_explore_sources)
-			else -> null
-		},
+		text = state.textSecondary?.let { stringResource(it) }.orEmpty(),
+		action = action?.let { stringResource(it) },
 		onAction = explore ?: onAction,
 		modifier = modifier,
 	)
@@ -66,11 +71,11 @@ fun OfflineSource(
 	modifier: Modifier = Modifier,
 ) {
 	val hasSaved = savedCount > 0
-	val retry = stringResource(R.string.try_again)
+	val retry = stringResource(Res.string.try_again)
 	DeckMessage(
-		title = stringResource(R.string.offline_title),
-		text = if (hasSaved) pluralStringResource(R.plurals.offline_saved_count, savedCount, savedCount) else "",
-		action = if (hasSaved) stringResource(R.string.offline_read_saved) else retry,
+		title = stringResource(Res.string.offline_title),
+		text = if (hasSaved) pluralStringResource(Res.plurals.offline_saved_count, savedCount, savedCount) else "",
+		action = if (hasSaved) stringResource(Res.string.offline_read_saved) else retry,
 		onAction = if (hasSaved) onReadSaved else onRetry,
 		secondaryAction = retry.takeIf { hasSaved },
 		onSecondaryAction = onRetry,
@@ -105,13 +110,13 @@ fun FailedDeck(
 	onSecondary: () -> Unit = {},
 ) {
 	OutlinedDeck(
-		icon = painterResource(R.drawable.ic_alert_outline),
-		title = stringResource(R.string.deck_load_failed),
-		text = state.exception.getDisplayMessage(LocalResources.current),
+		icon = painterResource(Res.drawable.ic_alert_outline),
+		title = stringResource(Res.string.deck_load_failed),
+		text = errorText(state.exception),
 		action = if (state.canRetry) stringResource(state.buttonText) else null,
 		onAction = onRetry,
 		modifier = modifier,
-		secondaryAction = if (state.secondaryButtonText != 0) stringResource(state.secondaryButtonText) else null,
+		secondaryAction = state.secondaryButtonText?.let { stringResource(it) },
 		onSecondaryAction = onSecondary,
 	)
 }
@@ -127,11 +132,11 @@ fun SilentSource(
 	modifier: Modifier = Modifier,
 	onFindElsewhere: (() -> Unit)? = null,
 ) {
-	val website = if (state.secondaryButtonText != 0) stringResource(state.secondaryButtonText) else null
-	val elsewhere = if (onFindElsewhere != null) stringResource(R.string.source_find_elsewhere) else null
+	val website = state.secondaryButtonText?.let { stringResource(it) }
+	val elsewhere = if (onFindElsewhere != null) stringResource(Res.string.source_find_elsewhere) else null
 	DeckMessage(
-		title = stringResource(R.string.browse_not_answering, source.getTitle(LocalContext.current)),
-		text = state.exception.getDisplayMessage(LocalResources.current),
+		title = stringResource(Res.string.browse_not_answering, source.displayTitle()),
+		text = errorText(state.exception),
 		action = if (state.canRetry) stringResource(state.buttonText) else null,
 		onAction = onRetry,
 		secondaryAction = elsewhere ?: website,

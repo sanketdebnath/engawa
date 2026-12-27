@@ -2,8 +2,7 @@ package io.github.sanketdebnath.engawa.filter.ui
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.widgets.ChipsView
 import io.github.sanketdebnath.engawa.filter.data.PersistableFilter
 import io.github.sanketdebnath.engawa.filter.ui.model.FilterHeaderModel
@@ -14,8 +13,9 @@ import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.toTitleCase
 import io.github.sanketdebnath.engawa.search.domain.MangaSearchRepository
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.genres
 import javax.inject.Inject
-import androidx.appcompat.R as appcompatR
 
 class FilterHeaderProducer @Inject constructor(
     private val searchRepository: MangaSearchRepository,
@@ -103,7 +103,6 @@ class FilterHeaderProducer @Inject constructor(
             result.addFirst(
                 ChipsView.ChipModel(
                     title = it.getDisplayName(it).toTitleCase(it),
-                    icon = R.drawable.ic_language,
                     isCloseable = true,
                     data = it,
                 ),
@@ -112,7 +111,7 @@ class FilterHeaderProducer @Inject constructor(
         snapshot.types.forEach {
             result.addFirst(
                 ChipsView.ChipModel(
-                    titleResId = it.titleResId,
+                    titleRes = it.titleRes,
                     isCloseable = true,
                     data = it,
                 ),
@@ -121,7 +120,7 @@ class FilterHeaderProducer @Inject constructor(
         snapshot.demographics.forEach {
             result.addFirst(
                 ChipsView.ChipModel(
-                    titleResId = it.titleResId,
+                    titleRes = it.titleRes,
                     isCloseable = true,
                     data = it,
                 ),
@@ -130,7 +129,7 @@ class FilterHeaderProducer @Inject constructor(
         snapshot.contentRating.forEach {
             result.addFirst(
                 ChipsView.ChipModel(
-                    titleResId = it.titleResId,
+                    titleRes = it.titleRes,
                     isCloseable = true,
                     data = it,
                 ),
@@ -139,7 +138,7 @@ class FilterHeaderProducer @Inject constructor(
         snapshot.states.forEach {
             result.addFirst(
                 ChipsView.ChipModel(
-                    titleResId = it.titleResId,
+                    titleRes = it.titleRes,
                     isCloseable = true,
                     data = it,
                 ),
@@ -149,7 +148,6 @@ class FilterHeaderProducer @Inject constructor(
             result.addFirst(
                 ChipsView.ChipModel(
                     title = snapshot.query,
-                    icon = appcompatR.drawable.abc_ic_search_api_material,
                     isCloseable = true,
                     data = snapshot.query,
                 ),
@@ -159,7 +157,6 @@ class FilterHeaderProducer @Inject constructor(
             result.addFirst(
                 ChipsView.ChipModel(
                     title = snapshot.author,
-                    icon = R.drawable.ic_user,
                     isCloseable = true,
                     data = snapshot.author,
                 ),
@@ -173,7 +170,6 @@ class FilterHeaderProducer @Inject constructor(
     }
 
     private fun moreTagsChip() = ChipsView.ChipModel(
-        titleResId = R.string.genres,
-        icon = R.drawable.ic_drawer_menu_open,
+        titleRes = Res.string.genres,
     )
 }

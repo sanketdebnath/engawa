@@ -73,6 +73,8 @@ import io.github.sanketdebnath.engawa.library.ui.PaneMargin
 import io.github.sanketdebnath.engawa.library.ui.SelectionHeader
 import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import io.github.sanketdebnath.engawa.library.ui.paneWidthDp
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_dice
 
 private const val ACCOUNT_DELAY_MS = 1000L
 
@@ -159,7 +161,7 @@ fun ExploreScreen(
 					// Picking at random is not a selection action, but one source has to keep it in the grid
 					overflow = selected.singleOrNull()?.let { card ->
 						listOf(
-							LibraryMenuItem(stringResource(R.string.source_random), R.drawable.ic_dice) {
+							LibraryMenuItem(stringResource(R.string.source_random), Res.drawable.ic_dice) {
 								listener.onRandomClick(card)
 								selection = emptyList()
 							},

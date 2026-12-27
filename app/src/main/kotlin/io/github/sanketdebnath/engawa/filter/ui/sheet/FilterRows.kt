@@ -32,6 +32,9 @@ import io.github.sanketdebnath.engawa.library.ui.InkRangeSlider
 import io.github.sanketdebnath.engawa.library.ui.InkSlider
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_delete
+import io.github.sanketdebnath.engawa.ui.resources.ic_edit
 import org.koitharu.kotatsu.parsers.model.YEAR_UNKNOWN
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -212,8 +215,8 @@ private fun SavedFilterMenu(name: String, onRename: () -> Unit, onDelete: () -> 
 		)
 		LibraryMenu(
 			items = listOf(
-				LibraryMenuItem(stringResource(R.string.rename), R.drawable.ic_edit, onClick = onRename),
-				LibraryMenuItem(stringResource(R.string.delete), R.drawable.ic_delete, onClick = onDelete),
+				LibraryMenuItem(stringResource(R.string.rename), Res.drawable.ic_edit, onClick = onRename),
+				LibraryMenuItem(stringResource(R.string.delete), Res.drawable.ic_delete, onClick = onDelete),
 			),
 			isOpen = isOpen,
 			onDismiss = { isOpen = false },

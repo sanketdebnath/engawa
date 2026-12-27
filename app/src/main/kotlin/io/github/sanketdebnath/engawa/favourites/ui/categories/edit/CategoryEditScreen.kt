@@ -42,7 +42,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.FavouriteCategory
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PrimaryButton
@@ -55,6 +55,10 @@ import io.github.sanketdebnath.engawa.favourites.ui.categories.CoverFan
 import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
 import io.github.sanketdebnath.engawa.settings.sources.catalog.ConfirmDialog
 import io.github.sanketdebnath.engawa.settings.sources.catalog.SourceScreen
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.category_order_new
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val MAX_NAME_LENGTH = 120
 private const val COVER_RATIO = 80f / 115f
@@ -235,7 +239,7 @@ private fun OrderChoice(orders: List<ListSortOrder>, selected: ListSortOrder, on
 			}
 			for (order in chips) {
 				ChoiceChip(
-					title = stringResource(order.titleResId),
+					title = stringResource(order.titleRes),
 					isSelected = order == selected,
 					onClick = { onClick(order) },
 				)
@@ -251,8 +255,8 @@ private fun OrderChoice(orders: List<ListSortOrder>, selected: ListSortOrder, on
 	}
 }
 
-private fun shortNameOf(order: ListSortOrder): Int = if (order == ListSortOrder.NEW_CHAPTERS) {
-	R.string.category_order_new
+private fun shortNameOf(order: ListSortOrder): StringResource = if (order == ListSortOrder.NEW_CHAPTERS) {
+	Res.string.category_order_new
 } else {
-	order.titleResId
+	order.titleRes
 }

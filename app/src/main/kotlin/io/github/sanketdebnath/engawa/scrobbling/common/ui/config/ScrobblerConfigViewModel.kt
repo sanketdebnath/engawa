@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.db.entity.toMangaList
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
@@ -29,6 +28,9 @@ import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerSe
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerUser
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingStatus
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.nothing_here
+import io.github.sanketdebnath.engawa.ui.resources.scrobbling_empty_hint
 import javax.inject.Inject
 
 private const val UNTRACKED_LIMIT = 20
@@ -92,9 +94,8 @@ class ScrobblerConfigViewModel @Inject constructor(
 		if (list.isEmpty()) {
 			return listOf(
 				EmptyState(
-					textPrimary = R.string.nothing_here,
-					textSecondary = R.string.scrobbling_empty_hint,
-					actionStringRes = 0,
+					textPrimary = Res.string.nothing_here,
+					textSecondary = Res.string.scrobbling_empty_hint,
 				),
 			)
 		}

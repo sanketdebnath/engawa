@@ -32,24 +32,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
+import io.github.sanketdebnath.engawa.core.ui.compose.errorText
 import io.github.sanketdebnath.engawa.core.ui.compose.fadeBehindButtons
 import io.github.sanketdebnath.engawa.core.ui.compose.keepWordsWhole
 import io.github.sanketdebnath.engawa.core.ui.widgets.ChipsView
-import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
 import io.github.sanketdebnath.engawa.list.domain.ListFilterOption
 import io.github.sanketdebnath.engawa.list.ui.model.ButtonFooter
 import io.github.sanketdebnath.engawa.list.ui.model.ErrorFooter
@@ -62,6 +57,22 @@ import io.github.sanketdebnath.engawa.list.ui.model.MangaDetailedListModel
 import io.github.sanketdebnath.engawa.list.ui.model.MangaGridModel
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.list.ui.model.TipModel
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.browse_search_everywhere
+import io.github.sanketdebnath.engawa.ui.resources.deck_in_favourites
+import io.github.sanketdebnath.engawa.ui.resources.deck_load_failed
+import io.github.sanketdebnath.engawa.ui.resources.deck_select
+import io.github.sanketdebnath.engawa.ui.resources.ic_alert_outline
+import io.github.sanketdebnath.engawa.ui.resources.ic_check
+import io.github.sanketdebnath.engawa.ui.resources.ic_close
+import io.github.sanketdebnath.engawa.ui.resources.ic_heart
+import io.github.sanketdebnath.engawa.ui.resources.ic_search
+import io.github.sanketdebnath.engawa.ui.resources.remove
+import io.github.sanketdebnath.engawa.ui.resources.try_again
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private val MinCellWidth = 104.dp
 
@@ -125,7 +136,7 @@ fun CoverGrid(
 				}
 
 				is ListHeader -> Text(
-					text = row.getText(LocalContext.current)?.toString().orEmpty(),
+					text = row.text(),
 					modifier = Modifier
 						.padding(horizontal = 4.dp)
 						.semantics { heading() },
@@ -139,7 +150,7 @@ fun CoverGrid(
 			}
 
 			is ButtonFooter -> item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {
-				TonalButton(stringResource(R.string.browse_search_everywhere), onFooterClick, icon = R.drawable.ic_search)
+				TonalButton(stringResource(footer.text), onFooterClick, icon = painterResource(Res.drawable.ic_search))
 			}
 		}
 	}
@@ -161,7 +172,7 @@ private fun GridCover(
 			.clip(RoundedCornerShape(topStart = corner, topEnd = corner))
 			.combinedClickable(
 				role = Role.Button,
-				onLongClickLabel = stringResource(R.string.deck_select),
+				onLongClickLabel = stringResource(Res.string.deck_select),
 				onLongClick = onLongClick,
 				onClick = onClick,
 			)
@@ -179,7 +190,7 @@ private fun GridCover(
 			)
 			when {
 				isSelected -> Badge {
-					Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(20.dp))
+					Icon(painterResource(Res.drawable.ic_check), contentDescription = null, Modifier.size(20.dp))
 				}
 
 				item.counter > 0 -> Badge {
@@ -192,8 +203,8 @@ private fun GridCover(
 
 				isMarkedFavourite -> Badge {
 					Icon(
-						painter = painterResource(R.drawable.ic_heart),
-						contentDescription = stringResource(R.string.deck_in_favourites),
+						painter = painterResource(Res.drawable.ic_heart),
+						contentDescription = stringResource(Res.string.deck_in_favourites),
 						modifier = Modifier.size(20.dp),
 					)
 				}
@@ -261,13 +272,13 @@ fun ChipRow(
 					verticalAlignment = Alignment.CenterVertically,
 				) {
 					Text(
-						text = chip.title?.toString() ?: stringResource(chip.titleResId),
+						text = chip.title ?: chip.titleRes?.let { stringResource(it) }.orEmpty(),
 						style = MaterialTheme.typography.labelLarge,
 					)
 					if (chip.isCloseable) {
 						Icon(
-							painter = painterResource(R.drawable.ic_close),
-							contentDescription = stringResource(R.string.remove),
+							painter = painterResource(Res.drawable.ic_close),
+							contentDescription = stringResource(Res.string.remove),
 							modifier = Modifier.size(20.dp),
 						)
 					}
@@ -282,7 +293,7 @@ fun ChipRow(
 fun Notice(notice: ListModel, listener: LibraryListener, modifier: Modifier = Modifier) {
 	val title: String
 	val text: String
-	val icon: Int
+	val icon: DrawableResource
 	when (notice) {
 		is InfoModel -> {
 			title = stringResource(notice.title)
@@ -297,9 +308,9 @@ fun Notice(notice: ListModel, listener: LibraryListener, modifier: Modifier = Mo
 		}
 
 		is ErrorFooter -> {
-			title = stringResource(R.string.deck_load_failed)
-			text = notice.exception.getDisplayMessage(LocalResources.current)
-			icon = R.drawable.ic_alert_outline
+			title = stringResource(Res.string.deck_load_failed)
+			text = errorText(notice.exception)
+			icon = Res.drawable.ic_alert_outline
 		}
 
 		else -> return
@@ -327,14 +338,14 @@ fun Notice(notice: ListModel, listener: LibraryListener, modifier: Modifier = Mo
 					NoticeButton(notice.secondaryButtonText, 1, 2, listener::onNoticeSecondaryClick)
 				}
 
-				is ErrorFooter -> NoticeButton(R.string.try_again, 0, 1) { listener.onRetryClick(notice.exception) }
+				is ErrorFooter -> NoticeButton(Res.string.try_again, 0, 1) { listener.onRetryClick(notice.exception) }
 			}
 		}
 	}
 }
 
 @Composable
-private fun NoticeButton(title: Int, index: Int, count: Int, onClick: () -> Unit) {
+private fun NoticeButton(title: StringResource, index: Int, count: Int, onClick: () -> Unit) {
 	PressableSurface(
 		onClick = onClick,
 		corners = Corners.row(index, count, 24.dp),

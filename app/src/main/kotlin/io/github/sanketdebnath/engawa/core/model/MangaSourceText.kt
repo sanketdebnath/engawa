@@ -6,7 +6,9 @@ import android.text.SpannableStringBuilder
 import android.text.style.ImageSpan
 import android.widget.TextView
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.text.inSpans
 import io.github.sanketdebnath.engawa.R
@@ -15,39 +17,22 @@ import io.github.sanketdebnath.engawa.core.parser.external.resolveName
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayName
 import io.github.sanketdebnath.engawa.core.util.ext.toLocale
 import io.github.sanketdebnath.engawa.core.util.ext.toLocaleOrNull
-import org.koitharu.kotatsu.parsers.model.ContentType
-import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import java.util.Locale
-
-@get:StringRes
-val ContentType.titleResId
-	get() = when (this) {
-		ContentType.MANGA -> R.string.content_type_manga
-		ContentType.HENTAI -> R.string.content_type_hentai
-		ContentType.COMICS -> R.string.content_type_comics
-		ContentType.OTHER -> R.string.content_type_other
-		ContentType.MANHWA -> R.string.content_type_manhwa
-		ContentType.MANHUA -> R.string.content_type_manhua
-		ContentType.NOVEL,
-		ContentType.BOOK -> R.string.content_type_novel
-		ContentType.ONE_SHOT -> R.string.content_type_one_shot
-		ContentType.DOUJINSHI -> R.string.content_type_doujinshi
-		ContentType.IMAGE_SET -> R.string.content_type_image_set
-		ContentType.ARTIST_CG -> R.string.content_type_artist_cg
-		ContentType.GAME_CG -> R.string.content_type_game_cg
-	}
+import org.jetbrains.compose.resources.stringResource as sharedString
 
 fun MangaSource.getLocale(): Locale? = (unwrap() as? ParserMangaSource)?.locale?.toLocaleOrNull()
 
-fun MangaSource.getSummary(context: Context): String? = when (val source = unwrap()) {
+@Composable
+fun MangaSource.summary(): String? = when (val source = unwrap()) {
 	is ParserMangaSource -> {
-		val type = context.getString(source.contentType.titleResId)
-		val locale = source.locale.toLocale().getDisplayName(context)
-		context.getString(R.string.source_summary_pattern, type, locale)
+		val type = sharedString(source.contentType.titleRes)
+		val locale = source.locale.toLocale().getDisplayName(LocalContext.current)
+		stringResource(R.string.source_summary_pattern, type, locale)
 	}
 
-	is ExternalMangaSource -> context.getString(R.string.external_source)
+	is ExternalMangaSource -> stringResource(R.string.external_source)
 
 	else -> null
 }

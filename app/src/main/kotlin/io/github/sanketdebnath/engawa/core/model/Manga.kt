@@ -2,25 +2,15 @@ package io.github.sanketdebnath.engawa.core.model
 
 import android.content.res.Resources
 import android.net.Uri
-import android.text.SpannableStringBuilder
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.collection.MutableObjectIntMap
 import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
-import androidx.core.text.buildSpannedString
-import androidx.core.text.strikeThrough
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.util.ext.iterator
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
-import org.koitharu.kotatsu.parsers.model.ContentRating
-import org.koitharu.kotatsu.parsers.model.Demographic
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
-import org.koitharu.kotatsu.parsers.model.MangaListFilter
-import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.util.findById
-import com.google.android.material.R as materialR
 
 fun Collection<ChapterListItem>.countChaptersByBranch(): Int {
 	if (size <= 1) {
@@ -35,47 +25,6 @@ fun Collection<ChapterListItem>.countChaptersByBranch(): Int {
 	acc.forEachValue { x -> if (x > max) max = x }
 	return max
 }
-
-@get:StringRes
-val MangaState.titleResId: Int
-	get() = when (this) {
-		MangaState.ONGOING -> R.string.state_ongoing
-		MangaState.FINISHED -> R.string.state_finished
-		MangaState.ABANDONED -> R.string.state_abandoned
-		MangaState.PAUSED -> R.string.state_paused
-		MangaState.UPCOMING -> R.string.state_upcoming
-		MangaState.RESTRICTED -> R.string.unavailable
-	}
-
-@get:DrawableRes
-val MangaState.iconResId: Int
-	get() = when (this) {
-		MangaState.ONGOING -> R.drawable.ic_play
-		MangaState.FINISHED -> R.drawable.ic_state_finished
-		MangaState.ABANDONED -> R.drawable.ic_state_abandoned
-		MangaState.PAUSED -> R.drawable.ic_action_pause
-		MangaState.UPCOMING -> materialR.drawable.ic_clock_black_24dp
-		MangaState.RESTRICTED -> R.drawable.ic_disable
-	}
-
-@get:StringRes
-val ContentRating.titleResId: Int
-	get() = when (this) {
-		ContentRating.SAFE -> R.string.rating_safe
-		ContentRating.SUGGESTIVE -> R.string.rating_suggestive
-		ContentRating.ADULT -> R.string.rating_adult
-	}
-
-@get:StringRes
-val Demographic.titleResId: Int
-	get() = when (this) {
-		Demographic.SHOUNEN -> R.string.demographic_shounen
-		Demographic.SHOUJO -> R.string.demographic_shoujo
-		Demographic.SEINEN -> R.string.demographic_seinen
-		Demographic.JOSEI -> R.string.demographic_josei
-		Demographic.KODOMO -> R.string.demographic_kodomo
-		Demographic.NONE -> R.string.none
-	}
 
 fun Manga.getPreferredBranch(history: MangaHistory?): String? {
 	val ch = chapters
@@ -119,43 +68,6 @@ val Manga.appUrl: Uri
 		.appendQueryParameter("name", title)
 		.appendQueryParameter("url", url)
 		.build()
-
-fun MangaListFilter.getSummary() = buildSpannedString {
-	if (!query.isNullOrEmpty()) {
-		append(query)
-		if (tags.isNotEmpty() || tagsExclude.isNotEmpty()) {
-			append(' ')
-			append('(')
-			appendTagsSummary(this@getSummary)
-			append(')')
-		}
-	} else {
-		appendTagsSummary(this@getSummary)
-	}
-}
-
-private fun SpannableStringBuilder.appendTagsSummary(filter: MangaListFilter) {
-	var isFirst = true
-	val separator = ", "
-	for (tag in filter.tags) {
-		if (isFirst) {
-			isFirst = false
-		} else {
-			append(separator)
-		}
-		append(tag.title)
-	}
-	for (tag in filter.tagsExclude) {
-		if (isFirst) {
-			isFirst = false
-		} else {
-			append(separator)
-		}
-		strikeThrough {
-			append(tag.title)
-		}
-	}
-}
 
 fun MangaChapter.getLocalizedTitle(resources: Resources, index: Int = -1): String {
 	title?.let {

@@ -46,7 +46,7 @@ private const val HIDE_DELAY = 1500L
 private val HandleSize = 48.dp
 
 /** Tells what the list shows at its top, from the index and the key of that item. */
-typealias ScrollLabel = (index: Int, key: Any) -> String?
+typealias ScrollLabel = @Composable (index: Int, key: Any) -> String?
 
 private class ScrolledItems(
 	val firstIndex: Int,
@@ -178,13 +178,8 @@ private fun BoxScope.FastScroller(
 
 @Composable
 private fun ScrollBubble(items: () -> ScrolledItems, label: ScrollLabel) {
-	val currentLabel by rememberUpdatedState(label)
-	val text by remember {
-		derivedStateOf {
-			val shown = items()
-			shown.firstKey?.let { currentLabel(shown.firstIndex, it) }
-		}
-	}
+	val first by remember { derivedStateOf { items().let { it.firstIndex to it.firstKey } } }
+	val text = first.second?.let { label(first.first, it) }
 	Surface(
 		modifier = Modifier.padding(end = HandleSize),
 		shape = CircleShape,

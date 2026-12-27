@@ -29,8 +29,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.getSummary
 import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.summary
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.keepWordsWhole
@@ -40,6 +40,15 @@ import io.github.sanketdebnath.engawa.explore.ui.cardColor
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.settings.sources.model.SourceConfigItem
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_disable
+import io.github.sanketdebnath.engawa.ui.resources.ic_expand_less
+import io.github.sanketdebnath.engawa.ui.resources.ic_expand_more
+import io.github.sanketdebnath.engawa.ui.resources.ic_pin
+import io.github.sanketdebnath.engawa.ui.resources.ic_settings
+import io.github.sanketdebnath.engawa.ui.resources.ic_shortcut
+import io.github.sanketdebnath.engawa.ui.resources.ic_sort_asc
+import io.github.sanketdebnath.engawa.ui.resources.ic_unpin
 
 val ArrangeCardShape = RoundedCornerShape(32.dp)
 
@@ -62,14 +71,14 @@ fun ArrangeCard(
 	val optionsLabel = stringResource(R.string.arrange_options, title)
 	val moves = listOfNotNull(
 		if (canMoveEarlier) {
-			LibraryMenuItem(stringResource(R.string.arrange_move_earlier), R.drawable.ic_expand_less) {
+			LibraryMenuItem(stringResource(R.string.arrange_move_earlier), Res.drawable.ic_expand_less) {
 				listener.onMove(source, -1)
 			}
 		} else {
 			null
 		},
 		if (canMoveLater) {
-			LibraryMenuItem(stringResource(R.string.arrange_move_later), R.drawable.ic_expand_more) {
+			LibraryMenuItem(stringResource(R.string.arrange_move_later), Res.drawable.ic_expand_more) {
 				listener.onMove(source, 1)
 			}
 		} else {
@@ -110,7 +119,7 @@ fun ArrangeCard(
 						overflow = TextOverflow.Ellipsis,
 					)
 					Text(
-						text = source.getSummary(LocalContext.current).orEmpty(),
+						text = source.summary().orEmpty(),
 						style = MaterialTheme.typography.bodySmall,
 						maxLines = 2,
 						overflow = TextOverflow.Ellipsis,
@@ -164,7 +173,7 @@ private fun otherOptions(
 	return buildList {
 		if (canReorder) {
 			add(
-				LibraryMenuItem(stringResource(R.string.to_top), R.drawable.ic_sort_asc) {
+				LibraryMenuItem(stringResource(R.string.to_top), Res.drawable.ic_sort_asc) {
 					listener.onMoveToTop(source)
 				},
 			)
@@ -172,24 +181,24 @@ private fun otherOptions(
 		add(
 			LibraryMenuItem(
 				title = stringResource(if (item.isPinned) R.string.source_unpin else R.string.source_pin),
-				icon = if (item.isPinned) R.drawable.ic_unpin else R.drawable.ic_pin,
+				icon = if (item.isPinned) Res.drawable.ic_unpin else Res.drawable.ic_pin,
 			) { listener.onPinClick(item) },
 		)
 		add(
-			LibraryMenuItem(stringResource(R.string.settings), R.drawable.ic_settings) {
+			LibraryMenuItem(stringResource(R.string.settings), Res.drawable.ic_settings) {
 				listener.onSettingsClick(source)
 			},
 		)
 		if (canCreateShortcut) {
 			add(
-				LibraryMenuItem(stringResource(R.string.create_shortcut), R.drawable.ic_shortcut) {
+				LibraryMenuItem(stringResource(R.string.create_shortcut), Res.drawable.ic_shortcut) {
 					listener.onShortcutClick(source)
 				},
 			)
 		}
 		if (canRemove) {
 			add(
-				LibraryMenuItem(stringResource(R.string.source_remove), R.drawable.ic_disable) {
+				LibraryMenuItem(stringResource(R.string.source_remove), Res.drawable.ic_disable) {
 					listener.onRemoveClick(source)
 				},
 			)

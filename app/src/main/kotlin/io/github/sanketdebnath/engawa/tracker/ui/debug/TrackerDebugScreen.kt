@@ -49,6 +49,9 @@ import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.settings.compose.formatDayAndTime
 import io.github.sanketdebnath.engawa.settings.sources.catalog.SourceScreen
 import io.github.sanketdebnath.engawa.tracker.data.TrackEntity
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_sync
+import io.github.sanketdebnath.engawa.ui.resources.tracker_log_empty
 import java.time.Instant
 import java.time.ZoneId
 
@@ -109,10 +112,8 @@ internal fun TrackerDebugScreen(
 
 			items.isEmpty() -> EmptyDeck(
 				state = EmptyState(
-					icon = R.drawable.ic_sync,
-					textPrimary = R.string.tracker_log_empty,
-					textSecondary = 0,
-					actionStringRes = 0,
+					icon = Res.drawable.ic_sync,
+					textPrimary = Res.string.tracker_log_empty,
 				),
 				firstCoverAction = null,
 				onAction = {},

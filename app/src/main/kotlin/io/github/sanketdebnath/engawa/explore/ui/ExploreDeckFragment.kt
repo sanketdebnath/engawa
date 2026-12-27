@@ -7,7 +7,6 @@ import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
 import androidx.core.os.bundleOf
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.DEFAULT_ARGS_KEY
@@ -35,6 +34,22 @@ import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
 import io.github.sanketdebnath.engawa.explore.data.SourceCard
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.library.ui.SectionFragment
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.bookmarks
+import io.github.sanketdebnath.engawa.ui.resources.downloads
+import io.github.sanketdebnath.engawa.ui.resources.ic_add
+import io.github.sanketdebnath.engawa.ui.resources.ic_bookmark
+import io.github.sanketdebnath.engawa.ui.resources.ic_dice
+import io.github.sanketdebnath.engawa.ui.resources.ic_download
+import io.github.sanketdebnath.engawa.ui.resources.ic_reorder_handle
+import io.github.sanketdebnath.engawa.ui.resources.ic_storage
+import io.github.sanketdebnath.engawa.ui.resources.ic_suggestion
+import io.github.sanketdebnath.engawa.ui.resources.on_device
+import io.github.sanketdebnath.engawa.ui.resources.random
+import io.github.sanketdebnath.engawa.ui.resources.source_add_many
+import io.github.sanketdebnath.engawa.ui.resources.source_arrange
+import io.github.sanketdebnath.engawa.ui.resources.suggestions
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.settings.sources.SourceSettingsViewModel
 
@@ -62,17 +77,17 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 			promo = promo,
 			isBusy = isLoading,
 			menu = listOf(
-				LibraryMenuItem(stringResource(R.string.random), R.drawable.ic_dice) { viewModel.openRandom(null) },
-				LibraryMenuItem(stringResource(R.string.on_device), R.drawable.ic_storage) {
+				LibraryMenuItem(stringResource(Res.string.random), Res.drawable.ic_dice) { viewModel.openRandom(null) },
+				LibraryMenuItem(stringResource(Res.string.on_device), Res.drawable.ic_storage) {
 					router.openList(LocalMangaSource, null, null)
 				},
-				LibraryMenuItem(stringResource(R.string.suggestions), R.drawable.ic_suggestion) {
+				LibraryMenuItem(stringResource(Res.string.suggestions), Res.drawable.ic_suggestion) {
 					router.openSuggestions()
 				},
-				LibraryMenuItem(stringResource(R.string.bookmarks), R.drawable.ic_bookmark) { router.openBookmarks() },
-				LibraryMenuItem(stringResource(R.string.downloads), R.drawable.ic_download) { router.openDownloads() },
-				LibraryMenuItem(stringResource(R.string.source_add_many), R.drawable.ic_add) { onOpenCatalogue() },
-				LibraryMenuItem(stringResource(R.string.source_arrange), R.drawable.ic_reorder_handle) {
+				LibraryMenuItem(stringResource(Res.string.bookmarks), Res.drawable.ic_bookmark) { router.openBookmarks() },
+				LibraryMenuItem(stringResource(Res.string.downloads), Res.drawable.ic_download) { router.openDownloads() },
+				LibraryMenuItem(stringResource(Res.string.source_add_many), Res.drawable.ic_add) { onOpenCatalogue() },
+				LibraryMenuItem(stringResource(Res.string.source_arrange), Res.drawable.ic_reorder_handle) {
 					router.openManageSources()
 				},
 			) + commonMenu(),

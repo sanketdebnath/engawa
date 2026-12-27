@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.library.ui
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,20 +23,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.model.genreNames
-import io.github.sanketdebnath.engawa.core.model.getTitle
 import io.github.sanketdebnath.engawa.list.domain.ReadingProgress
 import io.github.sanketdebnath.engawa.list.ui.model.MangaCompactListModel
 import io.github.sanketdebnath.engawa.list.ui.model.MangaDetailedListModel
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.deck_new_count
+import io.github.sanketdebnath.engawa.ui.resources.deck_select
+import io.github.sanketdebnath.engawa.ui.resources.favourites
+import io.github.sanketdebnath.engawa.ui.resources.ic_heart
+import io.github.sanketdebnath.engawa.ui.resources.ic_save_ok
+import io.github.sanketdebnath.engawa.ui.resources.on_device
+import io.github.sanketdebnath.engawa.ui.resources.percent_string_pattern
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The "List" look: a small cover, the title and its genres. */
 @Composable
@@ -56,7 +62,7 @@ fun CompactCoverRow(
 	)
 	Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
 		RowTitle(item.title)
-		SupportText(item.subtitle.ifEmpty { item.source.getTitle(LocalContext.current) }, maxLines = 1)
+		SupportText(item.subtitle.ifEmpty { item.source.displayTitle() }, maxLines = 1)
 	}
 	NewCount(item.counter)
 }
@@ -86,17 +92,17 @@ fun DetailedCoverRow(
 			item.progress?.takeIf { it.isValid() }?.let { progress ->
 				Text(
 					text = stringResource(
-						R.string.percent_string_pattern,
+						Res.string.percent_string_pattern,
 						ReadingProgress.percentToString(progress.percent),
 					),
 					style = MaterialTheme.typography.labelMedium,
 				)
 			}
 			if (item.isFavorite) {
-				StateIcon(R.drawable.ic_heart, stringResource(R.string.favourites))
+				StateIcon(Res.drawable.ic_heart, stringResource(Res.string.favourites))
 			}
 			if (item.isSaved) {
-				StateIcon(R.drawable.ic_save_ok, stringResource(R.string.on_device))
+				StateIcon(Res.drawable.ic_save_ok, stringResource(Res.string.on_device))
 			}
 		}
 	}
@@ -119,7 +125,7 @@ private fun SelectableRow(
 			.clip(shape)
 			.combinedClickable(
 				role = Role.Button,
-				onLongClickLabel = stringResource(R.string.deck_select),
+				onLongClickLabel = stringResource(Res.string.deck_select),
 				onLongClick = onLongClick,
 				onClick = onClick,
 			)
@@ -161,7 +167,7 @@ private fun SupportText(text: String, maxLines: Int) {
 }
 
 @Composable
-private fun StateIcon(@DrawableRes icon: Int, label: String) {
+private fun StateIcon(icon: DrawableResource, label: String) {
 	Icon(painterResource(icon), contentDescription = label, Modifier.size(20.dp))
 }
 
@@ -177,7 +183,7 @@ private fun NewCount(count: Int) {
 	) {
 		Box(Modifier.heightIn(min = 30.dp), contentAlignment = Alignment.Center) {
 			Text(
-				text = stringResource(R.string.deck_new_count, count),
+				text = stringResource(Res.string.deck_new_count, count),
 				modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
 				style = MaterialTheme.typography.labelMedium,
 			)

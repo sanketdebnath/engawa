@@ -32,13 +32,16 @@ import io.github.sanketdebnath.engawa.library.ui.EmptyDeck
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.picker.ui.PageImagePickActivity
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_history
+import io.github.sanketdebnath.engawa.ui.resources.nothing_found
+import io.github.sanketdebnath.engawa.ui.resources.text_history_holder_secondary
 import javax.inject.Inject
 
 private val NothingToPick = EmptyState(
-	icon = R.drawable.ic_history,
-	textPrimary = R.string.nothing_found,
-	textSecondary = R.string.text_history_holder_secondary,
-	actionStringRes = 0,
+	icon = Res.drawable.ic_history,
+	textPrimary = Res.string.nothing_found,
+	textSecondary = Res.string.text_history_holder_secondary,
 )
 
 /** The whole library, to choose the manga that a page is picked from. */

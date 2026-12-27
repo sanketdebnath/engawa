@@ -36,6 +36,9 @@ import io.github.sanketdebnath.engawa.core.ui.util.ReversibleActionObserver
 import io.github.sanketdebnath.engawa.core.util.ext.EventFlow
 import io.github.sanketdebnath.engawa.main.ui.MainViewModel
 import io.github.sanketdebnath.engawa.main.ui.owners.LibraryHost
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_app_update
+import io.github.sanketdebnath.engawa.ui.resources.ic_incognito
 import javax.inject.Inject
 
 /** A main section drawn in Compose, with its own header. */
@@ -122,11 +125,11 @@ abstract class SectionFragment : Fragment(), HeaderListener {
 		val isIncognito by mainViewModel.isIncognitoModeEnabled.collectAsStateWithLifecycle()
 		val update by mainViewModel.appUpdate.collectAsStateWithLifecycle()
 		return listOfNotNull(
-			LibraryMenuItem(stringResource(R.string.incognito_mode), R.drawable.ic_incognito, isIncognito) {
+			LibraryMenuItem(stringResource(R.string.incognito_mode), Res.drawable.ic_incognito, isIncognito) {
 				mainViewModel.setIncognitoMode(!isIncognito)
 			},
 			update?.let {
-				LibraryMenuItem(stringResource(R.string.deck_app_update), R.drawable.ic_app_update) {
+				LibraryMenuItem(stringResource(R.string.deck_app_update), Res.drawable.ic_app_update) {
 					router.openAppUpdate()
 				}
 			},

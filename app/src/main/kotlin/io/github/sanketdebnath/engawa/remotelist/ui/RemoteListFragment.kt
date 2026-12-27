@@ -16,7 +16,7 @@ import io.github.sanketdebnath.engawa.core.exceptions.resolve.ExceptionResolver
 import io.github.sanketdebnath.engawa.core.model.LocalMangaSource
 import io.github.sanketdebnath.engawa.core.model.genreNames
 import io.github.sanketdebnath.engawa.core.model.getTitle
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.nav.router
 import io.github.sanketdebnath.engawa.core.util.ext.getCauseUrl
 import io.github.sanketdebnath.engawa.core.util.ext.isHttpUrl
@@ -33,6 +33,12 @@ import io.github.sanketdebnath.engawa.list.ui.model.ErrorState
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_dice
+import io.github.sanketdebnath.engawa.ui.resources.ic_refresh
+import io.github.sanketdebnath.engawa.ui.resources.ic_settings
+import io.github.sanketdebnath.engawa.ui.resources.ic_web
+import org.jetbrains.compose.resources.stringResource
 
 /** What one source offers. */
 @AndroidEntryPoint
@@ -61,12 +67,12 @@ class RemoteListFragment : FilterableLibraryFragment() {
 
 	@Composable
 	override fun sectionMenu(): List<LibraryMenuItem> = filterMenu() + listOfNotNull(
-		LibraryMenuItem(stringResource(R.string.source_random), R.drawable.ic_dice) { viewModel.openRandom() },
-		LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_refresh) { viewModel.onRefresh() },
+		LibraryMenuItem(stringResource(R.string.source_random), Res.drawable.ic_dice) { viewModel.openRandom() },
+		LibraryMenuItem(stringResource(R.string.deck_refresh), Res.drawable.ic_refresh) { viewModel.onRefresh() },
 		viewModel.website?.let { url ->
-			LibraryMenuItem(stringResource(R.string.source_website), R.drawable.ic_web) { openInBrowser(url) }
+			LibraryMenuItem(stringResource(R.string.source_website), Res.drawable.ic_web) { openInBrowser(url) }
 		},
-		LibraryMenuItem(stringResource(R.string.settings), R.drawable.ic_settings) {
+		LibraryMenuItem(stringResource(R.string.settings), Res.drawable.ic_settings) {
 			router.openSourceSettings(viewModel.source)
 		},
 	)
@@ -79,7 +85,7 @@ class RemoteListFragment : FilterableLibraryFragment() {
 			return item.manga.genreNames.take(3).joinToString().ifEmpty { null }
 		}
 		val count = pluralStringResource(R.plurals.chapters, chapters, chapters)
-		val state = item.manga.state?.let { stringResource(it.titleResId).lowercase() } ?: return count
+		val state = item.manga.state?.let { stringResource(it.titleRes).lowercase() } ?: return count
 		return stringResource(R.string.browse_chapters_state, count, state)
 	}
 

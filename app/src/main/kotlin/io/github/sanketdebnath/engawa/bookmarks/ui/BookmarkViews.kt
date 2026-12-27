@@ -146,8 +146,7 @@ internal fun BookmarksDeck(
 
 @Composable
 private fun placeText(bookmark: Bookmark, place: BookmarkPlace?): String {
-	val context = LocalContext.current
-	val saved = remember(bookmark.createdAt) { calculateTimeAgo(bookmark.createdAt) }?.format(context).orEmpty()
+	val saved = remember(bookmark.createdAt) { calculateTimeAgo(bookmark.createdAt) }?.text().orEmpty()
 	val chapter = place?.chapter ?: return stringResource(R.string.bookmark_saved, saved.replaceFirstChar { it.lowercase() })
 	val chapterName = chapter.numberString()?.let { stringResource(R.string.chapter_number, it) }
 		?: chapter.getLocalizedTitle(LocalResources.current)

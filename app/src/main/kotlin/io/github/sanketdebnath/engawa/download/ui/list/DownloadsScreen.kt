@@ -24,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
@@ -229,7 +228,6 @@ private fun DownloadsColumn(
 	contentPadding: PaddingValues,
 	modifier: Modifier,
 ) {
-	val context = LocalContext.current
 	LazyColumn(
 		modifier = modifier.fillMaxHeight(),
 		contentPadding = contentPadding,
@@ -272,7 +270,7 @@ private fun DownloadsColumn(
 				}
 
 				is ListHeader -> SectionTitle(
-					text = item.getText(context)?.toString().orEmpty(),
+					text = item.text(),
 					// With the spacing of the list: 22 above the title and 8 below it
 					modifier = Modifier.padding(top = 19.dp, bottom = 5.dp),
 				)

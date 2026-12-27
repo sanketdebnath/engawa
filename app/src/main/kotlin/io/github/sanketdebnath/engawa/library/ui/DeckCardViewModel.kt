@@ -40,17 +40,6 @@ import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
 import javax.inject.Inject
 
-/** Where the reader stopped in the manga on the current card. */
-@Immutable
-data class DeckProgress(
-	val mangaId: Long,
-	val chapter: MangaChapter?,
-	val firstChapterId: Long?,
-	val page: Int,
-	val totalChapters: Int,
-	val isCompleted: Boolean,
-)
-
 @Immutable
 sealed interface DeckBack {
 

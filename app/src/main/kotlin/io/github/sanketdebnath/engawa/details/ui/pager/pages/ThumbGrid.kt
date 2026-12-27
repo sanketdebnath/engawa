@@ -108,7 +108,7 @@ fun ThumbGrid(
 				contentType = { it is ThumbRow.Header },
 			) { row ->
 				if (row is ThumbRow.Header) {
-					TabHeader(row.header.getText(LocalContext.current))
+					TabHeader(row.header.text())
 				} else {
 					Thumb(
 						row = row,
@@ -120,10 +120,9 @@ fun ThumbGrid(
 				}
 			}
 		}
-		val context = LocalContext.current
 		FastScroller(gridState) { index, _ ->
 			val header = rows.take(index + 1).lastOrNull { it is ThumbRow.Header } as? ThumbRow.Header
-			header?.header?.getText(context)?.toString()
+			header?.header?.text()
 		}
 		// They lie over the grid, because a row of their own would move the pages under the finger
 		if (isLoadingBefore) {

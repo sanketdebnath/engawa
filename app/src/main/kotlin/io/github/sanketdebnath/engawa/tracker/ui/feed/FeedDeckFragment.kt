@@ -2,17 +2,25 @@ package io.github.sanketdebnath.engawa.tracker.ui.feed
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.nav.router
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.library.ui.SectionFragment
 import io.github.sanketdebnath.engawa.list.domain.ListFilterOption
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.tracker.ui.feed.model.FeedItem
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.clear_feed
+import io.github.sanketdebnath.engawa.ui.resources.feed_check_now
+import io.github.sanketdebnath.engawa.ui.resources.feed_show_covers
+import io.github.sanketdebnath.engawa.ui.resources.ic_clear_all
+import io.github.sanketdebnath.engawa.ui.resources.ic_images
+import io.github.sanketdebnath.engawa.ui.resources.ic_refresh
+import io.github.sanketdebnath.engawa.ui.resources.ic_updated
+import io.github.sanketdebnath.engawa.ui.resources.updated
+import org.jetbrains.compose.resources.stringResource
 
 @AndroidEntryPoint
 class FeedDeckFragment : SectionFragment(), FeedListener {
@@ -29,14 +37,14 @@ class FeedDeckFragment : SectionFragment(), FeedListener {
 			content = content,
 			isRefreshing = isRunning,
 			menu = listOf(
-				LibraryMenuItem(stringResource(R.string.feed_check_now), R.drawable.ic_refresh) { viewModel.update() },
-				LibraryMenuItem(stringResource(R.string.feed_show_covers), R.drawable.ic_images, isHeaderEnabled) {
+				LibraryMenuItem(stringResource(Res.string.feed_check_now), Res.drawable.ic_refresh) { viewModel.update() },
+				LibraryMenuItem(stringResource(Res.string.feed_show_covers), Res.drawable.ic_images, isHeaderEnabled) {
 					viewModel.setHeaderEnabled(!isHeaderEnabled)
 				},
-				LibraryMenuItem(stringResource(R.string.clear_feed), R.drawable.ic_clear_all) {
+				LibraryMenuItem(stringResource(Res.string.clear_feed), Res.drawable.ic_clear_all) {
 					requireContext().confirmClearFeed(viewModel)
 				},
-				LibraryMenuItem(stringResource(R.string.updated), R.drawable.ic_updated) { router.openMangaUpdates() },
+				LibraryMenuItem(stringResource(Res.string.updated), Res.drawable.ic_updated){ router.openMangaUpdates() },
 			) + commonMenu(),
 			scrollToStart = scrollToStartRequests,
 			listener = this,

@@ -52,6 +52,11 @@ import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import io.github.sanketdebnath.engawa.library.ui.PlaceHeader
 import io.github.sanketdebnath.engawa.library.ui.SelectionHeader
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.deck_explore_sources
+import io.github.sanketdebnath.engawa.ui.resources.empty_bookmarks_hint
+import io.github.sanketdebnath.engawa.ui.resources.ic_bookmark
+import io.github.sanketdebnath.engawa.ui.resources.no_bookmarks_yet
 import org.koitharu.kotatsu.parsers.model.Manga
 
 /** The bottom inset includes the main bar, and the selection bar takes that bar's place. */
@@ -145,10 +150,10 @@ fun BookmarksScreen(
 
 				BookmarksContent.Empty -> EmptyDeck(
 					state = EmptyState(
-						icon = R.drawable.ic_bookmark,
-						textPrimary = R.string.no_bookmarks_yet,
-						textSecondary = R.string.empty_bookmarks_hint,
-						actionStringRes = R.string.deck_explore_sources,
+						icon = Res.drawable.ic_bookmark,
+						textPrimary = Res.string.no_bookmarks_yet,
+						textSecondary = Res.string.empty_bookmarks_hint,
+						action = Res.string.deck_explore_sources,
 					),
 					firstCoverAction = null,
 					onAction = listener::onExploreClick,

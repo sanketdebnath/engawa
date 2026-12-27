@@ -5,7 +5,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.filter
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.toChipModel
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
@@ -34,6 +33,15 @@ import io.github.sanketdebnath.engawa.local.domain.DeleteLocalMangaUseCase
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.remotelist.ui.RemoteListViewModel
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources._import
+import io.github.sanketdebnath.engawa.ui.resources.empty_local_hint
+import io.github.sanketdebnath.engawa.ui.resources.empty_local_title
+import io.github.sanketdebnath.engawa.ui.resources.external_storage
+import io.github.sanketdebnath.engawa.ui.resources.fix
+import io.github.sanketdebnath.engawa.ui.resources.ic_storage
+import io.github.sanketdebnath.engawa.ui.resources.missing_storage_permission
+import io.github.sanketdebnath.engawa.ui.resources.settings
 import javax.inject.Inject
 
 @HiltViewModel
@@ -94,11 +102,11 @@ class LocalListViewModel @Inject constructor(
 				if (localStorageManager.isOnExternalStorage(file)) {
 					val tip = TipModel(
 						key = "permission",
-						title = R.string.external_storage,
-						text = R.string.missing_storage_permission,
-						icon = R.drawable.ic_storage,
-						primaryButtonText = R.string.fix,
-						secondaryButtonText = R.string.settings,
+						title = Res.string.external_storage,
+						text = Res.string.missing_storage_permission,
+						icon = Res.drawable.ic_storage,
+						primaryButtonText = Res.string.fix,
+						secondaryButtonText = Res.string.settings,
 					)
 					list.add(0, tip)
 					return
@@ -140,10 +148,10 @@ class LocalListViewModel @Inject constructor(
 		super.createEmptyState(true)
 	} else {
 		EmptyState(
-			textPrimary = R.string.empty_local_title,
-			textSecondary = R.string.empty_local_hint,
-			actionStringRes = R.string._import,
-			icon = R.drawable.ic_storage,
+			textPrimary = Res.string.empty_local_title,
+			textSecondary = Res.string.empty_local_hint,
+			action = Res.string._import,
+			icon = Res.drawable.ic_storage,
 		)
 	}
 

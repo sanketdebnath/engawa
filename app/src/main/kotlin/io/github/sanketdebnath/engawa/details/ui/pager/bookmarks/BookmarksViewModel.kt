@@ -29,6 +29,9 @@ import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.reader.ui.PageSaveHelper
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.no_bookmarks_summary
+import io.github.sanketdebnath.engawa.ui.resources.no_bookmarks_yet
 import javax.inject.Inject
 
 @HiltViewModel
@@ -97,10 +100,8 @@ class BookmarksViewModel @Inject constructor(
 		if (result.isEmpty()) {
 			result.add(
 				EmptyState(
-					icon = 0,
-					textPrimary = R.string.no_bookmarks_yet,
-					textSecondary = R.string.no_bookmarks_summary,
-					actionStringRes = 0,
+					textPrimary = Res.string.no_bookmarks_yet,
+					textSecondary = Res.string.no_bookmarks_summary,
 				),
 			)
 		}

@@ -41,6 +41,20 @@ import io.github.sanketdebnath.engawa.remotelist.ui.RemoteListFragment
 import io.github.sanketdebnath.engawa.settings.storage.RequestStorageManagerPermissionContract
 import io.github.sanketdebnath.engawa.suggestions.ui.SuggestionsViewModel
 import io.github.sanketdebnath.engawa.tracker.ui.updates.UpdatesViewModel
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources._import
+import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_find
+import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_turn_on
+import io.github.sanketdebnath.engawa.ui.resources.feed_check_now
+import io.github.sanketdebnath.engawa.ui.resources.ic_add
+import io.github.sanketdebnath.engawa.ui.resources.ic_delete_all
+import io.github.sanketdebnath.engawa.ui.resources.ic_download
+import io.github.sanketdebnath.engawa.ui.resources.ic_edit
+import io.github.sanketdebnath.engawa.ui.resources.ic_filter_menu
+import io.github.sanketdebnath.engawa.ui.resources.ic_folder_file
+import io.github.sanketdebnath.engawa.ui.resources.ic_refresh
+import io.github.sanketdebnath.engawa.ui.resources.ic_settings
+import io.github.sanketdebnath.engawa.ui.resources.ic_timelapse
 
 private const val STATE_CATEGORY = "category"
 
@@ -59,9 +73,9 @@ class HistoryDeckFragment : LibraryFragment() {
 	override fun sectionMenu(): List<LibraryMenuItem> {
 		val isStatsEnabled by viewModel.isStatsEnabled.collectAsStateWithLifecycle()
 		return listOfNotNull(
-			LibraryMenuItem(stringResource(R.string.statistics), R.drawable.ic_timelapse) { router.openStatistic() }
+			LibraryMenuItem(stringResource(R.string.statistics), Res.drawable.ic_timelapse) { router.openStatistic() }
 				.takeIf { isStatsEnabled },
-			LibraryMenuItem(stringResource(R.string.clear_history), R.drawable.ic_delete_all) {
+			LibraryMenuItem(stringResource(R.string.clear_history), Res.drawable.ic_delete_all) {
 				requireContext().confirmClearHistory(viewModel)
 			},
 		)
@@ -138,7 +152,7 @@ class FavouritesDeckFragment : LibraryFragment() {
 				count = sizes?.let { it[category.id] ?: 0 },
 			) { categoryId = category.id }
 		}
-		return categoryItems + LibraryMenuItem(stringResource(R.string.deck_edit_categories), R.drawable.ic_edit) {
+		return categoryItems + LibraryMenuItem(stringResource(R.string.deck_edit_categories), Res.drawable.ic_edit) {
 			router.openFavoriteCategories()
 		}
 	}
@@ -199,25 +213,25 @@ class LocalDeckFragment : FilterableLibraryFragment() {
 			filterMenu()
 		} else {
 			listOf(
-				LibraryMenuItem(stringResource(R.string.filter), R.drawable.ic_filter_menu) {
+				LibraryMenuItem(stringResource(R.string.filter), Res.drawable.ic_filter_menu) {
 					router.showFilterSheet()
 				},
 			)
 		}
 		return filterItems + listOf(
-			LibraryMenuItem(stringResource(R.string.downloads), R.drawable.ic_download) { router.openDownloads() },
-			LibraryMenuItem(stringResource(R.string._import), R.drawable.ic_add) { router.showImportDialog() },
-			LibraryMenuItem(stringResource(R.string.directories), R.drawable.ic_folder_file) {
+			LibraryMenuItem(stringResource(R.string.downloads), Res.drawable.ic_download) { router.openDownloads() },
+			LibraryMenuItem(stringResource(R.string._import), Res.drawable.ic_add) { router.showImportDialog() },
+			LibraryMenuItem(stringResource(R.string.directories), Res.drawable.ic_folder_file) {
 				router.openDirectoriesSettings()
 			},
-			LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_refresh) { viewModel.onRefresh() },
+			LibraryMenuItem(stringResource(R.string.deck_refresh), Res.drawable.ic_refresh) { viewModel.onRefresh() },
 		)
 	}
 
 	override fun onLoadMore() = viewModel.loadNextPage()
 
 	override fun onEmptyActionClick(state: EmptyState) {
-		if (state.actionStringRes == R.string._import) {
+		if (state.action == Res.string._import) {
 			router.showImportDialog()
 		} else {
 			super.onEmptyActionClick(state)
@@ -259,7 +273,7 @@ class UpdatesDeckFragment : LibraryFragment() {
 	override fun onLoadMore() = Unit
 
 	override fun onEmptyActionClick(state: EmptyState) {
-		if (state.actionStringRes == R.string.feed_check_now) {
+		if (state.action == Res.string.feed_check_now) {
 			viewModel.checkNow()
 		} else {
 			super.onEmptyActionClick(state)
@@ -283,8 +297,8 @@ class SuggestionsDeckFragment : LibraryFragment() {
 
 	@Composable
 	override fun sectionMenu() = listOf(
-		LibraryMenuItem(stringResource(R.string.update), R.drawable.ic_refresh, onClick = ::findSuggestions),
-		LibraryMenuItem(stringResource(R.string.settings), R.drawable.ic_settings) {
+		LibraryMenuItem(stringResource(R.string.update), Res.drawable.ic_refresh, onClick = ::findSuggestions),
+		LibraryMenuItem(stringResource(R.string.settings), Res.drawable.ic_settings) {
 			router.openSuggestionsSettings()
 		},
 	)
@@ -292,9 +306,9 @@ class SuggestionsDeckFragment : LibraryFragment() {
 	override fun onLoadMore() = Unit
 
 	override fun onEmptyActionClick(state: EmptyState) {
-		when (state.actionStringRes) {
-			R.string.empty_suggestions_find -> findSuggestions()
-			R.string.empty_suggestions_turn_on -> router.openSuggestionsSettings()
+		when (state.action) {
+			Res.string.empty_suggestions_find -> findSuggestions()
+			Res.string.empty_suggestions_turn_on -> router.openSuggestionsSettings()
 			else -> super.onEmptyActionClick(state)
 		}
 	}

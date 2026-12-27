@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
@@ -32,6 +32,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayName
 import io.github.sanketdebnath.engawa.filter.ui.model.FilterProperty
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.ContentType
 import java.util.Locale
 
@@ -88,7 +89,7 @@ fun WelcomeContent(
 			title = stringResource(R.string.type),
 			property = types,
 			items = types.availableItems,
-			nameOf = { stringResource(it.titleResId) },
+			nameOf = { stringResource(it.titleRes) },
 			onClick = onTypeClick,
 			onShowAll = null,
 		)

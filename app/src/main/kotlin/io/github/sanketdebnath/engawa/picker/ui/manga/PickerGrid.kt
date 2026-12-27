@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -65,7 +64,7 @@ fun PickerGrid(
 		) { row ->
 			when (row) {
 				is PickerRow.Header -> Text(
-					text = row.header.getText(LocalContext.current)?.toString().orEmpty(),
+					text = row.header.text(),
 					modifier = Modifier
 						.padding(horizontal = 4.dp)
 						.semantics { heading() },

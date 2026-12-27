@@ -39,6 +39,12 @@ import io.github.sanketdebnath.engawa.tracker.domain.model.TrackingLogItem
 import io.github.sanketdebnath.engawa.tracker.ui.feed.model.FeedItem
 import io.github.sanketdebnath.engawa.tracker.ui.feed.model.UpdatedMangaHeader
 import io.github.sanketdebnath.engawa.tracker.work.TrackWorker
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.empty_feed_title
+import io.github.sanketdebnath.engawa.ui.resources.feed_check_now
+import io.github.sanketdebnath.engawa.ui.resources.ic_feed
+import io.github.sanketdebnath.engawa.ui.resources.text_feed_holder
+import io.github.sanketdebnath.engawa.ui.resources.unknown
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
@@ -81,10 +87,10 @@ class FeedViewModel @Inject constructor(
 		}
 		if (list.isEmpty()) {
 			result += EmptyState(
-				textPrimary = R.string.empty_feed_title,
-				textSecondary = R.string.text_feed_holder,
-				actionStringRes = R.string.feed_check_now,
-				icon = R.drawable.ic_feed,
+				textPrimary = Res.string.empty_feed_title,
+				textSecondary = Res.string.text_feed_holder,
+				action = Res.string.feed_check_now,
+				icon = Res.drawable.ic_feed,
 			)
 		} else {
 			isReady.set(true)
@@ -139,7 +145,7 @@ class FeedViewModel @Inject constructor(
 				destination += if (date != null) {
 					ListHeader(date)
 				} else {
-					ListHeader(R.string.unknown)
+					ListHeader(Res.string.unknown)
 				}
 			}
 			prevDate = date

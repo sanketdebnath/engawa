@@ -9,6 +9,9 @@ import io.github.sanketdebnath.engawa.list.ui.model.ListHeader
 import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.tracker.ui.feed.model.FeedItem
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.empty_feed_title
+import io.github.sanketdebnath.engawa.ui.resources.text_feed_holder
 
 class FeedStateTest {
 
@@ -29,7 +32,7 @@ class FeedStateTest {
 
 	@Test
 	fun `loading and empty are passed on`() {
-		val empty = EmptyState(icon = 1, textPrimary = 2, textSecondary = 3, actionStringRes = 0)
+		val empty = EmptyState(textPrimary = Res.string.empty_feed_title, textSecondary = Res.string.text_feed_holder)
 		assertEquals(LoadingState, listOf(LoadingState).toFeedState().message)
 		assertEquals(empty, listOf(empty).toFeedState().message)
 	}

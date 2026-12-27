@@ -48,7 +48,7 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.distinctByTitle
 import io.github.sanketdebnath.engawa.core.model.genreNames
 import io.github.sanketdebnath.engawa.core.model.isLocal
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.CardTab
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckCardShape
@@ -61,6 +61,7 @@ import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 import io.github.sanketdebnath.engawa.details.ui.withSafeLinks
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.MangaTag
+import org.jetbrains.compose.resources.stringResource as sharedString
 
 private const val DESCRIPTION_LINES = 5
 
@@ -324,7 +325,7 @@ private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: Libr
 		}
 		Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
 			val chapterCount = pluralStringResource(R.plurals.chapters, back.chapters.size, back.chapters.size)
-			val state = manga.state?.let { stringResource(it.titleResId) }
+			val state = manga.state?.let { sharedString(it.titleRes) }
 			Fact(stringResource(R.string.author), manga.authors.joinToString())
 			if (links == null) {
 				Fact(stringResource(R.string.genres), manga.genreNames.joinToString())

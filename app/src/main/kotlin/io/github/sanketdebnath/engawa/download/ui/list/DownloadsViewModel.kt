@@ -45,6 +45,13 @@ import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
 import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
 import io.github.sanketdebnath.engawa.local.data.LocalStorageManager
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.canceled
+import io.github.sanketdebnath.engawa.ui.resources.downloads_empty_hint
+import io.github.sanketdebnath.engawa.ui.resources.downloads_ready
+import io.github.sanketdebnath.engawa.ui.resources.downloads_up_next
+import io.github.sanketdebnath.engawa.ui.resources.ic_download
+import io.github.sanketdebnath.engawa.ui.resources.text_downloads_list_holder
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.mapToSet
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
@@ -230,9 +237,9 @@ class DownloadsViewModel @Inject constructor(
 					DownloadGroup.ACTIVE,
 					DownloadGroup.STOPPED -> null
 
-					DownloadGroup.UP_NEXT -> R.string.downloads_up_next
-					DownloadGroup.READY -> R.string.downloads_ready
-					DownloadGroup.CANCELLED -> R.string.canceled
+					DownloadGroup.UP_NEXT -> Res.string.downloads_up_next
+					DownloadGroup.READY -> Res.string.downloads_ready
+					DownloadGroup.CANCELLED -> Res.string.canceled
 				}
 				if (header != null) {
 					add(ListHeader(header))
@@ -319,10 +326,9 @@ class DownloadsViewModel @Inject constructor(
 
 	private fun emptyStateList() = listOf(
 		EmptyState(
-			textPrimary = R.string.text_downloads_list_holder,
-			textSecondary = R.string.downloads_empty_hint,
-			actionStringRes = 0,
-			icon = R.drawable.ic_download,
+			textPrimary = Res.string.text_downloads_list_holder,
+			textSecondary = Res.string.downloads_empty_hint,
+			icon = Res.drawable.ic_download,
 		),
 	)
 

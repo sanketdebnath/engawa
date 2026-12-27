@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.FavouriteCategory
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
@@ -23,6 +22,9 @@ import io.github.sanketdebnath.engawa.favourites.ui.categories.adapter.CategoryL
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.empty_favourite_categories
+import io.github.sanketdebnath.engawa.ui.resources.text_empty_holder_primary
 import javax.inject.Inject
 
 @HiltViewModel
@@ -80,9 +82,8 @@ class FavouritesCategoriesViewModel @Inject constructor(
 		if (isEmpty()) {
 			return listOf(
 				EmptyState(
-					textPrimary = R.string.text_empty_holder_primary,
-					textSecondary = R.string.empty_favourite_categories,
-					actionStringRes = 0,
+					textPrimary = Res.string.text_empty_holder_primary,
+					textSecondary = Res.string.empty_favourite_categories,
 				),
 			)
 		}

@@ -13,11 +13,22 @@ import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
 import io.github.sanketdebnath.engawa.list.ui.model.MangaCompactListModel
 import io.github.sanketdebnath.engawa.list.ui.model.QuickFilter
 import io.github.sanketdebnath.engawa.list.ui.model.toErrorState
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_add
+import io.github.sanketdebnath.engawa.ui.resources.ic_incognito
+import io.github.sanketdebnath.engawa.ui.resources.incognito_mode
+import io.github.sanketdebnath.engawa.ui.resources.incognito_mode_hint
+import io.github.sanketdebnath.engawa.ui.resources.nothing_found
+import io.github.sanketdebnath.engawa.ui.resources.text_empty_holder_secondary_filtered
 import org.koitharu.kotatsu.parsers.model.Manga
 
 class LibraryStateTest {
 
-	private val empty = EmptyState(icon = 1, textPrimary = 2, textSecondary = 3, actionStringRes = 0)
+	private val empty = EmptyState(
+		textPrimary = Res.string.nothing_found,
+		textSecondary = Res.string.text_empty_holder_secondary_filtered,
+		icon = Res.drawable.ic_add,
+	)
 
 	@Test
 	fun `loading while nothing is known`() {
@@ -39,7 +50,7 @@ class LibraryStateTest {
 
 	@Test
 	fun `covers drop repeated titles and keep headers and notices`() {
-		val info = InfoModel("key", 1, 2, 3)
+		val info = InfoModel("key", Res.string.incognito_mode, Res.string.incognito_mode_hint, Res.drawable.ic_incognito)
 		val state = listOf(info, ListHeader("Today"), manga(1), manga(2), ListHeader("Before"), manga(1), LoadingFooter())
 			.toLibraryState()
 		val covers = state.content as LibraryContent.Covers

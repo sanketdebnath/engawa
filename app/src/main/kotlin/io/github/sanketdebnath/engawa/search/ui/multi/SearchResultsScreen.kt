@@ -53,6 +53,11 @@ import io.github.sanketdebnath.engawa.library.ui.SelectionBar
 import io.github.sanketdebnath.engawa.library.ui.SelectionHeader
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.search.ui.FoundMangaActions
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_search
+import io.github.sanketdebnath.engawa.ui.resources.nothing_found
+import io.github.sanketdebnath.engawa.ui.resources.search_disabled_sources
+import io.github.sanketdebnath.engawa.ui.resources.text_search_holder_secondary
 
 private val SelectionBarSpace = 76.dp
 
@@ -187,10 +192,10 @@ fun SearchResultsScreen(
 private fun NothingFound(canSearchDisabled: Boolean, listener: SearchResultsListener, modifier: Modifier) {
 	EmptyDeck(
 		state = EmptyState(
-			icon = R.drawable.ic_search,
-			textPrimary = R.string.nothing_found,
-			textSecondary = R.string.text_search_holder_secondary,
-			actionStringRes = if (canSearchDisabled) R.string.search_disabled_sources else 0,
+			icon = Res.drawable.ic_search,
+			textPrimary = Res.string.nothing_found,
+			textSecondary = Res.string.text_search_holder_secondary,
+			action = if (canSearchDisabled) Res.string.search_disabled_sources else null,
 		),
 		firstCoverAction = null,
 		onAction = listener::onSearchDisabledSources,

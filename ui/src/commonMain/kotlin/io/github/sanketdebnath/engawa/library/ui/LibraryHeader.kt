@@ -27,18 +27,47 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.GlassSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
+import io.github.sanketdebnath.engawa.core.ui.compose.selectAllText
 import io.github.sanketdebnath.engawa.core.ui.compose.shrinkToFit
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.back
+import io.github.sanketdebnath.engawa.ui.resources.deck_selected_count
+import io.github.sanketdebnath.engawa.ui.resources.deck_show_cards
+import io.github.sanketdebnath.engawa.ui.resources.deck_show_grid
+import io.github.sanketdebnath.engawa.ui.resources.deck_stop_selecting
+import io.github.sanketdebnath.engawa.ui.resources.filter
+import io.github.sanketdebnath.engawa.ui.resources.ic_arrow_back
+import io.github.sanketdebnath.engawa.ui.resources.ic_close
+import io.github.sanketdebnath.engawa.ui.resources.ic_expand_more
+import io.github.sanketdebnath.engawa.ui.resources.ic_grid
+import io.github.sanketdebnath.engawa.ui.resources.ic_search
+import io.github.sanketdebnath.engawa.ui.resources.ic_select_group
+import io.github.sanketdebnath.engawa.ui.resources.ic_settings
+import io.github.sanketdebnath.engawa.ui.resources.ic_tune
+import io.github.sanketdebnath.engawa.ui.resources.ic_view_carousel
+import io.github.sanketdebnath.engawa.ui.resources.more
+import io.github.sanketdebnath.engawa.ui.resources.search_manga
+import io.github.sanketdebnath.engawa.ui.resources.settings
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun HeaderButton(
+	icon: DrawableResource,
+	label: String,
+	modifier: Modifier = Modifier,
+	isActive: Boolean = false,
+	onClick: () -> Unit,
+) = HeaderButton(painterResource(icon), label, modifier, isActive, onClick)
 
 /**
  * The header of a screen that was opened from another one. It has a way back, and no settings button.
@@ -74,30 +103,30 @@ fun LibraryHeader(
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		if (place != null) {
-			HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back), onClick = place.onBack)
+			HeaderButton(Res.drawable.ic_arrow_back, stringResource(Res.string.back), onClick = place.onBack)
 		}
 		TitleMenu(title, place?.subtitle, menu, Modifier.weight(1f))
 		val onSearch = if (place == null) listener::onSearchClick else place.onSearch
 		if (onSearch != null) {
-			HeaderButton(R.drawable.ic_search, stringResource(R.string.search_manga), onClick = onSearch)
+			HeaderButton(Res.drawable.ic_search, stringResource(Res.string.search_manga), onClick = onSearch)
 		}
 		if (isGrid != null) {
 			HeaderButton(
-				icon = if (isGrid) R.drawable.ic_view_carousel else R.drawable.ic_grid,
-				label = stringResource(if (isGrid) R.string.deck_show_cards else R.string.deck_show_grid),
+				icon = if (isGrid) Res.drawable.ic_view_carousel else Res.drawable.ic_grid,
+				label = stringResource(if (isGrid) Res.string.deck_show_cards else Res.string.deck_show_grid),
 				onClick = listener::onGridToggle,
 			)
 		}
 		if (place == null) {
 			HeaderButton(
-				icon = R.drawable.ic_settings,
-				label = stringResource(R.string.settings),
+				icon = Res.drawable.ic_settings,
+				label = stringResource(Res.string.settings),
 				onClick = listener::onSettingsClick,
 			)
 		} else if (place.onFilter != null) {
 			HeaderButton(
-				icon = R.drawable.ic_tune,
-				label = stringResource(R.string.filter),
+				icon = Res.drawable.ic_tune,
+				label = stringResource(Res.string.filter),
 				onClick = place.onFilter,
 				isActive = place.isFiltered,
 			)
@@ -141,7 +170,7 @@ private fun TitleMenu(title: String, subtitle: String?, menu: List<LibraryMenuIt
 					}
 				}
 				if (menu.isNotEmpty()) {
-					Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null)
+					Icon(painterResource(Res.drawable.ic_expand_more), contentDescription = null)
 				}
 			}
 		}
@@ -167,21 +196,21 @@ fun SelectionHeader(
 		contentColor = MaterialTheme.colorScheme.onSurface,
 	) {
 		Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-			HeaderButton(R.drawable.ic_close, stringResource(R.string.deck_stop_selecting), onClick = onClose)
+			HeaderButton(Res.drawable.ic_close, stringResource(Res.string.deck_stop_selecting), onClick = onClose)
 			Text(
-				text = stringResource(R.string.deck_selected_count, count),
+				text = stringResource(Res.string.deck_selected_count, count),
 				modifier = Modifier.weight(1f),
 				style = MaterialTheme.typography.titleMedium,
 			)
 			HeaderButton(
-				icon = R.drawable.ic_select_group,
-				label = stringResource(android.R.string.selectAll),
+				icon = Res.drawable.ic_select_group,
+				label = selectAllText(),
 				onClick = onSelectAll,
 			)
 			if (overflow.isNotEmpty()) {
 				Box {
 					var isMenuOpen by remember { mutableStateOf(false) }
-					HeaderButton(R.drawable.ic_expand_more, stringResource(R.string.more)) { isMenuOpen = true }
+					HeaderButton(Res.drawable.ic_expand_more, stringResource(Res.string.more)) { isMenuOpen = true }
 					LibraryMenu(overflow, isMenuOpen) { isMenuOpen = false }
 				}
 			}
@@ -232,10 +261,8 @@ fun LibraryMenu(items: List<LibraryMenuItem>, isOpen: Boolean, onDismiss: () -> 
 					.clip(RoundedCornerShape(20.dp))
 					.background(if (item.isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
 					.semantics { selected = item.isSelected },
-				leadingIcon = if (item.icon != 0) {
-					{ Icon(painterResource(item.icon), contentDescription = null) }
-				} else {
-					null
+				leadingIcon = item.icon?.let { icon ->
+					{ Icon(painterResource(icon), contentDescription = null) }
 				},
 				trailingIcon = item.count?.let { count ->
 					{ Text(count.toString(), style = MaterialTheme.typography.labelLarge) }

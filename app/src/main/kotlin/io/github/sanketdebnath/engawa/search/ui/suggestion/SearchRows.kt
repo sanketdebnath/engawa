@@ -25,8 +25,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.getSummary
 import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.summary
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.InkSwitch
@@ -174,7 +174,7 @@ private fun SourceRow(
 		title = source.getTitle(context),
 		corners = corners,
 		onClick = { onClick(source) },
-		support = source.getSummary(context),
+		support = source.summary(),
 		color = MaterialTheme.colorScheme.surfaceContainerLow,
 		leading = { SourceMark(source, 40.dp) },
 		trailing = if (trailing != null) {

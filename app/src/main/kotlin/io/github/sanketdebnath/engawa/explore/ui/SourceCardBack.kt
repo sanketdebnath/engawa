@@ -149,10 +149,9 @@ fun libraryText(card: SourceCard): String = if (card.libraryCount > 0) {
 
 @Composable
 fun lastUsedText(card: SourceCard): String {
-	val context = LocalContext.current
 	return card.lastUsedAt.takeIf { it > 0L }
 		?.let { calculateTimeAgo(Instant.ofEpochMilli(it), showMonths = true) }
-		?.format(context)
+		?.text()
 		?: stringResource(R.string.never)
 }
 

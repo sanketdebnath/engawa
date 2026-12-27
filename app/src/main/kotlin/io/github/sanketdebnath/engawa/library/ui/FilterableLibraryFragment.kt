@@ -36,6 +36,11 @@ import org.koitharu.kotatsu.parsers.model.YEAR_UNKNOWN
 import io.github.sanketdebnath.engawa.remotelist.ui.RemoteListViewModel
 import io.github.sanketdebnath.engawa.remotelist.ui.globalSearch
 import io.github.sanketdebnath.engawa.search.ui.MangaListActivity
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_clear_all
+import io.github.sanketdebnath.engawa.ui.resources.ic_search
+import io.github.sanketdebnath.engawa.ui.resources.ic_sort_desc
+import org.jetbrains.compose.resources.stringResource as sharedString
 import java.util.Locale
 import javax.inject.Inject
 
@@ -74,7 +79,7 @@ abstract class FilterableLibraryFragment : LibraryFragment(), FilterCoordinator.
 		val snapshot by filterSnapshot()
 		return PlaceHeader(
 			onBack = ::goBack,
-			subtitle = stringResource(snapshot.sortOrder.titleRes),
+			subtitle = sharedString(snapshot.sortOrder.titleRes),
 			onSearch = if (filterCoordinator.capabilities.isSearchSupported) {
 				{ isSearchOpen = true }
 			} else {
@@ -124,16 +129,16 @@ abstract class FilterableLibraryFragment : LibraryFragment(), FilterCoordinator.
 		val filter = filterSnapshot().value.listFilter
 		val offered = orders.availableItems.filter { it in UsualOrders || it in orders.selectedItems }
 		return offered.map { order ->
-			LibraryMenuItem(stringResource(order.titleRes), isSelected = order in orders.selectedItems) {
+			LibraryMenuItem(sharedString(order.titleRes), isSelected = order in orders.selectedItems) {
 				filterCoordinator.setSortOrder(order)
 			}
 		} + listOfNotNull(
 			// The filter has them all
-			LibraryMenuItem(stringResource(R.string.list_more_orders), R.drawable.ic_sort_desc, onClick = ::showFilter)
+			LibraryMenuItem(stringResource(R.string.list_more_orders), Res.drawable.ic_sort_desc, onClick = ::showFilter)
 				.takeIf { offered.size < orders.availableItems.size && !isFilterBeside() },
-			LibraryMenuItem(stringResource(R.string.browse_search_everywhere), R.drawable.ic_search, onClick = ::onFooterClick)
+			LibraryMenuItem(stringResource(R.string.browse_search_everywhere), Res.drawable.ic_search, onClick = ::onFooterClick)
 				.takeIf { filter.globalSearch() != null },
-			LibraryMenuItem(stringResource(R.string.reset_filter), R.drawable.ic_clear_all) { filterCoordinator.reset() }
+			LibraryMenuItem(stringResource(R.string.reset_filter), Res.drawable.ic_clear_all) { filterCoordinator.reset() }
 				.takeIf { filter.isNotEmpty() },
 		)
 	}

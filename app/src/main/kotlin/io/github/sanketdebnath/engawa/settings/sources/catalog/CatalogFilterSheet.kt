@@ -28,7 +28,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.ComposeSheet
@@ -39,6 +39,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.SheetScaffold
 import io.github.sanketdebnath.engawa.core.ui.compose.SwitchRow
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayName
 import io.github.sanketdebnath.engawa.core.util.ext.toLocale
+import org.jetbrains.compose.resources.stringResource
 
 @AndroidEntryPoint
 class CatalogFilterSheet : ComposeSheet() {
@@ -88,7 +89,7 @@ class CatalogFilterSheet : ComposeSheet() {
 				for (type in types) {
 					val isSelected = type in filter.types
 					ChoiceChip(
-						title = stringResource(type.titleResId),
+						title = stringResource(type.titleRes),
 						isSelected = isSelected,
 						onClick = { viewModel.toggleContentType(type) },
 						icon = if (isSelected) R.drawable.ic_check else 0,

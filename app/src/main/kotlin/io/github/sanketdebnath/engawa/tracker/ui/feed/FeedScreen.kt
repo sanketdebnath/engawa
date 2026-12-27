@@ -35,7 +35,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -120,7 +119,6 @@ fun FeedScreen(
 		) {
 			LibraryHeader(stringResource(R.string.feed), menu, isGrid = null, listener)
 			PullToRefreshBox(isRefreshing, listener::onRefresh, Modifier.fillMaxSize()) {
-				val context = LocalContext.current
 				val contentPadding = PaddingValues(top = 4.dp, bottom = insets.calculateBottomPadding() + 16.dp)
 				LazyColumn(
 					modifier = Modifier
@@ -145,7 +143,7 @@ fun FeedScreen(
 					for ((groupIndex, group) in state.groups.withIndex()) {
 						item(key = "header$groupIndex") {
 							Text(
-								text = group.header?.getText(LocalContext.current)?.toString().orEmpty(),
+								text = group.header?.text().orEmpty(),
 								modifier = Modifier
 									.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp)
 									.semantics { heading() },
@@ -178,7 +176,7 @@ fun FeedScreen(
 					}
 				}
 				FastScroller(listState, contentPadding) { _, key ->
-					state.groups.find { group -> group.items.any { it.id == key } }?.header?.getText(context)?.toString()
+					state.groups.find { group -> group.items.any { it.id == key } }?.header?.text()
 				}
 			}
 		}

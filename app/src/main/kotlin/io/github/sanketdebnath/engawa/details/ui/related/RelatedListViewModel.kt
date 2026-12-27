@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.parcelable.ParcelableManga
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
@@ -28,6 +27,9 @@ import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
 import io.github.sanketdebnath.engawa.list.ui.model.toErrorState
 import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.nothing_found
+import io.github.sanketdebnath.engawa.ui.resources.related_empty_hint
 import org.koitharu.kotatsu.parsers.model.Manga
 import javax.inject.Inject
 
@@ -96,9 +98,8 @@ class RelatedListViewModel @Inject constructor(
 	}
 
 	private fun createEmptyState() = EmptyState(
-		textPrimary = R.string.nothing_found,
-		textSecondary = R.string.related_empty_hint,
-		actionStringRes = 0,
+		textPrimary = Res.string.nothing_found,
+		textSecondary = Res.string.related_empty_hint,
 	)
 }
 

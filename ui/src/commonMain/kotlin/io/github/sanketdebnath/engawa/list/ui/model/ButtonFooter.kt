@@ -1,7 +1,7 @@
 package io.github.sanketdebnath.engawa.list.ui.model
 
-import androidx.annotation.StringRes
+import org.jetbrains.compose.resources.StringResource
 
 data class ButtonFooter(
-	@StringRes val textResId: Int,
+	val text: StringResource,
 ) : ListModel

@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -82,7 +81,7 @@ fun ChaptersTab(
 				contentType = { it is ChapterSheetRow.Chapter },
 			) { row ->
 				when (row) {
-					is ChapterSheetRow.Header -> TabHeader(row.header.getText(LocalContext.current))
+					is ChapterSheetRow.Header -> TabHeader(row.header.text())
 					is ChapterSheetRow.Chapter -> {
 						val item = row.item
 						val isSelected = item.chapter.id in selectedIds
@@ -95,11 +94,10 @@ fun ChaptersTab(
 				}
 			}
 		}
-		val context = LocalContext.current
 		FastScroller(gridState) { index, _ ->
 			// Chapter numbers start again in each volume, so with volumes their name says more
 			val volume = rows.take(index + 1).lastOrNull { it is ChapterSheetRow.Header } as? ChapterSheetRow.Header
-			volume?.header?.getText(context)?.toString()
+			volume?.header?.text()
 				?: (rows.getOrNull(index) as? ChapterSheetRow.Chapter)?.item?.chapter?.numberString()
 		}
 	}

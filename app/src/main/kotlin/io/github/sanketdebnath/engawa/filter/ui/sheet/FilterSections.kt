@@ -26,7 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.titleResId
+import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.SegmentedRow
@@ -42,6 +42,7 @@ import io.github.sanketdebnath.engawa.filter.ui.choiceOf
 import io.github.sanketdebnath.engawa.filter.ui.chooseNext
 import io.github.sanketdebnath.engawa.filter.ui.model.FilterProperty
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.SortOrder
 
@@ -71,26 +72,26 @@ fun FilterSections(
 	ChoiceSection(
 		title = stringResource(R.string.deck_status),
 		property = states,
-		nameOf = { stringResource(it.titleResId) },
+		nameOf = { stringResource(it.titleRes) },
 		onClick = filter::toggleState,
 	)
 	ChoiceSection(
 		title = stringResource(R.string.browse_kind),
 		property = types,
-		nameOf = { stringResource(it.titleResId) },
+		nameOf = { stringResource(it.titleRes) },
 		onClick = filter::toggleContentType,
 	)
 	ChoiceSection(
 		title = stringResource(R.string.rating),
 		property = ratings,
-		nameOf = { stringResource(it.titleResId) },
+		nameOf = { stringResource(it.titleRes) },
 		onClick = filter::toggleContentRating,
 	)
 	YearSections(filter)
 	ChoiceSection(
 		title = stringResource(R.string.browse_made_for),
 		property = demographics,
-		nameOf = { stringResource(it.titleResId) },
+		nameOf = { stringResource(it.titleRes) },
 		onClick = filter::toggleDemographic,
 	)
 	// All of these come from the source in one answer

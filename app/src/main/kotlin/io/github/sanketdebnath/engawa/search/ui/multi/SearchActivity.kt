@@ -32,6 +32,10 @@ import io.github.sanketdebnath.engawa.library.ui.PlaceHeader
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.search.ui.FoundMangaActions
 import io.github.sanketdebnath.engawa.search.ui.FoundMangaListener
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_eye_off
+import io.github.sanketdebnath.engawa.ui.resources.ic_pin
+import io.github.sanketdebnath.engawa.ui.resources.ic_retry
 
 @AndroidEntryPoint
 class SearchActivity : ComposeActivity() {
@@ -123,13 +127,13 @@ class SearchActivity : ComposeActivity() {
 			LibraryMenuItem(stringResource(kind.titleResId), isSelected = kind == viewModel.kind) { openKind(kind) }
 		}
 		return kinds + listOf(
-			LibraryMenuItem(stringResource(R.string.pinned_sources_only), R.drawable.ic_pin, isPinnedOnly) {
+			LibraryMenuItem(stringResource(R.string.pinned_sources_only), Res.drawable.ic_pin, isPinnedOnly) {
 				viewModel.setPinnedOnly(!isPinnedOnly)
 			},
-			LibraryMenuItem(stringResource(R.string.hide_empty_sources), R.drawable.ic_eye_off, isEmptyHidden) {
+			LibraryMenuItem(stringResource(R.string.hide_empty_sources), Res.drawable.ic_eye_off, isEmptyHidden) {
 				viewModel.setHideEmpty(!isEmptyHidden)
 			},
-			LibraryMenuItem(stringResource(R.string.deck_refresh), R.drawable.ic_retry) { viewModel.retry() },
+			LibraryMenuItem(stringResource(R.string.deck_refresh), Res.drawable.ic_retry) { viewModel.retry() },
 		)
 	}
 

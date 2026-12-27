@@ -16,27 +16,19 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.getLocale
-import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.asFixedText
-import io.github.sanketdebnath.engawa.core.util.ext.getDisplayName
 import io.github.sanketdebnath.engawa.core.util.ext.mangaSourceExtra
 import io.github.sanketdebnath.engawa.library.ui.CoverImage
 import org.koitharu.kotatsu.parsers.model.MangaSource
 
 private const val SIDE_TILT = 11f
 private const val COVER_RATIO = 142f / 203f
-
-@Composable
-internal fun MangaSource.languageName(): String =
-	getLocale()?.getDisplayName(LocalContext.current) ?: stringResource(R.string.catalogue_many_languages)
 
 /** Up to three covers from the source, fanned out. The first one lies on top. */
 @Composable
@@ -58,7 +50,7 @@ fun FannedCovers(source: MangaSource, covers: List<String>, coverWidth: Dp, modi
 
 @Composable
 private fun FannedCover(source: MangaSource, url: String, width: Dp, modifier: Modifier) {
-	val context = LocalContext.current
+	val context = LocalPlatformContext.current
 	val request = remember(source.name, url) {
 		ImageRequest.Builder(context)
 			.data(url)
@@ -107,7 +99,7 @@ fun SourceMark(
 	background: Color = source.cardColor(),
 	textColor: Color = Color.White,
 ) {
-	val title = source.getTitle(LocalContext.current)
+	val title = source.displayTitle()
 	Box(
 		modifier = modifier
 			.size(size)

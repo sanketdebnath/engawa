@@ -39,6 +39,21 @@ import io.github.sanketdebnath.engawa.list.ui.model.ListHeader
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
 import io.github.sanketdebnath.engawa.list.ui.model.toErrorState
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.deck_explore_sources
+import io.github.sanketdebnath.engawa.ui.resources.deck_first_cover
+import io.github.sanketdebnath.engawa.ui.resources.deck_first_cover_hint
+import io.github.sanketdebnath.engawa.ui.resources.ic_add
+import io.github.sanketdebnath.engawa.ui.resources.ic_incognito
+import io.github.sanketdebnath.engawa.ui.resources.incognito_mode
+import io.github.sanketdebnath.engawa.ui.resources.incognito_mode_hint
+import io.github.sanketdebnath.engawa.ui.resources.nothing_found
+import io.github.sanketdebnath.engawa.ui.resources.reset_filter
+import io.github.sanketdebnath.engawa.ui.resources.status_completed
+import io.github.sanketdebnath.engawa.ui.resources.status_planned
+import io.github.sanketdebnath.engawa.ui.resources.status_reading
+import io.github.sanketdebnath.engawa.ui.resources.text_empty_holder_secondary_filtered
+import io.github.sanketdebnath.engawa.ui.resources.unknown
 import org.koitharu.kotatsu.parsers.model.Manga
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
@@ -176,9 +191,9 @@ class HistoryListViewModel @Inject constructor(
 		if (isIncognito) {
 			result += InfoModel(
 				key = AppSettings.KEY_INCOGNITO_MODE,
-				title = R.string.incognito_mode,
-				text = R.string.incognito_mode_hint,
-				icon = R.drawable.ic_incognito,
+				title = Res.string.incognito_mode,
+				text = Res.string.incognito_mode_hint,
+				icon = Res.drawable.ic_incognito,
 			)
 		}
 		val order = sortOrder.value
@@ -207,20 +222,20 @@ class HistoryListViewModel @Inject constructor(
 		ListSortOrder.LAST_READ,
 		ListSortOrder.LONG_AGO_READ -> calculateTimeAgo(updatedAt)?.let {
 			ListHeader(it)
-		} ?: ListHeader(R.string.unknown)
+		} ?: ListHeader(Res.string.unknown)
 
 		ListSortOrder.OLDEST,
 		ListSortOrder.NEWEST -> calculateTimeAgo(createdAt)?.let {
 			ListHeader(it)
-		} ?: ListHeader(R.string.unknown)
+		} ?: ListHeader(Res.string.unknown)
 
 		ListSortOrder.UNREAD,
 		ListSortOrder.PROGRESS -> ListHeader(
 			when {
-				ReadingProgress.isCompleted(percent) -> R.string.status_completed
-				percent in 0f..0.01f -> R.string.status_planned
-				percent in 0f..1f -> R.string.status_reading
-				else -> R.string.unknown
+				ReadingProgress.isCompleted(percent) -> Res.string.status_completed
+				percent in 0f..0.01f -> Res.string.status_planned
+				percent in 0f..1f -> Res.string.status_reading
+				else -> Res.string.unknown
 			},
 		)
 
@@ -234,16 +249,16 @@ class HistoryListViewModel @Inject constructor(
 
 	private fun getEmptyState(hasFilters: Boolean) = if (hasFilters) {
 		EmptyState(
-			textPrimary = R.string.nothing_found,
-			textSecondary = R.string.text_empty_holder_secondary_filtered,
-			actionStringRes = R.string.reset_filter,
+			textPrimary = Res.string.nothing_found,
+			textSecondary = Res.string.text_empty_holder_secondary_filtered,
+			action = Res.string.reset_filter,
 		)
 	} else {
 		EmptyState(
-			textPrimary = R.string.deck_first_cover,
-			textSecondary = R.string.deck_first_cover_hint,
-			actionStringRes = R.string.deck_explore_sources,
-			icon = R.drawable.ic_add,
+			textPrimary = Res.string.deck_first_cover,
+			textSecondary = Res.string.deck_first_cover_hint,
+			action = Res.string.deck_explore_sources,
+			icon = Res.drawable.ic_add,
 		)
 	}
 }

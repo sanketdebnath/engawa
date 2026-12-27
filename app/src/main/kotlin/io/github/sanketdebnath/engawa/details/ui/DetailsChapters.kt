@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +45,13 @@ import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_current_chapter
+import io.github.sanketdebnath.engawa.ui.resources.ic_grid
+import io.github.sanketdebnath.engawa.ui.resources.ic_language
+import io.github.sanketdebnath.engawa.ui.resources.ic_select_group
+import io.github.sanketdebnath.engawa.ui.resources.ic_sort_desc
+import io.github.sanketdebnath.engawa.ui.resources.ic_storage
 
 private val MinCellWidth = 72.dp
 private val CellGap = 6.dp
@@ -125,7 +131,7 @@ fun LazyListScope.chapterItems(
 			listener.onChapterLongClick(item)
 		}
 		when (val first = line.first()) {
-			is ChapterSheetRow.Header -> TabHeader(first.header.getText(LocalContext.current))
+			is ChapterSheetRow.Header -> TabHeader(first.header.text())
 			is ChapterSheetRow.Chapter -> if (state.isGrid) {
 				ChapterGridLine(line, columns, listener::onChapterClick, onLongClick)
 			} else {
@@ -228,7 +234,7 @@ private fun chapterMenu(state: DetailsState, listener: DetailsListener): List<Li
 					branch.name ?: stringResource(R.string.system_default),
 					branch.count,
 				),
-				icon = if (branch.isCurrent) R.drawable.ic_current_chapter else R.drawable.ic_language,
+				icon = if (branch.isCurrent) Res.drawable.ic_current_chapter else Res.drawable.ic_language,
 				isSelected = branch.isSelected,
 			) { listener.onBranchClick(branch) }
 		}
@@ -238,20 +244,20 @@ private fun chapterMenu(state: DetailsState, listener: DetailsListener): List<Li
 	return branches + listOfNotNull(
 		LibraryMenuItem(
 			title = stringResource(R.string.details_newest_first),
-			icon = R.drawable.ic_sort_desc,
+			icon = Res.drawable.ic_sort_desc,
 			isSelected = state.isReversed,
 		) { listener.onReversedChange(!state.isReversed) },
 		LibraryMenuItem(
 			title = stringResource(R.string.chapters_grid_view),
-			icon = R.drawable.ic_grid,
+			icon = Res.drawable.ic_grid,
 			isSelected = state.isGrid,
 		) { listener.onGridChange(!state.isGrid) },
 		LibraryMenuItem(
 			title = stringResource(R.string.details_on_device_only),
-			icon = R.drawable.ic_storage,
+			icon = Res.drawable.ic_storage,
 			isSelected = state.isDownloadedOnly,
 		) { listener.onDownloadedOnlyChange(!state.isDownloadedOnly) }.takeIf { state.details.local != null },
-		LibraryMenuItem(stringResource(R.string.details_select_chapters), R.drawable.ic_select_group) {
+		LibraryMenuItem(stringResource(R.string.details_select_chapters), Res.drawable.ic_select_group) {
 			listener.onSelectChaptersClick()
 		},
 	)
