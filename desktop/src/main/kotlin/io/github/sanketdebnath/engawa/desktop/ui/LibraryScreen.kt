@@ -25,6 +25,7 @@ import io.github.sanketdebnath.engawa.desktop.resources.back
 import io.github.sanketdebnath.engawa.desktop.resources.change_category
 import io.github.sanketdebnath.engawa.desktop.resources.nothing_found
 import io.github.sanketdebnath.engawa.desktop.resources.search_manga
+import io.github.sanketdebnath.engawa.desktop.resources.turn_on_suggestions
 import io.github.sanketdebnath.engawa.favourites.ui.list.NO_ID
 import io.github.sanketdebnath.engawa.library.ui.LibraryContent
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
@@ -33,12 +34,21 @@ import io.github.sanketdebnath.engawa.library.ui.toLibraryState
 import io.github.sanketdebnath.engawa.list.domain.ListFilterOption
 import io.github.sanketdebnath.engawa.list.domain.QuickFilterListener
 import io.github.sanketdebnath.engawa.list.ui.MangaListViewModel
+import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.suggestions.ui.SuggestionsViewModel
 import io.github.sanketdebnath.engawa.tracker.ui.updates.UpdatesViewModel
 import io.github.sanketdebnath.engawa.ui.resources.all_favourites
 import io.github.sanketdebnath.engawa.ui.resources.deck_load_failed
+import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_turn_on
+import io.github.sanketdebnath.engawa.ui.resources.ic_refresh
+import io.github.sanketdebnath.engawa.ui.resources.suggestion_reason_one
+import io.github.sanketdebnath.engawa.ui.resources.suggestion_reason_two
+import io.github.sanketdebnath.engawa.ui.resources.suggestions_updating
+import io.github.sanketdebnath.engawa.ui.resources.update
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 import io.github.sanketdebnath.engawa.ui.resources.Res as SharedRes
 
 /** How long a list may take to answer with its next part. */
@@ -46,7 +56,7 @@ private const val LOADING_PAUSE_MS = 100L
 private const val LOADING_ATTEMPTS = 5
 
 /**
- * The history, the favourites, or the manga with new chapters.
+ * The history, the favourites, the manga with new chapters, or the suggestions.
  *
  * @param models keeps the lists while other screens are open
  */
@@ -80,17 +90,23 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 		onNearEnd = { if (query.isEmpty()) list.requestMoreItems() },
 		filters = filters,
 		onFilter = { chip -> (chip.data as? ListFilterOption)?.let { filter?.toggleFilterOption(it) } },
+		caption = { item -> (list as? SuggestionsViewModel)?.let { reasonFor(item.id, it) } },
 		emptyContent = {
 			val shown = loaded.content
+			val isFinding by library.isFindingSuggestions.collectAsState()
 			when {
 				query.isNotEmpty() -> if (found != null) Notice(stringResource(Res.string.nothing_found, query), text = null)
+				list is SuggestionsViewModel && isFinding ->
+					Notice(stringResource(SharedRes.string.suggestions_updating), text = null)
+
 				shown is LibraryContent.Failed ->
 					Notice(stringResource(SharedRes.string.deck_load_failed), failureText(shown.state.exception))
 
-				shown is LibraryContent.Empty -> EmptyDeck(shown.state) {
+				shown is LibraryContent.Empty -> EmptyDeck(shown.state.withoutSettings()) {
 					when {
 						loaded.hasActiveFilter -> filter?.clearFilter()
 						list is UpdatesViewModel -> list.checkNow()
+						list is SuggestionsViewModel -> list.updateSuggestions()
 						else -> state.open(Section.EXPLORE)
 					}
 				}
@@ -98,12 +114,17 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 		},
 	) { tools ->
 		val hasManga = covers != null || query.isNotEmpty()
-		DeckHeader(state, stringResource(Res.string.search_manga).takeIf { hasManga }, { if (hasManga) tools() }) {
-			section.parent?.let { parent ->
-				RoundButton(
-					Icons.ArrowBack, stringResource(Res.string.back), { state.open(parent) }, Modifier.offset(x = (-12).dp),
-				)
-			}
+		DeckHeader(
+			state = state,
+			searchHint = stringResource(Res.string.search_manga).takeIf { hasManga },
+			tools = {
+				if (hasManga) {
+					if (list is SuggestionsViewModel) UpdateButton(library, list)
+					tools()
+				}
+			},
+		) {
+			section.parent?.let { BackButton(it, state) }
 			if (section == Section.FAVOURITES) FavouritesTitle(library, state) else ScreenTitle(stringResource(section.title))
 		}
 	}
@@ -114,8 +135,41 @@ private fun ViewModelStore.listOf(section: Section, library: Library, category: 
 		Section.HISTORY -> viewModel("history") { library.historyViewModel() }
 		Section.UPDATED -> viewModel("updated") { library.updatesViewModel() }
 		Section.FAVOURITES -> viewModel("favourites $category") { library.favouritesViewModel(category) }
-		Section.EXPLORE, Section.FEED -> error("$section is no list of manga")
+		Section.SUGGESTIONS -> viewModel("suggestions") { library.suggestionsViewModel() }
+		Section.EXPLORE, Section.FEED, Section.BOOKMARKS -> error("$section is no list of manga")
 	}
+
+/** Android leads to the settings there. Here the button turns the suggestions on by itself. */
+private fun EmptyState.withoutSettings(): EmptyState =
+	if (action == SharedRes.string.empty_suggestions_turn_on) copy(action = Res.string.turn_on_suggestions) else this
+
+@Composable
+fun BackButton(target: Section, state: WindowState) = RoundButton(
+	Icons.ArrowBack, stringResource(Res.string.back), { state.open(target) }, Modifier.offset(x = (-12).dp),
+)
+
+@Composable
+private fun UpdateButton(library: Library, suggestions: SuggestionsViewModel) {
+	val isFinding by library.isFindingSuggestions.collectAsState()
+	RoundButton(
+		vectorResource(SharedRes.drawable.ic_refresh),
+		stringResource(if (isFinding) SharedRes.string.suggestions_updating else SharedRes.string.update),
+		suggestions::updateSuggestions,
+		isEnabled = !isFinding,
+	)
+}
+
+/** The genres it shares with what was read lately. */
+@Composable
+private fun reasonFor(mangaId: Long, suggestions: SuggestionsViewModel): String? {
+	val genres by suggestions.sharedGenres.collectAsState()
+	val shared = genres[mangaId].orEmpty()
+	return when (shared.size) {
+		0 -> null
+		1 -> stringResource(SharedRes.string.suggestion_reason_one, shared[0])
+		else -> stringResource(SharedRes.string.suggestion_reason_two, shared[0], shared[1])
+	}
+}
 
 /** Another screen can choose a manga that the list has not reached yet. */
 @Composable

@@ -36,11 +36,16 @@ import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
 
-/** The manga as large covers. */
+/**
+ * The manga as large covers.
+ *
+ * @param caption stands under the current cover, in place of where the reader stopped
+ */
 @Composable
 fun Deck(
 	items: List<MangaListModel>,
 	current: MangaListModel,
+	caption: String?,
 	progress: DeckProgress?,
 	back: DeckBack,
 	steps: Flow<Int>,
@@ -63,18 +68,19 @@ fun Deck(
 	thumbnail = { item, isCurrent -> Box { Thumbnail(item, isCurrent) } },
 	onNearEnd = onNearEnd,
 ) {
-	Caption(current, progress, back, onRead, onRetry)
+	Caption(current, caption, progress, back, onRead, onRetry)
 }
 
 @Composable
 private fun Caption(
 	item: MangaListModel,
+	caption: String?,
 	progress: DeckProgress?,
 	back: DeckBack,
 	onRead: () -> Unit,
 	onRetry: () -> Unit,
 ) {
-	val text = if (back is DeckBack.Failed) failureText(back.error) else positionText(item, progress)
+	val text = if (back is DeckBack.Failed) failureText(back.error) else caption ?: positionText(item, progress)
 	Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 2)
 	progress?.percent?.takeIf(ReadingProgress::isValid)?.let { ProgressWave(it) }
 	val button = Modifier.fillMaxWidth().padding(top = 4.dp)

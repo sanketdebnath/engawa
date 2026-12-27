@@ -27,7 +27,7 @@ class AllBookmarksFragment : SectionFragment(), BookmarksListener {
 	lateinit var pageSaveHelperFactory: PageSaveHelper.Factory
 
 	private lateinit var pageSaveHelper: PageSaveHelper
-	private val viewModel by viewModels<AllBookmarksViewModel>()
+	private val viewModel by viewModels<AllBookmarksHiltViewModel>()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)

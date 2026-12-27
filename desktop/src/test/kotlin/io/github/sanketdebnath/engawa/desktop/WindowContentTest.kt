@@ -15,6 +15,7 @@ import io.github.sanketdebnath.engawa.desktop.ui.EngawaTheme
 import io.github.sanketdebnath.engawa.desktop.ui.TitleBar
 import io.github.sanketdebnath.engawa.desktop.ui.WindowContent
 import io.github.sanketdebnath.engawa.desktop.ui.windowTitle
+import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.tracker.data.TrackEntity
 import io.github.sanketdebnath.engawa.tracker.ui.feed.model.FeedItem
 import kotlinx.coroutines.delay
@@ -153,6 +154,45 @@ class WindowContentTest {
 			}
 			assertEquals(FERRY to 2, found.manga.id to found.count)
 		}
+	}
+
+	@Test
+	fun suggestionsAreFoundAndSayWhy() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState().apply { open(Section.SUGGESTIONS) }
+		draw("suggestions-off", state)
+		runBlocking {
+			library.setAdded(mangaDex, true)
+			val list = library.suggestionsViewModel()
+			list.updateSuggestions()
+			withTimeout(10_000) { list.content.first { rows -> rows.any { it is MangaListModel } } }
+		}
+		assertTrue(settings.isSuggestionsEnabled)
+		draw("suggestions", state)
+		draw("explore-menu", state.apply { open(Section.EXPLORE) }) { click(260f, 80f) }
+	}
+
+	@Test
+	fun bookmarksOpenTheirPageAndCanBeRemoved() {
+		val state = WindowState().apply { open(Section.BOOKMARKS) }
+		draw("bookmarks-empty", state)
+		runBlocking {
+			database.fillWithSamples()
+			database.fillWithBookmarks()
+		}
+		draw("bookmarks", state) { state.onKey(Key.DirectionRight, isCtrlPressed = false) }
+		assertEquals("3/1001", state.chosenBookmark)
+		draw("bookmarks-light", state, isDark = false)
+		draw("bookmarks-small", state, width = 900, height = 600)
+		draw("bookmarks-removed", state) { click(1364f, 777f) }
+		assertEquals("3/1002", state.chosenBookmark)
+		assertEquals(null, runBlocking { database.getBookmarksDao().find(1001L) })
+		draw("bookmark-opened", state) { click(1150f, 777f) }
+		val reader = checkNotNull(state.reader)
+		assertEquals(44L to true, reader.chapter.id to reader.isIncognito)
+		draw("reader-incognito", state) { state.onKey(Key.DirectionRight, isCtrlPressed = false) }
+		assertEquals(43L, runBlocking { database.getHistoryDao().find(FERRY) }?.chapterId)
+		assertTrue(runBlocking { database.getStatsDao().findAll(FERRY) }.isEmpty())
 	}
 
 	@Test

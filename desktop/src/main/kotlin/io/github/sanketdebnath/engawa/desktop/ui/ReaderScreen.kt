@@ -76,7 +76,7 @@ fun ReaderScreen(
 		}
 	}
 	KeepProgress(reader, library)
-	CountTime(reader, library)
+	if (!reader.isIncognito) CountTime(reader, library)
 	LoadAhead(reader, sources)
 
 	var areControlsShown by remember { mutableStateOf(true) }
@@ -161,6 +161,7 @@ private fun KeepProgress(reader: ReaderState, library: Library) = LaunchedEffect
 		reader.chosenMode = reader.chosenMode ?: library.readerMode(reader.manga)
 		snapshotFlow { reader.chosenMode }.filterNotNull().collect { library.saveReaderMode(reader.manga, it) }
 	}
+	if (reader.isIncognito) return@LaunchedEffect
 	snapshotFlow { if (reader.pages == null) null else reader.chapterIndex to reader.shown }
 		.filterNotNull()
 		.conflate()

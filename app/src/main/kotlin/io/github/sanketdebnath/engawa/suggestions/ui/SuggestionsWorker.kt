@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.provider.Settings
-import androidx.annotation.FloatRange
 import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -37,17 +36,9 @@ import dagger.Reusable
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.take
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.exceptions.CloudFlareException
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.CaptchaHandler
-import io.github.sanketdebnath.engawa.core.model.distinctById
 import io.github.sanketdebnath.engawa.core.model.genreNames
 import io.github.sanketdebnath.engawa.core.model.getLocale
 import io.github.sanketdebnath.engawa.core.model.isNsfw
@@ -57,37 +48,27 @@ import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.parser.external.getExternalSources
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.util.LocaleComparator
-import io.github.sanketdebnath.engawa.core.util.ext.asArrayList
 import io.github.sanketdebnath.engawa.core.util.ext.awaitUniqueWorkInfoByName
 import io.github.sanketdebnath.engawa.core.util.ext.awaitWorkInfosByTag
 import io.github.sanketdebnath.engawa.core.util.ext.checkNotificationPermission
-import io.github.sanketdebnath.engawa.core.util.ext.flatten
 import io.github.sanketdebnath.engawa.core.util.ext.getQuantityStringSafe
 import io.github.sanketdebnath.engawa.core.util.ext.mangaSourceExtra
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import io.github.sanketdebnath.engawa.core.util.ext.sanitize
 import io.github.sanketdebnath.engawa.core.util.ext.setEngawaColor
-import io.github.sanketdebnath.engawa.core.util.ext.takeMostFrequent
 import io.github.sanketdebnath.engawa.core.util.ext.toBitmapOrNull
 import io.github.sanketdebnath.engawa.core.util.ext.trySetForeground
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
 import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaSource
-import org.koitharu.kotatsu.parsers.model.MangaTag
-import org.koitharu.kotatsu.parsers.model.SortOrder
-import org.koitharu.kotatsu.parsers.util.almostEquals
-import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.parsers.util.sizeOrZero
 import io.github.sanketdebnath.engawa.settings.work.PeriodicWorkScheduler
-import io.github.sanketdebnath.engawa.suggestions.domain.MangaSuggestion
+import io.github.sanketdebnath.engawa.suggestions.domain.FindSuggestionsUseCase
 import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionRepository
-import io.github.sanketdebnath.engawa.suggestions.domain.TagsBlacklist
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
-import kotlin.math.pow
 import kotlin.random.Random
 import androidx.appcompat.R as appcompatR
 
@@ -182,42 +163,17 @@ class SuggestionsWorker @AssistedInject constructor(
 	}
 
 	private suspend fun doWorkImpl(): Int {
-		val seed = (
-			historyRepository.getList(0, 20) +
-				favouritesRepository.getLastManga(20)
-			).distinctById()
-		val sources = getSources()
-		if (seed.isEmpty() || sources.isEmpty()) {
-			return 0
-		}
-		val tagsBlacklist = TagsBlacklist(appSettings.suggestionsTagsBlacklist, TAG_EQ_THRESHOLD)
-		val tags = seed.flatMap { it.tags.map { x -> x.title } }.takeMostFrequent(10)
-
-		val semaphore = Semaphore(MAX_PARALLELISM)
-		val producer = channelFlow {
-			for (it in sources) {
-				if (it.isNsfw() && (appSettings.isSuggestionsExcludeNsfw || appSettings.isNsfwContentDisabled)) {
-					continue
-				}
-				launch {
-					semaphore.withPermit {
-						send(getList(it, tags, tagsBlacklist))
-					}
-				}
-			}
-		}
-		val suggestions = producer
-			.flatten()
-			.take(MAX_RAW_RESULTS)
-			.map { manga ->
-				MangaSuggestion(
-					manga = manga,
-					relevance = computeRelevance(manga.tags, tags),
-				)
-			}.toList()
-			.sortedBy { it.relevance }
-			.take(MAX_RESULTS)
-		suggestionRepository.replace(suggestions)
+		val findSuggestions = FindSuggestionsUseCase(
+			suggestionRepository = suggestionRepository,
+			historyRepository = historyRepository,
+			favouritesRepository = favouritesRepository,
+			settings = appSettings,
+			openSource = mangaRepositoryFactory::create,
+			getSources = ::getSources,
+			onSourceFailed = { e -> if (e is CloudFlareException) captchaHandler.handle(e) },
+		)
+		val suggestions = findSuggestions() ?: return 0
+		val tagsBlacklist = findSuggestions.tagsBlacklist()
 		if (appSettings.isSuggestionsNotificationAvailable
 			&& applicationContext.checkNotificationPermission(MANGA_CHANNEL_ID)
 		) {
@@ -261,38 +217,6 @@ class SuggestionsWorker @AssistedInject constructor(
 			return sourcesRepository.getEnabledSources().shuffled()
 		}
 	}
-
-	private suspend fun getList(
-		source: MangaSource,
-		tags: List<String>,
-		blacklist: TagsBlacklist,
-	): List<Manga> = runCatchingCancellable {
-		val repository = mangaRepositoryFactory.create(source)
-		val availableOrders = repository.sortOrders
-		val order = preferredSortOrders.first { it in availableOrders }
-		val availableTags = repository.getFilterOptions().availableTags
-		val tag = tags.firstNotNullOfOrNull { title ->
-			availableTags.find { x -> x !in blacklist && x.title.almostEquals(title, TAG_EQ_THRESHOLD) }
-		}
-		val list = repository.getList(
-			offset = 0,
-			order = order,
-			filter = MangaListFilter(tags = setOfNotNull(tag)),
-		).asArrayList()
-		if (appSettings.isSuggestionsExcludeNsfw) {
-			list.removeAll { it.isNsfw() }
-		}
-		if (blacklist.isNotEmpty()) {
-			list.removeAll { manga -> manga in blacklist }
-		}
-		list.shuffle()
-		list.take(MAX_SOURCE_RESULTS)
-	}.onFailure { e ->
-		if (e is CloudFlareException) {
-			captchaHandler.handle(e)
-		}
-		e.printStackTraceDebug()
-	}.getOrDefault(emptyList())
 
 	@RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
 	private suspend fun showNotification(manga: Manga) {
@@ -389,25 +313,6 @@ class SuggestionsWorker @AssistedInject constructor(
 		notificationManager.notify(TAG, id, builder.build())
 	}
 
-	@FloatRange(from = 0.0, to = 1.0)
-	private fun computeRelevance(mangaTags: Set<MangaTag>, allTags: List<String>): Float {
-		val maxWeight = (allTags.size + allTags.size + 1 - mangaTags.size) * mangaTags.size / 2.0
-		val weight = mangaTags.sumOf { tag ->
-			val index = allTags.inexactIndexOf(tag.title, TAG_EQ_THRESHOLD)
-			if (index < 0) 0 else allTags.size - index
-		}
-		return (weight / maxWeight).pow(2.0).toFloat()
-	}
-
-	private fun Iterable<String>.inexactIndexOf(element: String, threshold: Float): Int {
-		forEachIndexed { i, t ->
-			if (t.almostEquals(element, threshold)) {
-				return i
-			}
-		}
-		return -1
-	}
-
 	@Reusable
 	class Scheduler @Inject constructor(
 		private val workManager: WorkManager,
@@ -467,19 +372,7 @@ class SuggestionsWorker @AssistedInject constructor(
 		const val MANGA_CHANNEL_ID = "suggestions"
 		const val GROUP_SUGGESTION = "io.github.sanketdebnath.engawa.SUGGESTIONS"
 		const val WORKER_NOTIFICATION_ID = 36
-		const val MAX_RESULTS = 160
-		const val MAX_PARALLELISM = 3
-		const val MAX_SOURCE_RESULTS = 20
-		const val MAX_RAW_RESULTS = 280
-		const val TAG_EQ_THRESHOLD = 0.4f
 		const val RATING_MIN = 0.5f
 		const val SETTINGS_ACTION_CODE = 4
-
-		val preferredSortOrders = listOf(
-			SortOrder.UPDATED,
-			SortOrder.NEWEST,
-			SortOrder.POPULARITY,
-			SortOrder.RATING,
-		)
 	}
 }

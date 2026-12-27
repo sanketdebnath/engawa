@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -96,12 +97,13 @@ fun PrimaryButton(
 	modifier: Modifier = Modifier,
 	icon: ImageVector? = null,
 	isEnabled: Boolean = true,
+	shape: Shape = CircleShape,
 ) {
 	val colors = MaterialTheme.colorScheme
 	Row(
 		modifier
 			.height(64.dp)
-			.clip(RoundedCornerShape(32.dp))
+			.clip(shape)
 			.background(if (isEnabled) colors.primary else colors.surfaceContainerHigh)
 			.clickable(enabled = isEnabled, role = Role.Button, onClick = onClick)
 			.padding(horizontal = 24.dp),

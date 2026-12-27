@@ -60,6 +60,7 @@ private const val WHEEL_LINE = 64f
  *
  * @param rows [items] and the headers between them, which only the grid shows
  * @param onNearEnd called when only a few manga are left to look at
+ * @param caption see [Deck]
  * @param emptyContent stands in for the Deck while there are no manga
  * @param body takes the place of the Deck and the grid, except while something is searched
  * @param header gets the buttons that belong to its right end
@@ -76,6 +77,7 @@ fun DeckScreen(
 	rows: List<ListModel> = items,
 	filters: List<ChipsView.ChipModel> = emptyList(),
 	onFilter: (ChipsView.ChipModel) -> Unit = {},
+	caption: @Composable (MangaListModel) -> String? = { null },
 	emptyContent: @Composable () -> Unit,
 	body: (@Composable (current: MangaListModel) -> Unit)? = null,
 	header: @Composable (tools: @Composable () -> Unit) -> Unit,
@@ -114,6 +116,7 @@ fun DeckScreen(
 					Deck(
 						items = items,
 						current = current,
+						caption = caption(current),
 						progress = progress?.takeIf { it.mangaId == current.id },
 						back = back,
 						steps = state.steps,

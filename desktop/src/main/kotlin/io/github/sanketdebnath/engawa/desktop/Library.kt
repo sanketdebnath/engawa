@@ -1,5 +1,7 @@
 package io.github.sanketdebnath.engawa.desktop
 
+import io.github.sanketdebnath.engawa.bookmarks.domain.BookmarksRepository
+import io.github.sanketdebnath.engawa.bookmarks.ui.AllBookmarksViewModel
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.model.FavouriteCategory
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
@@ -35,6 +37,10 @@ import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.stats.domain.StatsCollector
 import io.github.sanketdebnath.engawa.stats.ui.StatsViewModel
+import io.github.sanketdebnath.engawa.suggestions.domain.FindSuggestionsUseCase
+import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionRepository
+import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionsListQuickFilter
+import io.github.sanketdebnath.engawa.suggestions.ui.SuggestionsViewModel
 import io.github.sanketdebnath.engawa.tracker.domain.CheckNewChaptersUseCase
 import io.github.sanketdebnath.engawa.tracker.domain.GetTracksUseCase
 import io.github.sanketdebnath.engawa.tracker.domain.TrackingRepository
@@ -47,6 +53,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -92,9 +99,21 @@ class Library(
 
 	/** Work that goes on when its screen is closed. */
 	private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-	private val chapterCheck = ChapterCheck(background, GetTracksUseCase(tracking), checkNewChapters)
+	private val chapterCheck = BackgroundTask(background) { checkAll(GetTracksUseCase(tracking), checkNewChapters) }
 	private val sourcesRepository =
 		MangaSourcesRepository(database, settings, APP_VERSION, FileStore(File(folder, "source_covers.json")))
+	private val bookmarks = BookmarksRepository(database)
+	private val suggestions = SuggestionRepository(database)
+	private val findSuggestions = FindSuggestionsUseCase(
+		suggestionRepository = suggestions,
+		historyRepository = history,
+		favouritesRepository = favourites,
+		settings = settings,
+		openSource = websites::repository,
+		getSources = { sourcesRepository.getEnabledSources().shuffled() },
+	)
+	private val suggestionSearch = BackgroundTask(background) { findSuggestions() }
+	val isFindingSuggestions: StateFlow<Boolean> = suggestionSearch.isRunning
 	private val listMapper = MangaListMapper(settings, tracking, history, favourites, localIndex, mangaData)
 	private val markAsRead = MarkAsReadUseCase(history, { websites.details(it) }, websites::pages)
 	private val detailsLoader = DetailsLoader(
@@ -168,7 +187,23 @@ class Library(
 		localStorageChanges = localChanges,
 	)
 
-	fun cardViewModel() = DeckCardViewModel(
+	fun suggestionsViewModel() = SuggestionsViewModel(
+		repository = suggestions,
+		historyRepository = history,
+		settings = settings,
+		mangaListMapper = listMapper,
+		quickFilter = SuggestionsListQuickFilter(settings, suggestions),
+		findSuggestions = {
+			settings.isSuggestionsEnabled = true
+			suggestionSearch.start()
+		},
+		mangaDataRepository = mangaData,
+		localStorageChanges = localChanges,
+	)
+
+	fun bookmarksViewModel() = AllBookmarksViewModel(bookmarks, mangaData)
+
+	fun cardViewModel() =DeckCardViewModel(
 		historyRepository = history,
 		mangaDataRepository = mangaData,
 		localMangaRepository = localManga,
@@ -192,7 +227,7 @@ class Library(
 			when (section) {
 				Section.HISTORY -> history.search(query, kind, Int.MAX_VALUE)
 				Section.FAVOURITES -> favourites.search(query, kind, Int.MAX_VALUE)
-				Section.EXPLORE, Section.FEED, Section.UPDATED -> emptyList()
+				Section.EXPLORE, Section.FEED, Section.UPDATED, Section.SUGGESTIONS, Section.BOOKMARKS -> emptyList()
 			}
 		}
 		return listModels(found.distinctBy { it.id })

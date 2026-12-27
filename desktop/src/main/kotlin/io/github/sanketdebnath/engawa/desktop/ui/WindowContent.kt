@@ -42,11 +42,15 @@ import io.github.sanketdebnath.engawa.desktop.resources.explore
 import io.github.sanketdebnath.engawa.desktop.resources.favourites
 import io.github.sanketdebnath.engawa.desktop.resources.history
 import io.github.sanketdebnath.engawa.desktop.resources.reader_title
+import io.github.sanketdebnath.engawa.ui.resources.bookmarks
 import io.github.sanketdebnath.engawa.ui.resources.feed
+import io.github.sanketdebnath.engawa.ui.resources.ic_bookmark
 import io.github.sanketdebnath.engawa.ui.resources.ic_feed
+import io.github.sanketdebnath.engawa.ui.resources.ic_suggestion
 import io.github.sanketdebnath.engawa.ui.resources.ic_timelapse
 import io.github.sanketdebnath.engawa.ui.resources.ic_updated
 import io.github.sanketdebnath.engawa.ui.resources.statistics
+import io.github.sanketdebnath.engawa.ui.resources.suggestions
 import io.github.sanketdebnath.engawa.ui.resources.updated
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -66,6 +70,8 @@ val Section.title: StringResource
 		Section.EXPLORE -> Res.string.explore
 		Section.FEED -> SharedRes.string.feed
 		Section.UPDATED -> SharedRes.string.updated
+		Section.SUGGESTIONS -> SharedRes.string.suggestions
+		Section.BOOKMARKS -> SharedRes.string.bookmarks
 	}
 
 @Composable
@@ -75,6 +81,8 @@ private fun Section.icon(isOpen: Boolean): ImageVector = when (this) {
 	Section.EXPLORE -> if (isOpen) Icons.ExploreFilled else Icons.Explore
 	Section.FEED -> vectorResource(SharedRes.drawable.ic_feed)
 	Section.UPDATED -> vectorResource(SharedRes.drawable.ic_updated)
+	Section.SUGGESTIONS -> vectorResource(SharedRes.drawable.ic_suggestion)
+	Section.BOOKMARKS -> vectorResource(SharedRes.drawable.ic_bookmark)
 }
 
 @Composable
@@ -109,6 +117,7 @@ fun WindowContent(
 			}
 
 			section == Section.FEED -> FeedScreen(library, models, state)
+			section == Section.BOOKMARKS -> BookmarksScreen(library, sources, models, state)
 			else -> key(section, state.category) { LibraryScreen(section, library, models, state) }
 		}
 		Rail(state)

@@ -64,14 +64,6 @@ fun <T> StateFlow<T?>.requireValue(): T = checkNotNull(value) {
 	"StateFlow value is null"
 }
 
-fun <T> Flow<Collection<T>>.flatten(): Flow<T> = flow {
-	collect { value ->
-		for (item in value) {
-			emit(item)
-		}
-	}
-}
-
 fun <T> Flow<T>.zipWithPrevious(): Flow<Pair<T?, T>> = flow {
 	var previous: T? = null
 	collect { value ->

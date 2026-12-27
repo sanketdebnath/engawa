@@ -65,9 +65,11 @@ import io.github.sanketdebnath.engawa.desktop.resources.reader_options
 import io.github.sanketdebnath.engawa.desktop.resources.two_pages
 import io.github.sanketdebnath.engawa.desktop.resources.zoom_in
 import io.github.sanketdebnath.engawa.desktop.resources.zoom_out
+import io.github.sanketdebnath.engawa.ui.resources.incognito_mode
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.MangaChapter
+import io.github.sanketdebnath.engawa.ui.resources.Res as SharedRes
 import kotlin.math.roundToInt
 
 private val Modes: List<Pair<ReaderMode, StringResource>> = listOf(
@@ -92,7 +94,16 @@ fun ReaderControls(
 		return@Box
 	}
 	Panel(24, hover, Modifier.padding(start = 40.dp, top = if (isFullscreen) 24.dp else TitleBarHeight + 24.dp)) {
-		RoundButton(Icons.ArrowBack, stringResource(Res.string.back_to_details), onClose)
+		Row(verticalAlignment = Alignment.CenterVertically) {
+			RoundButton(Icons.ArrowBack, stringResource(Res.string.back_to_details), onClose)
+			if (reader.isIncognito) {
+				Text(
+					stringResource(SharedRes.string.incognito_mode),
+					Modifier.padding(start = 4.dp, end = 20.dp),
+					style = MaterialTheme.typography.labelLarge,
+				)
+			}
+		}
 	}
 	Panel(32, hover, Modifier.align(Alignment.CenterEnd).padding(end = 32.dp)) {
 		Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

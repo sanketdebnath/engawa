@@ -1,7 +1,6 @@
 package io.github.sanketdebnath.engawa.bookmarks.ui
 
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,16 +19,11 @@ import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow
 import io.github.sanketdebnath.engawa.core.util.ext.call
 import io.github.sanketdebnath.engawa.list.ui.model.toErrorState
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
-import io.github.sanketdebnath.engawa.reader.ui.PageSaveHelper
 import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources.bookmark_removed
 import io.github.sanketdebnath.engawa.ui.resources.bookmarks_removed
-import io.github.sanketdebnath.engawa.ui.resources.page_saved
-import io.github.sanketdebnath.engawa.ui.resources.pages_saved
-import javax.inject.Inject
 
-@HiltViewModel
-class AllBookmarksViewModel @Inject constructor(
+open class AllBookmarksViewModel(
 	private val repository: BookmarksRepository,
 	private val mangaDataRepository: MangaDataRepository,
 ) : BaseViewModel() {
@@ -62,22 +56,6 @@ class AllBookmarksViewModel @Inject constructor(
 			val handle = repository.removeBookmarks(ids)
 			val message = if (ids.size == 1) Res.string.bookmark_removed else Res.string.bookmarks_removed
 			onActionDone.call(ReversibleAction(message, handle))
-		}
-	}
-
-	fun savePages(pageSaveHelper: PageSaveHelper, bookmarks: List<Bookmark>) {
-		launchLoadingJob(Dispatchers.Default) {
-			val tasks = bookmarks.map {
-				PageSaveHelper.Task(
-					manga = it.manga,
-					chapterId = it.chapterId,
-					pageNumber = it.page + 1,
-					page = it.toMangaPage(),
-				)
-			}
-			val dest = pageSaveHelper.save(tasks)
-			val msg = if (dest.size == 1) Res.string.page_saved else Res.string.pages_saved
-			onActionDone.call(ReversibleAction(msg, null))
 		}
 	}
 

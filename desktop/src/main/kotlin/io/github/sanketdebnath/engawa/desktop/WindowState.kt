@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
  *
  * @param parent the section it is opened from. Only sections without one are on the rail
  */
-enum class Section(val parent: Section? = null) { HISTORY, FAVOURITES, EXPLORE, FEED, UPDATED(FEED) }
+enum class Section(val parent: Section? = null) {
+	HISTORY, FAVOURITES, EXPLORE, FEED, UPDATED(FEED), SUGGESTIONS(EXPLORE), BOOKMARKS(EXPLORE)
+}
 
 /** Where the reader is in the window, and what the keys do there. */
 class WindowState {
@@ -28,6 +30,7 @@ class WindowState {
 
 	/** The manga chosen in each section, so that it is still there on the way back. */
 	val chosen = mutableStateMapOf<Section, Long>()
+	var chosenBookmark by mutableStateOf<String?>(null)
 
 	/** The open category of the favourites. */
 	var category by mutableStateOf(NO_ID)
@@ -50,7 +53,7 @@ class WindowState {
 
 	/** Whether the open screen can be a Deck or a grid. */
 	private val hasLayouts: Boolean
-		get() = !isChoosingSource && section != Section.FEED
+		get() = !isChoosingSource && section != Section.FEED && section != Section.BOOKMARKS
 
 	/** Takes the place of everything else while it is there. */
 	var reader by mutableStateOf<ReaderState?>(null)
@@ -115,7 +118,7 @@ class WindowState {
 			true
 		}
 
-		isGrid && !isChoosingSource || query.isNotBlank() -> false
+		isGrid && hasLayouts || query.isNotBlank() -> false
 		key == Key.DirectionLeft -> steps.tryEmit(-1)
 		key == Key.DirectionRight -> steps.tryEmit(1)
 		else -> false

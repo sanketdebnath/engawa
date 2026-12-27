@@ -28,12 +28,14 @@ private val StripGenres = listOf("webtoon", "long strip", "manhwa", "manhua")
  * A chapter that lies open.
  *
  * @param chapters of one translation, first to last
+ * @param isIncognito leaves the history and the statistics as they are
  */
 class ReaderState(
 	val manga: Manga,
 	val chapters: List<MangaChapter>,
 	startChapterId: Long,
 	startPage: Int,
+	val isIncognito: Boolean = false,
 ) {
 
 	var chapterIndex by mutableIntStateOf(chapters.indexOfFirst { it.id == startChapterId }.coerceAtLeast(0))

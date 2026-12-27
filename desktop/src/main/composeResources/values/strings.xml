@@ -19,6 +19,9 @@
 	<string name="next_manga">Next (→)</string>
 	<string name="back">Back (Esc)</string>
 	<string name="show_title">Show %1$s</string>
+	<string name="show_more">Show more places</string>
+	<string name="turn_on_suggestions">Turn on suggestions</string>
+	<string name="find_bookmark">Find a bookmark</string>
 	<string name="nothing_found">Nothing found for “%1$s”</string>
 
 	<string name="change_category">Show a category</string>

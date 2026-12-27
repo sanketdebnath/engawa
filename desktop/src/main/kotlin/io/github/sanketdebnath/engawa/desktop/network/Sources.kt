@@ -46,6 +46,9 @@ private const val NANOS_IN_MILLI = 1_000_000L
 /** Reads the websites the manga comes from. */
 interface Sources {
 
+	/** Fails in any way the parser likes, unlike the other functions here. */
+	fun repository(source: MangaSource): MangaRepository
+
 	fun sortOrders(source: ParserMangaSource): Set<SortOrder>
 
 	fun canSearch(source: ParserMangaSource): Boolean
@@ -99,6 +102,8 @@ class WebSources(folder: File, settings: AppSettings) : Sources {
 				.build()
 		}
 		.build()
+
+	override fun repository(source: MangaSource): MangaRepository = repositories.create(source)
 
 	override fun sortOrders(source: ParserMangaSource): Set<SortOrder> = repositories.create(source).sortOrders
 

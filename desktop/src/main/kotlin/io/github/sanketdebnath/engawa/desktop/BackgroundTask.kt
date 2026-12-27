@@ -13,12 +13,8 @@ import kotlinx.coroutines.supervisorScope
 /** As many as the Android app asks at a time. */
 private const val MAX_PARALLELISM = 6
 
-/** Looks for new chapters of everything that is read or kept, while the window is open. */
-class ChapterCheck(
-	private val scope: CoroutineScope,
-	private val getTracks: GetTracksUseCase,
-	private val check: CheckNewChaptersUseCase,
-) {
+/** Work that goes on when its screen is closed, once at a time. */
+class BackgroundTask(private val scope: CoroutineScope, private val work: suspend () -> Unit) {
 
 	private val running = MutableStateFlow(false)
 	val isRunning: StateFlow<Boolean> = running
@@ -29,16 +25,21 @@ class ChapterCheck(
 		}
 		scope.launch {
 			try {
-				val requests = Semaphore(MAX_PARALLELISM)
-				supervisorScope {
-					for (track in getTracks(Int.MAX_VALUE)) {
-						// A website that fails is noted with its manga and does not stop the others
-						launch { requests.withPermit { check(track) } }
-					}
-				}
+				work()
 			} finally {
 				running.value = false
 			}
+		}
+	}
+}
+
+/** Looks for new chapters of everything that is read or kept. */
+suspend fun checkAll(getTracks: GetTracksUseCase, check: CheckNewChaptersUseCase) {
+	val requests = Semaphore(MAX_PARALLELISM)
+	supervisorScope {
+		for (track in getTracks(Int.MAX_VALUE)) {
+			// A website that fails is noted with its manga and does not stop the others
+			launch { requests.withPermit { check(track) } }
 		}
 	}
 }

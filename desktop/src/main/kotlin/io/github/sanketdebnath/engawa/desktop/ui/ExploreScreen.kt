@@ -21,8 +21,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.desktop.Library
+import io.github.sanketdebnath.engawa.desktop.Section
 import io.github.sanketdebnath.engawa.desktop.SourceList
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.network.Sources
@@ -46,17 +49,25 @@ import io.github.sanketdebnath.engawa.desktop.resources.many_languages
 import io.github.sanketdebnath.engawa.desktop.resources.none_yet
 import io.github.sanketdebnath.engawa.desktop.resources.open_website
 import io.github.sanketdebnath.engawa.desktop.resources.remove_source
+import io.github.sanketdebnath.engawa.desktop.resources.show_more
 import io.github.sanketdebnath.engawa.desktop.resources.website
 import io.github.sanketdebnath.engawa.desktop.resources.your_manga
+import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
+import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
+import io.github.sanketdebnath.engawa.ui.resources.bookmarks
+import io.github.sanketdebnath.engawa.ui.resources.ic_bookmark
+import io.github.sanketdebnath.engawa.ui.resources.ic_suggestion
+import io.github.sanketdebnath.engawa.ui.resources.suggestions
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
+import io.github.sanketdebnath.engawa.ui.resources.Res as SharedRes
 
 /** How much of the colour of a source shows on the ground. */
 private const val GLOW_ALPHA = 0.32f
 
-/** The added sources as cards.Without any, the reader chooses some first. */
+/** The added sources as cards. Without any, the reader chooses some first. */
 @Composable
 fun ExploreScreen(library: Library, sources: Sources, state: WindowState) {
 	val names by remember(library) { library.addedSources }.collectAsState(initial = null)
@@ -104,11 +115,8 @@ fun ExploreScreen(library: Library, sources: Sources, state: WindowState) {
 				Modifier.fillMaxWidth().padding(start = 28.dp, top = TitleBarHeight + 16.dp, end = 28.dp),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-				Text(
-					stringResource(Res.string.explore),
-					Modifier.weight(1f),
-					style = MaterialTheme.typography.headlineLarge,
-				)
+				Text(stringResource(Res.string.explore), style = MaterialTheme.typography.headlineLarge)
+				Box(Modifier.weight(1f).padding(start = 8.dp)) { PlacesMenu(state) }
 				// The strip has the button too, but a small window has no strip
 				if (!hasPane) {
 					RoundButton(Icons.Add, stringResource(Res.string.add_sources), onClick = { state.addSources() })
@@ -129,6 +137,25 @@ fun ExploreScreen(library: Library, sources: Sources, state: WindowState) {
 			)
 		}
 	}
+}
+
+/** What else can be explored besides the sources. */
+@Composable
+private fun PlacesMenu(state: WindowState) {
+	var isOpen by remember { mutableStateOf(false) }
+	RoundButton(Icons.ExpandMore, stringResource(Res.string.show_more), onClick = { isOpen = true })
+	LibraryMenu(
+		items = listOf(
+			LibraryMenuItem(stringResource(SharedRes.string.suggestions), SharedRes.drawable.ic_suggestion) {
+				state.open(Section.SUGGESTIONS)
+			},
+			LibraryMenuItem(stringResource(SharedRes.string.bookmarks), SharedRes.drawable.ic_bookmark) {
+				state.open(Section.BOOKMARKS)
+			},
+		),
+		isOpen = isOpen,
+		onDismiss = { isOpen = false },
+	)
 }
 
 /** The colour of the source, with up to three covers the reader knows from it. */

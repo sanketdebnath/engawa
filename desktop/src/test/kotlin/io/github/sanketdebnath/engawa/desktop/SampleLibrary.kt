@@ -1,9 +1,12 @@
 package io.github.sanketdebnath.engawa.desktop
 
+import io.github.sanketdebnath.engawa.bookmarks.data.BookmarkEntity
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.db.entity.toEntities
 import io.github.sanketdebnath.engawa.core.db.entity.toEntity
 import io.github.sanketdebnath.engawa.core.model.MangaSource
+import io.github.sanketdebnath.engawa.core.parser.EmptyMangaRepository
+import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.desktop.network.Sources
 import io.github.sanketdebnath.engawa.favourites.data.FavouriteEntity
 import io.github.sanketdebnath.engawa.history.data.HistoryEntity
@@ -15,7 +18,10 @@ import okio.IOException
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
+import org.koitharu.kotatsu.parsers.model.MangaListFilter
+import org.koitharu.kotatsu.parsers.model.MangaListFilterOptions
 import org.koitharu.kotatsu.parsers.model.MangaPage
+import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
@@ -61,6 +67,7 @@ fun main(arguments: Array<String>) {
 		database.fillWithSamples()
 		database.fillWithUpdates()
 		database.fillWithReading()
+		database.fillWithBookmarks()
 	}
 	database.close()
 	openSettings(folder).isStatsEnabled = true
@@ -115,6 +122,25 @@ suspend fun MangaDatabase.fillWithUpdates() {
 	}
 }
 
+/** Marked pages in two manga. */
+suspend fun MangaDatabase.fillWithBookmarks() {
+	val marks = listOf(Triple(3L, 43L, 13), Triple(3L, 43L, 8), Triple(3L, 44L, 0), Triple(2L, 15L, 19), Triple(2L, 15L, 3))
+	marks.forEachIndexed { index, (mangaId, chapterId, page) ->
+		getBookmarksDao().insert(
+			BookmarkEntity(
+				mangaId = mangaId,
+				pageId = 1000L + index,
+				chapterId = chapterId,
+				page = page,
+				scroll = 0,
+				imageUrl = Samples[page % Samples.size].coverPath,
+				createdAt = System.currentTimeMillis() - index * 60_000L,
+				percent = index / 10f,
+			),
+		)
+	}
+}
+
 /** The week of the design board, today at the end. */
 suspend fun MangaDatabase.fillWithReading() {
 	val minutes = listOf(23, 5, 43, 96, 77, 36, 60)
@@ -130,6 +156,14 @@ suspend fun MangaDatabase.fillWithReading() {
 
 /** A website that has the same manga. Every page is a cover. */
 class SampleSources(private val failure: IOException? = null, private val failingPage: Int? = null) : Sources {
+
+	override fun repository(source: MangaSource): MangaRepository = object : EmptyMangaRepository(source) {
+
+		override suspend fun getFilterOptions() = MangaListFilterOptions()
+
+		override suspend fun getList(offset: Int, order: SortOrder?, filter: MangaListFilter?) =
+			Samples.mapIndexed { index, sample -> sample.toManga(100L + index) }
+	}
 
 	override fun sortOrders(source: ParserMangaSource) = setOf(SortOrder.POPULARITY, SortOrder.NEWEST)
 
