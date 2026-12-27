@@ -2,18 +2,20 @@
 
 Date: 2026-12-23. Scope: the Engawa repository, excluding `build/`, `.gradle/`, `.claude/` and `.git/`. Search terms (case-insensitive): `kotatsu`, `koitharu`, `KotatsuApp`, `Kotatsu-Redo`, `nv95`. Counts come from search scripts unless marked "not checked". The tables show the state on that date.
 
-## Status, 2026-12-25
+## Status, 2026-12-27
 
-Update this list with every rename.
+Update this list with every rename. A new search of the code found no name left that Engawa can change by itself, apart
+from the store screenshots. The rest waits for a registration, a server, a domain or the parser fork.
 
 - **Done:** the code package, now `io.github.sanketdebnath.engawa`, with the namespace, the application class, the intent actions and the keep rules. Backups, cookies, settings and the database hold no class names, so they are unaffected. Home screen widgets placed with an earlier build have to be placed again. No version was published before the change.
 - **Done earlier:** the launcher icon and the start screen, the English app text, the Gradle project name, and the two Portuguese strings that held a Weblate link. `engawa://` opens manga, the About page and the sync settings, and Engawa creates only `engawa://` links. `kotatsu://` links keep working.
-- **Done on the branch `desktop-start`:** the translations, the theme, style and colour names, and the internal Kitsu links. The database file is now `engawa-db`, and an existing `kotatsu-db` is moved on the first start. The name of the Telegram bot is read from `local.properties` next to its token.
+- **Done in pull request 19:** the translations, the theme, style and colour names, and the internal Kitsu links. The database file is now `engawa-db`, and an existing `kotatsu-db` is moved on the first start. The name of the Telegram bot is read from `local.properties` next to its token.
+- **Done on 2026-12-27:** the entry for the old parser repository in the Android Studio settings.
 - **Next:** store screenshots.
 - **Stays until Engawa has its own registration:** the tracker client IDs, the `kotatsu://` redirects of AniList, MyAnimeList and Shikimori, the Discord application and the Shikimori user agent. Shikimori expects the user agent to be the name of the registered application, so it changes together with the client ID.
 - **Stays until there is a replacement:** the sync server and the `kotatsu.app` share links.
-- **Stays until the owner decides:** the parser library and its package. See [architecture and discrepancies](architecture-and-discrepancies.md).
-- **Stays:** licence and credits, `.bk.zip`, `app.kotatsu.parser.PROVIDE_MANGA`.
+- **Planned separately:** the package inside the parser fork `engawa-parsers`, and the issue templates that send source problems to `kotatsu-parsers-redo`. See [architecture and discrepancies](architecture-and-discrepancies.md).
+- **Stays:** licence and credits, `.bk.zip`, `app.kotatsu.parser.PROVIDE_MANGA`, `kotatsu://` links that others saved, the old database name in the code that moves it, and `kotatsu_test.bak`, a real Kotatsu backup that the restore test reads.
 
 Secret values were not written into this file. Where a secret is listed, only the location and the kind are given.
 
