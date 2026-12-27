@@ -142,6 +142,7 @@ androidx-window = { module = "androidx.window:window", version.ref = "window" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "gradle" }
+android-lint = { id = "com.android.lint", version.ref = "gradle" }
 android-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "gradle" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }

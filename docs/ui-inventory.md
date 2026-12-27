@@ -143,7 +143,7 @@ Tried with real websites on 2026-12-27, drawn without a window. MangaDex, Weeb C
 What differs from the boards on purpose, until later steps of the [plan](multiplatform-plan.md):
 
 - Feed, On device and Settings are not in the navigation, because nothing stands behind them yet.
-- Statistics stands at the bottom of the navigation until Settings exists, which is where the board opens it from. A click on a manga there shows it in History. Reading time is always counted, because the switch for it belongs to Settings. A window in the background does not count.
+- Statistics stands at the bottom of the navigation until Settings exists, which is where the board opens it from. A click on a manga there shows it in History. Reading time is counted once statistics are turned on there, as on Android. A window in the background does not count.
 - The search looks through the open section or the open source only. There is no search in all sources, and the page of a broken source offers its website and not the same manga elsewhere.
 - A source has an order but no filter, no settings and no sign-in. Cookies last until the window closes.
 - The page of a broken source keeps the search box and the grid button, so that the search can be changed.

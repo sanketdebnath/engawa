@@ -28,6 +28,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Unit tests and debug build
         run: ./gradlew :core:jvmTest :ui:jvmTest :desktop:build :app:testDebugUnitTest :app:assembleDebug
+      # Finds calls in the shared modules that Android 7 lacks. No test runs on a system that old.
+      - name: Lint of the shared modules
+        run: ./gradlew :core:lintAndroidMain :ui:lintAndroidMain
       # Release builds are signed on the owner's computer, so the key never leaves it
       - uses: actions/upload-artifact@v7
         with:

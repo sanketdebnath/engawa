@@ -119,8 +119,19 @@ exist today. Desktop follows its approved boards.
 - The copies in `:app` and `:desktop` that the shared code replaces are deleted.
 - One commit series is pushed, and `ui-inventory.md` is up to date.
 
-**State on 2026-12-27.** Phases 0 and 1 are done, except for one check: Statistics was not opened by hand in the real
-window on Windows. Texts and icons stay in `app/src/main/res`, and the build of `:ui` converts them, so each exists
+**State on 2026-12-27.** Phases 0 to 2 are done, except for one check: Statistics was not opened by hand in the real
+window on Windows. The window itself was opened there on the shared repositories.
+
+How phase 2 shares code, for the phases after it:
+
+- Repositories live in `:core` with plain constructors. What belongs to a platform is passed in as a function or a
+  flow. Hilt builds them in `RepositoriesModule` of `:app`.
+- A view model lives in `:ui` as an open class. Android adds a subclass with `@HiltViewModel` and nothing else, desktop
+  creates the class through `screenViewModel`.
+- `:app:lintDebug` does not look into the shared modules. `:core:lintAndroidMain` and `:ui:lintAndroidMain` do, and they
+  are the only check for calls that Android 7 lacks. CI runs them.
+
+Texts and icons stay in `app/src/main/res`, and the build of `:ui` converts them, so each exists
 once. A file must not have the same package and name in two modules, because the Android app then crashes. A test looks
 for that.
 
