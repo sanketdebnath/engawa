@@ -130,7 +130,7 @@ open class FavouritesListViewModel(
 		}
 	}
 
-	fun requestMoreItems() {
+	override fun requestMoreItems() {
 		if (isPaginationReady.compareAndSet(true, false)) {
 			limit.value += PAGE_SIZE
 		}

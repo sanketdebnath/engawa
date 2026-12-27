@@ -57,13 +57,13 @@ object RepositoriesModule {
 		settings: AppSettings,
 		mangaRepository: MangaDataRepository,
 		scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
-		localObserver: HistoryLocalObserver,
+		localIndex: LocalMangaIndex,
 		newChaptersUseCase: Provider<CheckNewChaptersUseCase>,
 	) = HistoryRepository(
 		db = db,
 		settings = settings,
 		mangaRepository = mangaRepository,
-		observeDownloaded = localObserver::observeAll,
+		observeDownloaded = HistoryLocalObserver(localIndex, db)::observeAll,
 		onRead = { manga, chapterId ->
 			newChaptersUseCase.get()(manga, chapterId)
 			scrobblers.forEach { it.tryScrobble(manga, chapterId) }
@@ -72,14 +72,8 @@ object RepositoriesModule {
 
 	@Provides
 	@Reusable
-	fun provideFavouritesRepository(db: MangaDatabase, localObserver: LocalFavoritesObserver) =
-		FavouritesRepository(db) { categoryId, order, filterOptions, limit ->
-			if (categoryId == null) {
-				localObserver.observeAll(order, filterOptions, limit)
-			} else {
-				localObserver.observeAll(categoryId, order, filterOptions, limit)
-			}
-		}
+	fun provideFavouritesRepository(db: MangaDatabase, localIndex: LocalMangaIndex) =
+		FavouritesRepository(db, LocalFavoritesObserver(localIndex, db)::observeAll)
 
 	@Provides
 	@Reusable
@@ -134,7 +128,11 @@ object RepositoriesModule {
 
 	@Provides
 	fun provideMarkAsReadUseCase(historyRepository: HistoryRepository, factory: MangaRepository.Factory) =
-		MarkAsReadUseCase(historyRepository, factory)
+		MarkAsReadUseCase(
+			historyRepository = historyRepository,
+			fetchDetails = { factory.create(it.source).getDetails(it) },
+			fetchPages = { factory.create(it.source).getPages(it) },
+		)
 
 	@Provides
 	@Reusable

@@ -50,8 +50,8 @@ fun main(arguments: Array<String>) {
 	val database = openLibrary(folder)
 	val settings = openSettings(folder)
 	try {
-		val library = Library(database, settings, sourceCovers = FileStore(File(folder, "source_covers.json")))
-		showWindow(library, WebSources(folder, settings))
+		val sources = WebSources(folder, settings)
+		showWindow(Library(database, settings, sources, folder), sources)
 	} finally {
 		database.close()
 	}

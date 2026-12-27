@@ -9,12 +9,20 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 
-/** A view model that lives as long as its screen, as an activity's does. The window itself never goes away. */
+/** Keeps view models for as long as the caller is on the screen, as an activity does. */
 @Composable
-inline fun <reified T : ViewModel> screenViewModel(owner: Any, crossinline create: () -> T): T {
+fun rememberViewModelStore(owner: Any): ViewModelStore {
 	val store = remember(owner) { ViewModelStore() }
 	DisposableEffect(store) { onDispose { store.clear() } }
-	return remember(store) {
-		ViewModelProvider.create(store, viewModelFactory { initializer { create() } })[T::class]
-	}
+	return store
+}
+
+inline fun <reified T : ViewModel> ViewModelStore.viewModel(key: String, crossinline create: () -> T): T =
+	ViewModelProvider.create(this, viewModelFactory { initializer { create() } })[key, T::class]
+
+/** A view model that lives as long as its screen. The window itself never goes away. */
+@Composable
+inline fun <reified T : ViewModel> screenViewModel(owner: Any, crossinline create: () -> T): T {
+	val store = rememberViewModelStore(owner)
+	return remember(store) { store.viewModel("screen", create) }
 }

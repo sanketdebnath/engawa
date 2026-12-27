@@ -124,8 +124,9 @@ fun deckReadLabel(progress: DeckProgress?): StringResource = when {
 	else -> R.string._continue
 }
 
+/** How far the reader is, or what the manga is about before that. */
 @Composable
-private fun positionText(item: MangaListModel, progress: DeckProgress?): String {
+fun positionText(item: MangaListModel, progress: DeckProgress?): String {
 	val chapter = progress?.chapter?.let { chapterLabel(it) }
 	return when {
 		progress?.isCompleted == true && progress.totalChapters > 0 -> stringResource(

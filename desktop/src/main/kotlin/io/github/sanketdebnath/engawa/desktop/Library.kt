@@ -1,87 +1,98 @@
 package io.github.sanketdebnath.engawa.desktop
 
-import androidx.compose.runtime.Immutable
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
-import io.github.sanketdebnath.engawa.core.db.entity.MangaEntity
-import io.github.sanketdebnath.engawa.core.db.entity.TagEntity
-import io.github.sanketdebnath.engawa.core.db.entity.toManga
-import io.github.sanketdebnath.engawa.core.db.entity.toMangaTags
+import io.github.sanketdebnath.engawa.core.model.FavouriteCategory
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
-import io.github.sanketdebnath.engawa.core.prefs.KeyValueStore
+import io.github.sanketdebnath.engawa.core.prefs.FileStore
+import io.github.sanketdebnath.engawa.core.prefs.ListMode
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
+import io.github.sanketdebnath.engawa.desktop.network.Sources
+import io.github.sanketdebnath.engawa.desktop.ui.plainText
+import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
+import io.github.sanketdebnath.engawa.details.domain.DetailsLoader
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
+import io.github.sanketdebnath.engawa.favourites.domain.FavoritesListQuickFilter
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
-import io.github.sanketdebnath.engawa.history.data.HistoryEntity
+import io.github.sanketdebnath.engawa.favourites.domain.LocalFavoritesObserver
+import io.github.sanketdebnath.engawa.favourites.ui.list.FavouritesListViewModel
+import io.github.sanketdebnath.engawa.history.data.HistoryLocalObserver
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
+import io.github.sanketdebnath.engawa.history.domain.HistoryListQuickFilter
+import io.github.sanketdebnath.engawa.history.domain.MarkAsReadUseCase
+import io.github.sanketdebnath.engawa.history.ui.HistoryListViewModel
+import io.github.sanketdebnath.engawa.library.ui.DeckCardViewModel
 import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
-import io.github.sanketdebnath.engawa.list.domain.ReadingProgress
+import io.github.sanketdebnath.engawa.list.domain.MangaListMapper
+import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
+import io.github.sanketdebnath.engawa.local.data.LocalStorage
+import io.github.sanketdebnath.engawa.local.data.index.LocalMangaIndex
+import io.github.sanketdebnath.engawa.local.domain.MangaLock
+import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
+import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.stats.domain.StatsCollector
 import io.github.sanketdebnath.engawa.stats.ui.StatsViewModel
+import io.github.sanketdebnath.engawa.tracker.domain.TrackingRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
-import java.util.Locale
+import java.io.File
 
 private const val APP_VERSION = 1
 
-@Immutable
-data class LibraryManga(
-	val manga: Manga,
-	val history: HistoryEntity?,
-	val newChapters: Int,
-	val isFavourite: Boolean,
+/** Turning past a cover should not load what nobody stops to look at. */
+private const val TURNING_PAUSE_MS = 300L
+
+/**
+ * What the window shows from the database and does with it. Stands in for the dependency graph of the Android app.
+ *
+ * @param websites answers for what is not stored
+ * @param folder holds the downloads and what is known about them
+ */
+class Library(
+	private val database: MangaDatabase,
+	private val settings: AppSettings,
+	private val websites: Sources,
+	folder: File,
 ) {
-
-	val id: Long
-		get() = manga.id
-
-	val isFinished: Boolean
-		get() = history != null && newChapters == 0 && ReadingProgress.isCompleted(history.percent)
-}
-
-/** What the window shows from the database. */
-class Library(private val database: MangaDatabase, private val settings: AppSettings, sourceCovers: KeyValueStore) {
 
 	private val stats = StatsRepository(database)
 	private val mangaData = MangaDataRepository(database)
-	private val historyRepository = HistoryRepository(database, settings, mangaData)
-	private val favouritesRepository = FavouritesRepository(database)
-	private val sourcesRepository = MangaSourcesRepository(database, settings, APP_VERSION, sourceCovers)
+	private val localChanges = MutableSharedFlow<LocalManga?>()
+	private val localIndex: LocalMangaIndex =
+		LocalMangaIndex(mangaData, database, FileStore(File(folder, "local_index.json"))) { localManga.getRawListAsFlow() }
+	private val localManga: LocalMangaRepository =
+		LocalMangaRepository(MangaFolder(File(folder, "manga")), localIndex, localChanges, settings, MangaLock())
+	private val history =
+		HistoryRepository(database, settings, mangaData, HistoryLocalObserver(localIndex, database)::observeAll)
+	private val favourites = FavouritesRepository(database, LocalFavoritesObserver(localIndex, database)::observeAll)
+	private val tracking = TrackingRepository(database, settings, onNewChapters = {})
+	private val sourcesRepository =
+		MangaSourcesRepository(database, settings, APP_VERSION, FileStore(File(folder, "source_covers.json")))
+	private val listMapper = MangaListMapper(settings, tracking, history, favourites, localIndex, mangaData)
+	private val markAsRead = MarkAsReadUseCase(history, websites::details, websites::pages)
+	private val detailsLoader = DetailsLoader(
+		mangaDataRepository = mangaData,
+		localMangaRepository = localManga,
+		fetch = { manga, _ ->
+			delay(TURNING_PAUSE_MS)
+			websites.details(manga)
+		},
+		parseHtml = { html, _ -> plainText(html).ifEmpty { null } },
+	)
 
 	/** Not tied to the reader, whose last page is still being counted when it closes. */
 	val statsCollector = StatsCollector(database, CoroutineScope(SupervisorJob()), isEnabled = settings::isStatsEnabled)
-
-	private val favouriteEntries = database.getFavouritesDao()
-		.observeAll(categoryId = 0L, ListSortOrder.NEWEST, filterOptions = emptySet(), limit = Int.MAX_VALUE)
-
-	private val newChapters = database.getTracksDao().observeAll()
-		.map { tracks -> tracks.associate { it.track.mangaId to it.track.newChapters } }
-
-	val history: Flow<List<LibraryManga>> =
-		combine(database.getHistoryDao().observeAll(), favouriteEntries, newChapters) { history, favourites, new ->
-			val favouriteIds = favourites.mapTo(HashSet()) { it.manga.id }
-			history.map { entry ->
-				val id = entry.manga.id
-				libraryManga(entry.manga, entry.tags, entry.history, new[id] ?: 0, id in favouriteIds)
-			}
-		}
-
-	val favourites: Flow<List<LibraryManga>> =
-		combine(database.getHistoryDao().observeAll(), favouriteEntries, newChapters) { history, favourites, new ->
-			val historyById = history.associate { it.manga.id to it.history }
-			favourites.map { entry ->
-				val id = entry.manga.id
-				libraryManga(entry.manga, entry.tags, historyById[id], new[id] ?: 0, isFavourite = true)
-			}
-		}
 
 	val sources: List<ParserMangaSource> =
 		sourcesRepository.allMangaSources.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
@@ -90,38 +101,84 @@ class Library(private val database: MangaDatabase, private val settings: AppSett
 		.map { sources -> sources.mapNotNullTo(HashSet()) { (source, isAdded) -> source.name.takeIf { isAdded } } }
 
 	/** Everything read or kept, by the name of the source it comes from. */
-	val mangaBySource: Flow<Map<String, List<Manga>>> = combine(history, favourites) { history, favourites ->
-		(history + favourites).map { it.manga }.distinctBy { it.id }.groupBy { it.source.name }
-	}
+	val mangaBySource: Flow<Map<String, List<Manga>>> = combine(
+		history.observeAll(),
+		favourites.observeAll(ListSortOrder.NEWEST, filterOptions = emptySet(), limit = Int.MAX_VALUE),
+	) { read, kept -> (read + kept).distinctBy { it.id }.groupBy { it.source.name } }
 
-	fun statsViewModel() = StatsViewModel(stats, settings, favouritesRepository)
+	val categories: Flow<List<FavouriteCategory>> = favourites.observeCategoriesForLibrary()
+	val categorySizes: Flow<Map<Long, Int>> = favourites.observeCategorySizes()
+	val favouriteCount: Flow<Int> = favourites.observeMangaCount()
+
+	fun statsViewModel() = StatsViewModel(stats, settings, favourites)
+
+	fun historyViewModel() = HistoryListViewModel(
+		repository = history,
+		settings = settings,
+		mangaListMapper = listMapper,
+		markAsReadUseCase = markAsRead,
+		quickFilter = HistoryListQuickFilter(settings, history, isOnline = true),
+		mangaDataRepository = mangaData,
+		localStorageChanges = localChanges,
+	)
+
+	fun favouritesViewModel(categoryId: Long) = FavouritesListViewModel(
+		categoryId = categoryId,
+		repository = favourites,
+		mangaListMapper = listMapper,
+		markAsReadUseCase = markAsRead,
+		quickFilter = FavoritesListQuickFilter(categoryId, settings, favourites, isOnline = true),
+		settings = settings,
+		mangaDataRepository = mangaData,
+		localStorageChanges = localChanges,
+	)
+
+	fun cardViewModel() = DeckCardViewModel(
+		historyRepository = history,
+		mangaDataRepository = mangaData,
+		localMangaRepository = localManga,
+		fetchDetails = { detailsLoader(it, force = false) },
+		interactor = DetailsInteractor(
+			historyRepository = history,
+			favouritesRepository = favourites,
+			localMangaRepository = localManga,
+			trackingRepository = tracking,
+			settings = settings,
+			observeTracking = { flowOf(emptyList()) },
+		),
+	)
+
+	/** Adds what the reader has done with manga that come from a website. */
+	suspend fun listModels(manga: List<Manga>): List<MangaListModel> = listMapper.toListModelList(manga, ListMode.GRID)
+
+	/** Looks through all of a section, whether the window has loaded it yet or not. */
+	suspend fun search(section: Section, query: String): List<MangaListModel> {
+		val found = listOf(SearchKind.TITLE, SearchKind.AUTHOR).flatMap { kind ->
+			when (section) {
+				Section.HISTORY -> history.search(query, kind, Int.MAX_VALUE)
+				Section.FAVOURITES -> favourites.search(query, kind, Int.MAX_VALUE)
+				Section.EXPLORE -> emptyList()
+			}
+		}
+		return listModels(found.distinctBy { it.id })
+	}
 
 	suspend fun setAdded(source: ParserMangaSource, isAdded: Boolean) {
 		sourcesRepository.setSourcesEnabled(listOf(source), isAdded)
 	}
 
-	/** The stored chapters of one translation. */
-	suspend fun chapters(manga: LibraryManga): List<MangaChapter> =
-		chaptersOfOneBranch(mangaData.withStoredChapters(manga.manga).chapters.orEmpty(), manga.history?.chapterId)
-
-	/** Adds what the reader has done with manga that come from a website. */
-	fun withProgress(items: List<Manga>): Flow<List<LibraryManga>> =
-		combine(database.getHistoryDao().observeAll(), favouriteEntries, newChapters) { history, favourites, new ->
-			val historyById = history.associate { it.manga.id to it.history }
-			val favouriteIds = favourites.mapTo(HashSet()) { it.manga.id }
-			items.map { LibraryManga(it, historyById[it.id], new[it.id] ?: 0, it.id in favouriteIds) }
-		}
-
 	/** The stored chapters stay where the manga comes without any. */
 	suspend fun store(manga: Manga) = mangaData.storeManga(manga, replaceExisting = true)
+
+	fun observeFavourite(mangaId: Long): Flow<Boolean> = favourites.observeCategoriesIds(mangaId).map { it.isNotEmpty() }
 
 	/** Puts a manga into the first category, or takes it out of all of them. */
 	suspend fun setFavourite(manga: Manga, isFavourite: Boolean) {
 		if (isFavourite) {
 			store(manga)
-			favouritesRepository.addToCategory(favouritesRepository.observeCategories().first().first().id, listOf(manga))
+			favourites.addToCategory(favourites.observeCategories().first().first().id, listOf(manga))
 		} else {
-			favouritesRepository.removeFromFavourites(listOf(manga.id))
+			favourites.removeFromFavourites(listOf(manga.id))
 		}
 	}
 
@@ -129,7 +186,7 @@ class Library(private val database: MangaDatabase, private val settings: AppSett
 
 	suspend fun saveReaderMode(manga: Manga, mode: ReaderMode) = mangaData.saveReaderMode(manga, mode)
 
-	suspend fun saveProgress(reader: ReaderState) = historyRepository.addOrUpdate(
+	suspend fun saveProgress(reader: ReaderState) = history.addOrUpdate(
 		manga = mangaData.withStoredChapters(reader.manga),
 		chapterId = reader.chapter.id,
 		page = reader.shown.first,
@@ -139,24 +196,12 @@ class Library(private val database: MangaDatabase, private val settings: AppSett
 	)
 }
 
-/** The translation being read, or else the longest one, in the reader's language if there is any. */
-internal fun chaptersOfOneBranch(
-	chapters: List<MangaChapter>,
-	currentId: Long?,
-	locale: Locale = Locale.getDefault(),
-): List<MangaChapter> {
-	val branches = chapters.groupBy { it.branch }
-	chapters.find { it.id == currentId }?.let { return branches.getValue(it.branch) }
-	// Sources name a translation in its own language
-	val language = locale.getDisplayLanguage(locale)
-	val readable = branches.filterKeys { it?.contains(language, ignoreCase = true) == true }
-	return readable.ifEmpty { branches }.values.maxByOrNull { it.size }.orEmpty()
-}
+/** The only place for downloads so far. */
+private class MangaFolder(private val folder: File) : LocalStorage {
 
-private fun libraryManga(
-	manga: MangaEntity,
-	tags: List<TagEntity>,
-	history: HistoryEntity?,
-	newChapters: Int,
-	isFavourite: Boolean,
-) = LibraryManga(manga.toManga(tags.toMangaTags(), chapters = null), history, newChapters, isFavourite)
+	override suspend fun getReadableDirs(): List<File> = listOf(folder).filter { it.isDirectory }
+
+	override suspend fun getWriteableDirs(): List<File> = listOf(folder)
+
+	override suspend fun getDefaultWriteableDir(): File = folder
+}

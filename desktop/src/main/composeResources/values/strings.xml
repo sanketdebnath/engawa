@@ -21,19 +21,20 @@
 	<string name="show_title">Show %1$s</string>
 	<string name="nothing_found">Nothing found for “%1$s”</string>
 
-	<string name="read_all">Read to the end</string>
-	<string name="position">Chapter %1$s, page %2$d</string>
-	<string name="position_new">Chapter %1$s, %2$d new</string>
+	<string name="change_category">Show a category</string>
 	<string name="position_page">Page %1$d</string>
-	<string name="new_chapters">%1$d new</string>
-	<string name="continue_reading">Continue</string>
-	<string name="start_reading">Start reading</string>
-	<string name="read_again">Read again</string>
+	<string name="read_from_here">Read from here</string>
 
 	<string name="chapters">Chapters</string>
 	<string name="about">About</string>
-	<string name="chapters_to_read">Chapters to read: %1$d</string>
-	<string name="chapters_total">Chapters: %1$d</string>
+	<plurals name="chapters_to_read">
+		<item quantity="one">%1$d chapter to read</item>
+		<item quantity="other">%1$d chapters to read</item>
+	</plurals>
+	<plurals name="chapters_total">
+		<item quantity="one">%1$d chapter</item>
+		<item quantity="other">%1$d chapters</item>
+	</plurals>
 	<string name="no_chapters">This manga has no chapters</string>
 	<string name="loading_chapters">Loading chapters</string>
 	<string name="newest_first">Newest first</string>
@@ -48,12 +49,6 @@
 	<string name="last_read">Last read</string>
 	<string name="open_website">Open website</string>
 	<string name="copy_link">Copy link</string>
-
-	<string name="empty_history">Your first cover\ngoes here</string>
-	<string name="empty_history_text">Open a manga and it waits for you here.</string>
-	<string name="empty_favourites">No favourites yet</string>
-	<string name="empty_favourites_text">Manga you add to your favourites appears here.</string>
-	<string name="explore_sources">Explore sources</string>
 
 	<string name="add_sources">Add sources</string>
 	<string name="sources_in">%1$d working sources in %2$s</string>

@@ -3,6 +3,7 @@ package io.github.sanketdebnath.engawa.library.ui
 import androidx.compose.runtime.Immutable
 import io.github.sanketdebnath.engawa.core.ui.widgets.ChipsView
 import io.github.sanketdebnath.engawa.list.domain.ListFilterOption
+import io.github.sanketdebnath.engawa.list.domain.ReadingProgress
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.ui.resources.Res
@@ -59,8 +60,12 @@ data class DeckProgress(
 	val firstChapterId: Long?,
 	val page: Int,
 	val totalChapters: Int,
-	val isCompleted: Boolean,
-)
+	val percent: Float,
+) {
+
+	val isCompleted: Boolean
+		get() = ReadingProgress.isCompleted(percent)
+}
 
 interface HeaderListener {
 

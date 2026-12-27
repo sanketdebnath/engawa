@@ -3,24 +3,25 @@ package io.github.sanketdebnath.engawa.history.domain
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
-import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaChapter
+import org.koitharu.kotatsu.parsers.model.MangaPage
 
 class MarkAsReadUseCase(
 	private val historyRepository: HistoryRepository,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val fetchDetails: suspend (Manga) -> Manga,
+	private val fetchPages: suspend (MangaChapter) -> List<MangaPage>,
 ) {
 
 	suspend operator fun invoke(manga: Manga) {
-		val repo = mangaRepositoryFactory.create(manga.source)
 		val details = if (manga.chapters.isNullOrEmpty()) {
-			repo.getDetails(manga)
+			fetchDetails(manga)
 		} else {
 			manga
 		}
 		val lastChapter = checkNotNull(details.chapters).last()
-		val pages = repo.getPages(lastChapter)
+		val pages = fetchPages(lastChapter)
 		historyRepository.addOrUpdate(
 			manga = details,
 			chapterId = lastChapter.id,

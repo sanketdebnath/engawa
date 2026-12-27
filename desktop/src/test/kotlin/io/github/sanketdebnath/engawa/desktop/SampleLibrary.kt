@@ -64,9 +64,10 @@ fun main(arguments: Array<String>) {
 	openSettings(folder).isStatsEnabled = true
 }
 
-suspend fun MangaDatabase.fillWithSamples() {
+/** @param copies more than one makes a library that does not load at once */
+suspend fun MangaDatabase.fillWithSamples(copies: Int = 1) {
 	val category = getFavouriteCategoriesDao().findAll().first().categoryId.toLong()
-	Samples.forEachIndexed { index, sample ->
+	List(copies) { Samples }.flatten().forEachIndexed { index, sample ->
 		val manga = sample.toManga(index + 1L)
 		val chapters = sample.chapters()
 		val isFinished = sample.chapter == sample.chapterCount && sample.newChapters == 0

@@ -21,8 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -86,6 +84,7 @@ fun WindowContent(
 	isFullscreen: Boolean = false,
 	onFullscreen: () -> Unit = {},
 ) {
+	val models = rememberViewModelStore(library)
 	state.reader?.let { reader ->
 		key(reader) {
 			ReaderScreen(reader, library, sources, isFullscreen, onFullscreen, onClose = { state.reader = null })
@@ -98,14 +97,10 @@ fun WindowContent(
 			state.isStatisticsOpen -> StatisticsScreen(library, state)
 			section == Section.EXPLORE -> {
 				val source = state.source
-				if (source == null) ExploreScreen(library, sources, state) else SourceScreen(source, library, state)
+				if (source == null) ExploreScreen(library, sources, state) else SourceScreen(source, library, models, state)
 			}
 
-			else -> key(section) {
-				val source = if (section == Section.HISTORY) library.history else library.favourites
-				val items by remember(source) { source }.collectAsState(initial = null)
-				items?.let { LibraryScreen(it, section, library, sources, state) }
-			}
+			else -> key(section, state.category) { LibraryScreen(section, library, models, state) }
 		}
 		Rail(state)
 	}

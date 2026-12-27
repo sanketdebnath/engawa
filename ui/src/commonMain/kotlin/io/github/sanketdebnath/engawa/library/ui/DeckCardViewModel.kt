@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -101,7 +102,8 @@ open class DeckCardViewModel(
 		card.update { it.copy(attempt = it.attempt + 1) }
 	}
 
-	private fun observeProgress(manga: Manga): Flow<DeckProgress?> = historyRepository.observeOne(manga.id)
+	/** Null while the manga was never opened. */
+	fun observeProgress(manga: Manga): Flow<DeckProgress?> = historyRepository.observeOne(manga.id)
 		.map { history ->
 			if (history == null) return@map null
 			val chapters = loadStoredChapters(manga)
@@ -113,9 +115,10 @@ open class DeckCardViewModel(
 				firstChapterId = branch.firstOrNull()?.id,
 				page = history.page + 1,
 				totalChapters = if (branch.isEmpty()) history.chaptersCount else branch.size,
-				isCompleted = ReadingProgress.isCompleted(history.percent),
+				percent = history.percent,
 			)
 		}
+		.flowOn(Dispatchers.Default)
 
 	/** Never touches the network. Imported manga keep their chapters in the file instead of the database. */
 	private suspend fun loadStoredChapters(manga: Manga): List<MangaChapter> {

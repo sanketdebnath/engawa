@@ -24,22 +24,28 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.desktop.LibraryManga
 import io.github.sanketdebnath.engawa.desktop.resources.Res
+import io.github.sanketdebnath.engawa.desktop.resources.read_chapter
 import io.github.sanketdebnath.engawa.desktop.resources.try_again
+import io.github.sanketdebnath.engawa.library.ui.DeckBack
+import io.github.sanketdebnath.engawa.library.ui.DeckProgress
+import io.github.sanketdebnath.engawa.library.ui.deckReadLabel
+import io.github.sanketdebnath.engawa.library.ui.positionText
 import io.github.sanketdebnath.engawa.list.domain.ReadingProgress
+import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
 
 /** The manga as large covers. */
 @Composable
 fun Deck(
-	items: List<LibraryManga>,
-	current: LibraryManga,
-	details: MangaDetails,
+	items: List<MangaListModel>,
+	current: MangaListModel,
+	progress: DeckProgress?,
+	back: DeckBack,
 	steps: Flow<Int>,
 	isCompact: Boolean,
-	onChoose: (LibraryManga) -> Unit,
+	onChoose: (MangaListModel) -> Unit,
 	onShowDetails: () -> Unit,
 	onNearEnd: () -> Unit,
 	onRead: () -> Unit,
@@ -48,34 +54,51 @@ fun Deck(
 	items = items,
 	current = current,
 	keyOf = { it.id },
-	titleOf = { it.manga.title },
+	titleOf = { it.title },
 	steps = steps,
 	isCompact = isCompact,
 	onChoose = onChoose,
 	onOpen = onShowDetails,
-	card = { item, modifier -> MangaMenu(item.manga) { Cover(item.manga, modifier) } },
+	card = { item, modifier -> MangaMenu(item.manga) { Cover(item.toMangaWithOverride(), modifier) } },
 	thumbnail = { item, isCurrent -> Box { Thumbnail(item, isCurrent) } },
 	onNearEnd = onNearEnd,
 ) {
-	Caption(current, details, onRead, onRetry)
+	Caption(current, progress, back, onRead, onRetry)
 }
 
 @Composable
-private fun Caption(item: LibraryManga, details: MangaDetails, onRead: () -> Unit, onRetry: () -> Unit) {
-	val text = if (details is MangaDetails.Failed) failureText(details.error) else positionText(item, details)
+private fun Caption(
+	item: MangaListModel,
+	progress: DeckProgress?,
+	back: DeckBack,
+	onRead: () -> Unit,
+	onRetry: () -> Unit,
+) {
+	val text = if (back is DeckBack.Failed) failureText(back.error) else positionText(item, progress)
 	Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 2)
-	item.history?.percent?.takeIf(ReadingProgress::isValid)?.let { ProgressWave(it) }
+	progress?.percent?.takeIf(ReadingProgress::isValid)?.let { ProgressWave(it) }
 	val button = Modifier.fillMaxWidth().padding(top = 4.dp)
-	if (details is MangaDetails.Failed) {
+	if (back is DeckBack.Failed) {
 		PrimaryButton(stringResource(Res.string.try_again), onRetry, button)
 	} else {
 		PrimaryButton(
-			label = stringResource(readLabel(item)),
+			label = readLabel(item, progress),
 			onClick = onRead,
 			modifier = button,
 			icon = Icons.Play,
-			isEnabled = details is MangaDetails.Ready && details.chapters.isNotEmpty(),
+			isEnabled = back is DeckBack.Ready && back.chapters.isNotEmpty(),
 		)
+	}
+}
+
+/** Names the chapter where the reader waits for the start of a new one. */
+@Composable
+private fun readLabel(item: MangaListModel, progress: DeckProgress?): String {
+	val next = progress?.chapter?.takeIf { item.counter > 0 && progress.page == 1 && !progress.isCompleted }
+	return if (next == null) {
+		stringResource(deckReadLabel(progress))
+	} else {
+		stringResource(Res.string.read_chapter, chapterName(next))
 	}
 }
 
@@ -108,7 +131,7 @@ private fun ProgressWave(progress: Float) {
 }
 
 @Composable
-private fun BoxScope.Thumbnail(item: LibraryManga, isCurrent: Boolean) {
+private fun BoxScope.Thumbnail(item: MangaListModel, isCurrent: Boolean) {
 	val colors = MaterialTheme.colorScheme
 	if (isCurrent) {
 		Box(
@@ -119,7 +142,7 @@ private fun BoxScope.Thumbnail(item: LibraryManga, isCurrent: Boolean) {
 		)
 	}
 	Cover(
-		item.manga,
+		item.toMangaWithOverride(),
 		Modifier
 			.align(Alignment.Center)
 			.size(if (isCurrent) 40.dp else 32.dp, if (isCurrent) 58.dp else 46.dp)
@@ -127,7 +150,7 @@ private fun BoxScope.Thumbnail(item: LibraryManga, isCurrent: Boolean) {
 			.clip(RoundedCornerShape(if (isCurrent) 13.dp else 10.dp)),
 		hasTitle = false,
 	)
-	if (item.newChapters > 0) {
+	if (item.counter > 0) {
 		Box(
 			Modifier
 				.align(Alignment.TopEnd)

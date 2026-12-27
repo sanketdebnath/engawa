@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -37,6 +39,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
@@ -253,21 +256,23 @@ fun ChipRow(
 	onClick: (ChipsView.ChipModel) -> Unit,
 	modifier: Modifier = Modifier,
 	contentPadding: PaddingValues = PaddingValues(0.dp),
+	state: LazyListState = rememberLazyListState(),
+	height: Dp = 48.dp,
 ) {
 	val colors = MaterialTheme.colorScheme
-	LazyRow(modifier, contentPadding = contentPadding, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+	LazyRow(modifier, state, contentPadding, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
 		items(chips) { chip ->
 			PressableSurface(
 				onClick = { onClick(chip) },
-				corners = Corners(if (chip.isChecked) 24.dp else 16.dp),
+				corners = Corners(if (chip.isChecked) height / 2 else 16.dp),
 				color = if (chip.isChecked) colors.onSurface else colors.surfaceContainerHigh,
 				contentColor = if (chip.isChecked) colors.surface else colors.onSurface,
 				modifier = Modifier
-					.height(48.dp)
+					.height(height)
 					.semantics { selected = chip.isChecked },
 			) {
 				Row(
-					modifier = Modifier.padding(horizontal = 18.dp),
+					modifier = Modifier.padding(horizontal = if (height < 48.dp) 16.dp else 18.dp),
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 					verticalAlignment = Alignment.CenterVertically,
 				) {

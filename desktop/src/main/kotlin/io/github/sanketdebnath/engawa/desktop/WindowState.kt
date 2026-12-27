@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import io.github.sanketdebnath.engawa.favourites.ui.list.NO_ID
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 
@@ -23,6 +24,10 @@ class WindowState {
 
 	/** The manga chosen in each section, so that it is still there on the way back. */
 	val chosen = mutableStateMapOf<Section, Long>()
+
+	/** The open category of the favourites. */
+	var category by mutableStateOf(NO_ID)
+		private set
 
 	/** Steps through the Deck: 1 for the next manga, -1 for the one before. */
 	val steps = MutableSharedFlow<Int>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -48,6 +53,11 @@ class WindowState {
 		source = null
 		isAddingSources = false
 		isStatisticsOpen = false
+	}
+
+	fun showCategory(id: Long) {
+		category = id
+		chosen.remove(Section.FAVOURITES)
 	}
 
 	/** Lies over the open section, which is still there on the way back. */

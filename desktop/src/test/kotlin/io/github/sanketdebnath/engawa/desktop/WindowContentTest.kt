@@ -8,7 +8,6 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import coil3.ImageLoader
 import coil3.PlatformContext
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
-import io.github.sanketdebnath.engawa.core.prefs.FileStore
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
 import io.github.sanketdebnath.engawa.desktop.network.BrowserRequiredException
 import io.github.sanketdebnath.engawa.desktop.network.Sources
@@ -47,7 +46,7 @@ class WindowContentTest {
 	private val locale = Locale.getDefault()
 	private val database by lazy { MangaDatabase(File(folder.root, "test.db"), "Read later") }
 	private val settings by lazy { openSettings(folder.root).apply { isStatsEnabled = true } }
-	private val library by lazy { Library(database, settings, FileStore(File(folder.root, "covers.json"))) }
+	private val library by lazy { Library(database, settings, SampleSources(), folder.root) }
 
 	@Before
 	fun setUp() = Locale.setDefault(Locale.UK)
@@ -90,9 +89,46 @@ class WindowContentTest {
 	}
 
 	@Test
+	fun listLoadsMoreUntilItReachesTheChosenManga() {
+		runBlocking { database.fillWithSamples(copies = 5) }
+		val state = WindowState().apply { showInHistory(40L) }
+		draw("history-long", state)
+		assertEquals(40L, state.chosen[Section.HISTORY])
+		state.showInHistory(16L)
+		draw("history-long-moved", state) { state.onKey(Key.DirectionRight, isCtrlPressed = false) }
+		assertEquals(17L, state.chosen[Section.HISTORY])
+	}
+
+	@Test
+	fun nextMangaTakesThePlaceOfARemovedOne() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState().apply { chosen[Section.HISTORY] = FERRY }
+		draw("history-removed", state) { runBlocking { database.getHistoryDao().delete(FERRY) } }
+		assertEquals(FERRY + 1, state.chosen[Section.HISTORY])
+	}
+
+	@Test
+	fun filtersNarrowTheHistory() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState().apply { isGrid = true }
+		draw("history-filtered", state) { click(420f, 140f) }
+		state.isGrid = false
+		draw("history-filtered-deck", state) {
+			state.isGrid = true
+			click(420f, 140f)
+			state.isGrid = false
+		}
+	}
+
+	@Test
 	fun favourites() {
 		runBlocking { database.fillWithSamples() }
-		draw("favourites", WindowState().apply { open(Section.FAVOURITES) })
+		val state = WindowState().apply { open(Section.FAVOURITES) }
+		draw("favourites", state)
+		state.isGrid = true
+		draw("favourites-menu", state) { click(326f, 80f) }
+		state.showCategory(1L)
+		draw("favourites-category", state)
 	}
 
 	@Test
@@ -216,13 +252,12 @@ class WindowContentTest {
 		state.read(ReaderState(manga, manga.chapters.orEmpty(), startChapterId = 1L, startPage = 0))
 		draw("reader-first", state)
 		runBlocking {
-			val item = library.history.first().single()
-			assertEquals(manga.id, item.id)
-			assertEquals(61, library.chapters(item).size)
+			assertEquals(listOf(manga.id), library.search(Section.HISTORY, "ferry").map { it.id })
+			assertEquals(61, database.getChaptersDao().findAll(manga.id).size)
 			library.setFavourite(manga, true)
-			assertEquals(listOf(manga.id), library.favourites.first().map { it.id })
+			assertEquals(listOf(manga.id), library.search(Section.FAVOURITES, "minase").map { it.id })
 			library.setFavourite(manga, false)
-			assertTrue(library.favourites.first().isEmpty())
+			assertTrue(library.search(Section.FAVOURITES, "ferry").isEmpty())
 		}
 	}
 
@@ -236,8 +271,8 @@ class WindowContentTest {
 		get() = library.sources.first { it.name == "MANGADEX" }
 
 	private fun readFerry(state: WindowState, page: Int): ReaderState = runBlocking {
-		val item = library.history.first().first { it.id == FERRY }
-		ReaderState(item.manga, library.chapters(item), startChapterId = 43L, startPage = page).also(state::read)
+		val manga = SampleSources().details(library.search(Section.HISTORY, "ferry").single().manga)
+		ReaderState(manga, manga.chapters.orEmpty(), startChapterId = 43L, startPage = page).also(state::read)
 	}
 
 	private fun draw(

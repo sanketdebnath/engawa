@@ -97,7 +97,9 @@ fun <T> CardDeck(
 	val latestItems by rememberUpdatedState(items)
 	val pager = rememberPagerState(items.indexOf(current).coerceAtLeast(0)) { latestItems.size }
 	LaunchedEffect(pager) {
-		snapshotFlow { pager.currentPage }.collect { page -> latestItems.getOrNull(page)?.let(onChoose) }
+		// The key also changes when the item in the middle is removed and the next one takes its place
+		snapshotFlow { pager.layoutInfo.visiblePagesInfo.firstOrNull { it.index == pager.currentPage }?.key }
+			.collect { key -> latestItems.firstOrNull { keyOf(it) == key }?.let(onChoose) }
 	}
 	LaunchedEffect(pager, items.size) {
 		snapshotFlow { pager.currentPage }.filter { it >= items.size - LOAD_AHEAD }.collect { onNearEnd() }

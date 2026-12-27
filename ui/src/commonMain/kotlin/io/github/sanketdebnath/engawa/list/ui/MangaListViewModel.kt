@@ -49,6 +49,9 @@ abstract class MangaListViewModel(
 
 	abstract fun onRetry()
 
+	/** For lists that load part by part. */
+	open fun requestMoreItems() = Unit
+
 	protected fun List<Manga>.skipNsfwIfNeeded() = if (settings.isNsfwContentDisabled) {
 		filterNot { it.isNsfw() }
 	} else {

@@ -154,7 +154,7 @@ open class HistoryListViewModel(
 		}
 	}
 
-	fun requestMoreItems() {
+	override fun requestMoreItems() {
 		if (isPaginationReady.compareAndSet(true, false)) {
 			limit.value += PAGE_SIZE
 		}

@@ -25,7 +25,6 @@ class SourceList(val source: ParserMangaSource, private val sources: Sources) {
 	var error by mutableStateOf<IOException?>(null)
 		private set
 
-	private val details = HashMap<Long, Manga>()
 	private var request: Pair<SortOrder, String>? = null
 	private var isComplete = false
 	private var isLoading = false
@@ -71,7 +70,4 @@ class SourceList(val source: ParserMangaSource, private val sources: Sources) {
 			}
 		}
 	}
-
-	suspend fun details(manga: Manga): Manga = details[manga.id]
-		?: sources.details(manga).also { details[manga.id] = it }
 }

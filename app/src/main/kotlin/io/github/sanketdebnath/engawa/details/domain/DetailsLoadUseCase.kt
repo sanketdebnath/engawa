@@ -7,181 +7,79 @@ import android.text.style.ForegroundColorSpan
 import androidx.core.text.getSpans
 import androidx.core.text.parseAsHtml
 import coil3.request.CachePolicy
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.FlowCollector
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.runInterruptible
-import io.github.sanketdebnath.engawa.core.model.isLocal
 import io.github.sanketdebnath.engawa.core.nav.MangaIntent
 import io.github.sanketdebnath.engawa.core.os.NetworkState
 import io.github.sanketdebnath.engawa.core.parser.CachingMangaRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaLinkResolver
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
-import io.github.sanketdebnath.engawa.core.ui.model.MangaOverride
 import io.github.sanketdebnath.engawa.core.util.ext.sanitize
 import io.github.sanketdebnath.engawa.details.data.MangaDetails
 import io.github.sanketdebnath.engawa.explore.domain.RecoverMangaUseCase
 import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
-import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.runInterruptible
 import org.koitharu.kotatsu.parsers.exception.NotFoundException
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
-import org.koitharu.kotatsu.parsers.util.recoverNotNull
-import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import javax.inject.Inject
 
 class DetailsLoadUseCase @Inject constructor(
 	private val mangaDataRepository: MangaDataRepository,
-	private val localMangaRepository: LocalMangaRepository,
+	localMangaRepository: LocalMangaRepository,
 	private val mangaRepositoryFactory: MangaRepository.Factory,
 	private val recoverUseCase: RecoverMangaUseCase,
 	private val imageGetter: Html.ImageGetter,
-	private val networkState: NetworkState,
+	networkState: NetworkState,
 	private val linkResolver: MangaLinkResolver,
 ) {
+
+	private val loader = DetailsLoader(
+		mangaDataRepository = mangaDataRepository,
+		localMangaRepository = localMangaRepository,
+		fetch = ::getDetails,
+		parseHtml = ::parseHtml,
+		isOffline = networkState::isOfflineOrRestricted,
+	)
 
 	operator fun invoke(intent: MangaIntent, force: Boolean): Flow<MangaDetails> = flow {
 		val manga = requireNotNull(resolve(intent)) {
 			"Cannot resolve intent $intent"
 		}
-		val override = mangaDataRepository.getOverride(manga.id)
-		emit(
-			MangaDetails(
-				manga = manga,
-				localManga = null,
-				override = override,
-				description = manga.description?.parseAsHtml(withImages = false),
-				isLoaded = false,
-			),
-		)
-		if (manga.isLocal) {
-			loadLocal(manga, override, force)
-		} else {
-			loadRemote(manga, override, force)
-		}
-	}.distinctUntilChanged()
-		.flowOn(Dispatchers.Default)
+		emitAll(loader(manga, force))
+	}.flowOn(Dispatchers.Default)
 
 	private suspend fun resolve(intent: MangaIntent): Manga? = when {
-		intent.manga != null -> mangaDataRepository.withStoredChapters(intent.manga)
+		intent.manga != null -> intent.manga
 		intent.mangaId != 0L -> mangaDataRepository.findMangaById(intent.mangaId, withChapters = true)
-		intent.uri != null -> mangaDataRepository.withStoredChapters(linkResolver.resolve(intent.uri))
+		intent.uri != null -> linkResolver.resolve(intent.uri)
 		else -> null
 	}
 
-	/**
-	 * Load local manga + try to load the linked remote one if network is not restricted
-	 * Suppress any network errors
-	 */
-	private suspend fun FlowCollector<MangaDetails>.loadLocal(manga: Manga, override: MangaOverride?, force: Boolean) {
-		val skipNetworkLoad = !force && networkState.isOfflineOrRestricted()
-		val localDetails = localMangaRepository.getDetails(manga)
-		emit(
-			MangaDetails(
-				manga = localDetails,
-				localManga = null,
-				override = override,
-				description = localDetails.description?.parseAsHtml(withImages = false),
-				isLoaded = skipNetworkLoad,
-			),
-		)
-		if (skipNetworkLoad) {
-			return
-		}
-		val remoteManga = localMangaRepository.getRemoteManga(manga)
-		if (remoteManga == null) {
-			emit(
-				MangaDetails(
-					manga = localDetails,
-					localManga = null,
-					override = override,
-					description = localDetails.description?.parseAsHtml(withImages = true),
-					isLoaded = true,
-				),
-			)
-		} else {
-			val remoteDetails = getDetails(remoteManga, force).getOrNull()
-			emit(
-				MangaDetails(
-					manga = remoteDetails ?: remoteManga,
-					localManga = LocalManga(localDetails),
-					override = override,
-					description = (remoteDetails ?: localDetails).description?.parseAsHtml(withImages = true),
-					isLoaded = true,
-				),
-			)
-			if (remoteDetails != null) {
-				mangaDataRepository.updateChapters(remoteDetails)
-			}
-		}
-	}
-
-	/**
-	 * Load remote manga + saved one if available
-	 * Throw network errors after loading local manga only
-	 */
-	private suspend fun FlowCollector<MangaDetails>.loadRemote(
-		manga: Manga,
-		override: MangaOverride?,
-		force: Boolean
-	) = coroutineScope {
-		val remoteDeferred = async {
-			getDetails(manga, force)
-		}
-		val localManga = localMangaRepository.findSavedManga(manga, withDetails = true)
-		if (localManga != null) {
-			emit(
-				MangaDetails(
-					manga = manga,
-					localManga = localManga,
-					override = override,
-					description = localManga.manga.description?.parseAsHtml(withImages = true),
-					isLoaded = false,
-				),
-			)
-		}
-		val remoteDetails = remoteDeferred.await().getOrThrow()
-		emit(
-			MangaDetails(
-				manga = remoteDetails,
-				localManga = localManga,
-				override = override,
-				description = (remoteDetails.description
-					?: localManga?.manga?.description)?.parseAsHtml(withImages = true),
-				isLoaded = true,
-			),
-		)
-		mangaDataRepository.updateChapters(remoteDetails)
-	}
-
-	private suspend fun getDetails(seed: Manga, force: Boolean) = runCatchingCancellable {
+	private suspend fun getDetails(seed: Manga, force: Boolean): Manga {
 		val repository = mangaRepositoryFactory.create(seed.source)
-		if (repository is CachingMangaRepository) {
-			repository.getDetails(seed, if (force) CachePolicy.WRITE_ONLY else CachePolicy.ENABLED)
-		} else {
-			repository.getDetails(seed)
-		}
-	}.recoverNotNull { e ->
-		if (e is NotFoundException) {
-			recoverUseCase(seed)
-		} else {
-			null
+		return try {
+			if (repository is CachingMangaRepository) {
+				repository.getDetails(seed, if (force) CachePolicy.WRITE_ONLY else CachePolicy.ENABLED)
+			} else {
+				repository.getDetails(seed)
+			}
+		} catch (e: NotFoundException) {
+			recoverUseCase(seed) ?: throw e
 		}
 	}
 
-	private suspend fun String.parseAsHtml(withImages: Boolean): CharSequence? = if (withImages) {
+	private suspend fun parseHtml(html: String, withImages: Boolean): CharSequence? = if (withImages) {
 		runInterruptible(Dispatchers.IO) {
-			parseAsHtml(imageGetter = imageGetter)
+			html.parseAsHtml(imageGetter = imageGetter)
 		}.filterSpans()
 	} else {
 		runInterruptible(Dispatchers.Default) {
-			parseAsHtml()
+			html.parseAsHtml()
 		}.filterSpans().sanitize()
 	}.trim().nullIfEmpty()
 

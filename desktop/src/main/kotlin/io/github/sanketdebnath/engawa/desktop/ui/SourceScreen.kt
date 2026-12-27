@@ -24,6 +24,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -36,8 +37,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.lifecycle.ViewModelStore
 import io.github.sanketdebnath.engawa.desktop.Library
-import io.github.sanketdebnath.engawa.desktop.LibraryManga
 import io.github.sanketdebnath.engawa.desktop.SourceList
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
@@ -69,11 +70,9 @@ import io.github.sanketdebnath.engawa.desktop.resources.search_source
 import io.github.sanketdebnath.engawa.desktop.resources.source_failed
 import io.github.sanketdebnath.engawa.desktop.resources.source_needs_browser
 import io.github.sanketdebnath.engawa.desktop.resources.try_again
+import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import okio.IOException
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -86,7 +85,7 @@ private val ProblemTextWidth = 320.dp
 
 /** The manga of one website. */
 @Composable
-fun SourceScreen(list: SourceList, library: Library, state: WindowState) {
+fun SourceScreen(list: SourceList, library: Library, models: ViewModelStore, state: WindowState) {
 	val scope = rememberCoroutineScope()
 	var attempt by remember { mutableIntStateOf(0) }
 	LaunchedEffect(list, list.order, state.query, attempt) {
@@ -96,25 +95,14 @@ fun SourceScreen(list: SourceList, library: Library, state: WindowState) {
 		list.show(state.query)
 	}
 	val items = list.items.orEmpty()
-	val shown by remember(items) {
-		if (items.isEmpty()) flowOf(emptyList()) else library.withProgress(items)
-	}.collectAsState(initial = emptyList<LibraryManga>())
+	val shown by produceState(emptyList<MangaListModel>(), items) { value = library.listModels(items) }
 	DeckScreen(
 		items = if (items.isEmpty()) emptyList() else shown,
 		chosen = list.chosen,
+		cards = models.viewModel("cards") { library.cardViewModel() },
 		library = library,
 		state = state,
 		onChoose = { list.chosen = it.id },
-		load = { item ->
-			flow {
-				delay(TURNING_PAUSE_MS)
-				try {
-					emit(readyWith(list.details(item.manga), item))
-				} catch (e: IOException) {
-					emit(MangaDetails.Failed(e))
-				}
-			}
-		},
 		onNearEnd = { scope.launch { list.loadMore() } },
 		emptyContent = {
 			val known by remember(library) { library.mangaBySource }.collectAsState(initial = emptyMap())

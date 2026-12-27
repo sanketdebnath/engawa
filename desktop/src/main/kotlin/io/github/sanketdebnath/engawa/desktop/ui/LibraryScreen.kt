@@ -1,0 +1,173 @@
+package io.github.sanketdebnath.engawa.desktop.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.ViewModelStore
+import io.github.sanketdebnath.engawa.desktop.Library
+import io.github.sanketdebnath.engawa.desktop.Section
+import io.github.sanketdebnath.engawa.desktop.WindowState
+import io.github.sanketdebnath.engawa.desktop.resources.Res
+import io.github.sanketdebnath.engawa.desktop.resources.change_category
+import io.github.sanketdebnath.engawa.desktop.resources.nothing_found
+import io.github.sanketdebnath.engawa.desktop.resources.search_manga
+import io.github.sanketdebnath.engawa.favourites.ui.list.NO_ID
+import io.github.sanketdebnath.engawa.library.ui.LibraryContent
+import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
+import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
+import io.github.sanketdebnath.engawa.library.ui.toLibraryState
+import io.github.sanketdebnath.engawa.list.domain.ListFilterOption
+import io.github.sanketdebnath.engawa.list.domain.QuickFilterListener
+import io.github.sanketdebnath.engawa.list.ui.MangaListViewModel
+import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.ui.resources.all_favourites
+import io.github.sanketdebnath.engawa.ui.resources.deck_load_failed
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as SharedRes
+
+/** How long a list may take to answer with its next part. */
+private const val LOADING_PAUSE_MS = 100L
+private const val LOADING_ATTEMPTS = 5
+
+/**
+ * The history, or the favourites.
+ *
+ * @param models keeps the lists while other screens are open
+ */
+@Composable
+fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, state: WindowState) {
+	val list = models.listOf(section, library, state.category)
+	val content by list.content.collectAsState()
+	val loaded = remember(content) { content.toLibraryState() }
+	val covers = loaded.content as? LibraryContent.Covers
+	val query = state.query.trim()
+	val found by produceState<List<MangaListModel>?>(null, section, query) {
+		value = if (query.isEmpty()) null else library.search(section, query)
+	}
+	val items = if (query.isEmpty()) covers?.manga.orEmpty() else found.orEmpty()
+	val isWaiting = isLoadingChosen(section, items, state, list::requestMoreItems)
+	val filters = loaded.filters.takeIf { query.isEmpty() && (state.isGrid || loaded.hasActiveFilter) }.orEmpty()
+	val filter = list as? QuickFilterListener
+	DeckScreen(
+		items = if (isWaiting) emptyList() else items,
+		rows = if (query.isEmpty()) covers?.rows.orEmpty() else items,
+		chosen = state.chosen[section],
+		cards = models.viewModel("cards") { library.cardViewModel() },
+		library = library,
+		state = state,
+		onChoose = { state.chosen[section] = it.id },
+		onNearEnd = { if (query.isEmpty()) list.requestMoreItems() },
+		filters = filters,
+		onFilter = { chip -> (chip.data as? ListFilterOption)?.let { filter?.toggleFilterOption(it) } },
+		emptyContent = {
+			val shown = loaded.content
+			when {
+				query.isNotEmpty() -> if (found != null) Notice(stringResource(Res.string.nothing_found, query), text = null)
+				shown is LibraryContent.Failed ->
+					Notice(stringResource(SharedRes.string.deck_load_failed), failureText(shown.state.exception))
+
+				shown is LibraryContent.Empty -> EmptyDeck(shown.state) {
+					if (loaded.hasActiveFilter) filter?.clearFilter() else state.open(Section.EXPLORE)
+				}
+			}
+		},
+	) { tools ->
+		val hasManga = covers != null || query.isNotEmpty()
+		DeckHeader(state, stringResource(Res.string.search_manga).takeIf { hasManga }, { if (hasManga) tools() }) {
+			if (section == Section.FAVOURITES) FavouritesTitle(library, state) else ScreenTitle(stringResource(section.title))
+		}
+	}
+}
+
+private fun ViewModelStore.listOf(section: Section, library: Library, category: Long): MangaListViewModel =
+	if (section == Section.HISTORY) {
+		viewModel("history") { library.historyViewModel() }
+	} else {
+		viewModel("favourites $category") { library.favouritesViewModel(category) }
+	}
+
+/** Another screen can choose a manga that the list has not reached yet. */
+@Composable
+private fun isLoadingChosen(
+	section: Section,
+	items: List<MangaListModel>,
+	state: WindowState,
+	loadMore: () -> Unit,
+): Boolean {
+	// Once it was there, a manga is only missing because it was removed
+	var isSettled by remember { mutableStateOf(false) }
+	val chosen = state.chosen[section]
+	val isMissing = !isSettled && chosen != null && state.query.isBlank() && items.none { it.id == chosen }
+	LaunchedEffect(isMissing, items.size) {
+		if (isMissing) {
+			repeat(LOADING_ATTEMPTS) {
+				loadMore()
+				delay(LOADING_PAUSE_MS)
+			}
+		}
+		if (items.isNotEmpty()) isSettled = true
+	}
+	return isMissing
+}
+
+@Composable
+private fun RowScope.ScreenTitle(title: String) = Text(
+	title,
+	Modifier.weight(1f),
+	style = MaterialTheme.typography.headlineLarge,
+	maxLines = 1,
+	overflow = TextOverflow.Ellipsis,
+)
+
+/** The name of the category, which opens the others. */
+@Composable
+private fun RowScope.FavouritesTitle(library: Library, state: WindowState) {
+	val categories by library.categories.collectAsState(emptyList())
+	val sizes by library.categorySizes.collectAsState(emptyMap())
+	val count by library.favouriteCount.collectAsState(0)
+	var isMenuOpen by remember { mutableStateOf(false) }
+	val current = categories.find { it.id == state.category }
+	Text(
+		current?.title ?: stringResource(Section.FAVOURITES.title),
+		Modifier.weight(1f, fill = false),
+		style = MaterialTheme.typography.headlineLarge,
+		maxLines = 1,
+		overflow = TextOverflow.Ellipsis,
+	)
+	Box(Modifier.weight(1f)) {
+		if (categories.isEmpty()) {
+			return@Box
+		}
+		RoundButton(Icons.ExpandMore, stringResource(Res.string.change_category), onClick = { isMenuOpen = true })
+		val all = LibraryMenuItem(
+			title = stringResource(SharedRes.string.all_favourites),
+			isSelected = current == null,
+			count = count,
+			onClick = { state.showCategory(NO_ID) },
+		)
+		LibraryMenu(
+			items = listOf(all) + categories.map { category ->
+				LibraryMenuItem(
+					title = category.title,
+					isSelected = category == current,
+					count = sizes[category.id] ?: 0,
+					onClick = { state.showCategory(category.id) },
+				)
+			},
+			isOpen = isMenuOpen,
+			onDismiss = { isMenuOpen = false },
+		)
+	}
+}
