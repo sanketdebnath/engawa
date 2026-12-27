@@ -39,6 +39,11 @@ compose.resources {
 	packageOfResClass = 'io.github.sanketdebnath.engawa.desktop.resources'
 }
 
+// CI keeps no test report, so its log has to say why a test failed
+tasks.withType(Test).configureEach {
+	testLogging.exceptionFormat = 'full'
+}
+
 // ./gradlew :desktop:sampleLibrary --args=folder, then :desktop:run --args=--data=folder
 tasks.register('sampleLibrary', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
