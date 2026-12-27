@@ -1,0 +1,113 @@
+package io.github.sanketdebnath.engawa.desktop
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+
+/** The sections that work so far. The others join the rail when they are built. */
+enum class Section { HISTORY, FAVOURITES, EXPLORE }
+
+/** Where the reader is in the window, and what the keys do there. */
+class WindowState {
+
+	var section by mutableStateOf(Section.HISTORY)
+		private set
+	var isGrid by mutableStateOf(false)
+	var isPaneOpen by mutableStateOf(false)
+	var query by mutableStateOf("")
+	var isSearchFocused by mutableStateOf(false)
+
+	/** The manga chosen in each section, so that it is still there on the way back. */
+	val chosen = mutableStateMapOf<Section, Long>()
+
+	/** Steps through the Deck: 1 for the next manga, -1 for the one before. */
+	val steps = MutableSharedFlow<Int>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+	val searchRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+	/** The website that is open in Explore. It stays loaded while the reader is open. */
+	var source by mutableStateOf<SourceList?>(null)
+		private set
+	var isAddingSources by mutableStateOf(false)
+		private set
+	var chosenSource by mutableStateOf<String?>(null)
+	private val isChoosingSource: Boolean
+		get() = section == Section.EXPLORE && source == null
+
+	/** Takes the place of everything else while it is there. */
+	var reader by mutableStateOf<ReaderState?>(null)
+
+	fun open(target: Section) {
+		leaveScreen(isOther = target != section || source != null || isAddingSources)
+		section = target
+		source = null
+		isAddingSources = false
+	}
+
+	fun openSource(target: SourceList) {
+		leaveScreen(isOther = true)
+		source = target
+	}
+
+	fun addSources() {
+		leaveScreen(isOther = true)
+		isAddingSources = true
+	}
+
+	fun read(target: ReaderState) {
+		isSearchFocused = false
+		reader = target
+	}
+
+	private fun leaveScreen(isOther: Boolean) {
+		// The search of the screen before goes away without reporting that it lost the focus
+		if (isOther) isSearchFocused = false
+		query = ""
+		isPaneOpen = false
+	}
+
+	/** @return whether the key did something, so that nothing else should act on it */
+	fun onKey(key: Key, isCtrlPressed: Boolean): Boolean = when {
+		key == Key.Escape -> goBack()
+		reader != null -> reader?.onKey(key, isCtrlPressed) == true
+		key == Key.F && isCtrlPressed -> searchRequests.tryEmit(Unit)
+		// The other keys belong to the text
+		isSearchFocused || isCtrlPressed || isAddingSources -> false
+		key == Key.G && !isChoosingSource -> {
+			isGrid = !isGrid
+			true
+		}
+
+		isGrid && !isChoosingSource || query.isNotBlank() -> false
+		key == Key.DirectionLeft -> steps.tryEmit(-1)
+		key == Key.DirectionRight -> steps.tryEmit(1)
+		else -> false
+	}
+
+	fun goBack(): Boolean = when {
+		reader != null -> {
+			if (reader?.isChapterListOpen == true) reader?.isChapterListOpen = false else reader = null
+			true
+		}
+
+		query.isNotEmpty() -> {
+			query = ""
+			true
+		}
+
+		isPaneOpen -> {
+			isPaneOpen = false
+			true
+		}
+
+		source != null || isAddingSources -> {
+			open(Section.EXPLORE)
+			true
+		}
+
+		else -> false
+	}
+}

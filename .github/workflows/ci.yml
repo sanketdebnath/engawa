@@ -27,7 +27,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - name: Unit tests and debug build
-        run: ./gradlew :core:jvmTest :app:testDebugUnitTest :app:assembleDebug
+        run: ./gradlew :core:jvmTest :desktop:build :app:testDebugUnitTest :app:assembleDebug
       # Release builds are signed on the owner's computer, so the key never leaves it
       - uses: actions/upload-artifact@v7
         with:
@@ -35,8 +35,8 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 7
 
-  core-windows:
-    name: Shared core on Windows
+  windows:
+    name: Shared core and desktop on Windows
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -46,6 +46,6 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
-      - name: Unit tests
+      - name: Build and unit tests
         shell: bash
-        run: ./gradlew :core:jvmTest
+        run: ./gradlew :core:jvmTest :desktop:build

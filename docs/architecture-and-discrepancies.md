@@ -1,6 +1,6 @@
 # Architecture and discrepancies
 
-Date: 2026-12-25. Checked against the code on `desktop-start` and against GitHub. Update it when an entry is settled.
+Date: 2026-12-25, section 5 updated on 2026-12-27. Update it when an entry is settled.
 
 Engawa looks like one self-contained repository, but it is not. The app is one repository. The code that reads manga
 websites, the page image view and the sync server come from others, and several accounts at outside services still
@@ -70,8 +70,8 @@ The full list is in [kotatsu-name-inventory.md](kotatsu-name-inventory.md).
 
 | # | Planned | Actual |
 |---|---|---|
-| 1 | Android, Windows and Linux | Only Android has an app. `:core` passes its tests on Windows and Linux, but there is no desktop window or design. The [plan](multiplatform-plan.md) is a draft |
-| 2 | Shared logic is free of Android | The database and part of the logic are. Networking, the connection to the parsers, downloads, settings storage, sync and trackers are still in `:app` |
+| 1 | Android, Windows and Linux | Android has the full app. `:desktop` shows the library, browses sources and reads, tried on Windows only. It has no settings, downloads, trackers or installer yet. The [plan](multiplatform-plan.md) was approved on 2026-12-26 |
+| 2 | Shared logic is free of Android | The database and part of the logic are. Downloads, settings storage, sync and trackers are still in `:app`. The network and the connection to the parsers exist twice, in `:app` and in `:desktop` |
 | 3 | The redesign covers tablets | Since 2026-12-26 it does. Only History has a drawing at that size. The other screens follow the layout rules in `DESIGN.md`, and the owner has not seen them yet |
 | 4 | The app is stable | At tablet size the settings stopped responding once, while waiting for the graphics system. Whether the app or the emulator caused it is not known. It did not happen again on 2026-12-26, when every page of the settings overview was opened at that size |
 | 5 | 1.0.0 can be downloaded | No version has been published |

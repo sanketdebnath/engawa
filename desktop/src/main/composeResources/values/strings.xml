@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="app_name">Engawa</string>
+	<string name="minimise">Minimise</string>
+	<string name="maximise">Maximise</string>
+	<string name="restore">Restore</string>
+	<string name="close">Close</string>
+
+	<string name="history">History</string>
+	<string name="favourites">Favourites</string>
+	<string name="explore">Explore</string>
+
+	<string name="search_manga">Search manga</string>
+	<string name="search_shortcut">Ctrl F</string>
+	<string name="clear">Clear</string>
+	<string name="show_grid">Show all as a grid (G)</string>
+	<string name="show_deck">Show one at a time (G)</string>
+	<string name="previous_manga">Previous (←)</string>
+	<string name="next_manga">Next (→)</string>
+	<string name="back">Back (Esc)</string>
+	<string name="show_title">Show %1$s</string>
+	<string name="nothing_found">Nothing found for “%1$s”</string>
+
+	<string name="read_all">Read to the end</string>
+	<string name="position">Chapter %1$s, page %2$d</string>
+	<string name="position_new">Chapter %1$s, %2$d new</string>
+	<string name="position_page">Page %1$d</string>
+	<string name="new_chapters">%1$d new</string>
+	<string name="continue_reading">Continue</string>
+	<string name="start_reading">Start reading</string>
+	<string name="read_again">Read again</string>
+
+	<string name="chapters">Chapters</string>
+	<string name="about">About</string>
+	<string name="chapters_to_read">Chapters to read: %1$d</string>
+	<string name="chapters_total">Chapters: %1$d</string>
+	<string name="no_chapters">This manga has no chapters</string>
+	<string name="loading_chapters">Loading chapters</string>
+	<string name="newest_first">Newest first</string>
+	<string name="oldest_first">Oldest first</string>
+	<string name="chapter_unnumbered">Chapter</string>
+	<string name="add_favourite">Add to favourites</string>
+	<string name="remove_favourite">Remove from favourites</string>
+	<string name="show_details">Show details</string>
+	<string name="author">Author</string>
+	<string name="genres">Genres</string>
+	<string name="source">Source</string>
+	<string name="last_read">Last read</string>
+	<string name="open_website">Open website</string>
+	<string name="copy_link">Copy link</string>
+
+	<string name="empty_history">Your first cover\ngoes here</string>
+	<string name="empty_history_text">Open a manga and it waits for you here.</string>
+	<string name="empty_favourites">No favourites yet</string>
+	<string name="empty_favourites_text">Manga you add to your favourites appears here.</string>
+	<string name="explore_sources">Explore sources</string>
+
+	<string name="add_sources">Add sources</string>
+	<string name="sources_in">%1$d working sources in %2$s</string>
+	<string name="sources_found">Sources found: %1$d</string>
+	<string name="find_source">Find a source</string>
+	<string name="many_languages">Many languages</string>
+	<string name="many_languages_title">Read in many languages</string>
+	<string name="a_to_z">A to Z</string>
+	<string name="for_adults">For adults</string>
+	<string name="add">Add</string>
+	<string name="added">Added</string>
+
+	<string name="browse_source">Browse %1$s</string>
+	<string name="in_library">%1$d in your library</string>
+	<string name="language">Language</string>
+	<string name="your_manga">Your manga</string>
+	<string name="none_yet">None yet</string>
+	<string name="website">Website</string>
+	<string name="remove_source">Remove source</string>
+	<string name="search_source">Search %1$s</string>
+	<string name="change_order">Change the order</string>
+	<string name="loading">Loading %1$s</string>
+	<string name="nothing_here">%1$s has no manga to show</string>
+	<string name="more_failed">More manga did not load</string>
+	<string name="source_failed">%1$s is not answering</string>
+	<string name="source_needs_browser">%1$s needs a browser</string>
+	<string name="try_again">Try again</string>
+	<string name="failed_browser">The website asks for a check in a browser, which the desktop version can’t do yet. It still opens in your own browser.</string>
+	<string name="failed_offline">There is no connection to the website. It may be down, or your computer may be offline.</string>
+	<string name="failed_slow">The website took too long to answer.</string>
+	<string name="failed_status">The website answered with error %1$d. It may be down.</string>
+	<string name="failed_unexpected">The website answered with something Engawa can’t read. It may have changed.</string>
+
+	<string name="order_updated">Recently updated</string>
+	<string name="order_updated_long_ago">Updated long ago</string>
+	<string name="order_popular">Popular</string>
+	<string name="order_unpopular">Least popular</string>
+	<string name="order_rating">Highest rated</string>
+	<string name="order_rating_low">Lowest rated</string>
+	<string name="order_newest">Newest</string>
+	<string name="order_oldest">Oldest</string>
+	<string name="order_name">Name, A to Z</string>
+	<string name="order_name_reverse">Name, Z to A</string>
+	<string name="order_added">Recently added</string>
+	<string name="order_relevance">Best match</string>
+	<string name="order_popular_hour">Popular this hour</string>
+	<string name="order_popular_today">Popular today</string>
+	<string name="order_popular_week">Popular this week</string>
+	<string name="order_popular_month">Popular this month</string>
+	<string name="order_popular_year">Popular this year</string>
+
+	<string name="reader_title">%1$s, %2$s</string>
+	<string name="chapter_number">chapter %1$s</string>
+	<string name="chapter_failed">Could not load %1$s</string>
+	<string name="page_label">Page %1$d</string>
+	<string name="page_loading">Loading page %1$d</string>
+	<string name="page_failed">Page %1$d did not load</string>
+	<string name="page_of">%1$d of %2$d</string>
+	<string name="pages_of">%1$d and %2$d of %3$d</string>
+	<string name="page_position">Position in the chapter</string>
+	<string name="previous_chapter">Previous chapter (P)</string>
+	<string name="next_chapter">Next chapter (N)</string>
+	<string name="back_to_details">Back to details (Esc)</string>
+	<string name="chapters_key">Chapters (C)</string>
+	<string name="two_pages">Two pages (D)</string>
+	<string name="zoom_in">Zoom in (Ctrl +)</string>
+	<string name="zoom_out">Zoom out (Ctrl −)</string>
+	<string name="full_screen">Full screen (F11)</string>
+	<string name="reader_options">Reader options</string>
+	<string name="mode_ltr">Left to right</string>
+	<string name="mode_rtl">Right to left</string>
+	<string name="mode_strip">One long strip</string>
+	<string name="finished_chapter">You finished %1$s.</string>
+	<string name="finished_manga">That was the last chapter.</string>
+	<string name="finished_manga_text">You have read everything</string>
+	<string name="next_is">Next: %1$s</string>
+	<string name="read_chapter">Read %1$s</string>
+	<string name="back_to_deck">Back to the Deck</string>
+</resources>

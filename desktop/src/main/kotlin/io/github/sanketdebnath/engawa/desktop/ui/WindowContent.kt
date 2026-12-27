@@ -1,0 +1,163 @@
+package io.github.sanketdebnath.engawa.desktop.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.sanketdebnath.engawa.desktop.Library
+import io.github.sanketdebnath.engawa.desktop.Section
+import io.github.sanketdebnath.engawa.desktop.WindowState
+import io.github.sanketdebnath.engawa.desktop.network.Sources
+import io.github.sanketdebnath.engawa.desktop.resources.Res
+import io.github.sanketdebnath.engawa.desktop.resources.app_name
+import io.github.sanketdebnath.engawa.desktop.resources.explore
+import io.github.sanketdebnath.engawa.desktop.resources.favourites
+import io.github.sanketdebnath.engawa.desktop.resources.history
+import io.github.sanketdebnath.engawa.desktop.resources.reader_title
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+val TitleBarHeight = 40.dp
+val RailWidth = 96.dp
+
+/** Below this height the rail names only the open section, as the Android bar does. */
+private val RoomForNames = 700.dp
+
+val Section.title: StringResource
+	get() = when (this) {
+		Section.HISTORY -> Res.string.history
+		Section.FAVOURITES -> Res.string.favourites
+		Section.EXPLORE -> Res.string.explore
+	}
+
+private fun Section.icon(isOpen: Boolean): ImageVector = when (this) {
+	Section.HISTORY -> Icons.History
+	Section.FAVOURITES -> if (isOpen) Icons.Heart else Icons.HeartOutline
+	Section.EXPLORE -> if (isOpen) Icons.ExploreFilled else Icons.Explore
+}
+
+@Composable
+fun windowTitle(state: WindowState): String {
+	val reader = state.reader ?: return stringResource(Res.string.app_name)
+	return stringResource(Res.string.reader_title, reader.manga.title, chapterName(reader.chapter))
+}
+
+/** Everything in the window except its title bar, which lies over the top [TitleBarHeight]. */
+@Composable
+fun WindowContent(
+	library: Library,
+	sources: Sources,
+	state: WindowState,
+	isFullscreen: Boolean = false,
+	onFullscreen: () -> Unit = {},
+) {
+	state.reader?.let { reader ->
+		key(reader) {
+			ReaderScreen(reader, library, sources, isFullscreen, onFullscreen, onClose = { state.reader = null })
+		}
+		return
+	}
+	Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+		when (val section = state.section) {
+			Section.EXPLORE -> {
+				val source = state.source
+				if (source == null) ExploreScreen(library, sources, state) else SourceScreen(source, library, state)
+			}
+
+			Section.HISTORY, Section.FAVOURITES -> key(section) {
+				val source = if (section == Section.HISTORY) library.history else library.favourites
+				val items by remember(source) { source }.collectAsState(initial = null)
+				items?.let { LibraryScreen(it, section, library, sources, state) }
+			}
+		}
+		Rail(state.section, state::open)
+	}
+}
+
+@Composable
+private fun Rail(open: Section, onOpen: (Section) -> Unit) = BoxWithConstraints {
+	val hasNames = maxHeight >= RoomForNames
+	Column(
+		Modifier
+			.width(RailWidth)
+			.fillMaxHeight()
+			.padding(top = TitleBarHeight + if (hasNames) 20.dp else 8.dp)
+			.selectableGroup(),
+		horizontalAlignment = Alignment.CenterHorizontally,
+		verticalArrangement = Arrangement.spacedBy(if (hasNames) 18.dp else 6.dp),
+	) {
+		for (section in Section.entries) {
+			RailItem(section, isOpen = section == open, hasName = hasNames || section == open) { onOpen(section) }
+		}
+	}
+}
+
+@Composable
+private fun RailItem(section: Section, isOpen: Boolean, hasName: Boolean, onClick: () -> Unit) {
+	val name = stringResource(section.title)
+	val interactions = remember { MutableInteractionSource() }
+	Column(
+		Modifier
+			.width(88.dp)
+			// The ripple belongs to the pill only, while the name can be clicked too
+			.clickable(interactions, indication = null, role = Role.Tab, onClick = onClick)
+			.semantics(mergeDescendants = true) {
+				contentDescription = name
+				selected = isOpen
+			},
+		horizontalAlignment = Alignment.CenterHorizontally,
+		verticalArrangement = Arrangement.spacedBy(4.dp),
+	) {
+		val background = if (isOpen) {
+			Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+		} else {
+			Modifier
+		}
+		Box(
+			Modifier
+				.size(60.dp, if (hasName) 36.dp else 40.dp)
+				.clip(CircleShape)
+				.then(background)
+				.indication(interactions, ripple()),
+			contentAlignment = Alignment.Center,
+		) {
+			Icon(section.icon(isOpen), contentDescription = null)
+		}
+		if (hasName) {
+			Text(
+				name,
+				style = if (isOpen) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
+				maxLines = 1,
+			)
+		}
+	}
+}

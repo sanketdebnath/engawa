@@ -1,0 +1,169 @@
+package io.github.sanketdebnath.engawa.desktop
+
+import io.github.sanketdebnath.engawa.core.db.MangaDatabase
+import io.github.sanketdebnath.engawa.core.db.entity.toEntities
+import io.github.sanketdebnath.engawa.core.db.entity.toEntity
+import io.github.sanketdebnath.engawa.core.model.MangaSource
+import io.github.sanketdebnath.engawa.desktop.network.Sources
+import io.github.sanketdebnath.engawa.favourites.data.FavouriteEntity
+import io.github.sanketdebnath.engawa.history.data.HistoryEntity
+import io.github.sanketdebnath.engawa.tracker.data.TrackEntity
+import kotlinx.coroutines.runBlocking
+import okio.IOException
+import org.koitharu.kotatsu.parsers.model.ContentRating
+import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaChapter
+import org.koitharu.kotatsu.parsers.model.MangaPage
+import org.koitharu.kotatsu.parsers.model.MangaTag
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
+import org.koitharu.kotatsu.parsers.model.SortOrder
+import java.io.File
+import java.net.SocketTimeoutException
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** The invented manga of the design boards. */
+private class Sample(
+	val cover: String,
+	val title: String,
+	val author: String,
+	val genre: String,
+	val chapter: Int,
+	val chapterCount: Int,
+	val page: Int,
+	val newChapters: Int = 0,
+)
+
+private val Samples = listOf(
+	Sample("lantern", "Paper Lantern District", "Jun Okabe", "Historical", 88, 90, 1, newChapters = 3),
+	Sample("bus", "Night Bus 47", "Sora Kitade", "Mystery", 15, 31, 6),
+	Sample("ferry", "The Last Ferry to Oki", "Haru Minase", "Drama", 43, 61, 14),
+	Sample("moth", "Moth and Lamp", "Yui Aramaki", "Gothic", 7, 24, 20),
+	Sample("map", "The Cartographer’s Daughter", "Ren Ishiwata", "Adventure", 102, 104, 1, newChapters = 3),
+	Sample("kitchen", "Kitchen at World’s End", "Mei Tanigawa", "Food", 19, 19, 1, newChapters = 1),
+	Sample("snow", "Snow Line", "Kaito Hoshi", "Survival", 36, 36, 26),
+	Sample("tide", "Low Tide", "Nao Fujimori", "Short stories", 12, 12, 18),
+	Sample("garden", "Static Garden", "Emi Kurose", "Science fiction", 52, 52, 24),
+)
+
+private val ChapterNames = listOf(
+	"Four hours", "Borrowed umbrella", "Low cloud", "Salt on the glass", "The north stair", "Second harbour",
+	"A light, twice", "Nobody waits", "Rope and tin", "Letters, unsent", "Fog signal", "The keeper",
+)
+
+/** Fills a folder that the window can be opened with, by `--data=folder`. */
+fun main(arguments: Array<String>) {
+	val folder = File(arguments.single()).apply { mkdirs() }
+	val database = openLibrary(folder)
+	runBlocking { database.fillWithSamples() }
+	database.close()
+}
+
+suspend fun MangaDatabase.fillWithSamples() {
+	val category = getFavouriteCategoriesDao().findAll().first().categoryId.toLong()
+	Samples.forEachIndexed { index, sample ->
+		val manga = sample.toManga(index + 1L)
+		val chapters = sample.chapters()
+		val isFinished = sample.chapter == sample.chapterCount && sample.newChapters == 0
+		val tags = manga.tags.map { it.toEntity() }
+		getTagsDao().upsert(tags)
+		getMangaDao().upsert(manga.toEntity(), tags)
+		getChaptersDao().replaceAll(manga.id, chapters.withIndex().toEntities(manga.id))
+		getHistoryDao().upsert(
+			HistoryEntity(
+				mangaId = manga.id,
+				createdAt = 1L,
+				updatedAt = 1_798_000_000_000L - index,
+				chapterId = sample.chapter.toLong(),
+				page = sample.page - 1,
+				scroll = 0f,
+				percent = if (isFinished) 1f else sample.chapter / sample.chapterCount.toFloat(),
+				deletedAt = 0L,
+				chaptersCount = sample.chapterCount,
+			),
+		)
+		getTracksDao().upsert(
+			TrackEntity(manga.id, sample.chapterCount.toLong(), sample.newChapters, 1L, 1L, TrackEntity.RESULT_NONE, null),
+		)
+		if (index % 2 == 0) {
+			getFavouritesDao().insert(FavouriteEntity(manga.id, category, index, false, 1L + index, 0L))
+		}
+	}
+}
+
+/** A website that has the same manga. Every page is a cover. */
+class SampleSources(private val failure: IOException? = null, private val failingPage: Int? = null) : Sources {
+
+	override fun sortOrders(source: ParserMangaSource) = setOf(SortOrder.POPULARITY, SortOrder.NEWEST)
+
+	override fun canSearch(source: ParserMangaSource) = true
+
+	override fun domain(source: ParserMangaSource) = "example.org"
+
+	override suspend fun list(source: ParserMangaSource, offset: Int, order: SortOrder, query: String): List<Manga> {
+		failure?.let { throw it }
+		return Samples.mapIndexed { index, sample -> sample.toManga(100L + index) }.drop(offset)
+	}
+
+	override suspend fun details(manga: Manga): Manga {
+		val sample = Samples.first { it.title == manga.title }
+		return manga.copy(
+			description = "<p>A ferry crosses <b>once</b> a day.</p><p>Someone always waits.</p>",
+			chapters = sample.chapters(),
+		)
+	}
+
+	override suspend fun pages(chapter: MangaChapter): List<MangaPage> {
+		failure?.let { throw it }
+		return List(PAGE_COUNT) { index ->
+			MangaPage(index.toLong(), Samples[index % Samples.size].coverPath, null, chapter.source)
+		}
+	}
+
+	override suspend fun pageUrl(page: MangaPage): String {
+		if (page.id == failingPage?.toLong()) {
+			throw SocketTimeoutException()
+		}
+		return page.url
+	}
+
+	companion object {
+		const val PAGE_COUNT = 32
+	}
+}
+
+private val Sample.coverPath: String
+	get() = File(javaClass.getResource("/covers/$cover.svg")!!.toURI()).absolutePath
+
+private fun Sample.toManga(id: Long): Manga {
+	val source = MangaSource("MANGADEX")
+	return Manga(
+		id = id,
+		title = title,
+		altTitles = emptySet(),
+		url = "/$cover",
+		publicUrl = "https://example.org/$cover",
+		rating = -1f,
+		contentRating = ContentRating.SAFE,
+		coverUrl = coverPath,
+		tags = setOf(MangaTag(genre, genre, source)),
+		state = null,
+		authors = setOf(author),
+		source = source,
+	)
+}
+
+private fun Sample.chapters() = (1..chapterCount).map { number ->
+	val day = LocalDate.of(2026, 12, 19).minusWeeks((chapterCount - number).toLong())
+	MangaChapter(
+		id = number.toLong(),
+		title = ChapterNames[(number + 5) % ChapterNames.size],
+		number = number.toFloat(),
+		volume = 0,
+		url = "/$cover/$number",
+		scanlator = null,
+		uploadDate = day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+		branch = null,
+		source = MangaSource("MANGADEX"),
+	)
+}
