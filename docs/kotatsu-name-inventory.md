@@ -4,14 +4,13 @@ Date: 2026-12-23. Scope: the Engawa repository, excluding `build/`, `.gradle/`, 
 
 ## Status, 2026-12-27
 
-Update this list with every rename. A new search of the code found no name left that Engawa can change by itself, apart
-from the store screenshots. The rest waits for a registration, a server, a domain or the parser fork.
+Update this list with every rename. A new search of the code found no name left that Engawa can change by itself. The
+rest waits for a registration, a server, a domain or the parser fork.
 
 - **Done:** the code package, now `io.github.sanketdebnath.engawa`, with the namespace, the application class, the intent actions and the keep rules. Backups, cookies, settings and the database hold no class names, so they are unaffected. Home screen widgets placed with an earlier build have to be placed again. No version was published before the change.
 - **Done earlier:** the launcher icon and the start screen, the English app text, the Gradle project name, and the two Portuguese strings that held a Weblate link. `engawa://` opens manga, the About page and the sync settings, and Engawa creates only `engawa://` links. `kotatsu://` links keep working.
 - **Done in pull request 19:** the translations, the theme, style and colour names, and the internal Kitsu links. The database file is now `engawa-db`, and an existing `kotatsu-db` is moved on the first start. The name of the Telegram bot is read from `local.properties` next to its token.
-- **Done on 2026-12-27:** the entry for the old parser repository in the Android Studio settings.
-- **Next:** store screenshots.
+- **Done on 2026-12-27:** the entry for the old parser repository in the Android Studio settings, and the store texts and all 24 store screenshots in English, Russian and Vietnamese. The store icon already matched the launcher icon.
 - **Stays until Engawa has its own registration:** the tracker client IDs, the `kotatsu://` redirects of AniList, MyAnimeList and Shikimori, the Discord application and the Shikimori user agent. Shikimori expects the user agent to be the name of the registered application, so it changes together with the client ID.
 - **Stays until there is a replacement:** the sync server and the `kotatsu.app` share links.
 - **Planned separately:** the package inside the parser fork `engawa-parsers`, and the issue templates that send source problems to `kotatsu-parsers-redo`. See [architecture and discrepancies](architecture-and-discrepancies.md).
@@ -29,7 +28,7 @@ Secret values were not written into this file. Where a secret is listed, only th
 | `app/src/main/res/xml/pref_about.xml` line 28 | Uses `url_github`, which points to Engawa's own repo (`constants.xml` line 3) | Yes | Already Engawa. No change. |
 | `app/src/main/res/values/strings.xml` line 3 | `app_name` = Engawa. Launcher name and notification titles use it. | Yes | Already Engawa. |
 | `metadata/en-US/full_description.txt` line 1, `metadata/ru/full_description.txt` line 1, `metadata/vi/full_description.txt` line 1 | Store text: "based on Kotatsu" (credit line) | Yes, in the store | Text edit. Keep the credit (see section 6). |
-| `metadata/*/images/` | Store screenshots. PRODUCT.md line 44 says these are Kotatsu's old screenshots. | Yes, in the store | Not checked: the images were not opened. |
+| `metadata/*/images/` | Store screenshots. All 24 showed Kotatsu's old design. | Yes, in the store | Replaced on 2026-12-27 with screenshots of Engawa. |
 | `README.md` lines 4, 20, 22, 23, 25, 26, 28, 34, 36, 37, 38, 39, 40, 76, 79 | 15 lines. Mostly the "What changed from Kotatsu" section, the licence, and credits. | Yes, on GitHub | Text edits. Lines 76 and 79 are licence and credit, keep them. |
 | `CONTRIBUTING.md` lines 4, 8, 11, 13, 32 | 5 lines. Line 13 says to keep the `org.koitharu.kotatsu` package names. | Contributors only | Text edits. |
 | `PRODUCT.md` lines 11, 15, 44, 50 | 4 lines | No (owner doc) | Text edits. |
@@ -144,6 +143,6 @@ Written on 2026-12-23. Steps 1, 4, 5 and 7 and the database part of step 3 are d
 
 ## Not checked
 
-- Notification strings in full, launcher icon artwork, widget labels, store screenshots, the About screen beyond its links, Room schema JSON contents, the Discord application owner, the Telegram bot owner, and the sync server (not tested).
+- Notification strings in full, launcher icon artwork, widget labels, the About screen beyond its links, Room schema JSON contents, the Discord application owner, the Telegram bot owner, and the sync server (not tested).
 - Every worker class (only four matched the name search), and download channel ids.
 - Whether the build uses the IDE's maven repository.

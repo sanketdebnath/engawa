@@ -42,7 +42,7 @@ Engawa is for reading. Its companion app, Mira, is for tracking and uses MyAnime
 
 ## Evidence on Hand
 
-- Kotatsu's old store screenshots in `metadata/`. They show the previous design and are not evidence of Engawa's look.
+- The store screenshots in `metadata/`, in English, Russian and Vietnamese. They were taken from the running app on 2026-12-27, on Android 17 at phone and tablet size.
 - The launcher icon shows two cards of the Deck. It was drawn on 2026-12-24 and the owner has not confirmed it yet.
 
 ## Product Principles
