@@ -1,5 +1,6 @@
 package io.github.sanketdebnath.engawa.desktop.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -10,6 +11,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,11 +30,14 @@ import androidx.compose.ui.unit.round
 import io.github.sanketdebnath.engawa.desktop.resources.Res
 import io.github.sanketdebnath.engawa.desktop.resources.copy_link
 import io.github.sanketdebnath.engawa.desktop.resources.open_website
+import io.github.sanketdebnath.engawa.ui.resources.ic_delete
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.Manga
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
+import io.github.sanketdebnath.engawa.ui.resources.Res as SharedRes
 
 /**
  * What a list does with its manga besides showing them.
@@ -43,12 +48,13 @@ import java.awt.datatransfer.StringSelection
 class MangaActions(val markAsRead: ((Set<Manga>) -> Unit)? = null, val removal: Removal? = null)
 
 /**
- * @param shortTitle names it in the menu of a single manga
+ * @param shortTitle names it in the menu of a single manga, beside [menuIcon]
  * @param support says what is kept
  */
 class Removal(
 	val title: StringResource,
 	val shortTitle: StringResource = title,
+	val menuIcon: DrawableResource = SharedRes.drawable.ic_delete,
 	val support: StringResource? = null,
 	val remove: (Set<Long>) -> Unit,
 )
@@ -90,7 +96,8 @@ private fun EntryMenu(entries: List<MenuEntry>, onDismiss: () -> Unit) {
 		expanded = true,
 		onDismissRequest = onDismiss,
 		shape = RoundedCornerShape(28.dp),
-		containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+		containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+		border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
 	) {
 		for (entry in entries) {
 			DropdownMenuItem(
@@ -114,6 +121,7 @@ private fun EntryMenu(entries: List<MenuEntry>, onDismiss: () -> Unit) {
 						)
 					}
 				},
+				colors = MenuDefaults.itemColors(leadingIconColor = MaterialTheme.colorScheme.onSurface),
 			)
 		}
 	}

@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -17,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -133,32 +130,5 @@ private fun Support(text: String, modifier: Modifier = Modifier) {
 		color = MaterialTheme.colorScheme.onSurfaceVariant,
 		maxLines = 1,
 		overflow = TextOverflow.Ellipsis,
-	)
-}
-
-@Composable
-private fun ChapterMarks(item: ChapterListItem) {
-	if (item.isNew) {
-		Text(
-			text = stringResource(R.string._new),
-			style = MaterialTheme.typography.labelMedium,
-			color = MaterialTheme.colorScheme.onSurface,
-		)
-	}
-	if (item.isBookmarked) {
-		Mark(R.drawable.ic_bookmark, stringResource(R.string.bookmarks))
-	}
-	if (item.isDownloaded) {
-		Mark(R.drawable.ic_save_ok, stringResource(R.string.on_device))
-	}
-}
-
-@Composable
-private fun Mark(icon: Int, label: String) {
-	Icon(
-		painter = painterResource(icon),
-		contentDescription = label,
-		modifier = Modifier.size(20.dp),
-		tint = MaterialTheme.colorScheme.onSurfaceVariant,
 	)
 }

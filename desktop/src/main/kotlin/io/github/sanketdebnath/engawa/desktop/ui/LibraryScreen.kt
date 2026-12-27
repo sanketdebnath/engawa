@@ -50,6 +50,7 @@ import io.github.sanketdebnath.engawa.ui.resources.all_favourites
 import io.github.sanketdebnath.engawa.ui.resources.deck_load_failed
 import io.github.sanketdebnath.engawa.ui.resources.details_forget
 import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_turn_on
+import io.github.sanketdebnath.engawa.ui.resources.ic_history
 import io.github.sanketdebnath.engawa.ui.resources.ic_refresh
 import io.github.sanketdebnath.engawa.ui.resources.remove
 import io.github.sanketdebnath.engawa.ui.resources.remove_from_history
@@ -163,6 +164,7 @@ private fun MangaListViewModel.actions(): MangaActions = when (this) {
 		removal = Removal(
 			title = SharedRes.string.remove_from_history,
 			shortTitle = SharedRes.string.details_forget,
+			menuIcon = SharedRes.drawable.ic_history,
 			support = Res.string.files_stay,
 			remove = ::removeFromHistory,
 		),

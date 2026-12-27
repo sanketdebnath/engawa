@@ -67,6 +67,7 @@ import io.github.sanketdebnath.engawa.desktop.resources.oldest_first
 import io.github.sanketdebnath.engawa.desktop.resources.open_website
 import io.github.sanketdebnath.engawa.desktop.resources.position_page
 import io.github.sanketdebnath.engawa.desktop.resources.source
+import io.github.sanketdebnath.engawa.details.ui.ChapterMarks
 import io.github.sanketdebnath.engawa.library.ui.DeckBack
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import org.jetbrains.compose.resources.pluralStringResource
@@ -132,8 +133,17 @@ private fun Chapters(back: DeckBack, onRead: (MangaChapter) -> Unit, onRetry: ()
 		} else {
 			val history = back.history?.takeUnless { back.isFinished }
 			val chapters = remember(back.chapters) { back.chapters.map { it.chapter } }
+			val items = remember(back.chapters) { back.chapters.associateBy { it.chapter.id } }
 			// Another manga starts at its own place in the list
-			key(back.mangaId) { ChapterList(chapters, history?.chapterId, history?.page, onRead) }
+			key(back.mangaId) {
+				ChapterList(
+					chapters = chapters,
+					currentId = history?.chapterId,
+					page = history?.page,
+					marks = { chapter -> items[chapter.id]?.let { ChapterMarks(it) } },
+					onRead = onRead,
+				)
+			}
 		}
 	}
 }
@@ -197,9 +207,16 @@ private fun PaneTitle(
 /**
  * @param currentId the chapter that is being read
  * @param page where the reader stopped in it
+ * @param marks stand at the end of a chapter's row
  */
 @Composable
-fun ChapterList(chapters: List<MangaChapter>, currentId: Long?, page: Int?, onRead: (MangaChapter) -> Unit) {
+fun ChapterList(
+	chapters: List<MangaChapter>,
+	currentId: Long?,
+	page: Int?,
+	marks: @Composable (MangaChapter) -> Unit = {},
+	onRead: (MangaChapter) -> Unit,
+) {
 	var isNewestFirst by remember { mutableStateOf(false) }
 	val shown = remember(chapters, isNewestFirst) { if (isNewestFirst) chapters.asReversed() else chapters }
 	val current = chapters.indexOfFirst { it.id == currentId }
@@ -225,7 +242,7 @@ fun ChapterList(chapters: List<MangaChapter>, currentId: Long?, page: Int?, onRe
 			verticalArrangement = Arrangement.spacedBy(3.dp),
 		) {
 			itemsIndexed(shown, key = { _, chapter -> chapter.id }) { index, chapter ->
-				ChapterRow(chapter, page.takeIf { chapter.id == currentId }, index, shown.size) { onRead(chapter) }
+				ChapterRow(chapter, page.takeIf { chapter.id == currentId }, index, shown.size, marks) { onRead(chapter) }
 			}
 		}
 		VerticalScrollbar(
@@ -237,7 +254,14 @@ fun ChapterList(chapters: List<MangaChapter>, currentId: Long?, page: Int?, onRe
 
 /** @param page where the reader stopped, for the current chapter only */
 @Composable
-private fun ChapterRow(chapter: MangaChapter, page: Int?, index: Int, count: Int, onRead: () -> Unit) {
+private fun ChapterRow(
+	chapter: MangaChapter,
+	page: Int?,
+	index: Int,
+	count: Int,
+	marks: @Composable (MangaChapter) -> Unit,
+	onRead: () -> Unit,
+) {
 	val colors = MaterialTheme.colorScheme
 	val interactions = remember { MutableInteractionSource() }
 	val isUnderMouse by interactions.collectIsHoveredAsState()
@@ -271,6 +295,7 @@ private fun ChapterRow(chapter: MangaChapter, page: Int?, index: Int, count: Int
 		} else if (chapter.uploadDate > 0) {
 			Text(dayText(chapter.uploadDate), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 		}
+		marks(chapter)
 	}
 }
 

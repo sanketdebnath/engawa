@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import coil3.ImageLoader
 import coil3.PlatformContext
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
+import io.github.sanketdebnath.engawa.core.prefs.ListMode
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
 import io.github.sanketdebnath.engawa.desktop.network.BrowserRequiredException
 import io.github.sanketdebnath.engawa.desktop.network.Sources
@@ -63,7 +66,10 @@ class WindowContentTest {
 
 	@Test
 	fun deckShowsTheMangaChosenBefore() {
-		runBlocking { database.fillWithSamples() }
+		runBlocking {
+			database.fillWithSamples()
+			database.fillWithBookmarks()
+		}
 		val state = WindowState().apply { chosen[Section.HISTORY] = FERRY }
 		draw("history-dark", state)
 		assertEquals(FERRY, state.chosen[Section.HISTORY])
@@ -106,8 +112,54 @@ class WindowContentTest {
 		assertTrue(state.goBack())
 		assertTrue(state.selectedIds.isEmpty())
 		state.keeping = runBlocking { library.search(Section.HISTORY, "ferry") }.map { it.manga }
-		draw("keep-in", state) { assertTrue(state.goBack()) }
+		draw("keep-in", state)
+		draw("keep-in-small", state, isDark = false, width = 900, height = 600)
+		draw("keep-in-closed", state) { assertTrue(state.goBack()) }
 		assertTrue(state.keeping.isEmpty())
+	}
+
+	@Test
+	fun selectedMangaAreMarkedAsReadAfterAQuestion() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState().apply {
+			isGrid = true
+			select(FERRY)
+			isPaneOpen = true
+		}
+		draw("selection-small-pane", state, isDark = false, width = 900, height = 600)
+		draw("selection-mark-read", state) { click(1180f, 460f) }
+		assertEquals(setOf(FERRY), state.selectedIds)
+	}
+
+	@Test
+	fun rightClickOpensTheMenu() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState().apply { isGrid = true }
+		draw("menu", state) { click(620f, 380f, PointerButton.Secondary) }
+		draw("menu-light", state, isDark = false) { click(620f, 380f, PointerButton.Secondary) }
+		state.isGrid = false
+		draw("menu-deck", state) { click(520f, 380f, PointerButton.Secondary) }
+	}
+
+	@Test
+	fun listOptionsChangeTheLayout() {
+		runBlocking { database.fillWithSamples() }
+		settings.isLibraryGrid = true
+		val state = WindowState(settings)
+		assertTrue(state.isGrid)
+		draw("list-options", state) { click(836f, 80f) }
+		draw("list-options-small", state, isDark = false, width = 900, height = 600) { click(736f, 80f) }
+		draw("list-options-deck", state) {
+			click(836f, 80f)
+			render(FRAME_COUNT * FRAME_NANOS / 2)
+			click(560f, 280f)
+		}
+		assertEquals(false to false, state.isGrid to settings.isLibraryGrid)
+		state.isGrid = true
+		settings.historyListMode = ListMode.LIST
+		draw("history-list", state)
+		settings.historyListMode = ListMode.DETAILED_LIST
+		draw("history-details", state)
 	}
 
 	@Test
@@ -354,10 +406,14 @@ class WindowContentTest {
 		}
 	}
 
-	private fun ImageComposeScene.click(x: Float, y: Float) {
-		for (type in listOf(PointerEventType.Move, PointerEventType.Press, PointerEventType.Release)) {
-			sendPointerEvent(type, Offset(x, y))
-		}
+	private fun ImageComposeScene.click(x: Float, y: Float, button: PointerButton = PointerButton.Primary) {
+		val pressed = PointerButtons(
+			isPrimaryPressed = button == PointerButton.Primary,
+			isSecondaryPressed = button == PointerButton.Secondary,
+		)
+		sendPointerEvent(PointerEventType.Move, Offset(x, y))
+		sendPointerEvent(PointerEventType.Press, Offset(x, y), buttons = pressed, button = button)
+		sendPointerEvent(PointerEventType.Release, Offset(x, y), buttons = PointerButtons(), button = button)
 	}
 
 	private val mangaDex

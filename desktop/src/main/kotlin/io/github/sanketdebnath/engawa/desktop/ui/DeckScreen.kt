@@ -49,6 +49,7 @@ import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.ui.resources.deck_select
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import io.github.sanketdebnath.engawa.ui.resources.Res as SharedRes
 
@@ -245,7 +246,7 @@ private fun menuEntries(
 		null
 	},
 	actions.removal?.let { removal ->
-		MenuEntry(stringResource(removal.shortTitle), Icons.Delete) { removal.remove(setOf(item.id)) }
+		MenuEntry(stringResource(removal.shortTitle), vectorResource(removal.menuIcon)) { removal.remove(setOf(item.id)) }
 	},
 )
 
