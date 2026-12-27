@@ -1,17 +1,15 @@
 package io.github.sanketdebnath.engawa.local.domain.model
 
-import android.net.Uri
-import androidx.core.net.toFile
-import androidx.core.net.toUri
 import io.github.sanketdebnath.engawa.core.util.ext.contains
 import io.github.sanketdebnath.engawa.core.util.ext.creationTime
+import io.github.sanketdebnath.engawa.local.data.localFileOf
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import java.io.File
 
 data class LocalManga(
 	val manga: Manga,
-	val file: File = manga.url.toUri().toFile(),
+	val file: File = localFileOf(manga.url),
 ) {
 
 	var createdAt: Long = -1L
@@ -22,8 +20,6 @@ data class LocalManga(
 			}
 			return field
 		}
-
-	fun toUri(): Uri = manga.url.toUri()
 
 	fun isMatchesQuery(query: String): Boolean {
 		return manga.title.contains(query, ignoreCase = true) ||

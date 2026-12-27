@@ -27,10 +27,6 @@ fun <K, V> Map<K, V>.findKeyByValue(value: V): K? {
 	return null
 }
 
-fun <T> Sequence<T>.toListSorted(comparator: Comparator<T>): List<T> {
-	return toMutableList().apply { sortWith(comparator) }
-}
-
 fun <T> List<T>.takeMostFrequent(limit: Int): List<T> {
 	val map = ArrayMap<T, Int>(size)
 	for (item in this) {
@@ -85,12 +81,4 @@ fun <T, R> Collection<T>.mapSortedByCount(isDescending: Boolean = true, mapper: 
 		grouped.sortedBy(sortSelector)
 	}
 	return sorted.map { it.first }
-}
-
-fun Collection<CharSequence?>.contains(element: CharSequence?, ignoreCase: Boolean): Boolean = any { x ->
-	(x == null && element == null) || (x != null && element != null && x.contains(element, ignoreCase))
-}
-
-fun Collection<CharSequence?>.indexOfContains(element: CharSequence?, ignoreCase: Boolean): Int = indexOfFirst { x ->
-	(x == null && element == null) || (x != null && element != null && x.contains(element, ignoreCase))
 }

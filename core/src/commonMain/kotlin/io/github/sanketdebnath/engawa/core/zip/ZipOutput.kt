@@ -5,7 +5,6 @@ import androidx.collection.ArraySet
 import okio.Closeable
 import org.jetbrains.annotations.Blocking
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
-import io.github.sanketdebnath.engawa.core.util.ext.withChildren
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -95,10 +94,8 @@ class ZipOutput(
 			}
 			putNextEntry(entry)
 			closeEntry()
-			fileToZip.withChildren { children ->
-				children.forEach { childFile ->
-					appendFile(childFile, "$name/${childFile.name}")
-				}
+			fileToZip.listFiles()?.forEach { childFile ->
+				appendFile(childFile, "$name/${childFile.name}")
 			}
 		} else {
 			FileInputStream(fileToZip).use { fis ->

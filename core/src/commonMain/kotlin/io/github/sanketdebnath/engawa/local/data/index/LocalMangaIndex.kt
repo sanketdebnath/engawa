@@ -1,38 +1,32 @@
 package io.github.sanketdebnath.engawa.local.data.index
 
-import android.content.Context
-import androidx.core.content.edit
-import androidx.room.withTransaction
-import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
+import io.github.sanketdebnath.engawa.core.db.inTransaction
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
+import io.github.sanketdebnath.engawa.core.prefs.KeyValueStore
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
-import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
 import io.github.sanketdebnath.engawa.local.data.input.LocalMangaParser
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.io.File
-import javax.inject.Inject
-import javax.inject.Provider
-import javax.inject.Singleton
 
-@Singleton
-class LocalMangaIndex @Inject constructor(
+/** @param findAll reads every manga in the storage */
+class LocalMangaIndex(
 	private val mangaDataRepository: MangaDataRepository,
 	private val db: MangaDatabase,
-	@ApplicationContext context: Context,
-	private val localMangaRepositoryProvider: Provider<LocalMangaRepository>,
+	private val store: KeyValueStore,
+	private val findAll: () -> Flow<LocalManga>,
 ) : FlowCollector<LocalManga?> {
 
-	private val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 	private val mutex = Mutex()
 
 	private var currentVersion: Int
-		get() = prefs.getInt(KEY_VERSION, 0)
-		set(value) = prefs.edit { putInt(KEY_VERSION, value) }
+		get() = store.getInt(KEY_VERSION, 0)
+		set(value) = store.edit { putInt(KEY_VERSION, value) }
 
 	override suspend fun emit(value: LocalManga?) {
 		if (value != null) {
@@ -41,12 +35,10 @@ class LocalMangaIndex @Inject constructor(
 	}
 
 	suspend fun update() = mutex.withLock {
-		db.withTransaction {
+		db.inTransaction {
 			val dao = db.getLocalMangaIndexDao()
 			dao.clear()
-			localMangaRepositoryProvider.get()
-				.getRawListAsFlow()
-				.collect { upsert(it) }
+			findAll().collect { upsert(it) }
 		}
 		currentVersion = VERSION
 	}
@@ -83,7 +75,7 @@ class LocalMangaIndex @Inject constructor(
 	}
 
 	suspend fun put(manga: LocalManga) = mutex.withLock {
-		db.withTransaction {
+		db.inTransaction {
 			upsert(manga)
 		}
 	}
@@ -115,7 +107,6 @@ class LocalMangaIndex @Inject constructor(
 
 	companion object {
 
-		private const val PREF_NAME = "_local_index"
 		private const val KEY_VERSION = "ver"
 		private const val VERSION = 1
 	}

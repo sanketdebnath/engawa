@@ -1,7 +1,5 @@
 package io.github.sanketdebnath.engawa.local.data
 
-import androidx.core.net.toFile
-import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,7 +17,6 @@ import io.github.sanketdebnath.engawa.core.util.AlphanumComparator
 import io.github.sanketdebnath.engawa.core.util.ext.deleteAwait
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import io.github.sanketdebnath.engawa.core.util.ext.takeIfWriteable
-import io.github.sanketdebnath.engawa.core.util.ext.withChildren
 import io.github.sanketdebnath.engawa.local.data.index.LocalMangaIndex
 import io.github.sanketdebnath.engawa.local.data.input.LocalMangaParser
 import io.github.sanketdebnath.engawa.local.data.output.LocalMangaOutput
@@ -40,17 +37,14 @@ import org.koitharu.kotatsu.parsers.util.mapToSet
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.io.File
 import java.util.EnumSet
-import javax.inject.Inject
-import javax.inject.Singleton
 
 private const val MAX_PARALLELISM = 4
 private const val FILENAME_SKIP = ".notamanga"
 
-@Singleton
-class LocalMangaRepository @Inject constructor(
-	private val storageManager: LocalStorageManager,
+class LocalMangaRepository(
+	private val storage: LocalStorage,
 	private val localMangaIndex: LocalMangaIndex,
-	@LocalStorageChanges private val localStorageChanges: MutableSharedFlow<LocalManga?>,
+	private val localStorageChanges: MutableSharedFlow<LocalManga?>,
 	private val settings: AppSettings,
 	private val lock: MangaLock,
 ) : MangaRepository {
@@ -132,16 +126,15 @@ class LocalMangaRepository @Inject constructor(
 			"Manga is not local or saved"
 		}
 
-		else -> LocalMangaParser(manga.url.toUri()).getManga(withDetails = true).manga
+		else -> LocalMangaParser(manga.url).getManga(withDetails = true).manga
 	}
 
 	override suspend fun getPages(chapter: MangaChapter): List<MangaPage> {
-		return LocalMangaParser(chapter.url.toUri()).getPages(chapter)
+		return LocalMangaParser(chapter.url).getPages(chapter)
 	}
 
 	suspend fun delete(manga: Manga): Boolean {
-		val file = manga.url.toUri().toFile()
-		val result = file.deleteAwait()
+		val result = localFileOf(manga.url).deleteAwait()
 		if (result) {
 			localMangaIndex.delete(manga.id)
 			localStorageChanges.emit(null)
@@ -160,7 +153,7 @@ class LocalMangaRepository @Inject constructor(
 
 	suspend fun getRemoteManga(localManga: Manga): Manga? {
 		return runCatchingCancellable {
-			LocalMangaParser(localManga.url.toUri()).getMangaInfo()?.takeUnless { it.isLocal }
+			LocalMangaParser(localManga.url).getMangaInfo()?.takeUnless { it.isLocal }
 		}.onFailure {
 			it.printStackTraceDebug()
 		}.getOrNull()
@@ -172,7 +165,7 @@ class LocalMangaRepository @Inject constructor(
 			return@runCatchingCancellable cached
 		}
 		// fast path
-		LocalMangaParser.find(storageManager.getReadableDirs(), remoteManga)?.let {
+		LocalMangaParser.find(storage.getReadableDirs(), remoteManga)?.let {
 			return it.getManga(withDetails)
 		}
 		// slow path
@@ -205,11 +198,11 @@ class LocalMangaRepository @Inject constructor(
 	override suspend fun getRelated(seed: Manga): List<Manga> = emptyList()
 
 	suspend fun getOutputDir(manga: Manga, fallback: File?): File? {
-		val defaultDir = fallback?.takeIfWriteable() ?: storageManager.getDefaultWriteableDir()
+		val defaultDir = fallback?.takeIfWriteable() ?: storage.getDefaultWriteableDir()
 		if (defaultDir != null && LocalMangaOutput.get(defaultDir, manga) != null) {
 			return defaultDir
 		}
-		return storageManager.getWriteableDirs()
+		return storage.getWriteableDirs()
 			.firstOrNull {
 				LocalMangaOutput.get(it, manga) != null
 			} ?: defaultDir
@@ -219,17 +212,10 @@ class LocalMangaRepository @Inject constructor(
 		if (lock.isNotEmpty()) {
 			return false
 		}
-		val dirs = storageManager.getWriteableDirs()
+		val dirs = storage.getWriteableDirs()
 		runInterruptible(Dispatchers.IO) {
-			val filter = TempFileFilter()
 			dirs.forEach { dir ->
-				dir.withChildren { children ->
-					children.forEach { child ->
-						if (filter.accept(child)) {
-							child.deleteRecursively()
-						}
-					}
-				}
+				dir.listFiles(TempFileFilter())?.forEach { it.deleteRecursively() }
 			}
 		}
 		return true
@@ -253,11 +239,9 @@ class LocalMangaRepository @Inject constructor(
 
 	private suspend fun getRawList(): ArrayList<LocalManga> = getRawListAsFlow().toCollection(ArrayList())
 
-	private suspend fun getAllFiles() = storageManager.getReadableDirs()
+	private suspend fun getAllFiles() = storage.getReadableDirs()
 		.asSequence()
-		.flatMap { dir ->
-			dir.withChildren { children -> children.filterNot { it.isHidden || it.shouldSkip() }.toList() }
-		}
+		.flatMap { dir -> dir.listFiles().orEmpty().filterNot { it.isHidden || it.shouldSkip() } }
 
 	private fun Collection<LocalManga>.unwrap(): List<Manga> = map { it.manga }
 

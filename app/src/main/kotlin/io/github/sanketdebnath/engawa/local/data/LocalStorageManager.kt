@@ -41,7 +41,7 @@ private const val CACHE_SIZE_MAX: Long = 250 * 1024 * 1024 // 250MB
 class LocalStorageManager @Inject constructor(
     @LocalizedAppContext private val context: Context,
     private val settings: AppSettings,
-) {
+) : LocalStorage {
 
 	val contentResolver: ContentResolver
 		get() = context.contentResolver
@@ -74,17 +74,17 @@ class LocalStorageManager @Inject constructor(
 		getCacheDirs(cache.dir).forEach { it.deleteRecursively() }
 	}
 
-	suspend fun getReadableDirs(): List<File> = runInterruptible(Dispatchers.IO) {
+	override suspend fun getReadableDirs(): List<File> = runInterruptible(Dispatchers.IO) {
 		getConfiguredStorageDirs()
 			.filter { it.isReadable() }
 	}
 
-	suspend fun getWriteableDirs(): List<File> = runInterruptible(Dispatchers.IO) {
+	override suspend fun getWriteableDirs(): List<File> = runInterruptible(Dispatchers.IO) {
 		getConfiguredStorageDirs()
 			.filter { it.isWriteable() }
 	}
 
-	suspend fun getDefaultWriteableDir(): File? = runInterruptible(Dispatchers.IO) {
+	override suspend fun getDefaultWriteableDir(): File? = runInterruptible(Dispatchers.IO) {
 		val preferredDir = settings.mangaStorageDir?.takeIfWriteable()
 		preferredDir ?: getFallbackStorageDir()?.takeIfWriteable()
 	}

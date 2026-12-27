@@ -20,9 +20,16 @@ import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.LocalFavoritesObserver
 import io.github.sanketdebnath.engawa.history.data.HistoryLocalObserver
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
+import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
+import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
+import io.github.sanketdebnath.engawa.local.data.LocalStorageManager
+import io.github.sanketdebnath.engawa.local.data.index.LocalMangaIndex
+import io.github.sanketdebnath.engawa.local.domain.MangaLock
+import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.Scrobbler
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.tryScrobble
 import io.github.sanketdebnath.engawa.tracker.domain.CheckNewChaptersUseCase
+import kotlinx.coroutines.flow.MutableSharedFlow
 import javax.inject.Provider
 import javax.inject.Singleton
 
@@ -77,6 +84,34 @@ object RepositoriesModule {
 		db: MangaDatabase,
 		settings: AppSettings,
 	) = createMangaSourcesRepository(context, db, settings)
+
+	@Provides
+	@Singleton
+	fun provideLocalMangaIndex(
+		@ApplicationContext context: Context,
+		db: MangaDatabase,
+		mangaRepository: MangaDataRepository,
+		localRepository: Provider<LocalMangaRepository>,
+	) = LocalMangaIndex(
+		mangaDataRepository = mangaRepository,
+		db = db,
+		store = PreferencesStore(context.getSharedPreferences("_local_index", Context.MODE_PRIVATE)),
+		findAll = { localRepository.get().getRawListAsFlow() },
+	)
+
+	@Provides
+	@Singleton
+	fun provideMangaLock() = MangaLock()
+
+	@Provides
+	@Singleton
+	fun provideLocalMangaRepository(
+		storage: LocalStorageManager,
+		index: LocalMangaIndex,
+		@LocalStorageChanges changes: MutableSharedFlow<LocalManga?>,
+		settings: AppSettings,
+		lock: MangaLock,
+	) = LocalMangaRepository(storage, index, changes, settings, lock)
 
 	/** For the backup agent too, which runs without the dependency graph. */
 	fun createMangaSourcesRepository(context: Context, db: MangaDatabase, settings: AppSettings) =

@@ -1,8 +1,5 @@
 package io.github.sanketdebnath.engawa.local.data.input
 
-import android.net.Uri
-import androidx.core.net.toFile
-import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.firstOrNull
@@ -18,19 +15,17 @@ import org.jetbrains.annotations.Blocking
 import io.github.sanketdebnath.engawa.core.model.LocalMangaSource
 import io.github.sanketdebnath.engawa.core.util.AlphanumComparator
 import io.github.sanketdebnath.engawa.core.util.MimeTypes
-import io.github.sanketdebnath.engawa.core.util.ext.URI_SCHEME_ZIP
 import io.github.sanketdebnath.engawa.core.util.ext.isDirectory
-import io.github.sanketdebnath.engawa.core.util.ext.isFileUri
 import io.github.sanketdebnath.engawa.core.util.ext.isImage
 import io.github.sanketdebnath.engawa.core.util.ext.isRegularFile
-import io.github.sanketdebnath.engawa.core.util.ext.isZipUri
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import io.github.sanketdebnath.engawa.core.util.ext.toFileNameSafe
-import io.github.sanketdebnath.engawa.core.util.ext.toListSorted
+import io.github.sanketdebnath.engawa.local.data.LocalAddress
 import io.github.sanketdebnath.engawa.local.data.MangaIndex
 import io.github.sanketdebnath.engawa.local.data.hasZipExtension
 import io.github.sanketdebnath.engawa.local.data.isZipArchive
 import io.github.sanketdebnath.engawa.local.data.output.LocalMangaOutput.Companion.ENTRY_NAME_INDEX
+import io.github.sanketdebnath.engawa.local.data.withForwardSlashes
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
@@ -39,6 +34,9 @@ import org.koitharu.kotatsu.parsers.util.longHashCode
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.parsers.util.toTitleCase
 import java.io.File
+
+/** Okio's own separator is a backslash on Windows, but archives have forward slashes everywhere. */
+private const val ZIP_ROOT = "/"
 
 /**
  * Manga root {dir or zip file}
@@ -50,26 +48,28 @@ import java.io.File
  * :
  * L--- Page x.png
  */
-class LocalMangaParser(private val uri: Uri) {
+class LocalMangaParser private constructor(private val address: LocalAddress) {
 
-	constructor(file: File) : this(file.toUri())
+	constructor(file: File) : this(LocalAddress(file))
 
-	private val rootFile: File = File(uri.schemeSpecificPart)
+	constructor(url: String) : this(LocalAddress.parse(url))
+
+	private val rootFile: File = address.file
 
 	suspend fun getManga(withDetails: Boolean): LocalManga = runInterruptible(Dispatchers.IO) {
-		(uri.resolveFsAndPath()).use { (fileSystem, rootPath) ->
+		address.resolveFsAndPath().use { (fileSystem, rootPath) ->
 			val index = MangaIndex.read(fileSystem, rootPath / ENTRY_NAME_INDEX)
 			val mangaInfo = index?.getMangaInfo()
+			val rootUrl = LocalAddress(rootFile).toString()
 			if (mangaInfo != null) {
 				val coverEntry: Path? = index.getCoverEntry()?.let { rootPath / it }?.takeIf {
 					fileSystem.exists(it)
 				}
 				mangaInfo.copy(
 					source = LocalMangaSource,
-					url = rootFile.toUri().toString(),
-					coverUrl = coverEntry?.let {
-						uri.child(it, resolve = true).toString()
-					} ?: fileSystem.findFirstImageUri(rootPath)?.toString(),
+					url = rootUrl,
+					coverUrl = (coverEntry?.let { address.child(it, resolve = true) }
+						?: fileSystem.findFirstImage(rootPath))?.toString(),
 					largeCoverUrl = null,
 					chapters = if (withDetails) {
 						mangaInfo.chapters?.mapNotNull { c ->
@@ -78,9 +78,7 @@ class LocalMangaParser(private val uri: Uri) {
 								null
 							} else {
 								c.copy(
-									url = path?.let {
-										uri.child(it, resolve = false).toString()
-									} ?: uri.toString(),
+									url = (path?.let { address.child(it, resolve = false) } ?: address).toString(),
 									source = LocalMangaSource,
 								)
 							}
@@ -94,38 +92,12 @@ class LocalMangaParser(private val uri: Uri) {
 				Manga(
 					id = rootFile.absolutePath.longHashCode(),
 					title = title,
-					url = rootFile.toUri().toString(),
-					publicUrl = rootFile.toUri().toString(),
+					url = rootUrl,
+					publicUrl = rootUrl,
 					source = LocalMangaSource,
-					coverUrl = fileSystem.findFirstImageUri(rootPath)?.toString(),
+					coverUrl = fileSystem.findFirstImage(rootPath)?.toString(),
 					chapters = if (withDetails) {
-						val chapters = fileSystem.listRecursively(rootPath)
-							.mapNotNullTo(HashSet()) { path ->
-								when {
-									!fileSystem.isRegularFile(path) -> null
-									path.isImage() -> path.parent
-									hasZipExtension(path.name) -> path
-									else -> null
-								}
-							}.sortedWith(compareBy(AlphanumComparator()) { x -> x.toString() })
-						chapters.mapIndexed { i, p ->
-							val s = if (p.root == rootPath.root) {
-								p.relativeTo(rootPath).toString()
-							} else {
-								p
-							}.toString().removePrefix(Path.DIRECTORY_SEPARATOR)
-							MangaChapter(
-								id = "$i$s".longHashCode(),
-								title = p.userFriendlyName(),
-								number = 0f,
-								volume = 0,
-								source = LocalMangaSource,
-								uploadDate = 0L,
-								url = uri.child(p.relativeTo(rootPath), resolve = false).toString(),
-								scanlator = null,
-								branch = null,
-							)
-						}
+						fileSystem.findChapters(rootPath)
 					} else {
 						null
 					},
@@ -143,15 +115,15 @@ class LocalMangaParser(private val uri: Uri) {
 	}
 
 	suspend fun getMangaInfo(): Manga? = runInterruptible(Dispatchers.IO) {
-		uri.resolveFsAndPath().use { (fileSystem, rootPath) ->
+		address.resolveFsAndPath().use { (fileSystem, rootPath) ->
 			val index = MangaIndex.read(fileSystem, rootPath / ENTRY_NAME_INDEX)
 			index?.getMangaInfo()
 		}
 	}
 
 	suspend fun getPages(chapter: MangaChapter): List<MangaPage> = runInterruptible(Dispatchers.IO) {
-		val chapterUri = chapter.url.toUri().resolve()
-		chapterUri.resolveFsAndPath().use { (fileSystem, rootPath) ->
+		val chapterAddress = LocalAddress.parse(chapter.url).resolve()
+		chapterAddress.resolveFsAndPath().use { (fileSystem, rootPath) ->
 			val index = MangaIndex.read(fileSystem, rootPath / ENTRY_NAME_INDEX)
 			val entries = fileSystem.listRecursively(rootPath)
 				.filter { fileSystem.isRegularFile(it) }
@@ -160,12 +132,13 @@ class LocalMangaParser(private val uri: Uri) {
 				entries.filter { x -> x.name.substringBefore('.').matches(pattern) }
 			} else {
 				entries.filter { x -> x.isImage() && x.parent == rootPath }
-			}.toListSorted(compareBy(AlphanumComparator()) { x -> x.toString() })
+			}.toMutableList()
+				.apply { sortWith(compareBy(AlphanumComparator()) { x -> x.toString() }) }
 				.map { x ->
-					val entryUri = chapterUri.child(x, resolve = true).toString()
+					val url = chapterAddress.child(x, resolve = true).toString()
 					MangaPage(
-						id = entryUri.longHashCode(),
-						url = entryUri,
+						id = url.longHashCode(),
+						url = url,
 						preview = null,
 						source = LocalMangaSource,
 					)
@@ -173,55 +146,65 @@ class LocalMangaParser(private val uri: Uri) {
 		}
 	}
 
-	private fun Uri.child(path: Path, resolve: Boolean): Uri {
-		val file = fileFromPath()
-		val builder = buildUpon()
-		val isZip = isZipUri() || file.isZipArchive
-		if (isZip) {
-			builder.scheme(URI_SCHEME_ZIP)
+	private fun FileSystem.findChapters(rootPath: Path): List<MangaChapter> = listRecursively(rootPath)
+		.mapNotNullTo(HashSet()) { path ->
+			when {
+				!isRegularFile(path) -> null
+				path.isImage() -> path.parent
+				hasZipExtension(path.name) -> path
+				else -> null
+			}
+		}.sortedWith(compareBy(AlphanumComparator()) { x -> x.toString() })
+		.mapIndexed { i, path ->
+			val relativePath = path.relativeTo(rootPath).toString().withForwardSlashes()
+			MangaChapter(
+				id = "$i$relativePath".longHashCode(),
+				title = path.userFriendlyName(),
+				number = 0f,
+				volume = 0,
+				source = LocalMangaSource,
+				uploadDate = 0L,
+				url = address.child(relativePath.toPath(), resolve = false).toString(),
+				scanlator = null,
+				branch = null,
+			)
 		}
-		if (isZip || !resolve) {
-			builder.fragment(path.toString().removePrefix(Path.DIRECTORY_SEPARATOR))
+
+	private fun LocalAddress.child(path: Path, resolve: Boolean): LocalAddress {
+		val isInZip = isZip || file.isZipArchive
+		return if (isInZip || !resolve) {
+			inside(path.toString().withForwardSlashes().removePrefix(ZIP_ROOT), isInZip)
 		} else {
-			builder.appendEncodedPath(path.relativeTo(file.toOkioPath()).toString())
+			child(path.relativeTo(file.toOkioPath()).toString())
 		}
-		return builder.build()
 	}
 
-	private fun FileSystem.findFirstImageUri(
-		rootPath: Path,
-		recursive: Boolean = false
-	): Uri? = runCatchingCancellable {
-		val list = list(rootPath)
-		for (file in list.sortedWith(compareBy(AlphanumComparator()) { x -> x.name })) {
-			if (isRegularFile(file)) {
-				if (file.isImage()) {
-					return@runCatchingCancellable uri.child(file, resolve = true)
-				}
-				if (recursive && file.isZip()) {
-					openZip(file).use { zipFs ->
-						zipFs.findFirstImageUri(Path.DIRECTORY_SEPARATOR.toPath())?.let { subUri ->
-							val subPath = subUri.path.orEmpty().removePrefix(uri.path.orEmpty())
-								.replace(REGEX_PARENT_PATH_PREFIX, "")
-							return@runCatchingCancellable uri.child(file, resolve = true)
-								.child(subPath.toPath(), resolve = false)
-						}
-					}
-				}
-			} else if (recursive && isDirectory(file)) {
-				findFirstImageUri(file, true)?.let {
-					return@runCatchingCancellable it
-				}
-			}
-		}
-		if (recursive) {
-			null
-		} else {
-			findFirstImageUri(rootPath, recursive = true)
+	private fun FileSystem.findFirstImage(rootPath: Path): LocalAddress? = runCatchingCancellable {
+		val path = findFirstImage(rootPath, recursive = false)
+		path?.drop(1)?.fold(address.child(path.first(), resolve = true)) { archive, entry ->
+			archive.child(entry, resolve = false)
 		}
 	}.onFailure { e ->
 		e.printStackTraceDebug()
 	}.getOrNull()
+
+	/** @return the image, after the archives it is in */
+	private fun FileSystem.findFirstImage(rootPath: Path, recursive: Boolean): List<Path>? {
+		for (file in list(rootPath).sortedWith(compareBy(AlphanumComparator()) { x -> x.name })) {
+			if (isRegularFile(file)) {
+				if (file.isImage()) {
+					return listOf(file)
+				}
+				if (recursive && file.isZip()) {
+					openZip(file).use { zip -> zip.findFirstImage(ZIP_ROOT.toPath(), recursive = false) }
+						?.let { return listOf(file) + it }
+				}
+			} else if (recursive && isDirectory(file)) {
+				findFirstImage(file, recursive = true)?.let { return it }
+			}
+		}
+		return if (recursive) null else findFirstImage(rootPath, recursive = true)
+	}
 
 	private fun Path.userFriendlyName(): String = name.substringBeforeLast('.')
 		.replace('_', ' ')
@@ -245,8 +228,6 @@ class LocalMangaParser(private val uri: Uri) {
 	}
 
 	companion object {
-
-		private val REGEX_PARENT_PATH_PREFIX = Regex("^(/\\.\\.)+")
 
 		@Blocking
 		fun getOrNull(file: File): LocalMangaParser? = if ((file.isDirectory || file.isZipArchive) && file.canRead()) {
@@ -272,53 +253,26 @@ class LocalMangaParser(private val uri: Uri) {
 
 		private fun Path.isZip(): Boolean = hasZipExtension(name)
 
-		private fun Uri.resolve(): Uri = if (isFileUri()) {
-			val file = toFile()
-			if (file.isZipArchive) {
-				this
-			} else if (file.isDirectory) {
-				file.resolve(fragment.orEmpty()).toUri()
-			} else {
-				this
-			}
+		private fun LocalAddress.resolve(): LocalAddress = if (isFile && file.isDirectory) {
+			LocalAddress(file.resolve(fragment.orEmpty()))
 		} else {
 			this
 		}
 
-		private fun Uri.fileFromPath(): File = File(requireNotNull(path) { "Uri path is null: $this" })
-
 		@Blocking
-		private fun Uri.resolveFsAndPath(): FsAndPath {
+		private fun LocalAddress.resolveFsAndPath(): FsAndPath {
 			val resolved = resolve()
 			return when {
-				resolved.isZipUri() -> FsAndPath(
-					FileSystem.SYSTEM.openZip(resolved.schemeSpecificPart.toPath()),
-					resolved.fragment.orEmpty().toRootedPath(),
+				resolved.isZip || resolved.isFile && resolved.file.isZipArchive -> FsAndPath(
+					FileSystem.SYSTEM.openZip(resolved.file.toOkioPath()),
+					(ZIP_ROOT + resolved.fragment.orEmpty().removePrefix(ZIP_ROOT)).toPath(),
 					isCloseable = true,
 				)
 
-				isFileUri() -> {
-					val file = toFile()
-					if (file.isZipArchive) {
-						FsAndPath(
-							FileSystem.SYSTEM.openZip(schemeSpecificPart.toPath()),
-							fragment.orEmpty().toRootedPath(),
-							isCloseable = true,
-						)
-					} else {
-						FsAndPath(FileSystem.SYSTEM, file.toOkioPath(), isCloseable = false)
-					}
-				}
-
+				resolved.isFile -> FsAndPath(FileSystem.SYSTEM, resolved.file.toOkioPath(), isCloseable = false)
 				else -> throw IllegalArgumentException("Unsupported uri $resolved")
 			}
 		}
-
-		private fun String.toRootedPath(): Path = if (startsWith(Path.DIRECTORY_SEPARATOR)) {
-			this
-		} else {
-			Path.DIRECTORY_SEPARATOR + this
-		}.toPath()
 
 		private fun String.fileNameToTitle() = substringBeforeLast('.')
 			.replace('_', ' ')

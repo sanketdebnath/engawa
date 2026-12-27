@@ -1,7 +1,5 @@
 package io.github.sanketdebnath.engawa.local.data.output
 
-import androidx.core.net.toFile
-import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
@@ -16,6 +14,7 @@ import io.github.sanketdebnath.engawa.core.util.ext.toFileNameSafe
 import io.github.sanketdebnath.engawa.core.zip.ZipOutput
 import io.github.sanketdebnath.engawa.local.data.MangaIndex
 import io.github.sanketdebnath.engawa.local.data.input.LocalMangaParser
+import io.github.sanketdebnath.engawa.local.data.localFileOf
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
@@ -111,7 +110,7 @@ class LocalMangaDirOutput(
 			}
 			val chapterFile = index.getChapterFileName(chapter.value.id)?.let {
 				File(rootFile, it)
-			} ?: chapter.value.url.toUri().toFile()
+			} ?: localFileOf(chapter.value.url)
 			chapterFile.deleteAwait()
 			index.removeChapter(chapter.value.id)
 		}

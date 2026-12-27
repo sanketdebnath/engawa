@@ -1,15 +1,16 @@
 package io.github.sanketdebnath.engawa.local.data.input
 
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.sanketdebnath.engawa.core.model.TestMangaSource
 import io.github.sanketdebnath.engawa.core.prefs.DownloadFormat
 import io.github.sanketdebnath.engawa.core.util.ext.MimeType
+import io.github.sanketdebnath.engawa.local.data.LocalAddress
+import io.github.sanketdebnath.engawa.local.data.localFileOf
 import io.github.sanketdebnath.engawa.local.data.output.LocalMangaOutput
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import java.io.File
@@ -19,19 +20,31 @@ import java.util.zip.ZipOutputStream
 /** History and bookmarks refer to local pages by these addresses, or by numbers made from them. */
 class LocalAddressesTest {
 
-	private val root = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "addresses")
+	@get:Rule
+	val folder = TemporaryFolder()
 
-	@Before
-	fun setUp() {
-		root.deleteRecursively()
-		root.mkdirs()
+	private val root: File
+		get() = folder.root
+
+	@Test
+	fun unusualNames() = runTest {
+		val names = listOf("100% #1.png", "a%20b.png", "what?.png".takeIf { File.separatorChar == '/' }).filterNotNull()
+		val manga = File(root, "50% [#2]").apply { names.forEach { page(it) } }
+		val parser = LocalMangaParser(manga)
+		val pages = parser.getPages(parser.getManga(withDetails = true).manga.chapters!!.single())
+		assertEquals(names.toSet(), pages.mapTo(HashSet()) { localFileOf(it.url).readText() })
 	}
 
-	@After
-	fun tearDown() {
-		root.deleteRecursively()
+	@Test
+	fun addressesOfOlderVersions() = runTest {
+		archive("a b.cbz", "1.png")
+		val path = LocalAddress(root).toString().removePrefix("file://")
+		for (address in listOf("cbz:$path/a b.cbz", "zip://$path/a b.cbz", "file+zip://$path/a%20b.cbz", "file://$path/a b.cbz")) {
+			assertEquals("a b", LocalMangaParser(address).getManga(withDetails = false).manga.title.lowercase())
+		}
 	}
 
+	/** The expected text comes from Android's own Uri, which wrote these addresses before. */
 	@Test
 	fun addresses() = runTest {
 		File(root, "Plain & folder").apply {
@@ -71,7 +84,7 @@ class LocalAddressesTest {
 		}
 	}
 
-	private fun String.short() = replace(root.absolutePath, "ROOT")
+	private fun String.short() = replace(LocalAddress(root).toString().removePrefix("file://"), "ROOT")
 
 	private fun File.page(name: String) = File(this, name).run {
 		parentFile?.mkdirs()

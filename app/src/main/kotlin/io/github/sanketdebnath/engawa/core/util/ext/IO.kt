@@ -11,9 +11,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
 import okio.BufferedSink
 import okio.BufferedSource
-import okio.FileSystem
-import okio.IOException
-import okio.Path
 import okio.Source
 import okio.source
 import io.github.sanketdebnath.engawa.core.util.CancellableSource
@@ -48,18 +45,6 @@ fun InputStream.toByteBuffer(): ByteBuffer {
 	copyTo(outStream)
 	val bytes = outStream.toByteArray()
 	return ByteBuffer.allocateDirect(bytes.size).put(bytes).position(0) as ByteBuffer
-}
-
-fun FileSystem.isDirectory(path: Path) = try {
-	metadataOrNull(path)?.isDirectory == true
-} catch (_: IOException) {
-	false
-}
-
-fun FileSystem.isRegularFile(path: Path) = try {
-	metadataOrNull(path)?.isRegularFile == true
-} catch (_: IOException) {
-	false
 }
 
 @CheckResult

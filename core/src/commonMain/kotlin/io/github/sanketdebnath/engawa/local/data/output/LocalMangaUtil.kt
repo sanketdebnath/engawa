@@ -1,8 +1,7 @@
 package io.github.sanketdebnath.engawa.local.data.output
 
-import androidx.core.net.toFile
-import androidx.core.net.toUri
 import io.github.sanketdebnath.engawa.core.model.isLocal
+import io.github.sanketdebnath.engawa.local.data.localFileOf
 import org.koitharu.kotatsu.parsers.model.Manga
 
 class LocalMangaUtil(
@@ -14,7 +13,7 @@ class LocalMangaUtil(
 	}
 
 	suspend fun deleteChapters(ids: Set<Long>) {
-		val file = manga.url.toUri().toFile()
+		val file = localFileOf(manga.url)
 		if (file.isDirectory) {
 			LocalMangaDirOutput(file, manga).use { output ->
 				output.deleteChapters(ids)

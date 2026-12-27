@@ -8,7 +8,6 @@ import okio.buffer
 import org.jetbrains.annotations.Blocking
 import org.json.JSONArray
 import org.json.JSONObject
-import io.github.sanketdebnath.engawa.BuildConfig
 import io.github.sanketdebnath.engawa.core.model.MangaSource
 import io.github.sanketdebnath.engawa.core.model.isLocal
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
@@ -67,8 +66,6 @@ class MangaIndex(source: String?) {
 		if (!json.has(KEY_CHAPTERS)) {
 			json.put(KEY_CHAPTERS, JSONObject())
 		}
-		json.put(KEY_APP_ID, BuildConfig.APPLICATION_ID)
-		json.put(KEY_APP_VERSION, BuildConfig.VERSION_CODE)
 	}
 
 	fun getMangaInfo(): Manga? = if (json.length() == 0) null else runCatching {
@@ -138,30 +135,8 @@ class MangaIndex(source: String?) {
 			.getString(KEY_ENTRIES),
 	)
 
-	fun sortChaptersByName() {
-		val jo = json.getJSONObject(KEY_CHAPTERS)
-		val list = ArrayList<JSONObject>(jo.length())
-		jo.keys().forEach { id ->
-			val item = jo.getJSONObject(id)
-			item.put(KEY_ID, id)
-			list.add(item)
-		}
-		val comparator = io.github.sanketdebnath.engawa.core.util.AlphanumComparator()
-		list.sortWith(compareBy(comparator) { it.getString(KEY_NAME) })
-		val newJo = JSONObject()
-		list.forEachIndexed { i, obj ->
-			obj.put(KEY_NUMBER, i + 1)
-			val id = obj.remove(KEY_ID) as String
-			newJo.put(id, obj)
-		}
-		json.put(KEY_CHAPTERS, newJo)
-	}
-
 	fun clear() {
-		val keys = json.keys()
-		while (keys.hasNext()) {
-			json.remove(keys.next())
-		}
+		json.keys().asSequence().toList().forEach(json::remove)
 	}
 
 	fun setFrom(other: MangaIndex) {
@@ -173,7 +148,12 @@ class MangaIndex(source: String?) {
 
 	private fun getChapters(json: JSONObject, source: MangaSource): List<MangaChapter> {
 		val chapters = ArrayList<MangaChapter>(json.length())
-		for (k in json.keys()) {
+		// The desktop's JSONObject forgets the order of its keys, and many chapters have the same number.
+		// The entries are named after the position of the chapter.
+		val ids = json.keys().asSequence().sortedBy {
+			json.optJSONObject(it)?.optString(KEY_ENTRIES)?.substringAfter('_', missingDelimiterValue = "").orEmpty()
+		}
+		for (k in ids) {
 			val v = json.getJSONObject(k)
 			chapters.add(
 				MangaChapter(
@@ -192,11 +172,7 @@ class MangaIndex(source: String?) {
 		return chapters.sortedBy { it.number }
 	}
 
-	override fun toString(): String = if (BuildConfig.DEBUG) {
-		json.toString(4)
-	} else {
-		json.toString()
-	}
+	override fun toString(): String = json.toString()
 
 	companion object {
 
@@ -228,8 +204,6 @@ class MangaIndex(source: String?) {
 		private const val KEY_FILE = "file"
 		private const val KEY_COVER_ENTRY = "cover_entry"
 		private const val KEY_KEY = "key"
-		private const val KEY_APP_ID = "app_id"
-		private const val KEY_APP_VERSION = "app_version"
 
 		@Blocking
 		@WorkerThread
