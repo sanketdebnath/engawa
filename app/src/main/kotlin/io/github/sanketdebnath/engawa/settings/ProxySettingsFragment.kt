@@ -41,6 +41,7 @@ import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import io.github.sanketdebnath.engawa.core.util.ext.viewLifecycleScope
 import io.github.sanketdebnath.engawa.library.ui.PrivateTextInput
 import org.koitharu.kotatsu.parsers.util.await
+import io.github.sanketdebnath.engawa.settings.compose.KeepTogether
 import io.github.sanketdebnath.engawa.settings.compose.SettingsPageFragment
 import io.github.sanketdebnath.engawa.settings.compose.setting
 import io.github.sanketdebnath.engawa.settings.protect.FormField
@@ -129,6 +130,11 @@ class ProxySettingsFragment : SettingsPageFragment(R.string.proxy) {
 
 	@Composable
 	override fun ColumnScope.Page() {
+		KeepTogether { Fields() }
+	}
+
+	@Composable
+	private fun Fields() {
 		val type = settingOf(AppSettings.KEY_PROXY_TYPE) { proxyType }
 		val isEnabled = type != Proxy.Type.DIRECT
 

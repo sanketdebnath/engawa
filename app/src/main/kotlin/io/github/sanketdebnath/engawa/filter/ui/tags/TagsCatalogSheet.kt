@@ -32,6 +32,8 @@ class TagsCatalogSheet : ComposeSheet() {
 		},
 	)
 
+	override val isPageOnTablets = true
+
 	override fun onStart() {
 		super.onStart()
 		// It is a full page with a way back, and dragging it would fight with the list inside
@@ -46,6 +48,7 @@ class TagsCatalogSheet : ComposeSheet() {
 		var query by rememberSaveable { mutableStateOf("") }
 		LaunchedEffect(query) { viewModel.searchQuery.value = query }
 		TagsCatalogScreen(
+			isFullWindow = isFullWindow,
 			catalog = catalog,
 			covers = viewModel.covers.collectAsStateWithLifecycle().value,
 			selection = snapshot.listFilter,

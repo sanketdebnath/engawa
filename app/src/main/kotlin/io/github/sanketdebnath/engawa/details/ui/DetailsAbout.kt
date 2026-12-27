@@ -180,7 +180,7 @@ fun DetailsShortcuts(state: DetailsState, listener: DetailsListener) {
 
 /** "MAL, 42 of 61", or without a total when the tracker is ahead of the chapters known here. */
 @Composable
-private fun trackingText(info: ScrobblingInfo, totalChapters: Int): String {
+internal fun trackingText(info: ScrobblingInfo, totalChapters: Int): String {
 	val name = stringResource(
 		if (info.scrobbler == ScrobblerService.MAL) R.string.details_tracker_mal else info.scrobbler.titleResId,
 	)
@@ -192,7 +192,7 @@ private fun trackingText(info: ScrobblingInfo, totalChapters: Int): String {
 }
 
 @Composable
-private fun Shortcut(icon: Int, title: String, corners: Corners, modifier: Modifier, onClick: () -> Unit) {
+internal fun Shortcut(icon: Int, title: String, corners: Corners, modifier: Modifier, onClick: () -> Unit) {
 	PressableSurface(
 		onClick = onClick,
 		corners = corners,
@@ -218,13 +218,18 @@ private fun Shortcut(icon: Int, title: String, corners: Corners, modifier: Modif
 	}
 }
 
-/** Two lines of the description. Opened up, it also shows the facts and genres. */
+/**
+ * Two lines of the description. Opened up, it also shows the facts and genres.
+ *
+ * @param hasTags false where the genres are already shown above it
+ */
 @Composable
 fun DetailsDescription(
 	state: DetailsState,
 	isExpanded: Boolean,
 	onExpandedChange: (Boolean) -> Unit,
 	listener: DetailsListener,
+	hasTags: Boolean = true,
 ) {
 	val description = state.details.description
 	val text = remember(description, listener) { description?.withSafeLinks(listener::onLinkClick) }
@@ -265,7 +270,7 @@ fun DetailsDescription(
 		if (isExpanded) {
 			SelectionContainer { Facts(state) }
 			FactLinks(state, listener)
-			if (state.tags.isNotEmpty()) {
+			if (hasTags && state.tags.isNotEmpty()) {
 				TagChips(state.tags, listener::onTagClick)
 			}
 		}

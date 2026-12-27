@@ -30,6 +30,9 @@
 	<string name="details_forget">Forget progress</string>
 	<string name="details_same_title">Search this title</string>
 	<string name="details_cover_of">Cover of %1$s</string>
+	<string name="details_kept_in">Kept in</string>
+	<string name="details_related">Related</string>
+	<string name="details_select_pages">Select pages</string>
 	<plurals name="details_to_read">
 		<item quantity="one">%1$d chapter to read</item>
 		<item quantity="other">%1$d chapters to read</item>

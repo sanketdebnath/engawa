@@ -25,7 +25,6 @@ import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -419,14 +418,7 @@ class ChaptersPagesSheet : ComposeSheet() {
 			return
 		}
 		arePagesRequested = true
-		combine(viewModel.mangaDetails, viewModel.readingState, viewModel.selectedBranch) { details, state, branch ->
-			if (details != null && (details.isLoaded || details.chapters.isNotEmpty())) {
-				PagesViewModel.State(details.filterChapters(branch), state, branch)
-			} else {
-				null
-			}
-		}.flowOn(Dispatchers.Default)
-			.observe(this, pagesViewModel::updateState)
+		viewModel.pagesState.observe(this, pagesViewModel::updateState)
 	}
 
 	private fun openChapter(item: ChapterListItem) {

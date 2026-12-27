@@ -33,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -49,6 +50,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.SegmentedRow
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import io.github.sanketdebnath.engawa.library.ui.OutlinedDeck
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.settings.sources.catalog.ConfirmDialog
 import io.github.sanketdebnath.engawa.settings.sources.catalog.SourceScreen
@@ -97,7 +99,7 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 		val records = state.data?.records.orEmpty()
 		val days = state.data?.days.orEmpty()
 		val total = records.sumOf { it.duration }
-		val charts: LazyListScope.(Alignment) -> Unit = { alignment ->
+		val mosaic: LazyListScope.(Alignment) -> Unit = { alignment ->
 			if (records.isNotEmpty()) {
 				item("mosaic") {
 					Box(Modifier.fillMaxWidth(), contentAlignment = alignment) {
@@ -111,6 +113,8 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 					}
 				}
 			}
+		}
+		val week: LazyListScope.(Alignment) -> Unit = { alignment ->
 			if (days.any { it > 0L }) {
 				item("week") { WeekCard(days, alignment) }
 			}
@@ -121,20 +125,29 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 		}
 		BoxWithConstraints {
 			val isWide = maxWidth >= 600.dp && maxWidth > maxHeight
+			// A tablet is high enough for the time and its chart, so the covers stand above their list
+			val isTablet = LocalConfiguration.current.let { hasRoomForPane(it.screenWidthDp, it.screenHeightDp) }
 			if (isWide && records.isNotEmpty()) {
 				Row {
 					LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = padding) {
 						header(state, total, listener)
-						charts(Alignment.CenterStart)
+						if (!isTablet) {
+							mosaic(Alignment.CenterStart)
+						}
+						week(Alignment.CenterStart)
 					}
 					LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = padding) {
+						if (isTablet) {
+							mosaic(Alignment.CenterStart)
+						}
 						records(records, listener)
 					}
 				}
 			} else {
 				LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
 					header(state, total, listener)
-					charts(Alignment.Center)
+					mosaic(Alignment.Center)
+					week(Alignment.Center)
 					records(records, listener)
 					if (records.isEmpty()) {
 						item("empty") { Empty(state, listener) }

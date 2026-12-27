@@ -88,7 +88,10 @@ fun List<ChapterSheetRow>.toLines(columns: Int): List<List<ChapterSheetRow>> {
 /** How many grid cells fit on a line of this width. */
 fun gridColumns(width: Dp): Int = ((width + CellGap) / (MinCellWidth + CellGap)).toInt().coerceAtLeast(1)
 
-/** @param lines the shown chapters and their volume headers, up to [columns] chapters on a line */
+/**
+ * @param lines the shown chapters and their volume headers, up to [columns] chapters on a line
+ * @param isTablet the pages and bookmarks have tabs of their own, so nothing here has to lead to them
+ */
 fun LazyListScope.chapterItems(
 	state: DetailsState,
 	groups: ChapterGroups,
@@ -96,6 +99,7 @@ fun LazyListScope.chapterItems(
 	columns: Int,
 	view: ChaptersView,
 	onViewChange: (ChaptersView) -> Unit,
+	isTablet: Boolean,
 	listener: DetailsListener,
 ) {
 	val isSearching = !view.query.isNullOrBlank()
@@ -105,7 +109,7 @@ fun LazyListScope.chapterItems(
 	}
 	item(key = "chapters_header", contentType = "chapters_header") {
 		if (view.query == null) {
-			ChaptersHeader(state, groups.unread.size, { onViewChange(view.copy(query = "")) }, listener)
+			ChaptersHeader(state, groups.unread.size, { onViewChange(view.copy(query = "")) }, isTablet, listener)
 		} else {
 			ChapterSearch(view.query, { onViewChange(view.copy(query = it)) }, closeSearch)
 		}
@@ -133,6 +137,7 @@ fun LazyListScope.chapterItems(
 					onClick = { listener.onChapterClick(first.item) },
 					onLongClick = { onLongClick(first.item) },
 					modifier = Modifier.padding(bottom = 3.dp),
+					isWide = isTablet,
 				)
 			}
 		}
@@ -173,6 +178,7 @@ private fun ChaptersHeader(
 	state: DetailsState,
 	unreadCount: Int,
 	onSearchClick: () -> Unit,
+	isTablet: Boolean,
 	listener: DetailsListener,
 ) {
 	var isMenuOpen by remember { mutableStateOf(false) }
@@ -194,11 +200,13 @@ private fun ChaptersHeader(
 			style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
 		)
 		HeaderButton(R.drawable.ic_search, stringResource(R.string.details_find_chapter), onClick = onSearchClick)
-		HeaderButton(
-			icon = R.drawable.ic_images,
-			label = stringResource(R.string.details_pages_and_bookmarks),
-			onClick = listener::onPagesClick,
-		)
+		if (!isTablet) {
+			HeaderButton(
+				icon = R.drawable.ic_images,
+				label = stringResource(R.string.details_pages_and_bookmarks),
+				onClick = listener::onPagesClick,
+			)
+		}
 		Box {
 			HeaderButton(
 				icon = R.drawable.ic_tune,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -22,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,7 @@ import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.list.ui.model.ListHeader
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
@@ -197,11 +200,38 @@ private fun DownloadsList(
 	actions: DownloadActions,
 	contentPadding: PaddingValues,
 ) {
-	val context = LocalContext.current
-	LazyColumn(
-		modifier = Modifier
+	val window = LocalConfiguration.current
+	val (now, others) = remember(items) { items.partition { it is DownloadItemModel && it.group.isAlone } }
+	Row(
+		Modifier
 			.fillMaxSize()
 			.glassSource(),
+	) {
+		// What runs or needs an answer stays in sight beside the longer lists
+		if (now.isNotEmpty() && others.isNotEmpty() && hasRoomForPane(window.screenWidthDp, window.screenHeightDp)) {
+			DownloadsColumn(now, selection, actions, contentPadding, Modifier.weight(1f))
+			DownloadsColumn(others, selection, actions, contentPadding, Modifier.weight(1f))
+		} else {
+			DownloadsColumn(items, selection, actions, contentPadding, Modifier.weight(1f))
+		}
+	}
+}
+
+/** A running or stopped download has a card of its own, the others are joined with their neighbors. */
+private val DownloadGroup.isAlone: Boolean
+	get() = this == DownloadGroup.ACTIVE || this == DownloadGroup.STOPPED
+
+@Composable
+private fun DownloadsColumn(
+	items: List<ListModel>,
+	selection: List<Long>,
+	actions: DownloadActions,
+	contentPadding: PaddingValues,
+	modifier: Modifier,
+) {
+	val context = LocalContext.current
+	LazyColumn(
+		modifier = modifier.fillMaxHeight(),
 		contentPadding = contentPadding,
 		verticalArrangement = Arrangement.spacedBy(3.dp),
 	) {
@@ -219,8 +249,7 @@ private fun DownloadsList(
 			when (item) {
 				is DownloadItemModel -> {
 					val group = item.group
-					// A running or stopped download stands alone, the others are joined with their neighbors
-					val isAlone = group == DownloadGroup.ACTIVE || group == DownloadGroup.STOPPED
+					val isAlone = group.isAlone
 					val isFirst = isAlone || (items.getOrNull(index - 1) as? DownloadItemModel)?.group != group
 					val isLast = isAlone || (items.getOrNull(index + 1) as? DownloadItemModel)?.group != group
 					DownloadCard(

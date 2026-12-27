@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -45,6 +46,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.explore.data.SourcesSortOrder
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import io.github.sanketdebnath.engawa.settings.sources.model.SourceConfigItem
 import io.github.sanketdebnath.engawa.settings.sources.model.SourcesManageState
@@ -118,8 +120,9 @@ private fun SourcesGrid(
 		}
 	}
 	val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+	val isTablet = LocalConfiguration.current.let { hasRoomForPane(it.screenWidthDp, it.screenHeightDp) }
 	LazyVerticalGrid(
-		columns = GridCells.Adaptive(150.dp),
+		columns = GridCells.Adaptive(if (isTablet) 240.dp else 150.dp),
 		modifier = Modifier
 			.fillMaxSize()
 			.padding(horizontal = 16.dp)

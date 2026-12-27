@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="appearance_like_phone">Like the tablet</string>
+	<string name="discord_sign_in_intro">You sign in on Discord\'s own page. Your key stays on this tablet and is left out of backups.</string>
+	<string name="reader_two_pages_hint">When the tablet is on its side</string>
+	<string name="settings_lock_off_text">Anyone who opens this tablet can open Engawa.</string>
+	<string name="size_on_this_phone">%1$s on this tablet</string>
+</resources>

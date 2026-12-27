@@ -155,11 +155,12 @@ Roboto Flex is the only family. Titles use its width axis at 108 to 118. Body te
 - Phone design size is 390 by 844. The Deck card is 274 by 392, centred, with a 12 gap, so the next card shows at the edge.
 - From the top: screen title, card, name and progress, action button, small covers, navigation bar.
 - Lists switch between Deck and a three-column grid. Sources use two columns.
-- Tablets use a navigation rail, with the Deck beside a details pane. Without a manga to show there is no pane.
+- Tablets use a navigation rail, with the Deck beside a details pane. In Explore the pane shows what the back of the source card tells. Without a manga or source to show there is no pane.
 - Where the window is too low for the full rail, such as on a phone on its side, the rail is compact and names only the open section.
-- On a wide window, pages with two kinds of content (details, statistics, search results, settings) put them side by side. An upright or split window gets one column.
+- On a wide window, pages with two kinds of content (details, statistics, search results, settings) put them side by side. An upright or split window gets one column. The groups of a settings page fill two columns of about the same height once the page is 680 wide, also on an upright tablet.
 - Buttons that stand alone are at most `MaxActionsWidth` wide and centred. Buttons in a list are as wide as its cards.
-- On a wide window sheets come from the side, over the full height, with a close button. On phones and upright tablets they come from below.
+- On a tablet on its side, sheets are cards at the right with a margin of 20, a close button, and their button at the bottom. Welcome and the genres fill the window instead. On phones and upright tablets sheets come from below.
+- On a wide window, empty pages and errors have their text beside the card.
 - Where the blurred cover ends beside a rail or pane, it fades out. In dark mode it is dimmed.
 - In settings, the tile of the open page is lighter, and a page beside the overview has no back arrow of its own.
 - The action button stays in the same place on every Deck.

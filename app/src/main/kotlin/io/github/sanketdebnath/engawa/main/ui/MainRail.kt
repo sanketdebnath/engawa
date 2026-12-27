@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.prefs.NavItem
+import io.github.sanketdebnath.engawa.core.ui.compose.keepWordsWhole
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 
 /** A section with its name and the gap below it. */
@@ -135,6 +136,7 @@ private fun RailItem(item: NavItem, isSelected: Boolean, count: Int, hasLabel: B
 			Text(
 				text = title,
 				modifier = Modifier.fillMaxWidth(),
+				autoSize = keepWordsWhole(MaterialTheme.typography.labelSmall),
 				style = MaterialTheme.typography.labelSmall,
 				textAlign = TextAlign.Center,
 				maxLines = 2,

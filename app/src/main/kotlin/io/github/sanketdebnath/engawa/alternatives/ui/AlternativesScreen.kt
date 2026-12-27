@@ -1,6 +1,7 @@
 package io.github.sanketdebnath.engawa.alternatives.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,9 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -28,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,8 +42,11 @@ import io.github.sanketdebnath.engawa.core.ui.compose.MaxActionsWidth
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.library.ui.Cover
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.settings.sources.catalog.SourceScreen
+
+private val CardWidth = 360.dp
 
 interface AlternativesListener {
 
@@ -66,12 +73,19 @@ fun AlternativesScreen(manga: Manga, state: AlternativesState, listener: Alterna
 			return@SourceScreen
 		}
 		val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-		LazyColumn(
+		val window = LocalConfiguration.current
+		LazyVerticalGrid(
+			columns = if (hasRoomForPane(window.screenWidthDp, window.screenHeightDp)) {
+				GridCells.Adaptive(CardWidth)
+			} else {
+				GridCells.Fixed(1)
+			},
 			modifier = Modifier.fillMaxSize(),
 			contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 24.dp),
+			horizontalArrangement = Arrangement.spacedBy(12.dp),
 			verticalArrangement = Arrangement.spacedBy(22.dp),
 		) {
-			item(key = "manga") {
+			item(key = "manga", span = { GridItemSpan(maxLineSpan) }) {
 				MovedManga(manga, state.current?.mangaModel?.title ?: manga.title, state.current?.mangaModel?.coverUrl)
 			}
 			state.current?.let { current ->
@@ -110,9 +124,9 @@ private fun AlternativesState.longest(): Int =
 	maxOf(current?.chaptersCount ?: 0, results.maxOfOrNull { it.chaptersCount } ?: 0)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun LazyListScope.footer(state: AlternativesState, listener: AlternativesListener) {
+private fun LazyGridScope.footer(state: AlternativesState, listener: AlternativesListener) {
 	if (state.isLoading) {
-		item(key = "loading") {
+		item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
 			Column(
 				modifier = Modifier
 					.fillMaxWidth()
@@ -148,7 +162,7 @@ private fun LazyListScope.footer(state: AlternativesState, listener: Alternative
 		return
 	}
 	if (state.results.isEmpty()) {
-		item(key = "empty") {
+		item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
 			Column(
 				modifier = Modifier
 					.fillMaxWidth()
@@ -165,24 +179,28 @@ private fun LazyListScope.footer(state: AlternativesState, listener: Alternative
 				)
 			}
 		}
-		item(key = "retry") {
-			TonalButton(
-				title = stringResource(R.string.try_again),
-				onClick = listener::onRetry,
-				modifier = Modifier.fillMaxWidth(),
-				icon = R.drawable.ic_retry,
-			)
+		item(key = "retry", span = { GridItemSpan(maxLineSpan) }) {
+			LineButton(stringResource(R.string.try_again), R.drawable.ic_retry, listener::onRetry)
 		}
 	}
 	if (state.canSearchMore) {
-		item(key = "more") {
-			TonalButton(
-				title = stringResource(R.string.move_search_more),
-				onClick = listener::onSearchMore,
-				modifier = Modifier.fillMaxWidth(),
-				icon = R.drawable.ic_search,
-			)
+		item(key = "more", span = { GridItemSpan(maxLineSpan) }) {
+			LineButton(stringResource(R.string.move_search_more), R.drawable.ic_search, listener::onSearchMore)
 		}
+	}
+}
+
+@Composable
+private fun LineButton(title: String, icon: Int, onClick: () -> Unit) {
+	Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+		TonalButton(
+			title = title,
+			onClick = onClick,
+			modifier = Modifier
+				.widthIn(max = MaxActionsWidth)
+				.fillMaxWidth(),
+			icon = icon,
+		)
 	}
 }
 

@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ import io.github.sanketdebnath.engawa.favourites.ui.categories.adapter.CategoryL
 import io.github.sanketdebnath.engawa.library.ui.EmptyDeck
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
@@ -166,8 +168,9 @@ private fun CategoriesGrid(
 		moved != null
 	}
 	val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+	val isTablet = LocalConfiguration.current.let { hasRoomForPane(it.screenWidthDp, it.screenHeightDp) }
 	LazyVerticalGrid(
-		columns = GridCells.Adaptive(150.dp),
+		columns = GridCells.Adaptive(if (isTablet) 260.dp else 150.dp),
 		state = gridState,
 		// The reorder state needs a grid without side content padding
 		modifier = Modifier

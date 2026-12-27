@@ -29,7 +29,6 @@ import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PrimaryButton
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
-import io.github.sanketdebnath.engawa.core.ui.compose.SheetScaffold
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayName
 import io.github.sanketdebnath.engawa.filter.ui.model.FilterProperty
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
@@ -41,6 +40,7 @@ private const val FIRST_LANGUAGES = 8
 
 @Composable
 fun WelcomeContent(
+	isFullWindow: Boolean,
 	locales: FilterProperty<Locale>,
 	types: FilterProperty<ContentType>,
 	onLocaleClick: (Locale) -> Unit,
@@ -50,8 +50,8 @@ fun WelcomeContent(
 	onFoldersClick: () -> Unit,
 	onStartClick: () -> Unit,
 ) {
-	SheetScaffold(
-		title = null,
+	WelcomeFrame(
+		isFullWindow = isFullWindow,
 		footer = {
 			PrimaryButton(stringResource(R.string.deck_start_reading), onStartClick, Modifier.fillMaxWidth())
 		},

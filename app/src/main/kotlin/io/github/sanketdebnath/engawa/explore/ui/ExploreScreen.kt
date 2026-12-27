@@ -32,7 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,6 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckActionRow
@@ -65,7 +69,12 @@ import io.github.sanketdebnath.engawa.library.ui.HeaderListener
 import io.github.sanketdebnath.engawa.library.ui.LibraryHeader
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.library.ui.PaneMargin
 import io.github.sanketdebnath.engawa.library.ui.SelectionHeader
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
+import io.github.sanketdebnath.engawa.library.ui.paneWidthDp
+
+private const val ACCOUNT_DELAY_MS = 1000L
 
 interface ExploreListener : HeaderListener, SourceCardListener, ExplorePromoListener {
 
@@ -89,7 +98,7 @@ fun ExploreScreen(
 	promo: ExplorePromo?,
 	menu: List<LibraryMenuItem>,
 	isGrid: Boolean,
-	accountOf: @Composable (SourceCard) -> SourceAccount?,
+	accountOf: @Composable (card: SourceCard, isAsked: Boolean) -> SourceAccount?,
 	scrollToStart: Flow<Unit>,
 	listener: ExploreListener,
 	isBusy: Boolean = false,
@@ -115,7 +124,10 @@ fun ExploreScreen(
 			}
 		}
 	}
-	BackHandler(enabled = isTurned && !showsGrid) { isTurned = false }
+	val window = LocalConfiguration.current
+	val hasPane = !showsGrid && sources.isNotEmpty() && hasRoomForPane(window.screenWidthDp, window.screenHeightDp)
+	val paneWidth = paneWidthDp(window.screenWidthDp)
+	BackHandler(enabled = isTurned && !showsGrid && !hasPane) { isTurned = false }
 	BackHandler(enabled = isSelecting) { selection = emptyList() }
 	val toggle = { key: String ->
 		selection = if (key in selection) selection - key else selection + key
@@ -125,7 +137,7 @@ fun ExploreScreen(
 	val direction = LocalLayoutDirection.current
 	val sidePadding = PaddingValues(
 		start = insets.calculateStartPadding(direction),
-		end = insets.calculateEndPadding(direction),
+		end = insets.calculateEndPadding(direction) + if (hasPane) paneWidth.dp + PaneMargin else 0.dp,
 	)
 	Surface(
 		Modifier
@@ -216,7 +228,9 @@ fun ExploreScreen(
 						key = { it.key },
 						pagerState = pagerState,
 						caption = { SourceCaption(it) },
-						actions = { SourceActions(it, isTurned, { isTurned = !isTurned }, listener) },
+						actions = {
+							SourceActions(it, isTurned, { isTurned = !isTurned }.takeUnless { hasPane }, listener)
+						},
 						thumbnail = { item, isCurrent, onClick -> SourceThumbnail(item, isCurrent, onClick) },
 					) { item ->
 						when (item) {
@@ -227,19 +241,26 @@ fun ExploreScreen(
 							)
 
 							is SourceDeckItem.Source -> {
-								val isBackShown = isTurned && isSettled
+								val isBackShown = isTurned && isSettled && !hasPane
 								// Reading the account state asks the site, so only the turned card does it
-								val account = if (isBackShown) accountOf(item.card) else null
+								val account = if (isBackShown) accountOf(item.card, true) else null
 								FlipCard(
 									isTurned = isBackShown,
 									front = {
 										SourceFront(
 											item = item,
-											label = stringResource(
-												if (isCurrent) R.string.deck_turn_over else R.string.deck_show_title,
-												item.title(),
-											),
-											onClick = { if (isCurrent) isTurned = true else show() },
+											label = when {
+												!isCurrent -> stringResource(R.string.deck_show_title, item.title())
+												hasPane -> item.mainActionLabel()
+												else -> stringResource(R.string.deck_turn_over, item.title())
+											},
+											onClick = {
+												when {
+													!isCurrent -> show()
+													hasPane -> listener.onMainAction(item.card)
+													else -> isTurned = true
+												}
+											},
 											onLongClick = {
 												// Selecting switches to the grid, which has to open where the card was
 												val index = sources.indexOfFirst { it.key == item.key }
@@ -255,6 +276,19 @@ fun ExploreScreen(
 						}
 					}
 				}
+			}
+		}
+		sources.getOrNull(pagerState.settledPage)?.takeIf { hasPane }?.let { item ->
+			val account = key(item.key) {
+				// Reading the account state asks the site, which a card that is only passed must not do
+				val isStaying by produceState(false) {
+					delay(ACCOUNT_DELAY_MS)
+					value = true
+				}
+				if (isStaying && item is SourceDeckItem.Source) accountOf(item.card, false) else null
+			}
+			Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+				SourcePane(item, paneWidth, account, listener)
 			}
 		}
 		if (isBusy) {
@@ -408,10 +442,23 @@ private fun SourceCaption(item: SourceDeckItem) {
 }
 
 @Composable
+private fun SourceDeckItem.Source.mainActionLabel(): String = when {
+	card.isBroken -> stringResource(R.string.source_move_manga)
+	card.needsCheck -> stringResource(R.string.source_do_check)
+	else -> stringResource(R.string.source_browse, title())
+}
+
+private fun ExploreListener.onMainAction(card: SourceCard) = when {
+	card.isBroken -> onMoveClick(card)
+	card.needsCheck -> onCheckClick(card)
+	else -> onOpenSource(card)
+}
+
+@Composable
 private fun SourceActions(
 	item: SourceDeckItem,
 	isTurned: Boolean,
-	onTurn: () -> Unit,
+	onTurn: (() -> Unit)?,
 	listener: ExploreListener,
 ) {
 	when (item) {
@@ -421,18 +468,8 @@ private fun SourceActions(
 		)
 
 		is SourceDeckItem.Source -> DeckActionRow(
-			label = when {
-				item.card.isBroken -> stringResource(R.string.source_move_manga)
-				item.card.needsCheck -> stringResource(R.string.source_do_check)
-				else -> stringResource(R.string.source_browse, item.title())
-			},
-			onClick = {
-				when {
-					item.card.isBroken -> listener.onMoveClick(item.card)
-					item.card.needsCheck -> listener.onCheckClick(item.card)
-					else -> listener.onOpenSource(item.card)
-				}
-			},
+			label = item.mainActionLabel(),
+			onClick = { listener.onMainAction(item.card) },
 			turnIcon = if (isTurned) R.drawable.ic_images else R.drawable.ic_info_outline,
 			turnLabel = stringResource(if (isTurned) R.string.source_show_front else R.string.source_about),
 			onTurn = onTurn,

@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -28,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -66,11 +69,15 @@ import org.koitharu.kotatsu.parsers.model.MangaSource
 
 private const val SILENT_ALPHA = 0.65f
 private const val PEEK_SCALE = 0.92f
+private const val NEXT_CARD_TILT = 7f
 private val PeekGap = 12.dp
 private val GrayFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /** Below this height the text and buttons need all the room there is. */
 private val MinHeightWithCard = 420.dp
+
+/** From this width on, the text stands beside the card. */
+private val MinWidthBeside = 760.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -275,12 +282,29 @@ internal fun OutlinedDeck(
 	modifier: Modifier,
 	secondaryAction: String? = null,
 	onSecondaryAction: () -> Unit = {},
-) = DeckMessage(title, text, action, onAction, secondaryAction, onSecondaryAction, modifier) {
+) = DeckMessage(title, text, action, onAction, secondaryAction, onSecondaryAction, modifier) { isBeside ->
 	val outline = MaterialTheme.colorScheme.secondaryContainer
+	val next = outline.copy(alpha = 0.5f)
+	if (isBeside) {
+		// The next card would lie under the text, so it leans out from behind this one
+		Box(
+			Modifier
+				.fillMaxSize()
+				.offset(x = 48.dp)
+				.rotate(NEXT_CARD_TILT)
+				.border(3.dp, next, DeckCardShape),
+		)
+	}
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.peekingCard(outline.copy(alpha = 0.5f), Stroke(with(LocalDensity.current) { 3.dp.toPx() }))
+			.then(
+				if (isBeside) {
+					Modifier.background(MaterialTheme.colorScheme.surface, DeckCardShape)
+				} else {
+					Modifier.peekingCard(next, Stroke(with(LocalDensity.current) { 3.dp.toPx() }))
+				},
+			)
 			.border(3.dp, outline, DeckCardShape),
 		contentAlignment = Alignment.Center,
 	) {
@@ -305,10 +329,48 @@ private fun DeckMessage(
 	modifier: Modifier,
 	thirdAction: String? = null,
 	onThirdAction: () -> Unit = {},
-	card: @Composable () -> Unit,
+	card: @Composable (isBeside: Boolean) -> Unit,
 ) {
+	val words: @Composable (Alignment.Horizontal, TextAlign) -> Unit = { alignment, textAlign ->
+		Column(horizontalAlignment = alignment, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+			Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = textAlign)
+			if (text.isNotEmpty()) {
+				Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = textAlign)
+			}
+		}
+		if (action != null || secondaryAction != null) {
+			Column(Modifier.widthIn(max = MaxActionsWidth), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+				if (action != null) {
+					PrimaryButton(action, onAction, Modifier.fillMaxWidth())
+				}
+				if (secondaryAction != null) {
+					TonalButton(secondaryAction, onSecondaryAction, Modifier.fillMaxWidth())
+				}
+				if (thirdAction != null) {
+					TonalButton(thirdAction, onThirdAction, Modifier.fillMaxWidth())
+				}
+			}
+		}
+	}
 	BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
 		val hasRoomForCard = maxHeight >= MinHeightWithCard
+		if (hasRoomForCard && maxWidth >= MinWidthBeside) {
+			Row(
+				modifier = Modifier.padding(horizontal = 24.dp),
+				horizontalArrangement = Arrangement.spacedBy(72.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				Box(Modifier.size(274.dp, 392.dp)) { card(true) }
+				Column(
+					modifier = Modifier
+						.padding(start = 40.dp)
+						.widthIn(max = 380.dp)
+						.verticalScroll(rememberScrollState()),
+					verticalArrangement = Arrangement.spacedBy(20.dp),
+				) { words(Alignment.Start, TextAlign.Start) }
+			}
+			return@BoxWithConstraints
+		}
 		Column(
 			modifier = Modifier
 				.then(if (hasRoomForCard) Modifier.fillMaxSize() else Modifier.verticalScroll(rememberScrollState()))
@@ -322,30 +384,9 @@ private fun DeckMessage(
 						.weight(1f, fill = false)
 						.heightIn(max = 392.dp)
 						.aspectRatio(274f / 392f, matchHeightConstraintsFirst = true),
-				) { card() }
+				) { card(false) }
 			}
-			Column(
-				horizontalAlignment = Alignment.CenterHorizontally,
-				verticalArrangement = Arrangement.spacedBy(6.dp),
-			) {
-				Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-				if (text.isNotEmpty()) {
-					Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-				}
-			}
-			if (action != null || secondaryAction != null) {
-				Column(Modifier.widthIn(max = MaxActionsWidth), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-					if (action != null) {
-						PrimaryButton(action, onAction, Modifier.fillMaxWidth())
-					}
-					if (secondaryAction != null) {
-						TonalButton(secondaryAction, onSecondaryAction, Modifier.fillMaxWidth())
-					}
-					if (thirdAction != null) {
-						TonalButton(thirdAction, onThirdAction, Modifier.fillMaxWidth())
-					}
-				}
-			}
+			words(Alignment.CenterHorizontally, TextAlign.Center)
 		}
 	}
 }

@@ -14,8 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -37,6 +39,7 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.core.util.FileSize
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import io.github.sanketdebnath.engawa.settings.sources.catalog.SourceScreen
 
 @Composable
@@ -52,9 +55,12 @@ fun MangaDirectoriesScreen(
 			LinearProgressIndicator(Modifier.fillMaxWidth())
 		}
 		val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-		LazyColumn(
+		val isTablet = LocalConfiguration.current.let { hasRoomForPane(it.screenWidthDp, it.screenHeightDp) }
+		LazyVerticalGrid(
+			columns = if (isTablet) GridCells.Adaptive(400.dp) else GridCells.Fixed(1),
 			modifier = Modifier.fillMaxSize(),
 			contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 24.dp),
+			horizontalArrangement = Arrangement.spacedBy(22.dp),
 			verticalArrangement = Arrangement.spacedBy(22.dp),
 		) {
 			items(items, key = { it.path.absolutePath }) { item ->

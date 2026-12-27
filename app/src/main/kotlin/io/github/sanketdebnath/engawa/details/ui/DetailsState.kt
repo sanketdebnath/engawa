@@ -10,6 +10,8 @@ import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 import io.github.sanketdebnath.engawa.details.ui.model.HistoryInfo
 import io.github.sanketdebnath.engawa.details.ui.model.MangaBranch
 import io.github.sanketdebnath.engawa.details.ui.pager.EmptyMangaReason
+import io.github.sanketdebnath.engawa.details.ui.pager.SheetTab
+import io.github.sanketdebnath.engawa.details.ui.pager.pages.ThumbRow
 import io.github.sanketdebnath.engawa.list.domain.ReadingProgress
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.MangaChapter
@@ -136,6 +138,10 @@ interface DetailsListener {
 	fun onPagesClick()
 
 	fun onSelectChaptersClick()
+
+	fun onThumbClick(row: ThumbRow)
+
+	fun onSelectThumbs(tab: SheetTab)
 
 	fun onBranchClick(branch: MangaBranch)
 

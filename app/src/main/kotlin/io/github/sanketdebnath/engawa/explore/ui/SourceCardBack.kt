@@ -82,31 +82,43 @@ fun SourceCardBack(card: SourceCard, account: SourceAccount?, listener: SourceCa
 		) {
 			CardTab(stringResource(R.string.about), 0, !isOptions, Modifier.weight(1f)) { isOptions = false }
 			CardTab(stringResource(R.string.options), 1, isOptions, Modifier.weight(1f)) { isOptions = true }
-			IconButton(onClick = { listener.onPinClick(card) }, modifier = Modifier.size(48.dp)) {
-				val isPinned = card.source.isPinned
-				Icon(
-					painter = painterResource(if (isPinned) R.drawable.ic_unpin else R.drawable.ic_pin),
-					contentDescription = stringResource(if (isPinned) R.string.source_unpin else R.string.source_pin),
-				)
-			}
+			PinButton(card, listener)
 		}
+		val scroll = Modifier
+			.fillMaxSize()
+			.verticalScroll(rememberScrollState())
 		if (isOptions) {
-			OptionsSide(card, account, listener)
+			SourceOptions(card, account, listener, scroll.padding(start = 10.dp, end = 10.dp, bottom = 14.dp))
 		} else {
-			AboutSide(card, account, listener)
+			SourceFacts(
+				card = card,
+				account = account,
+				listener = listener,
+				modifier = scroll.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 18.dp),
+			)
 		}
 	}
 }
 
 @Composable
-private fun AboutSide(card: SourceCard, account: SourceAccount?, listener: SourceCardListener) {
-	Column(
-		modifier = Modifier
-			.fillMaxSize()
-			.verticalScroll(rememberScrollState())
-			.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 18.dp),
-		verticalArrangement = Arrangement.spacedBy(16.dp),
-	) {
+internal fun PinButton(card: SourceCard, listener: SourceCardListener) {
+	IconButton(onClick = { listener.onPinClick(card) }, modifier = Modifier.size(48.dp)) {
+		val isPinned = card.source.isPinned
+		Icon(
+			painter = painterResource(if (isPinned) R.drawable.ic_unpin else R.drawable.ic_pin),
+			contentDescription = stringResource(if (isPinned) R.string.source_unpin else R.string.source_pin),
+		)
+	}
+}
+
+@Composable
+internal fun SourceFacts(
+	card: SourceCard,
+	account: SourceAccount?,
+	listener: SourceCardListener,
+	modifier: Modifier = Modifier,
+) {
+	Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
 		Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
 			Fact(stringResource(R.string.language), card.source.languageName())
 			Fact(stringResource(R.string.source_your_manga), libraryText(card))
@@ -114,7 +126,8 @@ private fun AboutSide(card: SourceCard, account: SourceAccount?, listener: Sourc
 			Fact(
 				stringResource(R.string.sign_in),
 				when {
-					account == null || !account.canSignIn -> stringResource(R.string.source_sign_in_not_needed)
+					account == null -> stringResource(R.string.loading_)
+					!account.canSignIn -> stringResource(R.string.source_sign_in_not_needed)
 					account.username != null -> account.username
 					else -> stringResource(R.string.source_sign_in_optional)
 				},
@@ -168,7 +181,12 @@ private fun AboutAction(@DrawableRes icon: Int, title: String, index: Int, onCli
 }
 
 @Composable
-private fun OptionsSide(card: SourceCard, account: SourceAccount?, listener: SourceCardListener) {
+internal fun SourceOptions(
+	card: SourceCard,
+	account: SourceAccount?,
+	listener: SourceCardListener,
+	modifier: Modifier = Modifier,
+) {
 	val context = LocalContext.current
 	val sourceSettings = remember(card.source.name) { SourceSettings(context, card.source) }
 	var isSlow by remember(sourceSettings) { mutableStateOf(sourceSettings.isSlowdownEnabled) }
@@ -179,13 +197,7 @@ private fun OptionsSide(card: SourceCard, account: SourceAccount?, listener: Sou
 		isAlertOn = !sourceSettings.isCaptchaNotificationsDisabled
 		onPauseOrDispose { }
 	}
-	Column(
-		modifier = Modifier
-			.fillMaxSize()
-			.verticalScroll(rememberScrollState())
-			.padding(start = 10.dp, end = 10.dp, bottom = 14.dp),
-		verticalArrangement = Arrangement.spacedBy(3.dp),
-	) {
+	Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
 		OptionSwitch(
 			title = stringResource(R.string.source_slow),
 			support = stringResource(R.string.source_slow_hint),

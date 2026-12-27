@@ -46,6 +46,7 @@ import io.github.sanketdebnath.engawa.explore.ui.SourceMark
 import io.github.sanketdebnath.engawa.settings.SettingsActivity
 import io.github.sanketdebnath.engawa.settings.compose.ChoiceRow
 import io.github.sanketdebnath.engawa.settings.compose.DisabledRow
+import io.github.sanketdebnath.engawa.settings.compose.KeepTogether
 import io.github.sanketdebnath.engawa.settings.compose.SettingsGroup
 import io.github.sanketdebnath.engawa.settings.compose.SettingsPageFragment
 import io.github.sanketdebnath.engawa.settings.compose.setting
@@ -208,22 +209,24 @@ class SourcesSettingsFragment : SettingsPageFragment(R.string.settings_tile_sour
 	@Composable
 	private fun TroubleGroup() {
 		val isMirrorSwitching = settingOf(AppSettings.KEY_MIRROR_SWITCHING) { isMirrorSwitchingEnabled }
-		SettingsGroup(stringResource(R.string.source_trouble)) {
-			row { corners ->
-				Toggle(
-					R.string.mirror_switching,
-					R.string.mirror_switching_summary,
-					AppSettings.KEY_MIRROR_SWITCHING,
-					isMirrorSwitching,
-					corners,
-				)
+		KeepTogether {
+			SettingsGroup(stringResource(R.string.source_trouble)) {
+				row { corners ->
+					Toggle(
+						R.string.mirror_switching,
+						R.string.mirror_switching_summary,
+						AppSettings.KEY_MIRROR_SWITCHING,
+						isMirrorSwitching,
+						corners,
+					)
+				}
 			}
+			Text(
+				text = stringResource(R.string.broken_sources_hidden),
+				style = MaterialTheme.typography.bodyMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
 		}
-		Text(
-			text = stringResource(R.string.broken_sources_hidden),
-			style = MaterialTheme.typography.bodyMedium,
-			color = MaterialTheme.colorScheme.onSurfaceVariant,
-		)
 	}
 
 	@Composable
