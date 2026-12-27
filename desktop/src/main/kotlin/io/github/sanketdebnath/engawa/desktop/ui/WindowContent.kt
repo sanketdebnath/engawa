@@ -64,6 +64,7 @@ val Section.title: StringResource
 		Section.EXPLORE -> Res.string.explore
 	}
 
+@Composable
 private fun Section.icon(isOpen: Boolean): ImageVector = when (this) {
 	Section.HISTORY -> Icons.History
 	Section.FAVOURITES -> if (isOpen) Icons.Heart else Icons.HeartOutline
