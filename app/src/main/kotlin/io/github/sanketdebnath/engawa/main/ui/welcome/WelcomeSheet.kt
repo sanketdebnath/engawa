@@ -27,11 +27,15 @@ class WelcomeSheet : ComposeSheet(), ActivityResultCallback<Uri?> {
 		this,
 	)
 
+	// There is nothing behind it yet
+	override val isPageOnTablets = true
+
 	@Composable
 	override fun Content() {
 		val locales by viewModel.locales.collectAsStateWithLifecycle()
 		val types by viewModel.types.collectAsStateWithLifecycle()
 		WelcomeContent(
+			isFullWindow = isFullWindow,
 			locales = locales,
 			types = types,
 			onLocaleClick = { viewModel.setLocaleChecked(it, it !in locales.selectedItems) },

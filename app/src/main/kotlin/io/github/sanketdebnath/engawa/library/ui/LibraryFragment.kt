@@ -135,8 +135,9 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 		val back by cardViewModel.back.collectAsStateWithLifecycle()
 		val window = LocalConfiguration.current
 		val hasNothingToChoose = state.content is LibraryContent.Empty || state.content is LibraryContent.Failed
-		// The list of a source has a side card of its own, also for what is on this device
-		val isPaneShown = hasDetailsPane && !hasNothingToChoose && activity !is MangaListActivity &&
+		// On a phone on its side, the list of a source has a side card of its own
+		val hasSideCard = (activity as? MangaListActivity)?.hasSideCard == true
+		val isPaneShown = hasDetailsPane && !hasNothingToChoose && !hasSideCard &&
 			hasRoomForPane(window.screenWidthDp, window.screenHeightDp)
 		EventEffects(listViewModel.onError, listViewModel.onActionDone)
 		// Another list means another deck: place, turned side and selection must not carry over

@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.appcompat.app.AppCompatDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -42,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.booleanResource
@@ -50,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.viewbinding.ViewBinding
@@ -62,6 +66,8 @@ import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
 import io.github.sanketdebnath.engawa.core.ui.BaseActivity
 import io.github.sanketdebnath.engawa.core.ui.sheet.BaseAdaptiveSheet
+import io.github.sanketdebnath.engawa.library.ui.PaneMargin
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import javax.inject.Inject
 import com.google.android.material.R as materialR
 
@@ -140,6 +146,12 @@ abstract class ComposeSheet : BaseAdaptiveSheet<ComposeBinding>() {
 	@Inject
 	lateinit var imageLoader: ImageLoader
 
+	/** For a page that needs the width of a tablet, instead of a card at the side. */
+	protected open val isPageOnTablets = false
+
+	protected val isFullWindow: Boolean
+		get() = isPageOnTablets && resources.configuration.let { hasRoomForPane(it.screenWidthDp, it.screenHeightDp) }
+
 	@Composable
 	protected abstract fun Content()
 
@@ -154,16 +166,29 @@ abstract class ComposeSheet : BaseAdaptiveSheet<ComposeBinding>() {
 		}
 	}
 
-	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog = super.onCreateDialog(savedInstanceState).also {
+	override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+		val dialog = if (isFullWindow) {
+			AppCompatDialog(requireContext(), theme)
+		} else {
+			super.onCreateDialog(savedInstanceState)
+		}
 		// A sheet has its own window, which does not inherit the screenshot protection of the screen below
 		val activityFlags = requireActivity().window.attributes.flags
 		if (activityFlags and WindowManager.LayoutParams.FLAG_SECURE != 0) {
-			it.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+			dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 		}
+		return dialog
 	}
 
 	override fun onStart() {
 		super.onStart()
+		if (isFullWindow) {
+			dialog?.window?.let { window ->
+				WindowCompat.setDecorFitsSystemWindows(window, false)
+				window.setBackgroundDrawable(null)
+				window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+			}
+		}
 		// The sheet draws its own shape
 		dialog?.findViewById<View>(materialR.id.design_bottom_sheet)?.background = null
 		// Half open, the footer of a tall sheet would start below the screen
@@ -193,23 +218,23 @@ fun SheetScaffold(
 ) {
 	val colors = MaterialTheme.colorScheme
 	val isAtSide = booleanResource(R.bool.is_tablet)
+	val window = LocalConfiguration.current
+	// A phone on its side also has it at the side, but no height to spare for margins
+	val isCard = isAtSide && hasRoomForPane(window.screenWidthDp, window.screenHeightDp)
 	Surface(
 		modifier = modifier
+			.then(if (isCard) Modifier.systemBarsPadding().imePadding().padding(PaneMargin) else Modifier)
 			.fillMaxWidth()
 			.then(if (isAtSide) Modifier.fillMaxHeight() else Modifier),
-		shape = if (isAtSide) {
-			RoundedCornerShape(topStart = 38.dp, bottomStart = 38.dp)
-		} else {
-			RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp)
+		shape = when {
+			isCard -> RoundedCornerShape(40.dp)
+			isAtSide -> RoundedCornerShape(topStart = 38.dp, bottomStart = 38.dp)
+			else -> RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp)
 		},
 		color = colors.surfaceContainerLow,
 		contentColor = colors.onSurface,
 	) {
-		Column(
-			Modifier
-				.navigationBarsPadding()
-				.imePadding(),
-		) {
+		Column(if (isCard) Modifier else Modifier.navigationBarsPadding().imePadding()) {
 			if (isAtSide) {
 				SideSheetHeader(title)
 			} else {
@@ -223,7 +248,7 @@ fun SheetScaffold(
 			}
 			Column(
 				modifier = Modifier
-					.weight(1f, fill = false)
+					.weight(1f, fill = isCard)
 					.then(if (isScrollable && footer != null) Modifier.fadeAtBottom(colors.surfaceContainerLow) else Modifier)
 					.then(
 						if (isScrollable) {

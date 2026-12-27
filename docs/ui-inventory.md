@@ -67,22 +67,95 @@ On 2026-12-25 every screen was compared a second time, including the pages with 
 
 ## Tablets
 
-Only History has a tablet board. The other screens were designed from their phone board and the layout rules in `DESIGN.md`. The owner has not seen them yet. All of this was looked at on 2026-12-26 on Android 17, at 2560 by 1600 with 320 dpi.
+Every screen has a tablet board on canvas page 11 (119 boards) since 2026-12-26. The owner approved the one of History and has not seen the others yet. All of this was looked at on 2026-12-26 on Android 17, at 2560 by 1600 with 320 dpi.
+
+After the boards were drawn, the app was compared with them and changed where it differed. The table says which screens were compared. All of this follows boards that the owner has not approved yet, apart from History.
+
+What changed in the app:
+
+- Settings pages have two columns. A note stays in the column of the group it is about.
+- Details has a large cover with all actions below it, and tabs for chapters, pages, bookmarks and related manga. The setting "Details opens on" decides which tab opens.
+- Sheets are cards with a margin, and their button is at the bottom.
+- The start of search has the recent searches and sources beside the genres.
+- The list of a source and "More like this" show the chosen manga at the side. The filter opens as a sheet.
+- Welcome and the genres fill the window.
+- An empty section or an error has its text beside the card.
+- Statistics has the time and its chart on the left, the covers and their list on the right.
+- Downloads that run or need an answer stand beside the ones that are waiting or done.
+- "Move to another source" has several columns, and "Make it yours" has its fields beside the cover.
+- Folders stand beside each other, the proxy page keeps its fields in one column, and the cover viewer has its buttons at the side.
+- The cards of the source catalogue, of "Arrange sources" and of the categories are wider, and the search of the catalogue is beside its heading.
+- Explore shows the source beside the Deck, with its facts and options below each other. A source with sign-in is asked for the account name after a second beside the Deck, which used to happen only when its card was turned. A failure is not reported there.
+- Texts that say "phone" say "tablet" on a wide device.
+- The names in the rail no longer split at double text size.
+
+These differences are left:
+
+- The grid of Explore has no pane, because a tap there opens the source and that must stay so.
+- The grid of History starts with an empty pane that asks to choose a manga. It can be closed.
+- In the pane, the date of a chapter is below its name. The board has it at the right.
+- Choosing pages is a button with a label. The board has an icon.
+- The reader also shows small pictures of the pages above its slider.
+- The reader options have no picture server and rotation is only a switch. A line says that the read mode is remembered.
+- The language of the source catalogue is an icon beside the heading. The board has a button with the name of the language.
+
+- Folders is a page of its own. The board shows it beside the settings overview.
+- The cover viewer has a plain background. The board has the blurred cover.
+- The fields of the proxy page are narrower than on the board, and buttons at the bottom of a settings page are centred.
+
+Not compared with their boards: tracking of one manga and tracker accounts, sign-in pages, app lock, notifications and the website check. Most of them need an account or cannot be captured, because they are protected against screenshots. They follow the same rules and were looked at earlier.
 
 | Screen | State |
 |---|---|
 | History | Done, matches its board |
-| Favourites, Explore, Feed, On device, Suggestions, Bookmarks | Designed by rule and seen |
-| Details and its menu, download, page, category and statistics sheets, edit, move to another source | Designed by rule and seen |
-| Search and its results, the list of a source with its filter | Designed by rule and seen |
-| Every page of the settings overview, categories, folders, arrange sources, import, downloads (empty) | Designed by rule and seen |
-| Statistics, welcome, empty library | Designed by rule and seen |
-| Reader with real pages, read mode panel | Seen, needs nothing of its own |
-| App lock and its setup, sync sign-in, proxy, back up by itself, browser, cover viewer, a source without a connection | Designed by rule and seen. For the two lock pages the protection against screenshots was lifted in a local build |
+| Favourites, Explore, Feed, On device | Compared with their boards |
+| Suggestions, Bookmarks | Designed by rule and seen |
+| Details and its menu, download, page and category sheets, edit, move to another source, "More like this" | Compared with their boards |
+| Search and its results, the list of a source with its filter and genres | Compared with their boards |
+| Settings overview with its reader, appearance, sources, main screen, privacy, storage and backup pages, categories, import, list options, source catalogue, downloads | Compared with their boards |
+| Statistics, welcome, empty library, a source that does not answer | Compared with their boards |
+| Folders, arrange sources, settings of one source, proxy, free up space, back up by itself, tracking and services, browser, cover viewer, statistics sheet of one manga | Compared with their boards |
+| Reader with real pages, reader options | Compared with their boards |
+| App lock and its setup, sync sign-in | Designed by rule and seen. For the two lock pages the protection against screenshots was lifted in a local build |
 | Tracker account, error details | Designed by rule and seen with sample data in a local build |
 | Restoring a backup, website check | Designed by rule and seen. A real backup was brought back, and a real check was opened but not solved |
 
-History, Explore, Details and settings were also seen on an upright tablet, in two split sizes, in light, dark and black, or with text at 150%.
+An upright tablet and a split window have no boards of their own. After these changes, welcome, empty History, the list of a source with its filter and genres, Details with its download sheet, the start of search and categories were seen on an upright tablet, and empty History and Details in a split size. Details was also seen in light and with text at 200%. Black was only seen before these changes.
+
+## Desktop
+
+Every screen has a board on canvas page 10 (104 boards). The owner approved them on 2026-12-26. The module `:desktop` draws the first of them, from its own database.
+
+| Screen | State |
+|---|---|
+| History and Favourites as a Deck beside the details, as covers in a grid, empty, and in a small window | Built. History compared with its boards in dark, light, small and empty. Favourites, the grid and the details in a small window were seen but not compared |
+| Explore with the added sources, adding sources | Built and compared |
+| The manga of a source with their order and a search, a source that does not answer or needs a browser | Built and compared |
+| Reader with one or two pages or a strip, its controls, chapter list, chapter end and errors | Built and compared |
+| Title bar of the window | Built and used on Windows at 125% scaling: minimise, maximise beside the taskbar, full screen with `F11` |
+| Settings, Feed, On device, search in all sources, sheets, full details page | Not built |
+
+Used in the real window with a sample library: arrow keys, wheel, `G`, sections, right-click. Not checked: moving and resizing the window with the mouse, a second monitor, Linux.
+
+Tried with real websites on 2026-12-27, drawn without a window. MangaDex, Weeb Central and MangaPill were opened, read, and found again in History. Asura Scans and Flame Comics also gave a list, details, pages and a search. Mangakakalot answered with error 404, MangaReader with 522, MangaFire with something its parser did not expect, and the first manga of Dynasty Scans had no chapters. Reading real websites in the real window has not been tried, and neither has a website check.
+
+What differs from the boards on purpose, until later steps of the [plan](multiplatform-plan.md):
+
+- Feed, On device and Settings are not in the navigation, because nothing stands behind them yet.
+- The search looks through the open section or the open source only. There is no search in all sources, and the page of a broken source offers its website and not the same manga elsewhere.
+- A source has an order but no filter, no settings and no sign-in. Cookies last until the window closes.
+- The page of a broken source keeps the search box and the grid button, so that the search can be changed.
+- The heart adds to the first category or removes from all of them. Categories cannot be chosen.
+- The number of pages is missing, because the database does not store it.
+- Which translation opens follows the language of the system. It cannot be changed yet.
+- The reader has no bookmarks, no automatic scroll, no preview at the slider and no "Surprise me". Its controls are solid and not glass.
+- The chapter list of the reader is headed with the name of the manga.
+- Buttons for a backup, downloads, searching chapters and the full details page are missing, and so is "Read from here" on a chapter under the pointer.
+- In a small window the search stays a box, and the button for the details sits at the top and not beside Continue.
+- Adding sources has no choice of language or kind and no back arrow, its search is in the title row, and sites with several language versions are not grouped.
+- The wave shows how many chapters are read, not how far the open chapter is.
+
+`./gradlew :desktop:test` writes a picture of every built screen to `desktop/build/screens`. `./gradlew :desktop:sampleLibrary --args=<folder>` and then `./gradlew :desktop:run --args=--data=<folder>` open the window with sample manga.
 
 ## Design critique
 

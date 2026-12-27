@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.GlassSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 
 @Immutable
 sealed interface ImageLoadState {
@@ -63,23 +65,36 @@ fun ImageControls(
 		GlassSurface(CircleShape, Modifier.align(Alignment.TopStart)) {
 			HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back), onClick = onBack)
 		}
-		GlassSurface(CircleShape, Modifier.align(Alignment.BottomCenter)) {
-			Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-				if (isSaving) {
-					LoadingMark(Modifier.size(48.dp))
-				} else {
-					HeaderButton(R.drawable.ic_save, stringResource(R.string.sheet_image_save), onClick = onSave)
+		// Beside the image of a tablet there is room, so the buttons do not have to cover it
+		val isAtSide = LocalConfiguration.current.let { hasRoomForPane(it.screenWidthDp, it.screenHeightDp) }
+		GlassSurface(CircleShape, Modifier.align(if (isAtSide) Alignment.CenterEnd else Alignment.BottomCenter)) {
+			if (isAtSide) {
+				Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+					ImageButtons(isSaving, onSave, onShare, onOpenBrowser)
 				}
-				HeaderButton(R.drawable.ic_share, stringResource(R.string.share), onClick = onShare)
-				if (onOpenBrowser != null) {
-					HeaderButton(
-						icon = R.drawable.ic_open_external,
-						label = stringResource(R.string.open_in_browser),
-						onClick = onOpenBrowser,
-					)
+			} else {
+				Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+					ImageButtons(isSaving, onSave, onShare, onOpenBrowser)
 				}
 			}
 		}
+	}
+}
+
+@Composable
+private fun ImageButtons(isSaving: Boolean, onSave: () -> Unit, onShare: () -> Unit, onOpenBrowser: (() -> Unit)?) {
+	if (isSaving) {
+		LoadingMark(Modifier.size(48.dp))
+	} else {
+		HeaderButton(R.drawable.ic_save, stringResource(R.string.sheet_image_save), onClick = onSave)
+	}
+	HeaderButton(R.drawable.ic_share, stringResource(R.string.share), onClick = onShare)
+	if (onOpenBrowser != null) {
+		HeaderButton(
+			icon = R.drawable.ic_open_external,
+			label = stringResource(R.string.open_in_browser),
+			onClick = onOpenBrowser,
+		)
 	}
 }
 

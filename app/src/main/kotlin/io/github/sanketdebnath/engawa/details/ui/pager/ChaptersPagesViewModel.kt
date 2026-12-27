@@ -5,6 +5,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -37,6 +39,7 @@ import io.github.sanketdebnath.engawa.details.ui.DetailsActivity
 import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
 import io.github.sanketdebnath.engawa.details.ui.mapChapters
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
+import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesViewModel
 import io.github.sanketdebnath.engawa.download.ui.worker.DownloadTask
 import io.github.sanketdebnath.engawa.download.ui.worker.DownloadWorker
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
@@ -61,6 +64,16 @@ abstract class ChaptersPagesViewModel(
 
 	val mangaDetails = MutableStateFlow<MangaDetails?>(null)
 	val readingState = MutableStateFlow<ReaderState?>(null)
+
+	/** What [PagesViewModel] loads pages from. */
+	val pagesState: Flow<PagesViewModel.State?>
+		get() = combine(mangaDetails, readingState, selectedBranch) { details, state, branch ->
+			if (details != null && (details.isLoaded || details.chapters.isNotEmpty())) {
+				PagesViewModel.State(details.filterChapters(branch), state, branch)
+			} else {
+				null
+			}
+		}.flowOn(Dispatchers.Default)
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 	val onDownloadStarted = MutableEventFlow<Unit>()

@@ -42,6 +42,7 @@ class RemoteListFragment : FilterableLibraryFragment() {
 	private val offlineViewModel by viewModels<OfflineViewModel>()
 	override val isRefreshable = true
 	override val marksFavourites = true
+	override val hasDetailsPane = true
 	override val actions = listOf(LibraryAction.FAVOURITE, LibraryAction.DOWNLOAD, LibraryAction.SHARE)
 	override val listConfigSection = ListConfigSection.General
 

@@ -34,6 +34,7 @@ import io.github.sanketdebnath.engawa.core.prefs.SearchSuggestionType
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.main.ui.barIcon
 import io.github.sanketdebnath.engawa.settings.appearance.SettingSwitch
+import io.github.sanketdebnath.engawa.settings.compose.KeepTogether
 import io.github.sanketdebnath.engawa.settings.compose.MultiChoiceRow
 import io.github.sanketdebnath.engawa.settings.compose.SettingsGroup
 import io.github.sanketdebnath.engawa.settings.compose.SettingsPageFragment
@@ -54,15 +55,17 @@ class NavConfigFragment : SettingsPageFragment(R.string.main_screen) {
 		val items by viewModel.items.collectAsStateWithLifecycle()
 		BarPreview(items)
 		NavSections(items, viewModel, Modifier.setting(AppSettings.KEY_NAV_MAIN))
-		AvailableSections(items)
-		// Only true while the bar leads to Explore
-		if (NavItem.EXPLORE in items) {
-			Text(
-				text = stringResource(R.string.settings_explore_menu_note),
-				modifier = Modifier.padding(horizontal = 4.dp),
-				style = MaterialTheme.typography.bodyMedium,
-				color = MaterialTheme.colorScheme.onSurfaceVariant,
-			)
+		KeepTogether {
+			AvailableSections(items)
+			// Only true while the bar leads to Explore
+			if (NavItem.EXPLORE in items) {
+				Text(
+					text = stringResource(R.string.settings_explore_menu_note),
+					modifier = Modifier.padding(horizontal = 4.dp),
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
 		}
 		BehaviourGroup()
 	}

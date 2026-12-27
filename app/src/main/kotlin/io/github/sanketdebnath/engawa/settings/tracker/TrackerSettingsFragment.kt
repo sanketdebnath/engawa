@@ -47,6 +47,7 @@ import io.github.sanketdebnath.engawa.settings.NotificationSettingsLegacyFragmen
 import io.github.sanketdebnath.engawa.settings.SettingsActivity
 import io.github.sanketdebnath.engawa.settings.compose.ChoiceRow
 import io.github.sanketdebnath.engawa.settings.compose.DisabledRow
+import io.github.sanketdebnath.engawa.settings.compose.KeepTogether
 import io.github.sanketdebnath.engawa.settings.compose.LinkRow
 import io.github.sanketdebnath.engawa.settings.compose.MultiChoiceRow
 import io.github.sanketdebnath.engawa.settings.compose.SettingsGroup
@@ -96,8 +97,10 @@ class TrackerSettingsFragment : SettingsPageFragment(R.string.new_chapters) {
 		Frequency(isEnabled)
 		SourcesGroup(isEnabled)
 		NewChaptersGroup(isEnabled)
-		DebugGroup(isEnabled)
-		Warning()
+		KeepTogether {
+			DebugGroup(isEnabled)
+			Warning()
+		}
 	}
 
 	@Composable

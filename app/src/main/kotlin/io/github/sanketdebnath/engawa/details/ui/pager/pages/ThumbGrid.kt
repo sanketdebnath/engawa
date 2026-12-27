@@ -169,7 +169,7 @@ private fun PlaceAndLoadMore(
 }
 
 @Composable
-private fun Thumb(
+internal fun Thumb(
 	row: ThumbRow,
 	isSelected: Boolean,
 	cornerRadius: Dp,

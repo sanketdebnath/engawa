@@ -51,6 +51,10 @@ class MangaListActivity : BaseActivity<ActivityMangaListBinding>(), FilterCoordi
 	var isFilterBeside by mutableStateOf(false)
 		private set
 
+	/** Tablets have none: the list shows the manga in front beside itself, and the filter opens as a sheet. */
+	val hasSideCard: Boolean
+		get() = viewBinding.containerSide != null
+
 	private lateinit var source: MangaSource
 
 	override fun onCreate(savedInstanceState: Bundle?) {

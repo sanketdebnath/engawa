@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -38,6 +39,10 @@ import io.github.sanketdebnath.engawa.details.service.MangaPrefetchService
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 import io.github.sanketdebnath.engawa.details.ui.model.MangaBranch
 import io.github.sanketdebnath.engawa.details.ui.pager.ChaptersPagesSheet
+import io.github.sanketdebnath.engawa.details.ui.pager.SheetTab
+import io.github.sanketdebnath.engawa.details.ui.pager.bookmarks.BookmarksViewModel
+import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesViewModel
+import io.github.sanketdebnath.engawa.details.ui.pager.pages.ThumbRow
 import io.github.sanketdebnath.engawa.download.ui.worker.DownloadStartedObserver
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.local.domain.GetFreedSpaceUseCase
@@ -59,6 +64,10 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 
 	private var deleteQuestion: Job? = null
 	private val viewModel: DetailsViewModel by viewModels()
+
+	// The chapters sheet has its own two, because it is also used by the reader
+	private val pagesViewModel: PagesViewModel by viewModels()
+	private val bookmarksViewModel: BookmarksViewModel by viewModels()
 	private val editLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
 		if (result.resultCode == RESULT_OK) {
 			viewModel.reload()
@@ -77,6 +86,20 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 				state = collectDetailsState(viewModel),
 				isLoading = isLoading,
 				isDescriptionExpanded = settings.isDescriptionExpanded,
+				thumbs = remember {
+					DetailsThumbs(
+						arePagesEnabled = settings.isPagesTabEnabled,
+						firstTab = DetailsTab.entries.find { it.sheetTab?.id == settings.defaultDetailsTab }
+							?: DetailsTab.CHAPTERS,
+						onTabClick = { tab -> tab.sheetTab?.let { settings.lastDetailsTab = it.id } },
+					) { tab ->
+						if (tab == DetailsTab.PAGES) {
+							collectPages(viewModel, pagesViewModel)
+						} else {
+							collectBookmarks(viewModel, bookmarksViewModel)
+						}
+					}
+				},
 				actionBarAnchor = { modifier ->
 					AndroidView(
 						factory = { context -> View(context).also { bottomSheet = it } },
@@ -94,9 +117,12 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 		val appRouter = router
 		viewModel.manga.observe(this) { title = it?.title }
 		viewModel.onMangaRemoved.observeEvent(this, ::onMangaRemoved)
+		val errorObserver = DetailsErrorObserver(this, snackbarHost, viewModel, exceptionResolver)
 		viewModel.onError
 			.filterNot { appRouter.isChapterPagesSheetShown() }
-			.observeEvent(this, DetailsErrorObserver(this, snackbarHost, viewModel, exceptionResolver))
+			.observeEvent(this, errorObserver)
+		pagesViewModel.onError.observeEvent(this, errorObserver)
+		bookmarksViewModel.onError.observeEvent(this, errorObserver)
 		viewModel.onActionDone
 			.filterNot { appRouter.isChapterPagesSheetShown() }
 			.observeEvent(this, ReversibleActionObserver(snackbarHost))
@@ -197,6 +223,18 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 	)
 
 	override fun onSelectChaptersClick() = router.showChapterPagesSheet(ChaptersPagesSheet.TAB_CHAPTERS)
+
+	override fun onSelectThumbs(tab: SheetTab) = router.showChapterPagesSheet(tab.id)
+
+	override fun onThumbClick(row: ThumbRow) {
+		val intent = ReaderIntent.Builder(this).manga(viewModel.getMangaOrNull() ?: return)
+		when (row) {
+			is ThumbRow.Header -> return
+			is ThumbRow.Page -> intent.state(ReaderState(row.thumbnail.page.chapterId, row.thumbnail.page.index, 0))
+			is ThumbRow.Mark -> intent.bookmark(row.bookmark).incognito()
+		}
+		router.openReader(intent.build())
+	}
 
 	override fun onBranchClick(branch: MangaBranch) = viewModel.setSelectedBranch(branch.name)
 

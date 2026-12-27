@@ -177,17 +177,16 @@ abstract class SettingsPageFragment(@StringRes private val titleId: Int) : Fragm
 				val aboveNavigation = Modifier
 					.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
 				val actions = bottomActions
-				Column(
-					modifier = Modifier
+				SettingsColumns(
+					Modifier
 						.weight(1f)
 						.fillMaxWidth()
 						.then(if (actions == null) Modifier.imePadding() else Modifier)
 						.verticalScroll(rememberScrollState())
 						.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
 						.then(if (actions == null) aboveNavigation else Modifier),
-					verticalArrangement = Arrangement.spacedBy(22.dp),
 				) {
-					Page()
+					this@Column.Page()
 				}
 				if (actions != null) {
 					BottomActions(

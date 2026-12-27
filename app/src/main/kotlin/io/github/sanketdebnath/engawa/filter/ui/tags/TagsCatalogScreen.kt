@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -35,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.FastScroller
@@ -53,6 +56,7 @@ import org.koitharu.kotatsu.parsers.model.MangaTag
 /** Every genre of a source, to include or to leave out. */
 @Composable
 fun TagsCatalogScreen(
+	isFullWindow: Boolean,
 	catalog: TagsCatalog,
 	selection: MangaListFilter,
 	canExclude: Boolean,
@@ -64,11 +68,13 @@ fun TagsCatalogScreen(
 	covers: Map<String, List<Cover>> = emptyMap(),
 ) {
 	// Large letters need wider tiles, or long genre names break inside a word
-	val columnWidth = 150.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)
+	val columnWidth = (if (isFullWindow) 210.dp else 150.dp) * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)
+	val isHintBesideSearch = isFullWindow && canExclude
 	Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
 		Column(
 			Modifier
-				// The sheet stays clear of the status bar itself
+				// A sheet stays clear of the status bar itself
+				.then(if (isFullWindow) Modifier.statusBarsPadding() else Modifier)
 				.navigationBarsPadding()
 				.imePadding(),
 		) {
@@ -84,12 +90,21 @@ fun TagsCatalogScreen(
 					style = MaterialTheme.typography.titleLarge,
 				)
 			}
-			GenreSearchField(
-				query = query,
-				isIncognito = isIncognito,
-				onQueryChange = onQueryChange,
+			Row(
 				modifier = Modifier.padding(horizontal = 16.dp),
-			)
+				horizontalArrangement = Arrangement.spacedBy(28.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				GenreSearchField(
+					query = query,
+					isIncognito = isIncognito,
+					onQueryChange = onQueryChange,
+					modifier = if (isFullWindow) Modifier.widthIn(max = 420.dp) else Modifier,
+				)
+				if (isHintBesideSearch) {
+					Message(stringResource(R.string.browse_genre_hint))
+				}
+			}
 			Box(Modifier.weight(1f)) {
 				val gridState = rememberLazyGridState()
 				LazyVerticalGrid(
@@ -100,7 +115,7 @@ fun TagsCatalogScreen(
 					horizontalArrangement = Arrangement.spacedBy(8.dp),
 					verticalArrangement = Arrangement.spacedBy(8.dp),
 				) {
-					if (canExclude) {
+					if (canExclude && !isHintBesideSearch) {
 						item(key = "hint", span = { GridItemSpan(maxLineSpan) }) {
 							Message(stringResource(R.string.browse_genre_hint))
 						}
@@ -129,7 +144,7 @@ fun TagsCatalogScreen(
 					}
 				}
 				FastScroller(gridState) { index, _ ->
-					val tagIndex = if (canExclude) index - 1 else index
+					val tagIndex = if (canExclude && !isHintBesideSearch) index - 1 else index
 					catalog.tags.getOrNull(tagIndex.coerceAtLeast(0))?.title?.take(1)?.uppercase()
 				}
 			}
@@ -137,6 +152,7 @@ fun TagsCatalogScreen(
 				title = stringResource(R.string.browse_show_results),
 				onClick = onClose,
 				modifier = Modifier
+					.widthIn(max = if (isFullWindow) 432.dp else Dp.Infinity)
 					.fillMaxWidth()
 					.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
 			)

@@ -49,7 +49,10 @@ fun List<ChapterListItem>.toChapterGroups(isFinished: Boolean): ChapterGroups {
 	return ChapterGroups(unread, read)
 }
 
-/** @param currentPage where the reader stopped, counted from 0. Only the chapter in progress shows it. */
+/**
+ * @param currentPage where the reader stopped, counted from 0. Only the chapter in progress shows it.
+ * @param isWide puts the date beside the name instead of below it
+ */
 @Composable
 fun ChapterRow(
 	item: ChapterListItem,
@@ -59,6 +62,7 @@ fun ChapterRow(
 	onClick: () -> Unit,
 	onLongClick: () -> Unit,
 	modifier: Modifier = Modifier,
+	isWide: Boolean = false,
 ) {
 	val colors = MaterialTheme.colorScheme
 	val isInProgress = item.isCurrent && !isFinished
@@ -108,19 +112,28 @@ fun ChapterRow(
 					maxLines = 2,
 					overflow = TextOverflow.Ellipsis,
 				)
-				if (support.isNotEmpty()) {
-					Text(
-						text = support,
-						style = MaterialTheme.typography.bodySmall,
-						color = colors.onSurfaceVariant,
-						maxLines = 1,
-						overflow = TextOverflow.Ellipsis,
-					)
+				if (!isWide && support.isNotEmpty()) {
+					Support(support)
 				}
+			}
+			if (isWide && support.isNotEmpty()) {
+				Support(support, Modifier.widthIn(max = 260.dp))
 			}
 			ChapterMarks(item)
 		}
 	}
+}
+
+@Composable
+private fun Support(text: String, modifier: Modifier = Modifier) {
+	Text(
+		text = text,
+		modifier = modifier,
+		style = MaterialTheme.typography.bodySmall,
+		color = MaterialTheme.colorScheme.onSurfaceVariant,
+		maxLines = 1,
+		overflow = TextOverflow.Ellipsis,
+	)
 }
 
 @Composable

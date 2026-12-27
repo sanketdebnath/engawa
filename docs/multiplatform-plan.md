@@ -1,6 +1,12 @@
 # Multiplatform plan
 
-Date: 2026-12-26. Status: draft. The parser fork `sanketdebnath/engawa-parsers` exists, and Engawa uses it since 2026-12-26 (step 1). The tablet layouts of step 2 are done. Nothing else has been started.
+Date: 2026-12-26. Status: approved by the owner on the same day, except for the rows marked "Open" below.
+
+- Step 1 is done: Engawa uses the parser fork `sanketdebnath/engawa-parsers`.
+- Step 2: the tablet layouts are done. The cause of the freeze in the settings has not been found.
+- Step 3: `:desktop` runs on Windows with its own database, lists the sources and shows the library. CI builds it on Windows and Linux.
+- Step 4 is built: browse a source, open a manga and read a chapter. Sources that need a browser say so. The website check moved to `:core`, while desktop has its own network client and connection to the parsers. Reading was tried with real websites, but not yet in the real window.
+- The desktop screens of step 5 are drawn and approved.
 
 Goal: everything Kotatsu could do on Android, Engawa does on Android, Windows and Linux, from code its owner controls.
 What Engawa depends on today is listed in [architecture and discrepancies](architecture-and-discrepancies.md).
@@ -62,7 +68,7 @@ Gradle build directly. That has not been tried yet.
 | `:core` | Database, models and rules, for Android and the JVM | Exists. To grow by the network, the connection to the parsers, downloads, settings, trackers and backups |
 | `:ui` | Theme, components and screens in Compose Multiplatform | New |
 | `:app` | Android: activities, widgets, notifications, background jobs, app lock | Exists. To shrink as code moves out |
-| `:desktop` | Windows and Linux: window, menus, keyboard, packaging | New |
+| `:desktop` | Windows and Linux: window, menus, keyboard, packaging | Exists. Its theme and screens move to `:ui` in step 5 |
 
 One desktop module covers both systems, because both run on the JVM.
 
@@ -94,7 +100,7 @@ Each step ends with something that runs, and Android is tested in the emulator e
    builds it on Windows and Linux.
 4. **Reading on desktop.** Move the network and the connection to the parsers to `:core`. Browse a source, open a manga
    and read a chapter, with mouse and keyboard. Sources that need a browser say so.
-5. **Shared screens.** Draw the desktop screens for approval. Then move theme, components and screens to `:ui`, in this
+5. **Shared screens.** Move theme, components and screens to `:ui`, in this
    order: library, details, search, reader, settings.
 6. **Everything else.** Downloads, new chapters, backup and restore, trackers, statistics, suggestions, and sync if it
    is kept.

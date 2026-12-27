@@ -30,6 +30,7 @@ import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
 import io.github.sanketdebnath.engawa.core.parser.external.ExternalMangaSource
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
+import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow
 import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
 import io.github.sanketdebnath.engawa.explore.data.SourceCard
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
@@ -76,17 +77,19 @@ class ExploreDeckFragment : SectionFragment(), ExploreListener {
 				},
 			) + commonMenu(),
 			isGrid = isGrid,
-			accountOf = { accountOf(it) },
+			accountOf = { card, isAsked -> accountOf(card, isAsked) },
 			scrollToStart = scrollToStartRequests,
 			listener = this,
 		)
 	}
 
+	/** @param isAsked whether the reader turned the card. Beside the Deck nobody asked, so nothing is said if it fails. */
 	@Composable
-	private fun accountOf(card: SourceCard): SourceAccount {
+	private fun accountOf(card: SourceCard, isAsked: Boolean): SourceAccount {
 		val sourceViewModel = sourceViewModel(card)
 		val username by sourceViewModel.username.collectAsStateWithLifecycle()
-		EventEffects(sourceViewModel.onError, sourceViewModel.onActionDone)
+		val noErrors = remember { MutableEventFlow<Throwable>() }
+		EventEffects(if (isAsked) sourceViewModel.onError else noErrors, sourceViewModel.onActionDone)
 		LifecycleResumeEffect(sourceViewModel) {
 			// The reader can come back from signing in
 			sourceViewModel.onResume()

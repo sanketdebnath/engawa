@@ -27,6 +27,7 @@ Engawa is for reading. Its companion app, Mira, is for tracking and uses MyAnime
 ## Capabilities and Constraints
 
 - Android first, in Kotlin. Windows and Linux come later, so shared logic stays free of Android code.
+- Desktop (Windows and Linux) is being built. It keeps the Android look, shows the Deck beside the details, reads two pages in the same window, and works by keyboard, wheel and right-click. The boards are on canvas page 10 and approved. The window shows the library, browses sources and reads chapters. Settings, downloads, trackers and an installer are missing.
 - Performance matters a lot, above all page turns and cover grids.
 - All eight main sections stay available, and the user chooses which ones the navigation bar shows.
 - Suggestions, reading statistics, AniList, Kitsu, Shikimori, MyAnimeList, Discord status and device sync all stay.

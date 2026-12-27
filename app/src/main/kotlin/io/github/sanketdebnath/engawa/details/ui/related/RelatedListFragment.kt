@@ -20,6 +20,7 @@ class RelatedListFragment : LibraryFragment() {
 	override val listConfigSection = ListConfigSection.General
 	override val isExploreOffered = false
 	override val isRefreshable = true
+	override val hasDetailsPane = true
 
 	@Composable
 	override fun title() = stringResource(R.string.browse_related)

@@ -1,0 +1,57 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+	id 'org.jetbrains.kotlin.jvm'
+	id 'org.jetbrains.kotlin.plugin.compose'
+	id 'org.jetbrains.compose'
+}
+
+kotlin {
+	compilerOptions {
+		jvmTarget = JvmTarget.JVM_17
+		optIn.addAll(
+			'androidx.compose.ui.ExperimentalComposeUiApi',
+			'org.koitharu.kotatsu.parsers.InternalParsersApi',
+		)
+	}
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
+}
+
+dependencies {
+	implementation project(':core')
+	implementation compose.desktop.currentOs
+	implementation compose.components.resources
+	implementation libs.compose.multiplatform.material3
+	implementation libs.kotlinx.coroutines.swing
+	implementation libs.coil.compose
+	implementation libs.coil.network
+	implementation libs.coil.svg
+
+	testImplementation libs.junit
+	testImplementation libs.kotlinx.coroutines.test
+}
+
+compose.resources {
+	packageOfResClass = 'io.github.sanketdebnath.engawa.desktop.resources'
+}
+
+// CI keeps no test report, so its log has to say why a test failed
+tasks.withType(Test).configureEach {
+	testLogging.exceptionFormat = 'full'
+}
+
+// ./gradlew :desktop:sampleLibrary --args=folder, then :desktop:run --args=--data=folder
+tasks.register('sampleLibrary', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.sanketdebnath.engawa.desktop.SampleLibraryKt'
+}
+
+compose.desktop {
+	application {
+		mainClass = 'io.github.sanketdebnath.engawa.desktop.MainKt'
+	}
+}

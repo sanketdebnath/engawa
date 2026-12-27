@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -31,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -49,6 +51,7 @@ import io.github.sanketdebnath.engawa.core.util.ext.getDisplayName
 import io.github.sanketdebnath.engawa.core.util.ext.toLocale
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 
 interface CatalogListener {
 
@@ -95,23 +98,37 @@ fun CatalogScreen(
 		val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
 		val gridState = rememberLazyGridState()
 		val gridPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 24.dp)
+		val isTablet = LocalConfiguration.current.let { hasRoomForPane(it.screenWidthDp, it.screenHeightDp) }
+		val searchField: @Composable (Modifier) -> Unit = { modifier ->
+			SourceSearchField(
+				text = query,
+				label = stringResource(R.string.catalogue_find),
+				isIncognito = isIncognito,
+				onChange = { query = it },
+				modifier = modifier,
+			)
+		}
 		Box {
 			LazyVerticalGrid(
-				columns = GridCells.Adaptive(160.dp),
+				columns = GridCells.Adaptive(if (isTablet) 320.dp else 160.dp),
 				modifier = Modifier.fillMaxSize(),
 				state = gridState,
 				contentPadding = gridPadding,
 				horizontalArrangement = Arrangement.spacedBy(8.dp),
 				verticalArrangement = Arrangement.spacedBy(8.dp),
 			) {
-				wideItem("count") { Headline(state.workingCount, filter.locale, listener::onFilterClick) }
-				wideItem("search") {
-					SourceSearchField(
-						text = query,
-						label = stringResource(R.string.catalogue_find),
-						isIncognito = isIncognito,
-						onChange = { query = it },
-					)
+				if (isTablet) {
+					wideItem("search") {
+						Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+							Box(Modifier.weight(1f)) {
+								Headline(state.workingCount, filter.locale, listener::onFilterClick)
+							}
+							searchField(Modifier.width(420.dp))
+						}
+					}
+				} else {
+					wideItem("count") { Headline(state.workingCount, filter.locale, listener::onFilterClick) }
+					wideItem("search") { searchField(Modifier) }
 				}
 				if (state.workingCount == 0) {
 					wideItem("empty") { NothingFound(isSearch = query.isNotBlank()) }

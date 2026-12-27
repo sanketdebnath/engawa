@@ -3,6 +3,7 @@ package io.github.sanketdebnath.engawa.settings.override
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -33,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -57,6 +60,7 @@ import io.github.sanketdebnath.engawa.core.ui.model.MangaOverride
 import io.github.sanketdebnath.engawa.library.ui.Cover
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
@@ -91,6 +95,15 @@ fun OverrideScreen(
 	listener: OverrideListener,
 ) {
 	val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout).union(WindowInsets.ime)
+	val isWide = LocalConfiguration.current.let { hasRoomForPane(it.screenWidthDp, it.screenHeightDp) }
+	val saveButton: @Composable (Modifier) -> Unit = { modifier ->
+		PrimaryButton(
+			title = stringResource(R.string.save),
+			onClick = { listener.onSave(name) },
+			modifier = modifier,
+			isEnabled = data != null && !isLoading,
+		)
+	}
 	Box(Modifier.fillMaxSize()) {
 		Surface(
 			modifier = Modifier
@@ -103,8 +116,8 @@ fun OverrideScreen(
 					.verticalScroll(rememberScrollState())
 					.windowInsetsPadding(insets)
 					// Room for the floating button
-					.padding(bottom = 104.dp),
-				horizontalAlignment = Alignment.CenterHorizontally,
+					.padding(bottom = if (isWide) 16.dp else 104.dp),
+				horizontalAlignment = if (isWide) Alignment.Start else Alignment.CenterHorizontally,
 			) {
 				Row(
 					modifier = Modifier
@@ -127,13 +140,9 @@ fun OverrideScreen(
 							.height(295.dp),
 					)
 				} else {
-					Column(
-						modifier = Modifier
-							.widthIn(max = 560.dp)
-							.padding(horizontal = 16.dp),
-						verticalArrangement = Arrangement.spacedBy(22.dp),
-					) {
-						CoverPart(data.first, data.second, name, listener)
+					// The cover stands beside the fields instead of above them
+					EditFrame(isWide, cover = { CoverPicture(data.first, data.second, name) }) {
+						CoverChoices(data.second, listener)
 						NameField(name, data.first.title, !isLoading, onNameChange)
 						RatingPart(data.second.contentRating, listener)
 						Text(
@@ -149,33 +158,60 @@ fun OverrideScreen(
 								color = MaterialTheme.colorScheme.error,
 							)
 						}
+						if (isWide) {
+							saveButton(Modifier.fillMaxWidth())
+						}
 					}
 				}
 			}
 		}
-		GlassSurface(
-			shape = RoundedCornerShape(40.dp),
-			modifier = Modifier
-				.align(Alignment.BottomCenter)
-				.windowInsetsPadding(insets)
-				.padding(12.dp)
-				.widthIn(max = 480.dp),
-		) {
-			PrimaryButton(
-				title = stringResource(R.string.save),
-				onClick = { listener.onSave(name) },
+		if (!isWide) {
+			GlassSurface(
+				shape = RoundedCornerShape(40.dp),
 				modifier = Modifier
-					.padding(8.dp)
-					.fillMaxWidth(),
-				isEnabled = data != null && !isLoading,
-			)
+					.align(Alignment.BottomCenter)
+					.windowInsetsPadding(insets)
+					.padding(12.dp)
+					.widthIn(max = 480.dp),
+			) {
+				saveButton(
+					Modifier
+						.padding(8.dp)
+						.fillMaxWidth(),
+				)
+			}
 		}
 	}
 }
 
 @Composable
-private fun CoverPart(manga: Manga, override: MangaOverride, name: String, listener: OverrideListener) {
-	val hasOwnCover = !override.coverUrl.isNullOrEmpty()
+private fun EditFrame(isWide: Boolean, cover: @Composable () -> Unit, fields: @Composable ColumnScope.() -> Unit) {
+	if (isWide) {
+		Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+			Box(Modifier.width(300.dp)) { cover() }
+			Column(
+				modifier = Modifier
+					.weight(1f, fill = false)
+					.widthIn(max = 480.dp),
+				verticalArrangement = Arrangement.spacedBy(22.dp),
+				content = fields,
+			)
+		}
+	} else {
+		Column(
+			modifier = Modifier
+				.widthIn(max = 560.dp)
+				.padding(horizontal = 16.dp),
+			verticalArrangement = Arrangement.spacedBy(22.dp),
+		) {
+			Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { cover() }
+			fields()
+		}
+	}
+}
+
+@Composable
+private fun CoverPicture(manga: Manga, override: MangaOverride, name: String) {
 	Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
 		Cover(
 			manga = manga,
@@ -189,30 +225,32 @@ private fun CoverPart(manga: Manga, override: MangaOverride, name: String, liste
 			style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 28.sp),
 			textAlign = TextAlign.Center,
 		)
-		Row(
-			modifier = Modifier
-				.padding(top = 8.dp)
-				.height(IntrinsicSize.Max),
-			horizontalArrangement = Arrangement.spacedBy(6.dp),
-		) {
-			val tile = Modifier
-				.weight(1f)
-				.fillMaxHeight()
-			ActionTile(stringResource(R.string.sheet_edit_from_file), R.drawable.ic_images, listener::onPickFile, tile)
+	}
+}
+
+@Composable
+private fun CoverChoices(override: MangaOverride, listener: OverrideListener) {
+	Row(
+		modifier = Modifier.height(IntrinsicSize.Max),
+		horizontalArrangement = Arrangement.spacedBy(6.dp),
+	) {
+		val tile = Modifier
+			.weight(1f)
+			.fillMaxHeight()
+		ActionTile(stringResource(R.string.sheet_edit_from_file), R.drawable.ic_images, listener::onPickFile, tile)
+		ActionTile(
+			title = stringResource(R.string.sheet_edit_from_page),
+			icon = R.drawable.ic_book_page,
+			onClick = listener::onPickPage,
+			modifier = tile,
+		)
+		if (!override.coverUrl.isNullOrEmpty()) {
 			ActionTile(
-				title = stringResource(R.string.sheet_edit_from_page),
-				icon = R.drawable.ic_book_page,
-				onClick = listener::onPickPage,
+				title = stringResource(R.string.sheet_edit_original_cover),
+				icon = R.drawable.ic_revert,
+				onClick = listener::onResetCover,
 				modifier = tile,
 			)
-			if (hasOwnCover) {
-				ActionTile(
-					title = stringResource(R.string.sheet_edit_original_cover),
-					icon = R.drawable.ic_revert,
-					onClick = listener::onResetCover,
-					modifier = tile,
-				)
-			}
 		}
 	}
 }

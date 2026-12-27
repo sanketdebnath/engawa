@@ -62,6 +62,7 @@ import io.github.sanketdebnath.engawa.details.ui.pager.chapters.toChapterSheetRo
 import io.github.sanketdebnath.engawa.library.ui.CoverBackdrop
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 
 private val WideScreen = 720.dp
 private val FloatingBarSpace = 104.dp
@@ -77,6 +78,7 @@ fun DetailsScreen(
 	state: DetailsState?,
 	isLoading: Boolean,
 	isDescriptionExpanded: Boolean,
+	thumbs: DetailsThumbs,
 	actionBarAnchor: @Composable (Modifier) -> Unit,
 	listener: DetailsListener,
 ) {
@@ -85,6 +87,7 @@ fun DetailsScreen(
 	val start = insets.calculateStartPadding(direction)
 	val end = insets.calculateEndPadding(direction)
 	BoxWithConstraints(Modifier.fillMaxSize()) {
+		val isTablet = hasRoomForPane(maxWidth.value.toInt(), maxHeight.value.toInt())
 		Surface(
 			Modifier
 				.fillMaxSize()
@@ -105,11 +108,13 @@ fun DetailsScreen(
 					DetailsContent(
 						state = state,
 						isInitiallyExpanded = isDescriptionExpanded,
+						isTablet = isTablet,
+						thumbs = thumbs,
 						padding = PaddingValues(
 							start = start + 16.dp,
 							end = end + 16.dp,
 							top = insets.calculateTopPadding() + TopButtonsSpace,
-							bottom = insets.calculateBottomPadding() + FloatingBarSpace,
+							bottom = insets.calculateBottomPadding() + if (isTablet) 24.dp else FloatingBarSpace,
 						),
 						listener = listener,
 					)
@@ -127,7 +132,8 @@ fun DetailsScreen(
 				GlassSurface(CircleShape) {
 					HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back), onClick = listener::onBack)
 				}
-				if (state != null) {
+				// On a tablet the menu and the buttons of the bar below are under the cover
+				if (state != null && !isTablet) {
 					GlassSurface(CircleShape) {
 						HeaderButton(
 							icon = R.drawable.ic_more_vert,
@@ -138,7 +144,7 @@ fun DetailsScreen(
 				}
 			}
 		}
-		if (state != null) {
+		if (state != null && !isTablet) {
 			val isNarrow = this@BoxWithConstraints.maxWidth < WideScreen
 			Box(
 				modifier = Modifier
@@ -190,6 +196,8 @@ private class ChapterList(
 private fun DetailsContent(
 	state: DetailsState,
 	isInitiallyExpanded: Boolean,
+	isTablet: Boolean,
+	thumbs: DetailsThumbs,
 	padding: PaddingValues,
 	listener: DetailsListener,
 ) {
@@ -253,14 +261,13 @@ private fun DetailsContent(
 		val aboutListState = rememberLazyListState()
 		val isNarrow = maxWidth < WideScreen
 		val direction = LocalLayoutDirection.current
-		val columns = if (!state.isGrid) {
-			1
-		} else if (isNarrow) {
-			gridColumns(maxWidth - padding.calculateStartPadding(direction) - padding.calculateEndPadding(direction))
-		} else {
+		val listWidth = when {
+			isNarrow -> maxWidth - padding.calculateStartPadding(direction) - padding.calculateEndPadding(direction)
+			isTablet -> tabletTextWidth(maxWidth, padding)
 			// Half of the screen, without the margins of the panel the chapters are in
-			gridColumns(maxWidth / 2 - padding.calculateEndPadding(direction) - 32.dp)
+			else -> maxWidth / 2 - padding.calculateEndPadding(direction) - 32.dp
 		}
+		val columns = if (state.isGrid) gridColumns(listWidth) else 1
 		val lines = remember(rows, columns) { rows.toLines(columns) }
 		val chapters: LazyListScope.() -> Unit = {
 			chapterItems(
@@ -273,6 +280,7 @@ private fun DetailsContent(
 					isReadShown = it.isReadShown
 					query = it.query
 				},
+				isTablet = isTablet,
 				listener = listener,
 			)
 		}
@@ -282,6 +290,19 @@ private fun DetailsContent(
 				chapters()
 				related()
 			}
+			FastScroller(aboutListState, padding) { _, key -> chapterNumbers[key] }
+		} else if (isTablet) {
+			DetailsTablet(
+				state = state,
+				isExpanded = isExpanded,
+				onExpandedChange = { isExpanded = it },
+				textWidth = listWidth,
+				padding = padding,
+				listState = aboutListState,
+				thumbs = thumbs,
+				chapters = chapters,
+				listener = listener,
+			)
 			FastScroller(aboutListState, padding) { _, key -> chapterNumbers[key] }
 		} else {
 			Row(Modifier.fillMaxSize()) {
@@ -351,7 +372,7 @@ private fun ReadBar(state: DetailsState, listener: DetailsListener) {
 private const val MAX_CHAPTER_FONT_SCALE = 1.5f
 
 @Composable
-private fun readLabel(state: DetailsState): String {
+internal fun readLabel(state: DetailsState): String {
 	val number = state.currentChapter?.numberString()
 	return when {
 		!state.isReadEnabled && state.isLoading -> stringResource(R.string.loading_)

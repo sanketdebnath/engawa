@@ -1,0 +1,240 @@
+package io.github.sanketdebnath.engawa.desktop
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.input.key.Key
+import coil3.ImageLoader
+import coil3.PlatformContext
+import io.github.sanketdebnath.engawa.core.db.MangaDatabase
+import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
+import io.github.sanketdebnath.engawa.desktop.network.BrowserRequiredException
+import io.github.sanketdebnath.engawa.desktop.network.Sources
+import io.github.sanketdebnath.engawa.desktop.ui.EngawaTheme
+import io.github.sanketdebnath.engawa.desktop.ui.TitleBar
+import io.github.sanketdebnath.engawa.desktop.ui.WindowContent
+import io.github.sanketdebnath.engawa.desktop.ui.windowTitle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.koitharu.kotatsu.parsers.model.SortOrder
+import java.io.File
+import java.net.SocketTimeoutException
+import java.util.Locale
+import kotlin.coroutines.ContinuationInterceptor
+
+private const val FRAME_NANOS = 16_666_667L
+private const val FRAME_COUNT = 150
+
+/** Draws the whole window without opening one. The pictures land in `build/screens`, to lay beside the boards. */
+class WindowContentTest {
+
+	@get:Rule
+	val folder = TemporaryFolder()
+
+	private val locale = Locale.getDefault()
+	private val database by lazy { MangaDatabase(File(folder.root, "test.db"), "Read later") }
+
+	@Before
+	fun setUp() = Locale.setDefault(Locale.UK)
+
+	@After
+	fun tearDown() {
+		database.close()
+		Locale.setDefault(locale)
+	}
+
+	@Test
+	fun deckShowsTheMangaChosenBefore() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState().apply { chosen[Section.HISTORY] = FERRY }
+		draw("history-dark", state)
+		assertEquals(FERRY, state.chosen[Section.HISTORY])
+		draw("history-light", state, isDark = false)
+		draw("history-small", state, width = 900, height = 600)
+		state.isPaneOpen = true
+		draw("history-small-pane", state, width = 900, height = 600)
+	}
+
+	@Test
+	fun arrowKeysMoveTheDeck() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState().apply { chosen[Section.HISTORY] = FERRY }
+		draw("history-moved", state) { state.onKey(Key.DirectionRight, isCtrlPressed = false) }
+		assertEquals(FERRY + 1, state.chosen[Section.HISTORY])
+	}
+
+	@Test
+	fun gridAndSearch() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState().apply { isGrid = true }
+		draw("history-grid", state)
+		state.query = "tide"
+		draw("history-search", state)
+		state.query = "nothing like this"
+		draw("history-nothing-found", state)
+	}
+
+	@Test
+	fun favourites() {
+		runBlocking { database.fillWithSamples() }
+		draw("favourites", WindowState().apply { open(Section.FAVOURITES) })
+	}
+
+	@Test
+	fun newLibraryIsEmptyAndListsTheSources() {
+		val empty = draw("history-empty", WindowState())
+		val sources = draw("sources", WindowState().apply { open(Section.EXPLORE) })
+		assertNotEquals(empty.toList(), sources.toList())
+	}
+
+	@Test
+	fun exploreShowsTheAddedSources() {
+		runBlocking {
+			database.fillWithSamples()
+			val library = Library(database)
+			for (source in library.sources.filter { it.name in setOf("MANGADEX", "WEEBCENTRAL", "MANGAPILL", "COMICK_FUN") }) {
+				library.setAdded(source, true)
+			}
+		}
+		val state = WindowState().apply {
+			open(Section.EXPLORE)
+			chosenSource = "MANGADEX"
+		}
+		draw("explore", state)
+		draw("explore-small", state, width = 900, height = 600)
+		state.addSources()
+		draw("sources-add", state)
+	}
+
+	@Test
+	fun sourceShowsItsManga() {
+		val state = WindowState().apply { open(Section.EXPLORE) }
+		state.openSource(SourceList(mangaDex, SampleSources()).apply { chosen = 102L })
+		draw("source", state)
+		state.query = "ferry"
+		draw("source-search", state)
+	}
+
+	@Test
+	fun sourceSaysWhyItFails() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState().apply { open(Section.EXPLORE) }
+		state.openSource(SourceList(mangaDex, SampleSources(SocketTimeoutException())))
+		draw("source-broken", state)
+		state.openSource(SourceList(mangaDex, SampleSources(BrowserRequiredException())))
+		draw("source-browser", state)
+	}
+
+	@Test
+	fun readerKeepsThePlace() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState()
+		val reader = readFerry(state, page = 13)
+		draw("reader", state) { state.onKey(Key.DirectionRight, isCtrlPressed = false) }
+		assertEquals(15..16, reader.shown)
+		val saved = runBlocking { database.getHistoryDao().find(FERRY) }
+		assertEquals(43L to 15, saved?.chapterId to saved?.page)
+		assertEquals((42 + 17f / SampleSources.PAGE_COUNT) / 61, saved?.percent ?: 0f, 0.0001f)
+		reader.isChapterListOpen = true
+		draw("reader-chapters", state)
+	}
+
+	@Test
+	fun readerStatesAndModes() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState()
+		readFerry(state, page = 13)
+		draw("reader-page-error", state, sources = SampleSources(failingPage = 14))
+		readFerry(state, page = 13)
+		draw("reader-chapter-error", state, sources = SampleSources(SocketTimeoutException()))
+		readFerry(state, page = 31).chooseMode(ReaderMode.STANDARD)
+		draw("reader-end", state) { state.onKey(Key.PageDown, isCtrlPressed = false) }
+		val strip = readFerry(state, page = 5).apply { chooseMode(ReaderMode.WEBTOON) }
+		draw("reader-strip", state) { state.onKey(Key.PageDown, isCtrlPressed = false) }
+		assertTrue("${strip.page}", strip.page > 5)
+		assertEquals(ReaderMode.WEBTOON, runBlocking { Library(database).readerMode(strip.manga) })
+	}
+
+	@Test
+	fun mangaOfAWebsiteIsStoredWhenItIsRead() {
+		val sources = SampleSources()
+		val state = WindowState()
+		val manga = runBlocking { sources.details(sources.list(mangaDex, 2, SortOrder.POPULARITY, "").first()) }
+		state.read(ReaderState(manga, manga.chapters.orEmpty(), startChapterId = 1L, startPage = 0))
+		draw("reader-first", state)
+		val library = Library(database)
+		runBlocking {
+			val item = library.history.first().single()
+			assertEquals(manga.id, item.id)
+			assertEquals(61, library.chapters(item).size)
+			library.setFavourite(manga, true)
+			assertEquals(listOf(manga.id), library.favourites.first().map { it.id })
+			library.setFavourite(manga, false)
+			assertTrue(library.favourites.first().isEmpty())
+		}
+	}
+
+	private val mangaDex
+		get() = Library(database).sources.first { it.name == "MANGADEX" }
+
+	private fun readFerry(state: WindowState, page: Int): ReaderState = runBlocking {
+		val library = Library(database)
+		val item = library.history.first().first { it.id == FERRY }
+		ReaderState(item.manga, library.chapters(item), startChapterId = 43L, startPage = page).also(state::read)
+	}
+
+	private fun draw(
+		name: String,
+		state: WindowState,
+		sources: Sources = SampleSources(),
+		isDark: Boolean = true,
+		width: Int = 1440,
+		height: Int = 900,
+		halfway: () -> Unit = {},
+	): ByteArray = runBlocking {
+		val library = Library(database)
+		val covers = ImageLoader(PlatformContext.INSTANCE)
+		// Without a real dispatcher, reading a text blocks the thread that would deliver it
+		val dispatcher = checkNotNull(coroutineContext[ContinuationInterceptor])
+		val scene = ImageComposeScene(width, height, coroutineContext = dispatcher) {
+			EngawaTheme(covers, isDark) {
+				Box {
+					WindowContent(library, sources, state)
+					TitleBar(windowTitle(state), false, {}, {}, {}, dragArea = { modifier, content -> Box(modifier) { content() } })
+				}
+			}
+		}
+		try {
+			var image: Image? = null
+			repeat(FRAME_COUNT) { frame ->
+				if (frame == FRAME_COUNT / 2) {
+					halfway()
+				}
+				image?.close()
+				image = scene.render(frame * FRAME_NANOS)
+				// The database and the covers answer from other threads
+				delay(8)
+			}
+			val png = checkNotNull(image?.encodeToData(EncodedImageFormat.PNG)).bytes
+			File("build/screens").apply { mkdirs() }.resolve("$name.png").writeBytes(png)
+			assertTrue(png.isNotEmpty())
+			png
+		} finally {
+			scene.close()
+		}
+	}
+
+	private companion object {
+		const val FERRY = 3L
+	}
+}
