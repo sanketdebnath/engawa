@@ -1,6 +1,6 @@
 # Engawa UI status
 
-Date: 2026-12-26. Update this file with every pull request that changes a screen. Colours, type and shapes are in `DESIGN.md`, behaviour is in `deck-brief.md`.
+Date: 2026-12-27. Update this file with every pull request that changes a screen. Colours, type and shapes are in `DESIGN.md`, behaviour is in `deck-brief.md`.
 
 A screen is **done** only when the running app was put next to its approved board and matches it. **Done, sample data** means the same, but the page was filled with made-up entries, because the real ones need an account or a published version. All of it was seen on Android 17.
 
@@ -80,7 +80,7 @@ What changed in the app:
 - The list of a source and "More like this" show the chosen manga at the side. The filter opens as a sheet.
 - Welcome and the genres fill the window.
 - An empty section or an error has its text beside the card.
-- Statistics has the time and its chart on the left, the covers and their list on the right.
+- Statistics has the time and its chart on the left, the covers and their list on the right. Since 2026-12-27 the chart and the covers have the size of the board.
 - Downloads that run or need an answer stand beside the ones that are waiting or done.
 - "Move to another source" has several columns, and "Make it yours" has its fields beside the cover.
 - Folders stand beside each other, the proxy page keeps its fields in one column, and the cover viewer has its buttons at the side.
@@ -132,6 +132,7 @@ Every screen has a board on canvas page 10 (104 boards). The owner approved them
 | Explore with the added sources, adding sources | Built and compared |
 | The manga of a source with their order and a search, a source that does not answer or needs a browser | Built and compared |
 | Reader with one or two pages or a strip, its controls, chapter list, chapter end and errors | Built and compared |
+| Statistics | Built from the same code as on Android and compared, drawn without a window. In the real window only its place in the navigation was seen |
 | Title bar of the window | Built and used on Windows at 125% scaling: minimise, maximise beside the taskbar, full screen with `F11` |
 | Settings, Feed, On device, search in all sources, sheets, full details page | Not built |
 
@@ -142,6 +143,7 @@ Tried with real websites on 2026-12-27, drawn without a window. MangaDex, Weeb C
 What differs from the boards on purpose, until later steps of the [plan](multiplatform-plan.md):
 
 - Feed, On device and Settings are not in the navigation, because nothing stands behind them yet.
+- Statistics stands at the bottom of the navigation until Settings exists, which is where the board opens it from. A click on a manga there shows it in History. Reading time is always counted, because the switch for it belongs to Settings. A window in the background does not count.
 - The search looks through the open section or the open source only. There is no search in all sources, and the page of a broken source offers its website and not the same manga elsewhere.
 - A source has an order but no filter, no settings and no sign-in. Cookies last until the window closes.
 - The page of a broken source keeps the search box and the grid button, so that the search can be changed.

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.core.ui.compose.LocalCoverLoader
 import io.github.sanketdebnath.engawa.desktop.Library
@@ -74,6 +76,7 @@ fun ReaderScreen(
 		}
 	}
 	KeepProgress(reader, library)
+	CountTime(reader, library)
 	LoadAhead(reader, sources)
 
 	var areControlsShown by remember { mutableStateOf(true) }
@@ -163,6 +166,23 @@ private fun KeepProgress(reader: ReaderState, library: Library) = LaunchedEffect
 		.conflate()
 		// Closing the reader right after a turn must not lose that page
 		.collect { withContext(NonCancellable) { library.saveProgress(reader) } }
+}
+
+/** A window in the background stays open for hours, which is not reading. */
+@Composable
+private fun CountTime(reader: ReaderState, library: Library) {
+	val window = LocalWindowInfo.current
+	val mangaId = reader.manga.id
+	LaunchedEffect(reader, window) {
+		snapshotFlow { Triple(window.isWindowFocused, reader.chapter.id, reader.shown.first.takeIf { reader.pages != null }) }
+			.collect { (isFocused, chapterId, page) ->
+				when {
+					!isFocused -> library.statsCollector.onPause(mangaId)
+					page != null -> library.statsCollector.onStateChanged(mangaId, chapterId, page)
+				}
+			}
+	}
+	DisposableEffect(reader) { onDispose { library.statsCollector.onPause(mangaId) } }
 }
 
 /** Fetches the next pages, so that a turn does not have to wait. */

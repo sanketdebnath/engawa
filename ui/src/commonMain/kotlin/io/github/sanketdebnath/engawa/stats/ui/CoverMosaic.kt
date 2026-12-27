@@ -17,50 +17,55 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.library.ui.Cover
-import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.stats.domain.StatsRecord
+import org.koitharu.kotatsu.parsers.model.Manga
 
-private val TallTile = 266.dp
-private val MiddleTile = 198.dp
-private val SmallTile = 130.dp
 private val TileGap = 6.dp
 
-/** The most read manga as covers. The longer one was read, the larger its cover tends to be. */
+/**
+ * The most read manga as covers. The longer one was read, the larger its cover tends to be.
+ *
+ * @param row the smallest step in which the covers grow, they are two to four of them high
+ */
 @Composable
-fun CoverMosaic(records: List<StatsRecord>, onClick: (Manga) -> Unit, modifier: Modifier = Modifier) {
+fun CoverMosaic(
+	records: List<StatsRecord>,
+	onClick: (Manga) -> Unit,
+	modifier: Modifier = Modifier,
+	row: Dp = 62.dp,
+) {
 	val shown = records.filter { it.manga != null }.take(6)
 
 	@Composable
-	fun Tile(index: Int, height: Dp) {
-		shown.getOrNull(index)?.let { MosaicTile(it, height, onClick) }
+	fun Tile(index: Int, rows: Int) {
+		shown.getOrNull(index)?.let { MosaicTile(it, row * rows + TileGap * (rows - 1), onClick) }
 	}
 	Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TileGap)) {
 		Row(horizontalArrangement = Arrangement.spacedBy(TileGap)) {
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TileGap)) {
-				Tile(0, TallTile)
-				Tile(3, MiddleTile)
+				Tile(0, rows = 4)
+				Tile(3, rows = 3)
 			}
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TileGap)) {
-				Tile(1, MiddleTile)
-				Tile(2, SmallTile)
-				Tile(4, SmallTile)
+				Tile(1, rows = 3)
+				Tile(2, rows = 2)
+				Tile(4, rows = 2)
 			}
 		}
-		Tile(5, SmallTile)
+		Tile(5, rows = 2)
 	}
 }
 
 @Composable
 private fun MosaicTile(record: StatsRecord, height: Dp, onClick: (Manga) -> Unit) {
 	val manga = record.manga ?: return
-	val time = formatReadingDuration(record.duration, LocalResources.current)
+	val time = readingDuration(record.duration)
 	val label = "${manga.title}, $time"
 	Box(
 		Modifier
@@ -70,7 +75,7 @@ private fun MosaicTile(record: StatsRecord, height: Dp, onClick: (Manga) -> Unit
 			.clickable(role = Role.Button) { onClick(manga) }
 			.semantics { contentDescription = label },
 	) {
-		Cover(manga, manga.coverUrl, Modifier.fillMaxSize(), titleOnError = manga.title)
+		Cover(manga, manga.coverUrl, Modifier.fillMaxSize(), titleOnError = manga.title, hasRetry = false)
 		Surface(
 			modifier = Modifier
 				.align(Alignment.BottomStart)

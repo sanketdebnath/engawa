@@ -3,10 +3,9 @@ package io.github.sanketdebnath.engawa.desktop.network
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.disk.DiskCache
-import coil3.network.NetworkHeaders
-import coil3.network.httpHeaders
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.ImageRequest
+import io.github.sanketdebnath.engawa.core.image.MangaSourceHeaderInterceptor
 import io.github.sanketdebnath.engawa.core.model.MangaSource
 import io.github.sanketdebnath.engawa.core.network.CacheLimitInterceptor
 import io.github.sanketdebnath.engawa.core.network.CloudFlareInterceptor
@@ -14,6 +13,7 @@ import io.github.sanketdebnath.engawa.core.network.CommonHeaders
 import io.github.sanketdebnath.engawa.core.network.GZipInterceptor
 import io.github.sanketdebnath.engawa.core.network.RateLimitInterceptor
 import io.github.sanketdebnath.engawa.core.parser.withNumbersFromTitles
+import io.github.sanketdebnath.engawa.core.util.ext.mangaSourceExtra
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Cache
@@ -82,7 +82,10 @@ class WebSources(cacheFolder: File) : Sources {
 	private val context = SourceContext(client)
 
 	val images: ImageLoader = ImageLoader.Builder(PlatformContext.INSTANCE)
-		.components { add(OkHttpNetworkFetcherFactory(callFactory = { client })) }
+		.components {
+			add(OkHttpNetworkFetcherFactory(callFactory = { client }))
+			add(MangaSourceHeaderInterceptor())
+		}
 		.diskCache {
 			DiskCache.Builder()
 				.directory(File(cacheFolder, "images").toOkioPath())
@@ -132,10 +135,9 @@ class WebSources(cacheFolder: File) : Sources {
 		parsers.computeIfAbsent(source) { context.newParserInstance(it) }
 }
 
-/** A picture of a website often arrives only with the headers of that website. */
 fun imageRequest(url: String?, source: MangaSource): ImageRequest = ImageRequest.Builder(PlatformContext.INSTANCE)
 	.data(url)
-	.httpHeaders(NetworkHeaders.Builder().set(CommonHeaders.MANGA_SOURCE, source.name).build())
+	.mangaSourceExtra(source)
 	.build()
 
 /** Adds what a website expects, and lets its parser change the answer. */

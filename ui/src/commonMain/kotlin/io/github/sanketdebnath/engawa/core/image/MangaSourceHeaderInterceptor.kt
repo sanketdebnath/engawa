@@ -8,6 +8,7 @@ import io.github.sanketdebnath.engawa.core.network.CommonHeaders
 import io.github.sanketdebnath.engawa.core.util.ext.mangaSourceKey
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 
+/** A picture of a website often arrives only with the headers of that website. */
 class MangaSourceHeaderInterceptor : Interceptor {
 
 	override suspend fun intercept(chain: Interceptor.Chain): ImageResult {

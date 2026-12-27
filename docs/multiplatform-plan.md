@@ -67,7 +67,7 @@ Gradle build directly. That has not been tried yet.
 | Module | Content | State |
 |---|---|---|
 | `:core` | Database, models and rules, for Android and the JVM | Exists. To grow by the network, the connection to the parsers, downloads, settings, trackers and backups |
-| `:ui` | Theme, components and screens in Compose Multiplatform | New |
+| `:ui` | Theme, components and screens in Compose Multiplatform | Exists since phase 1, with the texts, the icons and Statistics |
 | `:app` | Android: activities, widgets, notifications, background jobs, app lock | Exists. To shrink as code moves out |
 | `:desktop` | Windows and Linux: window, menus, keyboard, packaging | Exists. Its theme and components move to `:ui` in phase 1, its screens from phase 3 on |
 
@@ -118,6 +118,11 @@ exist today. Desktop follows its approved boards.
 - Android behaves as before.
 - The copies in `:app` and `:desktop` that the shared code replaces are deleted.
 - One commit series is pushed, and `ui-inventory.md` is up to date.
+
+**State on 2026-12-27.** Phases 0 and 1 are done, except for one check: Statistics was not opened by hand in the real
+window on Windows. Texts and icons stay in `app/src/main/res`, and the build of `:ui` converts them, so each exists
+once. A file must not have the same package and name in two modules, because the Android app then crashes. A test looks
+for that.
 
 | Phase | Content | Extra check |
 |---|---|---|

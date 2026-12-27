@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -43,8 +44,12 @@ import io.github.sanketdebnath.engawa.desktop.resources.explore
 import io.github.sanketdebnath.engawa.desktop.resources.favourites
 import io.github.sanketdebnath.engawa.desktop.resources.history
 import io.github.sanketdebnath.engawa.desktop.resources.reader_title
+import io.github.sanketdebnath.engawa.ui.resources.ic_timelapse
+import io.github.sanketdebnath.engawa.ui.resources.statistics
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as SharedRes
 
 val TitleBarHeight = 40.dp
 val RailWidth = 96.dp
@@ -87,43 +92,53 @@ fun WindowContent(
 		return
 	}
 	Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-		when (val section = state.section) {
-			Section.EXPLORE -> {
+		val section = state.section
+		when {
+			state.isStatisticsOpen -> StatisticsScreen(library, state)
+			section == Section.EXPLORE -> {
 				val source = state.source
 				if (source == null) ExploreScreen(library, sources, state) else SourceScreen(source, library, state)
 			}
 
-			Section.HISTORY, Section.FAVOURITES -> key(section) {
+			else -> key(section) {
 				val source = if (section == Section.HISTORY) library.history else library.favourites
 				val items by remember(source) { source }.collectAsState(initial = null)
 				items?.let { LibraryScreen(it, section, library, sources, state) }
 			}
 		}
-		Rail(state.section, state::open)
+		Rail(state)
 	}
 }
 
 @Composable
-private fun Rail(open: Section, onOpen: (Section) -> Unit) = BoxWithConstraints {
+private fun Rail(state: WindowState) = BoxWithConstraints {
 	val hasNames = maxHeight >= RoomForNames
 	Column(
 		Modifier
 			.width(RailWidth)
 			.fillMaxHeight()
-			.padding(top = TitleBarHeight + if (hasNames) 20.dp else 8.dp)
+			.padding(top = TitleBarHeight + if (hasNames) 20.dp else 8.dp, bottom = if (hasNames) 20.dp else 8.dp)
 			.selectableGroup(),
 		horizontalAlignment = Alignment.CenterHorizontally,
 		verticalArrangement = Arrangement.spacedBy(if (hasNames) 18.dp else 6.dp),
 	) {
 		for (section in Section.entries) {
-			RailItem(section, isOpen = section == open, hasName = hasNames || section == open) { onOpen(section) }
+			val isOpen = section == state.section && !state.isStatisticsOpen
+			RailItem(stringResource(section.title), section.icon(isOpen), isOpen, hasNames || isOpen) { state.open(section) }
 		}
+		Spacer(Modifier.weight(1f))
+		RailItem(
+			name = stringResource(SharedRes.string.statistics),
+			icon = vectorResource(SharedRes.drawable.ic_timelapse),
+			isOpen = state.isStatisticsOpen,
+			hasName = hasNames || state.isStatisticsOpen,
+			onClick = state::openStatistics,
+		)
 	}
 }
 
 @Composable
-private fun RailItem(section: Section, isOpen: Boolean, hasName: Boolean, onClick: () -> Unit) {
-	val name = stringResource(section.title)
+private fun RailItem(name: String, icon: ImageVector, isOpen: Boolean, hasName: Boolean, onClick: () -> Unit) {
 	val interactions = remember { MutableInteractionSource() }
 	Column(
 		Modifier
@@ -150,7 +165,7 @@ private fun RailItem(section: Section, isOpen: Boolean, hasName: Boolean, onClic
 				.indication(interactions, ripple()),
 			contentAlignment = Alignment.Center,
 		) {
-			Icon(section.icon(isOpen), contentDescription = null)
+			Icon(icon, contentDescription = null)
 		}
 		if (hasName) {
 			Text(

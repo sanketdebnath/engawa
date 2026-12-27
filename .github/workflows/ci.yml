@@ -27,7 +27,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - name: Unit tests and debug build
-        run: ./gradlew :core:jvmTest :desktop:build :app:testDebugUnitTest :app:assembleDebug
+        run: ./gradlew :core:jvmTest :ui:jvmTest :desktop:build :app:testDebugUnitTest :app:assembleDebug
       # Release builds are signed on the owner's computer, so the key never leaves it
       - uses: actions/upload-artifact@v7
         with:
@@ -48,4 +48,4 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and unit tests
         shell: bash
-        run: ./gradlew :core:jvmTest :desktop:build
+        run: ./gradlew :core:jvmTest :ui:jvmTest :desktop:build

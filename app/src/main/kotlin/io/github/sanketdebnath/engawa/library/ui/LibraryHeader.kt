@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.library.ui
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,14 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -212,31 +208,6 @@ fun SelectionBar(
 				HeaderButton(action.icon, stringResource(action.title)) { onAction(action) }
 			}
 		}
-	}
-}
-
-/** @param isActive marks a button whose choice is in effect, such as a filter */
-@Composable
-fun HeaderButton(
-	@DrawableRes icon: Int,
-	label: String,
-	modifier: Modifier = Modifier,
-	isActive: Boolean = false,
-	onClick: () -> Unit,
-) {
-	val colors = MaterialTheme.colorScheme
-	IconButton(
-		onClick = onClick,
-		modifier = modifier
-			.size(48.dp)
-			.semantics { selected = isActive },
-		colors = if (isActive) {
-			IconButtonDefaults.iconButtonColors(containerColor = colors.onSurface, contentColor = colors.surface)
-		} else {
-			IconButtonDefaults.iconButtonColors()
-		},
-	) {
-		Icon(painterResource(icon), contentDescription = label)
 	}
 }
 

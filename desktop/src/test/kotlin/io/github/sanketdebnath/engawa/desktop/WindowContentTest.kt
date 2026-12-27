@@ -2,7 +2,9 @@ package io.github.sanketdebnath.engawa.desktop
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.pointer.PointerEventType
 import coil3.ImageLoader
 import coil3.PlatformContext
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
@@ -136,6 +138,42 @@ class WindowContentTest {
 	}
 
 	@Test
+	fun statistics() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState().apply { openStatistics() }
+		draw("statistics-empty", state)
+		runBlocking { database.fillWithReading() }
+		draw("statistics", state)
+		draw("statistics-light", state, isDark = false)
+		draw("statistics-small", state, width = 900, height = 600)
+		assertTrue(state.goBack())
+		assertEquals(false, state.isStatisticsOpen)
+	}
+
+	@Test
+	fun statisticsOpenFromTheRailAndLeadToTheManga() {
+		runBlocking {
+			database.fillWithSamples()
+			database.fillWithReading()
+		}
+		val state = WindowState()
+		draw("statistics-opened", state) { click(48f, 843f) }
+		assertTrue(state.isStatisticsOpen)
+		draw("statistics-left", state) { click(860f, 300f) }
+		assertEquals(false, state.isStatisticsOpen)
+		assertEquals(Section.HISTORY to FERRY, state.section to state.chosen[Section.HISTORY])
+	}
+
+	@Test
+	fun readingIsCounted() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState()
+		readFerry(state, page = 13)
+		draw("reader-counted", state) { state.onKey(Key.DirectionRight, isCtrlPressed = false) }
+		assertEquals(1, runBlocking { database.getStatsDao().findAll(FERRY) }.single().pages)
+	}
+
+	@Test
 	fun readerKeepsThePlace() {
 		runBlocking { database.fillWithSamples() }
 		val state = WindowState()
@@ -184,6 +222,12 @@ class WindowContentTest {
 		}
 	}
 
+	private fun ImageComposeScene.click(x: Float, y: Float) {
+		for (type in listOf(PointerEventType.Move, PointerEventType.Press, PointerEventType.Release)) {
+			sendPointerEvent(type, Offset(x, y))
+		}
+	}
+
 	private val mangaDex
 		get() = Library(database).sources.first { it.name == "MANGADEX" }
 
@@ -200,7 +244,7 @@ class WindowContentTest {
 		isDark: Boolean = true,
 		width: Int = 1440,
 		height: Int = 900,
-		halfway: () -> Unit = {},
+		halfway: ImageComposeScene.() -> Unit = {},
 	): ByteArray = runBlocking {
 		val library = Library(database)
 		val covers = ImageLoader(PlatformContext.INSTANCE)
@@ -218,7 +262,7 @@ class WindowContentTest {
 			var image: Image? = null
 			repeat(FRAME_COUNT) { frame ->
 				if (frame == FRAME_COUNT / 2) {
-					halfway()
+					scene.halfway()
 				}
 				image?.close()
 				image = scene.render(frame * FRAME_NANOS)

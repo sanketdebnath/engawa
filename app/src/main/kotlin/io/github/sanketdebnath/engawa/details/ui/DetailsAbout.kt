@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -72,6 +71,7 @@ import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerService
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
+import io.github.sanketdebnath.engawa.stats.ui.text
 
 private const val COLLAPSED_LINES = 2
 private const val STARS = 5
@@ -358,7 +358,7 @@ private fun Facts(state: DetailsState) {
 		history.estimatedTime?.let { time ->
 			Fact(
 				stringResource(if (time.isContinue) R.string.details_time_left else R.string.details_time_to_read),
-				time.format(LocalResources.current),
+				time.text(),
 			)
 		}
 	}

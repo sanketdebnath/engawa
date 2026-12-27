@@ -28,8 +28,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
@@ -39,14 +37,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import kotlinx.coroutines.delay
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.LocalCoverLoader
 import io.github.sanketdebnath.engawa.core.ui.compose.keepWordsWhole
+import io.github.sanketdebnath.engawa.ui.resources.cover_retry
+import io.github.sanketdebnath.engawa.ui.resources.ic_retry
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 private val TitleMinWidth = 84.dp
 private val LargeMinWidth = 200.dp
-internal const val INK_ALPHA = 0.1f
+const val INK_ALPHA = 0.1f
 
 /** Pictures that come from the cache or a quick site are there before this, and show no jacket at all. */
 private const val SLOW_MILLIS = 700L
@@ -55,12 +57,13 @@ private enum class CoverState { LOADING, SLOW, FAILED, SHOWN }
 
 /** The picture of [request], with a [CoverJacket] in its place for as long as it is missing. */
 @Composable
-internal fun CoverImage(
+fun CoverImage(
 	request: ImageRequest,
 	jacketColor: Color,
 	letter: String,
 	modifier: Modifier = Modifier,
 	title: String? = null,
+	hasRetry: Boolean = true,
 ) {
 	var attempt by remember(request) { mutableIntStateOf(0) }
 	var state by remember(request, attempt) { mutableStateOf(CoverState.LOADING) }
@@ -84,7 +87,7 @@ internal fun CoverImage(
 			)
 		}
 		if (state == CoverState.SLOW || state == CoverState.FAILED) {
-			val canRetry = state == CoverState.FAILED && (request.data as? String)?.isNotEmpty() == true
+			val canRetry = hasRetry && state == CoverState.FAILED && (request.data as? String)?.isNotEmpty() == true
 			CoverJacket(
 				color = jacketColor,
 				letter = letter,
@@ -164,7 +167,7 @@ internal fun CoverJacket(
 
 /** The size follows the cover and not the text size of the phone, because the letter is a drawing here. */
 @Composable
-internal fun JacketLetter(letter: String, size: Dp, color: Color, modifier: Modifier) {
+fun JacketLetter(letter: String, size: Dp, color: Color, modifier: Modifier) {
 	val fontSize = with(LocalDensity.current) { size.toSp() }
 	Text(
 		text = letter,
@@ -182,4 +185,4 @@ internal fun JacketLetter(letter: String, size: Dp, color: Color, modifier: Modi
 	)
 }
 
-internal fun String.jacketLetter(): String = firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty()
+fun String.jacketLetter(): String = firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty()

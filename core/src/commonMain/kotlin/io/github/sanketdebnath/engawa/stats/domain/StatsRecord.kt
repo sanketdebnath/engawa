@@ -1,18 +1,13 @@
 package io.github.sanketdebnath.engawa.stats.domain
 
 import io.github.sanketdebnath.engawa.details.data.ReadingTime
-import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import java.util.concurrent.TimeUnit
 
 data class StatsRecord(
 	val manga: Manga?,
 	val duration: Long,
-) : ListModel {
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is StatsRecord && other.manga == manga
-	}
+) {
 
 	val time: ReadingTime
 
@@ -25,3 +20,11 @@ data class StatsRecord(
 		)
 	}
 }
+
+data class StatsData(
+	val records: List<StatsRecord> = emptyList(),
+	/** Empty when the chosen period is longer than the week the chart shows. */
+	val days: List<Long> = emptyList(),
+	/** False while nothing has ever been counted. */
+	val hasStats: Boolean = false,
+)

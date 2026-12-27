@@ -69,7 +69,7 @@ import io.github.sanketdebnath.engawa.reader.domain.PageLoader
 import io.github.sanketdebnath.engawa.reader.ui.config.ReaderSettings
 import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderUiState
 import io.github.sanketdebnath.engawa.scrobbling.discord.ui.DiscordRpc
-import io.github.sanketdebnath.engawa.stats.domain.StatsCollector
+import io.github.sanketdebnath.engawa.stats.domain.ReaderStatsCollector
 import java.time.Instant
 import javax.inject.Inject
 
@@ -89,7 +89,7 @@ class ReaderViewModel @Inject constructor(
     private val detailsLoadUseCase: DetailsLoadUseCase,
     private val historyUpdateUseCase: HistoryUpdateUseCase,
     private val detectReaderModeUseCase: DetectReaderModeUseCase,
-    private val statsCollector: StatsCollector,
+    private val statsCollector: ReaderStatsCollector,
     private val discordRpc: DiscordRpc,
     @LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
     interactor: DetailsInteractor,
@@ -532,7 +532,7 @@ class ReaderViewModel @Inject constructor(
         )
         uiState.value = newState
         if (isIncognitoMode.value == false) {
-            statsCollector.onStateChanged(m.id, state)
+            statsCollector.onStateChanged(m.id, state.chapterId, state.page)
             discordRpc.updateRpc(m.toManga(), newState)
         }
     }

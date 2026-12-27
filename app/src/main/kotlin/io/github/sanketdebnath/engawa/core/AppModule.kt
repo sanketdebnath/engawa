@@ -66,6 +66,7 @@ import io.github.sanketdebnath.engawa.main.ui.protect.ScreenshotPolicyHelper
 import org.koitharu.kotatsu.parsers.MangaLoaderContext
 import org.koitharu.kotatsu.parsers.model.MangaPage
 import io.github.sanketdebnath.engawa.search.ui.MangaSuggestionsProvider
+import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.sync.domain.SyncController
 import io.github.sanketdebnath.engawa.widget.WidgetUpdater
 import javax.inject.Provider
@@ -101,6 +102,9 @@ interface AppModule {
 		fun provideMangaDatabase(
 			@ApplicationContext context: Context,
 		): MangaDatabase = MangaDatabase(context)
+
+		@Provides
+		fun provideStatsRepository(db: MangaDatabase) = StatsRepository(db)
 
 		@Provides
 		@Singleton

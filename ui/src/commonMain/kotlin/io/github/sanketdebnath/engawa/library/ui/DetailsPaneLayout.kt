@@ -27,14 +27,14 @@ private const val PANE_MIN_WINDOW_HEIGHT = 480
 private const val PANE_WIDTH_FRACTION = 0.37f
 private const val PANE_MIN_WIDTH = 320
 private const val PANE_MAX_WIDTH = 470
-internal val PaneMargin = 20.dp
+val PaneMargin = 20.dp
 
-internal const val NO_SELECTION = 0L
+const val NO_SELECTION = 0L
 
-internal fun hasRoomForPane(windowWidthDp: Int, windowHeightDp: Int): Boolean =
+fun hasRoomForPane(windowWidthDp: Int, windowHeightDp: Int): Boolean =
 	windowWidthDp >= PANE_MIN_WINDOW_WIDTH && windowHeightDp >= PANE_MIN_WINDOW_HEIGHT
 
-internal fun paneWidthDp(windowWidthDp: Int): Int =
+fun paneWidthDp(windowWidthDp: Int): Int =
 	(windowWidthDp * PANE_WIDTH_FRACTION).toInt().coerceIn(PANE_MIN_WIDTH, PANE_MAX_WIDTH)
 
 /**
@@ -52,7 +52,7 @@ class PaneSelection(
  * The manga the pane shows, as an index in [ids], or -1 for none. The Deck shows the card in front,
  * the grid the cover that was tapped, if it is still in the list.
  */
-internal fun paneIndex(ids: List<Long>, isGrid: Boolean, tappedId: Long, currentPage: Int): Int = when {
+fun paneIndex(ids: List<Long>, isGrid: Boolean, tappedId: Long, currentPage: Int): Int = when {
 	isGrid -> ids.indexOf(tappedId)
 	currentPage in ids.indices -> currentPage
 	else -> -1
@@ -63,7 +63,7 @@ internal fun paneIndex(ids: List<Long>, isGrid: Boolean, tappedId: Long, current
  * that changes between the two.
  */
 @Composable
-internal fun BesidePane(pane: (@Composable () -> Unit)?, content: @Composable () -> Unit) {
+fun BesidePane(pane: (@Composable () -> Unit)?, content: @Composable () -> Unit) {
 	Row(Modifier.fillMaxSize()) {
 		Box(
 			Modifier
@@ -78,7 +78,7 @@ internal fun BesidePane(pane: (@Composable () -> Unit)?, content: @Composable ()
 
 /** The card at the end of a wide window that a pane is drawn on. */
 @Composable
-internal fun PaneSurface(width: Int, content: @Composable () -> Unit) {
+fun PaneSurface(width: Int, content: @Composable () -> Unit) {
 	Surface(
 		modifier = Modifier
 			.windowInsetsPadding(

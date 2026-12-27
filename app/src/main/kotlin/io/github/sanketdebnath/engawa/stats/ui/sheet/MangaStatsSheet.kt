@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -42,7 +41,8 @@ import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import org.koitharu.kotatsu.parsers.util.format
 import io.github.sanketdebnath.engawa.stats.domain.StatsRecord
 import io.github.sanketdebnath.engawa.stats.ui.WeekBars
-import io.github.sanketdebnath.engawa.stats.ui.formatReadingDuration
+import io.github.sanketdebnath.engawa.stats.ui.readingDuration
+import io.github.sanketdebnath.engawa.stats.ui.text
 import kotlin.math.ceil
 
 private const val MAX_BARS = 30
@@ -57,12 +57,11 @@ class MangaStatsSheet : ComposeSheet() {
 	@Composable
 	override fun Content() {
 		val loaded by viewModel.stats.collectAsStateWithLifecycle()
-		val resources = LocalResources.current
 		val stats = loaded
 		val title = if (stats == null) {
 			stringResource(R.string.reading_stats)
 		} else {
-			StatsRecord(null, stats.duration).time.format(resources)
+			StatsRecord(null, stats.duration).time.text()
 		}
 		SheetScaffold(title = title) {
 			if (stats == null) {
@@ -94,7 +93,6 @@ class MangaStatsSheet : ComposeSheet() {
 @Composable
 private fun figuresOf(stats: MangaStats): List<Pair<String, String>> {
 	val context = LocalContext.current
-	val resources = LocalResources.current
 	return listOfNotNull(
 		stats.pages?.let { it.format() to stringResource(R.string.stats_figure_pages) },
 		stats.chaptersRead?.let { it.format() to stringResource(R.string.stats_figure_chapters) },
@@ -103,7 +101,7 @@ private fun figuresOf(stats: MangaStats): List<Pair<String, String>> {
 			date to stringResource(R.string.stats_figure_first_opened)
 		},
 		stats.timeLeft?.let {
-			formatReadingDuration(it, resources) to stringResource(R.string.stats_figure_time_left)
+			readingDuration(it) to stringResource(R.string.stats_figure_time_left)
 		},
 	)
 }

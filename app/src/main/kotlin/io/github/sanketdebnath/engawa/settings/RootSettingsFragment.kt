@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +53,7 @@ import io.github.sanketdebnath.engawa.settings.sources.SourcesSettingsFragment
 import io.github.sanketdebnath.engawa.settings.tracker.TrackerSettingsFragment
 import io.github.sanketdebnath.engawa.settings.userdata.BackupsSettingsFragment
 import io.github.sanketdebnath.engawa.stats.domain.StatsRecord
+import io.github.sanketdebnath.engawa.stats.ui.text
 
 @AndroidEntryPoint
 class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
@@ -244,7 +244,7 @@ class RootSettingsFragment : SettingsPageFragment(R.string.settings) {
 			support = when {
 				total > 0L -> stringResource(
 					R.string.time_this_week,
-					StatsRecord(null, total).time.format(LocalResources.current),
+					StatsRecord(null, total).time.text(),
 				)
 
 				!isEnabled -> stringResource(R.string.off)

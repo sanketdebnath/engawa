@@ -18,8 +18,6 @@ import coil3.toBitmap
 import okio.buffer
 import io.github.sanketdebnath.engawa.bookmarks.domain.Bookmark
 import io.github.sanketdebnath.engawa.core.image.RegionBitmapDecoder
-import org.koitharu.kotatsu.parsers.model.Manga
-import org.koitharu.kotatsu.parsers.model.MangaSource
 
 fun ImageRequest.Builder.enqueueWith(loader: ImageLoader) = loader.enqueue(build())
 
@@ -48,15 +46,6 @@ fun ImageRequest.Builder.decodeRegion(
 	extras[RegionBitmapDecoder.regionScrollKey] = scroll
 }
 
-fun ImageRequest.Builder.mangaSourceExtra(source: MangaSource?): ImageRequest.Builder = apply {
-	extras[mangaSourceKey] = source
-}
-
-fun ImageRequest.Builder.mangaExtra(manga: Manga?): ImageRequest.Builder = apply {
-	extras[mangaKey] = manga
-	mangaSourceExtra(manga?.source)
-}
-
 fun ImageRequest.Builder.bookmarkExtra(bookmark: Bookmark): ImageRequest.Builder = apply {
 	extras[bookmarkKey] = bookmark
 	mangaSourceExtra(bookmark.manga.source)
@@ -68,9 +57,7 @@ suspend fun ImageLoader.fetch(data: Any, options: Options): FetchResult? {
 	return fetcher?.fetch()
 }
 
-val mangaKey = Extras.Key<Manga?>(null)
 val bookmarkKey = Extras.Key<Bookmark?>(null)
-val mangaSourceKey = Extras.Key<MangaSource?>(null)
 
 @CheckResult
 fun SourceFetchResult.copyWithNewSource(): SourceFetchResult = SourceFetchResult(

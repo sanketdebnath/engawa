@@ -7,6 +7,7 @@ import io.github.sanketdebnath.engawa.core.model.MangaSource
 import io.github.sanketdebnath.engawa.desktop.network.Sources
 import io.github.sanketdebnath.engawa.favourites.data.FavouriteEntity
 import io.github.sanketdebnath.engawa.history.data.HistoryEntity
+import io.github.sanketdebnath.engawa.stats.data.StatsEntity
 import io.github.sanketdebnath.engawa.tracker.data.TrackEntity
 import kotlinx.coroutines.runBlocking
 import okio.IOException
@@ -55,7 +56,10 @@ private val ChapterNames = listOf(
 fun main(arguments: Array<String>) {
 	val folder = File(arguments.single()).apply { mkdirs() }
 	val database = openLibrary(folder)
-	runBlocking { database.fillWithSamples() }
+	runBlocking {
+		database.fillWithSamples()
+		database.fillWithReading()
+	}
 	database.close()
 }
 
@@ -87,6 +91,19 @@ suspend fun MangaDatabase.fillWithSamples() {
 		)
 		if (index % 2 == 0) {
 			getFavouritesDao().insert(FavouriteEntity(manga.id, category, index, false, 1L + index, 0L))
+		}
+	}
+}
+
+/** The week of the design board, today at the end. */
+suspend fun MangaDatabase.fillWithReading() {
+	val minutes = listOf(23, 5, 43, 96, 77, 36, 60)
+	val shares = listOf(3L to 26, 5L to 22, 1L to 19, 2L to 13, 4L to 11, 6L to 9)
+	val today = LocalDate.now().atStartOfDay(ZoneId.systemDefault())
+	minutes.forEachIndexed { day, total ->
+		val start = today.minusDays(minutes.lastIndex - day.toLong()).toInstant().toEpochMilli()
+		for ((mangaId, percent) in shares) {
+			getStatsDao().upsert(StatsEntity(mangaId, startedAt = start, duration = total * percent * 600L, pages = 12))
 		}
 	}
 }

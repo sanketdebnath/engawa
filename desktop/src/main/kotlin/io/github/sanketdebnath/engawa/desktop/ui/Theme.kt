@@ -41,6 +41,8 @@ fun EngawaTheme(
 
 /** A window is read from further away than a phone and has more levels on one screen. */
 private val WindowTypography = Typography(
+	// Large figures, such as the time read
+	displaySmall = textStyle(62, 64, 790, 116f),
 	// Title of a page
 	headlineLarge = textStyle(32, 38, 770, 114f).copy(letterSpacing = (-0.02).em),
 	// Title of the pane

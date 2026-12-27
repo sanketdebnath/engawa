@@ -108,6 +108,10 @@ private fun engawaColors(
 /** The width of the letters in titles. */
 const val TITLE_WIDTH = 112f
 
+/** The system knows this word in more languages than the app. */
+@Composable
+expect fun cancelText(): String
+
 expect fun robotoFlex(weight: Int, width: Float): FontFamily
 
 fun textStyle(size: Int, lineHeight: Int, weight: Int, width: Float = 100f) = TextStyle(

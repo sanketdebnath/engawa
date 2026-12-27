@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.SnackbarErrorObserver
-import io.github.sanketdebnath.engawa.core.model.FavouriteCategory
 import io.github.sanketdebnath.engawa.core.nav.router
 import io.github.sanketdebnath.engawa.core.ui.compose.ComposeActivity
 import io.github.sanketdebnath.engawa.core.ui.util.ReversibleActionObserver
@@ -40,8 +39,7 @@ class StatsActivity : ComposeActivity(), StatsListener {
 		viewModel.period.value = period
 	}
 
-	override fun onCategoryClick(category: FavouriteCategory, isChecked: Boolean) =
-		viewModel.setCategoryChecked(category, isChecked)
+	override fun onCategoryClick(id: Long, isChecked: Boolean) = viewModel.setCategoryChecked(id, isChecked)
 
 	override fun onMangaClick(manga: Manga) = router.showStatisticSheet(manga)
 

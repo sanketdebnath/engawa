@@ -33,6 +33,8 @@ class WindowState {
 		private set
 	var isAddingSources by mutableStateOf(false)
 		private set
+	var isStatisticsOpen by mutableStateOf(false)
+		private set
 	var chosenSource by mutableStateOf<String?>(null)
 	private val isChoosingSource: Boolean
 		get() = section == Section.EXPLORE && source == null
@@ -41,10 +43,23 @@ class WindowState {
 	var reader by mutableStateOf<ReaderState?>(null)
 
 	fun open(target: Section) {
-		leaveScreen(isOther = target != section || source != null || isAddingSources)
+		leaveScreen(isOther = target != section || source != null || isAddingSources || isStatisticsOpen)
 		section = target
 		source = null
 		isAddingSources = false
+		isStatisticsOpen = false
+	}
+
+	/** Lies over the open section, which is still there on the way back. */
+	fun openStatistics() {
+		leaveScreen(isOther = true)
+		isStatisticsOpen = true
+	}
+
+	fun showInHistory(mangaId: Long) {
+		open(Section.HISTORY)
+		chosen[Section.HISTORY] = mangaId
+		isPaneOpen = true
 	}
 
 	fun openSource(target: SourceList) {
@@ -73,6 +88,7 @@ class WindowState {
 	fun onKey(key: Key, isCtrlPressed: Boolean): Boolean = when {
 		key == Key.Escape -> goBack()
 		reader != null -> reader?.onKey(key, isCtrlPressed) == true
+		isStatisticsOpen -> false
 		key == Key.F && isCtrlPressed -> searchRequests.tryEmit(Unit)
 		// The other keys belong to the text
 		isSearchFocused || isCtrlPressed || isAddingSources -> false
@@ -90,6 +106,11 @@ class WindowState {
 	fun goBack(): Boolean = when {
 		reader != null -> {
 			if (reader?.isChapterListOpen == true) reader?.isChapterListOpen = false else reader = null
+			true
+		}
+
+		isStatisticsOpen -> {
+			isStatisticsOpen = false
 			true
 		}
 

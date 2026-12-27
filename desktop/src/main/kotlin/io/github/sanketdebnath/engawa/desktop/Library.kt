@@ -18,6 +18,11 @@ import io.github.sanketdebnath.engawa.favourites.data.FavouriteEntity
 import io.github.sanketdebnath.engawa.history.data.HistoryEntity
 import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
 import io.github.sanketdebnath.engawa.list.domain.ReadingProgress
+import io.github.sanketdebnath.engawa.stats.data.StatsRepository
+import io.github.sanketdebnath.engawa.stats.domain.StatsCollector
+import io.github.sanketdebnath.engawa.stats.ui.StatsCategory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -46,6 +51,14 @@ data class LibraryManga(
 
 /** What the window shows from the database. */
 class Library(private val database: MangaDatabase) {
+
+	val stats = StatsRepository(database)
+
+	/** Not tied to the reader, whose last page is still being counted when it closes. */
+	val statsCollector = StatsCollector(database, CoroutineScope(SupervisorJob()), isEnabled = { true })
+
+	val categories: Flow<List<StatsCategory>> = database.getFavouriteCategoriesDao().observeAll()
+		.map { categories -> categories.map { StatsCategory(it.categoryId.toLong(), it.title) } }
 
 	private val favouriteEntries = database.getFavouritesDao()
 		.observeAll(categoryId = 0L, ListSortOrder.NEWEST, filterOptions = emptySet(), limit = Int.MAX_VALUE)

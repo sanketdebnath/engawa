@@ -25,6 +25,7 @@ import io.github.sanketdebnath.engawa.core.nav.MangaIntent
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.ListMode
 import io.github.sanketdebnath.engawa.core.prefs.TriStateOption
+import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
 import io.github.sanketdebnath.engawa.core.ui.util.ReversibleAction
 import io.github.sanketdebnath.engawa.core.util.ext.call
 import io.github.sanketdebnath.engawa.core.util.ext.computeSize
@@ -101,7 +102,10 @@ class DetailsViewModel @Inject constructor(
 		.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptySet())
 
-	val isStatsAvailable = statsRepository.observeHasStats(mangaId)
+	val isStatsAvailable = combine(
+		settings.observeAsFlow(AppSettings.KEY_STATS_ENABLED) { isStatsEnabled },
+		statsRepository.observeHasStats(mangaId),
+	) { isEnabled, hasStats -> isEnabled && hasStats }
 		.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, false)
 

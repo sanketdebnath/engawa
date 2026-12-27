@@ -18,13 +18,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
+import io.github.sanketdebnath.engawa.ui.resources.back
+import io.github.sanketdebnath.engawa.ui.resources.ic_arrow_back
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 /** A screen about sources, with a way back. The content has to leave room for the bottom system bar itself. */
 @Composable
@@ -46,7 +49,7 @@ fun SourceScreen(
 					.padding(horizontal = 8.dp, vertical = 4.dp),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-				HeaderButton(R.drawable.ic_arrow_back, stringResource(R.string.back), onClick = onBack)
+				HeaderButton(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back), onClick = onBack)
 				Text(
 					text = title,
 					modifier = Modifier

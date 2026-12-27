@@ -22,83 +22,89 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.FavouriteCategory
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.SegmentedRow
-import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import io.github.sanketdebnath.engawa.library.ui.OutlinedDeck
 import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
-import org.koitharu.kotatsu.parsers.model.Manga
-import io.github.sanketdebnath.engawa.settings.sources.catalog.ConfirmDialog
-import io.github.sanketdebnath.engawa.settings.sources.catalog.SourceScreen
 import io.github.sanketdebnath.engawa.stats.domain.StatsPeriod
 import io.github.sanketdebnath.engawa.stats.domain.StatsRecord
+import io.github.sanketdebnath.engawa.ui.resources.all_time
+import io.github.sanketdebnath.engawa.ui.resources.day
+import io.github.sanketdebnath.engawa.ui.resources.empty_stats_text
+import io.github.sanketdebnath.engawa.ui.resources.ic_timelapse
+import io.github.sanketdebnath.engawa.ui.resources.month
+import io.github.sanketdebnath.engawa.ui.resources.other_manga
+import io.github.sanketdebnath.engawa.ui.resources.stats_in_last_days
+import io.github.sanketdebnath.engawa.ui.resources.stats_none_text
+import io.github.sanketdebnath.engawa.ui.resources.stats_none_title
+import io.github.sanketdebnath.engawa.ui.resources.stats_off_text
+import io.github.sanketdebnath.engawa.ui.resources.stats_off_title
+import io.github.sanketdebnath.engawa.ui.resources.stats_period_title
+import io.github.sanketdebnath.engawa.ui.resources.stats_turn_on
+import io.github.sanketdebnath.engawa.ui.resources.three_months
+import io.github.sanketdebnath.engawa.ui.resources.week
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 /** Above this font scale five joined choices cut their names off, so they wrap as chips. */
 private const val JOINED_MAX_FONT_SCALE = 1.3f
 
-interface StatsListener {
+/** The width that a small phone gives them. The first column of a small window is narrower. */
+private val JoinedMinWidth = 320.dp
 
-	fun onBack()
+/**
+ * @param first the share of the width that the time and its chart get beside the covers
+ * @param margin added on both sides to the margin of a phone
+ */
+enum class StatsSizes(val chart: Dp, val coverRow: Dp, val maxWidth: Dp, val first: Float, val margin: Dp) {
 
-	fun onPeriodClick(period: StatsPeriod)
+	PHONE(chart = 124.dp, coverRow = 62.dp, maxWidth = 480.dp, first = 1f, margin = 0.dp),
+	TABLET(chart = 236.dp, coverRow = 80.dp, maxWidth = Dp.Unspecified, first = 0.76f, margin = 20.dp),
 
-	fun onCategoryClick(category: FavouriteCategory, isChecked: Boolean)
-
-	fun onMangaClick(manga: Manga)
-
-	fun onClearClick()
-
-	fun onEnableClick()
+	/** The window sets its margins itself, as they depend on its rail. */
+	WINDOW(chart = 305.dp, coverRow = 92.dp, maxWidth = Dp.Unspecified, first = 0.76f, margin = 0.dp),
 }
 
-data class StatsState(
-	val data: StatsData?,
-	val period: StatsPeriod,
-	val categories: List<FavouriteCategory>,
-	val selectedCategories: Set<Long>,
-	val isLoading: Boolean,
-	val isEnabled: Boolean,
-)
+private val StatsPeriod.title: StringResource
+	get() = when (this) {
+		StatsPeriod.DAY -> R.string.day
+		StatsPeriod.WEEK -> R.string.week
+		StatsPeriod.MONTH -> R.string.month
+		StatsPeriod.MONTHS_3 -> R.string.three_months
+		StatsPeriod.ALL -> R.string.all_time
+	}
 
 @Composable
-fun StatsScreen(state: StatsState, listener: StatsListener) {
-	var isConfirmShown by rememberSaveable { mutableStateOf(false) }
-	SourceScreen(
-		title = stringResource(R.string.stats_title),
-		onBack = listener::onBack,
-		actions = {
-			HeaderButton(R.drawable.ic_delete_all, stringResource(R.string.clear_stats)) { isConfirmShown = true }
-		},
-	) {
-		val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+fun StatsContent(state: StatsState, listener: StatsListener, large: StatsSizes = StatsSizes.TABLET) {
+	val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+	val records = state.data?.records.orEmpty()
+	val days = state.data?.days.orEmpty()
+	val total = records.sumOf { it.duration }
+	BoxWithConstraints {
+		val isWide = maxWidth >= 600.dp && maxWidth > maxHeight
+		// A tablet is high enough for the time and its chart, so the covers stand above their list
+		val window = LocalWindowInfo.current.containerDpSize
+		val isTablet = hasRoomForPane(window.width.value.toInt(), window.height.value.toInt())
+		val sizes = if (isWide && isTablet) large else StatsSizes.PHONE
 		val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 24.dp)
-		val records = state.data?.records.orEmpty()
-		val days = state.data?.days.orEmpty()
-		val total = records.sumOf { it.duration }
 		val mosaic: LazyListScope.(Alignment) -> Unit = { alignment ->
 			if (records.isNotEmpty()) {
 				item("mosaic") {
@@ -107,8 +113,9 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 							records = records,
 							onClick = listener::onMangaClick,
 							modifier = Modifier
-								.widthIn(max = 480.dp)
-								.padding(top = 22.dp),
+								.widthIn(max = sizes.maxWidth)
+								.padding(top = if (sizes == StatsSizes.PHONE) 22.dp else 0.dp),
+							row = sizes.coverRow,
 						)
 					}
 				}
@@ -116,57 +123,36 @@ fun StatsScreen(state: StatsState, listener: StatsListener) {
 		}
 		val week: LazyListScope.(Alignment) -> Unit = { alignment ->
 			if (days.any { it > 0L }) {
-				item("week") { WeekCard(days, alignment) }
+				item("week") { WeekCard(days, sizes, alignment) }
 			}
 		}
-		// With nothing on screen yet, the list shows its own loading mark
-		if (state.isLoading && records.isNotEmpty()) {
-			LinearProgressIndicator(Modifier.fillMaxWidth())
-		}
-		BoxWithConstraints {
-			val isWide = maxWidth >= 600.dp && maxWidth > maxHeight
-			// A tablet is high enough for the time and its chart, so the covers stand above their list
-			val isTablet = LocalConfiguration.current.let { hasRoomForPane(it.screenWidthDp, it.screenHeightDp) }
-			if (isWide && records.isNotEmpty()) {
-				Row {
-					LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = padding) {
-						header(state, total, listener)
-						if (!isTablet) {
-							mosaic(Alignment.CenterStart)
-						}
-						week(Alignment.CenterStart)
-					}
-					LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = padding) {
-						if (isTablet) {
-							mosaic(Alignment.CenterStart)
-						}
-						records(records, listener)
-					}
-				}
-			} else {
-				LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+		if (isWide && records.isNotEmpty()) {
+			Row(Modifier.padding(horizontal = sizes.margin)) {
+				LazyColumn(Modifier.weight(sizes.first).fillMaxSize(), contentPadding = padding) {
 					header(state, total, listener)
-					mosaic(Alignment.Center)
-					week(Alignment.Center)
-					records(records, listener)
-					if (records.isEmpty()) {
-						item("empty") { Empty(state, listener) }
+					if (!isTablet) {
+						mosaic(Alignment.CenterStart)
 					}
+					week(Alignment.CenterStart)
+				}
+				LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = padding) {
+					if (isTablet) {
+						mosaic(Alignment.CenterStart)
+					}
+					records(records, listener)
+				}
+			}
+		} else {
+			LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+				header(state, total, listener)
+				mosaic(Alignment.Center)
+				week(Alignment.Center)
+				records(records, listener)
+				if (records.isEmpty()) {
+					item("empty") { Empty(state, listener) }
 				}
 			}
 		}
-	}
-	if (isConfirmShown) {
-		ConfirmDialog(
-			title = stringResource(R.string.clear_stats),
-			text = stringResource(R.string.clear_stats_confirm),
-			action = stringResource(R.string.clear),
-			onConfirm = {
-				isConfirmShown = false
-				listener.onClearClick()
-			},
-			onDismiss = { isConfirmShown = false },
-		)
 	}
 }
 
@@ -184,7 +170,7 @@ private fun LazyItemScope.Empty(state: StatsState, listener: StatsListener) {
 		else -> R.string.stats_period_title to R.string.empty_stats_text
 	}
 	OutlinedDeck(
-		icon = R.drawable.ic_timelapse,
+		icon = painterResource(R.drawable.ic_timelapse),
 		title = stringResource(title),
 		text = stringResource(text),
 		action = if (state.isEnabled) null else stringResource(R.string.stats_turn_on),
@@ -215,7 +201,7 @@ private fun LazyListScope.header(state: StatsState, total: Long, listener: Stats
 					ChoiceChip(
 						title = category.title,
 						isSelected = isSelected,
-						onClick = { listener.onCategoryClick(category, !isSelected) },
+						onClick = { listener.onCategoryClick(category.id, !isSelected) },
 					)
 				}
 			}
@@ -227,12 +213,12 @@ private fun LazyListScope.header(state: StatsState, total: Long, listener: Stats
 private fun Total(total: Long, period: StatsPeriod) {
 	Column(Modifier.padding(bottom = 18.dp)) {
 		Text(
-			text = formatReadingDuration(total, LocalResources.current),
+			text = readingDuration(total),
 			style = MaterialTheme.typography.displaySmall.copy(letterSpacing = (-0.035).em),
 		)
 		Text(
 			text = if (period == StatsPeriod.ALL) {
-				stringResource(period.titleResId)
+				stringResource(period.title)
 			} else {
 				pluralStringResource(R.plurals.stats_in_last_days, period.days, period.days)
 			},
@@ -243,27 +229,27 @@ private fun Total(total: Long, period: StatsPeriod) {
 }
 
 @Composable
-private fun WeekCard(days: List<Long>, alignment: Alignment) {
+private fun WeekCard(days: List<Long>, sizes: StatsSizes, alignment: Alignment) {
 	Box(Modifier.fillMaxWidth(), contentAlignment = alignment) {
 		Surface(
 			modifier = Modifier
-				.widthIn(max = 480.dp)
+				.widthIn(max = sizes.maxWidth)
 				.padding(top = 22.dp),
 			shape = RoundedCornerShape(32.dp),
 			color = MaterialTheme.colorScheme.surfaceContainerLow,
 		) {
-			WeekBars(days, Modifier.padding(18.dp))
+			WeekBars(days, Modifier.padding(18.dp), sizes.chart)
 		}
 	}
 }
 
 @Composable
-private fun PeriodChoice(selected: StatsPeriod, onClick: (StatsPeriod) -> Unit) {
-	if (LocalDensity.current.fontScale <= JOINED_MAX_FONT_SCALE) {
+private fun PeriodChoice(selected: StatsPeriod, onClick: (StatsPeriod) -> Unit) = BoxWithConstraints {
+	if (LocalDensity.current.fontScale <= JOINED_MAX_FONT_SCALE && maxWidth >= JoinedMinWidth) {
 		SegmentedRow(
 			items = StatsPeriod.entries,
 			isSelected = { it == selected },
-			nameOf = { stringResource(it.titleResId) },
+			nameOf = { stringResource(it.title) },
 			onClick = onClick,
 		)
 	} else {
@@ -272,7 +258,7 @@ private fun PeriodChoice(selected: StatsPeriod, onClick: (StatsPeriod) -> Unit) 
 			verticalArrangement = Arrangement.spacedBy(8.dp),
 		) {
 			for (period in StatsPeriod.entries) {
-				ChoiceChip(stringResource(period.titleResId), period == selected, { onClick(period) })
+				ChoiceChip(stringResource(period.title), period == selected, { onClick(period) })
 			}
 		}
 	}
@@ -315,7 +301,7 @@ private fun RecordContent(record: StatsRecord) {
 				overflow = TextOverflow.Ellipsis,
 			)
 			Text(
-				text = record.time.format(LocalResources.current),
+				text = record.time.text(),
 				style = MaterialTheme.typography.bodyMedium,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)

@@ -2,18 +2,11 @@ package io.github.sanketdebnath.engawa.desktop.ui
 
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
@@ -26,8 +19,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.sanketdebnath.engawa.core.ui.compose.LocalCoverLoader
@@ -39,6 +30,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.Manga
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
+import io.github.sanketdebnath.engawa.library.ui.Cover as SharedCover
 
 const val COVER_RATIO = 330f / 473f
 
@@ -48,30 +40,10 @@ private const val BACKDROP_ALPHA = 0.42f
 /** A white cover would turn the dark ground so grey that text on it falls below a contrast of 4.5. */
 private val DimWhite by lazy { ColorFilter.tint(Color(0xFFCCCCCC), BlendMode.Modulate) }
 
-/** The cover, or the title while there is no picture to show. */
+/** The cover, or a jacket in the colour of the source where the cover cannot be loaded. */
 @Composable
-fun Cover(manga: Manga, modifier: Modifier = Modifier, hasTitle: Boolean = true) {
-	var isLoaded by remember(manga.coverUrl) { mutableStateOf(false) }
-	Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-		if (!isLoaded && hasTitle) {
-			Text(
-				manga.title,
-				modifier = Modifier.padding(16.dp),
-				style = MaterialTheme.typography.titleSmall,
-				textAlign = TextAlign.Center,
-				overflow = TextOverflow.Ellipsis,
-			)
-		}
-		AsyncImage(
-			model = remember(manga.coverUrl) { imageRequest(manga.coverUrl, manga.source) },
-			contentDescription = null,
-			imageLoader = LocalCoverLoader.current,
-			modifier = Modifier.fillMaxSize(),
-			onSuccess = { isLoaded = true },
-			contentScale = ContentScale.Crop,
-		)
-	}
-}
+fun Cover(manga: Manga, modifier: Modifier = Modifier, hasTitle: Boolean = true) =
+	SharedCover(manga, manga.coverUrl, modifier, titleOnError = manga.title.takeIf { hasTitle })
 
 /** The current cover, blurred behind the Deck. It fades out before it reaches the rail and the pane. */
 @Composable
