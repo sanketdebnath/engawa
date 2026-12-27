@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.core.ui.compose
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -27,8 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -38,7 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-internal const val DISABLED_ALPHA = 0.45f
+const val DISABLED_ALPHA = 0.45f
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
@@ -161,7 +160,7 @@ fun <T> SegmentedRow(
 	nameOf: @Composable (T) -> String,
 	onClick: (T) -> Unit,
 	modifier: Modifier = Modifier,
-	iconOf: ((T) -> Int)? = null,
+	iconOf: (@Composable (T) -> Painter)? = null,
 ) {
 	if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
 		FlowRow(
@@ -170,7 +169,7 @@ fun <T> SegmentedRow(
 			verticalArrangement = Arrangement.spacedBy(6.dp),
 		) {
 			items.forEach { item ->
-				ChoiceChip(nameOf(item), isSelected(item), onClick = { onClick(item) }, icon = iconOf?.invoke(item) ?: 0)
+				ChoiceChip(nameOf(item), isSelected(item), onClick = { onClick(item) }, icon = iconOf?.invoke(item))
 			}
 		}
 		return
@@ -184,7 +183,7 @@ fun <T> SegmentedRow(
 				corners = Corners.row(index, items.size, 24.dp),
 				onClick = { onClick(item) },
 				modifier = Modifier.weight(1f).fillMaxHeight(),
-				icon = iconOf?.invoke(item) ?: 0,
+				icon = iconOf?.invoke(item),
 				minHeight = if (iconOf == null) 48.dp else 72.dp,
 			)
 		}
@@ -202,7 +201,7 @@ fun ChoiceChip(
 	isSelected: Boolean?,
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
-	@DrawableRes icon: Int = 0,
+	icon: Painter? = null,
 ) = Choice(
 	title = title,
 	isSelected = isSelected,
@@ -220,8 +219,8 @@ private fun Choice(
 	corners: Corners,
 	onClick: () -> Unit,
 	modifier: Modifier,
-	@DrawableRes icon: Int = 0,
-	@DrawableRes chipIcon: Int = 0,
+	icon: Painter? = null,
+	chipIcon: Painter? = null,
 	minHeight: Dp = 48.dp,
 	horizontalPadding: Dp = 6.dp,
 ) {
@@ -240,19 +239,19 @@ private fun Choice(
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
 		) {
-			if (icon != 0) {
-				Icon(painterResource(icon), contentDescription = null)
+			if (icon != null) {
+				Icon(icon, contentDescription = null)
 			}
 			Row(
 				horizontalArrangement = Arrangement.spacedBy(8.dp),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-				if (chipIcon != 0) {
-					Icon(painterResource(chipIcon), contentDescription = null, Modifier.size(20.dp))
+				if (chipIcon != null) {
+					Icon(chipIcon,contentDescription = null, Modifier.size(20.dp))
 				}
 				Text(
 					text = title,
-					style = if (icon != 0) {
+					style = if (icon != null) {
 						MaterialTheme.typography.labelMedium
 					} else {
 						MaterialTheme.typography.labelLarge
@@ -272,7 +271,7 @@ fun PrimaryButton(
 	title: String,
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
-	@DrawableRes icon: Int = 0,
+	icon: Painter? = null,
 	isEnabled: Boolean = true,
 ) = WideButton(title, onClick, modifier, icon, isEnabled, MaterialTheme.colorScheme.primary, 64.dp)
 
@@ -281,7 +280,7 @@ fun TonalButton(
 	title: String,
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
-	@DrawableRes icon: Int = 0,
+	icon: Painter? = null,
 	isEnabled: Boolean = true,
 ) = WideButton(title, onClick, modifier, icon, isEnabled, MaterialTheme.colorScheme.secondaryContainer, 56.dp)
 
@@ -290,7 +289,7 @@ private fun WideButton(
 	title: String,
 	onClick: () -> Unit,
 	modifier: Modifier,
-	@DrawableRes icon: Int,
+	icon: Painter?,
 	isEnabled: Boolean,
 	color: Color,
 	height: Dp,
@@ -312,8 +311,8 @@ private fun WideButton(
 			horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
-			if (icon != 0) {
-				Icon(painterResource(icon), contentDescription = null)
+			if (icon != null) {
+				Icon(icon, contentDescription = null)
 			}
 			Text(
 				text = title,
@@ -329,7 +328,7 @@ private fun WideButton(
 @Composable
 fun ActionTile(
 	title: String,
-	@DrawableRes icon: Int,
+	icon: Painter,
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
 	isSelected: Boolean = false,
@@ -349,7 +348,7 @@ fun ActionTile(
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
 		) {
-			Icon(painterResource(icon), contentDescription = null, Modifier.size(28.dp))
+			Icon(icon, contentDescription = null, Modifier.size(28.dp))
 			Text(
 				text = title,
 				autoSize = shrinkToFit(MaterialTheme.typography.labelMedium),

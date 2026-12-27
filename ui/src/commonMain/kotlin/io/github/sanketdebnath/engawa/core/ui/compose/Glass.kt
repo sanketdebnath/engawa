@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.core.ui.compose
 
-import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -40,8 +39,7 @@ val LocalGlassState = compositionLocalOf<HazeState?> { null }
 val LocalGlassFill = compositionLocalOf { GLASS_FILL }
 
 /** Older versions cannot blur in real time, so they always get solid surfaces. */
-val isGlassSupported: Boolean
-	get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+expect val isGlassSupported: Boolean
 
 /** Marks the content that glass surfaces above it blur. */
 @Composable

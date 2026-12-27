@@ -25,7 +25,7 @@ private val MinFlingVelocity = 400.dp
  * page. Cards are narrower than the screen, so a thumb does that easily.
  */
 @Composable
-internal fun rememberCardFling(pagerState: PagerState): TargetedFlingBehavior {
+fun rememberCardFling(pagerState: PagerState): TargetedFlingBehavior {
 	val startPage = remember(pagerState) { mutableIntStateOf(pagerState.currentPage) }
 	LaunchedEffect(pagerState) {
 		pagerState.interactionSource.interactions.collect {

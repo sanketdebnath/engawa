@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import io.github.sanketdebnath.engawa.core.ui.compose.LocalCoverLoader
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.ReaderState
 import io.github.sanketdebnath.engawa.desktop.network.Sources

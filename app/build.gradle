@@ -132,6 +132,7 @@ androidComponents {
 
 dependencies {
 	implementation project(':core')
+	implementation project(':ui')
 
 	coreLibraryDesugaring libs.desugar.jdk.libs
 	implementation libs.kotlin.stdlib

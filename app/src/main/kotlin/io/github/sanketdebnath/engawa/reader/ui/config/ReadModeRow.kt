@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
@@ -36,6 +37,6 @@ fun ReadModeRow(selected: ReaderMode?, onSelect: (ReaderMode) -> Unit, modifier:
 		nameOf = { stringResource(it.title).replace("-", "-\u200B") },
 		onClick = onSelect,
 		modifier = modifier,
-		iconOf = { it.icon },
+		iconOf = { painterResource(it.icon) },
 	)
 }

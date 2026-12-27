@@ -23,6 +23,7 @@ java {
 
 dependencies {
 	implementation project(':core')
+	implementation project(':ui')
 	implementation compose.desktop.currentOs
 	implementation compose.components.resources
 	implementation libs.compose.multiplatform.material3

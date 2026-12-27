@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.core.ui.compose
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
@@ -42,8 +41,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -312,8 +311,8 @@ fun DeckCaption(title: String, support: String) {
 fun DeckActionRow(
 	label: String,
 	onClick: () -> Unit,
-	@DrawableRes icon: Int = 0,
-	@DrawableRes turnIcon: Int = 0,
+	icon: Painter? = null,
+	turnIcon: Painter? = null,
 	turnLabel: String = "",
 	onTurn: (() -> Unit)? = null,
 	isEnabled: Boolean = true,
@@ -335,8 +334,8 @@ fun DeckActionRow(
 				horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-				if (icon != 0) {
-					Icon(painterResource(icon), contentDescription = null)
+				if (icon != null) {
+					Icon(icon, contentDescription = null)
 				}
 				Text(
 					text = label,
@@ -347,7 +346,7 @@ fun DeckActionRow(
 				)
 			}
 		}
-		if (onTurn != null) {
+		if (onTurn != null && turnIcon != null) {
 			PressableSurface(
 				onClick = onTurn,
 				corners = Corners.row(1, 2, 32.dp, 12.dp),
@@ -355,7 +354,7 @@ fun DeckActionRow(
 				modifier = Modifier.size(72.dp, 64.dp),
 			) {
 				Box(contentAlignment = Alignment.Center) {
-					Icon(painterResource(turnIcon), contentDescription = turnLabel)
+					Icon(turnIcon, contentDescription = turnLabel)
 				}
 			}
 		}

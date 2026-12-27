@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -109,7 +110,7 @@ class ScrobblingSelectorSheet : ComposeSheet() {
 							viewModel.setScrobblerIndex(viewModel.availableScrobblers.indexOf(scrobbler))
 						}
 					},
-					iconOf = { it.scrobblerService.iconResId },
+					iconOf = { painterResource(it.scrobblerService.iconResId) },
 				)
 			}
 			val service = viewModel.availableScrobblers.getOrNull(serviceIndex)?.scrobblerService
