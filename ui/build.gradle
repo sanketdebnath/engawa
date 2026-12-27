@@ -1,0 +1,123 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+	id 'org.jetbrains.kotlin.multiplatform'
+	id 'com.android.kotlin.multiplatform.library'
+	id 'org.jetbrains.kotlin.plugin.compose'
+	id 'org.jetbrains.compose'
+}
+
+kotlin {
+	android {
+		namespace = 'io.github.sanketdebnath.engawa.ui'
+		compileSdk {
+			version = release(37) { minorApiLevel = 1 }
+		}
+		minSdk = 24
+		compilerOptions.jvmTarget = JvmTarget.JVM_17
+		androidResources.enable = true
+	}
+	jvm {
+		compilerOptions.jvmTarget = JvmTarget.JVM_17
+	}
+
+	compilerOptions {
+		optIn.add('org.koitharu.kotatsu.parsers.InternalParsersApi')
+	}
+
+	sourceSets {
+		commonMain.dependencies {
+			api project(':core')
+			api libs.compose.multiplatform.foundation
+			api libs.compose.multiplatform.material3
+			api libs.compose.multiplatform.resources
+			api libs.coil.compose
+			api libs.haze.core
+			api libs.haze.blur
+		}
+		jvmTest.dependencies {
+			implementation libs.junit
+			implementation libs.kotlinx.coroutines.test
+			implementation compose.desktop.currentOs
+		}
+	}
+}
+
+/**
+ * Turns the texts and icons of the Android app into the form Compose Multiplatform reads. They keep their names, so a
+ * screen that moves here only changes its imports, and translations exist once.
+ */
+abstract class ConvertAndroidResources extends DefaultTask {
+
+	@InputDirectory
+	@PathSensitive(PathSensitivity.RELATIVE)
+	abstract DirectoryProperty getAndroidResources()
+
+	@OutputDirectory
+	abstract DirectoryProperty getOutput()
+
+	// Java 17 uses the new codes of these languages, Android the old ones
+	static final Map<String, String> RENAMED_LANGUAGES = ['values-in': 'values-id', 'values-iw': 'values-he']
+
+	@TaskAction
+	void convert() {
+		def target = output.get().asFile
+		target.deleteDir()
+		androidResources.get().asFile.listFiles().sort().each { folder ->
+			if (folder.name == 'drawable') {
+				convertIcons(folder, new File(target, folder.name))
+			} else if (folder.name ==~ /values(-[a-z]{2,3}(-r[A-Z]{2})?)?/) {
+				convertTexts(folder, new File(target, folder.name))
+				RENAMED_LANGUAGES[folder.name]?.with { convertTexts(folder, new File(target, it)) }
+			}
+		}
+	}
+
+	// Not private: Gradle subclasses the task, and closures would not find private methods
+	static void convertTexts(File folder, File target) {
+		folder.listFiles().findAll { it.name ==~ /(strings.*|plurals)\.xml/ }.each { file ->
+			def text = file.getText('UTF-8')
+				.replaceAll(/(?s)(<(string|item)\b[^>]*>)(.*?)(<\/\2>)/) { all, open, tag, content, close ->
+					open + convertText(content) + close
+				}
+			target.mkdirs()
+			new File(target, file.name).setText(text, 'UTF-8')
+		}
+	}
+
+	static String convertText(String content) {
+		def argument = 0
+		content
+			.replaceAll(/\s+/, ' ')
+			.replaceAll(/\\(['"@?])/, '$1')
+			// Only numbered arguments without a format are supported. Callers format numbers themselves.
+			.replaceAll(/%%|%(\d+\$)?[-,.0-9]*[sdf]/) { all, index ->
+				all == '%%' ? '%' : "%${index ?: "${++argument}\$"}s".toString()
+			}
+	}
+
+	static void convertIcons(File folder, File target) {
+		target.mkdirs()
+		folder.listFiles().findAll { it.name.endsWith('.xml') }.each { file ->
+			def icon = file.getText('UTF-8')
+				.replaceAll(/\s+android:tint="[^"]*"/, '')
+				.replaceAll(/"@android:color\/white"/, '"#FFFFFFFF"')
+				.replaceAll(/"\?(attr\/)?colorControlNormal"/, '"#FF000000"')
+			// Shapes, states and animations of Android views have no counterpart
+			if (icon.contains('<vector') && !(icon =~ /="[@?]|<aapt:/)) {
+				new File(target, file.name).setText(icon, 'UTF-8')
+			}
+		}
+	}
+}
+
+def convertAndroidResources = tasks.register('convertAndroidResources', ConvertAndroidResources) {
+	androidResources = rootProject.layout.projectDirectory.dir('app/src/main/res')
+	output = layout.buildDirectory.dir('androidResources')
+}
+
+compose.resources {
+	publicResClass = true
+	packageOfResClass = 'io.github.sanketdebnath.engawa.ui.resources'
+	customDirectory('commonMain', convertAndroidResources.flatMap { it.output })
+}

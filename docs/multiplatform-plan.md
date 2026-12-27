@@ -30,8 +30,9 @@ repairs go on in the fork, first for the sources that are actually read.
 
 **Which one.** The maintained fork. The archived original has none of its 1,155 later commits.
 
-**Package name.** The owner decided on 2026-12-27 that `org.koitharu.kotatsu.parsers` is to be phased out. It comes last,
-in phase 9, because every repair taken over from the maintained fork then has to be translated to the new name first.
+**Package name.** The owner decided on 2026-12-27 that `org.koitharu.kotatsu.parsers` is to be phased out, but
+later and as work of its own. The maintained repository is alive, and every repair taken over from it would then have to
+be translated to the new name first.
 
 **No conversion needed.** The library is plain Kotlin for the JVM. The same file serves Android, Windows and Linux.
 
@@ -129,7 +130,7 @@ exist today. Desktop follows its approved boards.
 | 6. Reader | One shared page engine: single, two pages, strip, right to left. Bookmarks, options, colour correction | Speed measured against the old engine on the release build. Then the old engine and `subsampling-scale-image-view` can go |
 | 7. Settings | All settings pages and their search | Every setting changed on desktop has an effect there |
 | 8. Background work and accounts | Downloads, new chapters, backup and restore, trackers, app lock | A backup from Android opens on Windows, and the other way round |
-| 9. Remove what is left of Kotatsu | Old views, unused texts and layouts, single activity, libraries nobody needs, then the package name of the parsers | The list below is empty |
+| 9. Remove what is left of Kotatsu | Old views, unused texts and layouts, single activity, libraries nobody needs | The list below is empty |
 | 10. Windows package | Installer, icon, start menu, tray | Installed, used and removed on Windows |
 
 The order follows what most screens need. Of 217 Android files with Compose code, 178 use Android resources. Of 78 view
@@ -141,7 +142,7 @@ twice.
 - No layout file, `ViewBinding`, `RecyclerView` or preference screen except for the exceptions below.
 - `reader/ui/pager` is deleted.
 - Nothing depends on `com.github.KotatsuApp`.
-- `org.koitharu.kotatsu` appears nowhere, once the parsers are renamed.
+- `org.koitharu.kotatsu` appears only as the package of the parser library.
 
 These stay on purpose: widgets, which Android draws itself. The browser and web sign-ins, which show websites. The
 licence, the credits and the sentence that Engawa is a fork of Kotatsu. Old `kotatsu://` links, database names and backup
