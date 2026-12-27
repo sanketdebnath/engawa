@@ -1,9 +1,8 @@
 package io.github.sanketdebnath.engawa.core.network.cookies
 
-import android.util.Base64
 import okhttp3.Cookie
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
+import okio.Buffer
+import okio.ByteString.Companion.decodeBase64
 import java.io.ObjectInputStream
 import java.io.ObjectOutputStream
 
@@ -13,7 +12,7 @@ data class CookieWrapper(
 ) {
 
 	constructor(encodedString: String) : this(
-		ObjectInputStream(ByteArrayInputStream(Base64.decode(encodedString, Base64.NO_WRAP))).use {
+		ObjectInputStream(Buffer().write(requireNotNull(encodedString.decodeBase64())).inputStream()).use {
 			val name = it.readUTF()
 			val value = it.readUTF()
 			val expiresAt = it.readLong()
@@ -46,8 +45,8 @@ data class CookieWrapper(
 	)
 
 	fun encode(): String {
-		val output = ByteArrayOutputStream()
-		ObjectOutputStream(output).use {
+		val output = Buffer()
+		ObjectOutputStream(output.outputStream()).use {
 			it.writeUTF(cookie.name)
 			it.writeUTF(cookie.value)
 			it.writeLong(cookie.expiresAt)
@@ -58,7 +57,7 @@ data class CookieWrapper(
 			it.writeBoolean(cookie.persistent)
 			it.writeBoolean(cookie.hostOnly)
 		}
-		return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+		return output.readByteString().base64()
 	}
 
 	fun isExpired() = cookie.expiresAt < System.currentTimeMillis()

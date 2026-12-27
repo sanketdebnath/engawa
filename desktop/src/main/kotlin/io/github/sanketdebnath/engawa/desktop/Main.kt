@@ -24,6 +24,8 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
+import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.FileStore
 import io.github.sanketdebnath.engawa.desktop.network.WebSources
 import io.github.sanketdebnath.engawa.desktop.ui.EngawaTheme
 import io.github.sanketdebnath.engawa.desktop.ui.TitleBar
@@ -46,8 +48,9 @@ private val MinimumSize = Dimension(900, 600)
 fun main(arguments: Array<String>) {
 	val folder = dataFolder(arguments)
 	val database = openLibrary(folder)
+	val settings = AppSettings(FileStore(File(folder, "settings.json")))
 	try {
-		showWindow(Library(database), WebSources(File(folder, "cache")))
+		showWindow(Library(database), WebSources(folder, settings))
 	} finally {
 		database.close()
 	}

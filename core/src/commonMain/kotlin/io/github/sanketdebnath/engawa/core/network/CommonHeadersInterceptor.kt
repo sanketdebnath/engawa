@@ -1,30 +1,27 @@
 package io.github.sanketdebnath.engawa.core.network
 
-import dagger.Lazy
+import io.github.sanketdebnath.engawa.core.model.MangaSource
+import io.github.sanketdebnath.engawa.core.parser.MangaRepository
+import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
+import io.github.sanketdebnath.engawa.core.util.ext.logDebug
+import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import okhttp3.Headers
 import okhttp3.Interceptor
 import okhttp3.Interceptor.Chain
 import okhttp3.Request
 import okhttp3.Response
 import okio.IOException
-import io.github.sanketdebnath.engawa.BuildConfig
-import io.github.sanketdebnath.engawa.core.model.MangaSource
-import io.github.sanketdebnath.engawa.core.parser.MangaLoaderContextImpl
-import io.github.sanketdebnath.engawa.core.parser.MangaRepository
-import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
-import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
-import org.koitharu.kotatsu.parsers.model.ParserMangaSource
+import org.koitharu.kotatsu.parsers.MangaLoaderContext
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.mergeWith
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.net.IDN
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class CommonHeadersInterceptor @Inject constructor(
-	private val mangaRepositoryFactoryLazy: Lazy<MangaRepository.Factory>,
-	private val mangaLoaderContextLazy: Lazy<MangaLoaderContextImpl>,
+/** Both need the client that this interceptor belongs to, so they can only be asked for later. */
+class CommonHeadersInterceptor(
+	private val repositories: () -> MangaRepository.Factory,
+	private val loaderContext: () -> MangaLoaderContext,
 ) : Interceptor {
 
 	override fun intercept(chain: Chain): Response {
@@ -32,11 +29,10 @@ class CommonHeadersInterceptor @Inject constructor(
 		val source = request.tag(MangaSource::class.java)
 			?: request.headers[CommonHeaders.MANGA_SOURCE]?.let { MangaSource(it) }
 		val repository = if (source is ParserMangaSource) {
-			mangaRepositoryFactoryLazy.get().create(source) as? ParserMangaRepository
+			repositories().create(source) as? ParserMangaRepository
 		} else {
-			if (BuildConfig.DEBUG && source == null) {
-				IllegalArgumentException("Request without source tag: ${request.url}")
-					.printStackTrace()
+			if (source == null) {
+				logDebug("CommonHeaders") { "Request without source tag: ${request.url}" }
 			}
 			null
 		}
@@ -46,7 +42,7 @@ class CommonHeadersInterceptor @Inject constructor(
 			headersBuilder.mergeWith(it, replaceExisting = false)
 		}
 		if (headersBuilder[CommonHeaders.USER_AGENT] == null) {
-			headersBuilder[CommonHeaders.USER_AGENT] = mangaLoaderContextLazy.get().getDefaultUserAgent()
+			headersBuilder[CommonHeaders.USER_AGENT] = loaderContext().getDefaultUserAgent()
 		}
 		if (headersBuilder[CommonHeaders.REFERER] == null && repository != null) {
 			val idn = IDN.toASCII(repository.domain)

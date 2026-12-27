@@ -1,18 +1,9 @@
 package io.github.sanketdebnath.engawa.core.parser
 
-import android.content.Context
 import androidx.annotation.AnyThread
 import androidx.collection.ArrayMap
-import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.sanketdebnath.engawa.core.cache.MemoryContentCache
-import io.github.sanketdebnath.engawa.core.model.LocalMangaSource
 import io.github.sanketdebnath.engawa.core.model.MangaSourceInfo
-import io.github.sanketdebnath.engawa.core.model.TestMangaSource
-import io.github.sanketdebnath.engawa.core.model.UnknownMangaSource
-import io.github.sanketdebnath.engawa.core.parser.external.ExternalMangaRepository
-import io.github.sanketdebnath.engawa.core.parser.external.ExternalMangaSource
-import io.github.sanketdebnath.engawa.core.parser.external.isAvailable
-import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
 import org.koitharu.kotatsu.parsers.MangaLoaderContext
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
@@ -20,12 +11,10 @@ import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaListFilterCapabilities
 import org.koitharu.kotatsu.parsers.model.MangaListFilterOptions
 import org.koitharu.kotatsu.parsers.model.MangaPage
-import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import java.lang.ref.WeakReference
-import javax.inject.Inject
-import javax.inject.Singleton
 
 interface MangaRepository {
 
@@ -54,34 +43,26 @@ interface MangaRepository {
 		return list.find { x -> x.id == manga.id }
 	}
 
-	@Singleton
-	class Factory @Inject constructor(
-		@ApplicationContext private val context: Context,
-		private val localMangaRepository: LocalMangaRepository,
+	/** @param createOther for sources that are not websites, null for one it does not know */
+	class Factory(
 		private val loaderContext: MangaLoaderContext,
 		private val contentCache: MemoryContentCache,
 		private val mirrorSwitcher: MirrorSwitcher,
+		private val createOther: (MangaSource) -> MangaRepository? = { null },
 	) {
 
 		private val cache = ArrayMap<MangaSource, WeakReference<MangaRepository>>()
 
 		@AnyThread
 		fun create(source: MangaSource): MangaRepository {
-			when (source) {
-				is MangaSourceInfo -> return create(source.mangaSource)
-				LocalMangaSource -> return localMangaRepository
-				UnknownMangaSource -> return EmptyMangaRepository(source)
+			if (source is MangaSourceInfo) {
+				return create(source.mangaSource)
 			}
-			cache[source]?.get()?.let { return it }
 			return synchronized(cache) {
 				cache[source]?.get()?.let { return it }
-				val repository = createRepository(source)
-				if (repository != null) {
-					cache[source] = WeakReference(repository)
-					repository
-				} else {
-					EmptyMangaRepository(source)
-				}
+				val repository = createRepository(source) ?: return EmptyMangaRepository(source)
+				cache[source] = WeakReference(repository)
+				repository
 			}
 		}
 
@@ -92,22 +73,7 @@ interface MangaRepository {
 				mirrorSwitcher = mirrorSwitcher,
 			)
 
-			TestMangaSource -> TestMangaRepository(
-				loaderContext = loaderContext,
-				cache = contentCache,
-			)
-
-			is ExternalMangaSource -> if (source.isAvailable(context)) {
-				ExternalMangaRepository(
-					contentResolver = context.contentResolver,
-					source = source,
-					cache = contentCache,
-				)
-			} else {
-				EmptyMangaRepository(source)
-			}
-
-			else -> null
+			else -> createOther(source)
 		}
 	}
 }

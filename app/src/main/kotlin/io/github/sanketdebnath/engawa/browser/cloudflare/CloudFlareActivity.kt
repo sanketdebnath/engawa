@@ -20,6 +20,7 @@ import io.github.sanketdebnath.engawa.core.exceptions.resolve.CaptchaHandler
 import io.github.sanketdebnath.engawa.core.model.MangaSource
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.network.cookies.MutableCookieJar
+import io.github.sanketdebnath.engawa.core.network.proxy.applyWebViewConfig
 import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug

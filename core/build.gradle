@@ -42,7 +42,9 @@ kotlin {
 			api libs.jsoup
 			api libs.kotlinx.coroutines.core
 			api libs.okhttp
+			implementation libs.okhttp.dnsoverhttps
 			api libs.okio
+			api libs.coil.core
 			api libs.androidx.room.runtime
 			implementation libs.androidx.annotation
 			implementation libs.androidx.collection

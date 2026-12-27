@@ -17,6 +17,7 @@ import io.github.sanketdebnath.engawa.core.exceptions.CloudFlareException
 import io.github.sanketdebnath.engawa.core.network.CommonHeaders
 import io.github.sanketdebnath.engawa.core.network.cookies.MutableCookieJar
 import io.github.sanketdebnath.engawa.core.network.proxy.ProxyProvider
+import io.github.sanketdebnath.engawa.core.network.proxy.applyWebViewConfig
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
 import io.github.sanketdebnath.engawa.core.util.ext.configureForParser

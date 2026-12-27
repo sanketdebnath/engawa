@@ -13,8 +13,10 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import okhttp3.internal.platform.PlatformRegistry
 import org.conscrypt.Conscrypt
+import io.github.sanketdebnath.engawa.BuildConfig
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.util.ext.isDebugLogEnabled
 import io.github.sanketdebnath.engawa.core.util.ext.processLifecycleScope
 import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
 import io.github.sanketdebnath.engawa.local.data.index.LocalMangaIndex
@@ -58,6 +60,7 @@ open class BaseApp : Application(), Configuration.Provider {
 			.build()
 
 	override fun onCreate() {
+		isDebugLogEnabled = BuildConfig.DEBUG
 		super.onCreate()
 		PlatformRegistry.applicationContext = this // TODO replace with OkHttp.initialize
 		AppCompatDelegate.setDefaultNightMode(settings.theme)

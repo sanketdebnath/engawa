@@ -5,26 +5,27 @@ import coil3.PlatformContext
 import coil3.disk.DiskCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.ImageRequest
+import io.github.sanketdebnath.engawa.core.cache.MemoryContentCache
 import io.github.sanketdebnath.engawa.core.image.MangaSourceHeaderInterceptor
-import io.github.sanketdebnath.engawa.core.model.MangaSource
-import io.github.sanketdebnath.engawa.core.network.CacheLimitInterceptor
-import io.github.sanketdebnath.engawa.core.network.CloudFlareInterceptor
-import io.github.sanketdebnath.engawa.core.network.CommonHeaders
-import io.github.sanketdebnath.engawa.core.network.GZipInterceptor
-import io.github.sanketdebnath.engawa.core.network.RateLimitInterceptor
-import io.github.sanketdebnath.engawa.core.parser.withNumbersFromTitles
+import io.github.sanketdebnath.engawa.core.network.CommonHeadersInterceptor
+import io.github.sanketdebnath.engawa.core.network.baseHttpClient
+import io.github.sanketdebnath.engawa.core.network.cookies.PreferencesCookieJar
+import io.github.sanketdebnath.engawa.core.network.forManga
+import io.github.sanketdebnath.engawa.core.network.proxy.ProxyProvider
+import io.github.sanketdebnath.engawa.core.parser.MangaRepository
+import io.github.sanketdebnath.engawa.core.parser.MirrorSwitcher
+import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
+import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.FileStore
 import io.github.sanketdebnath.engawa.core.util.ext.mangaSourceExtra
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 import okhttp3.Cache
-import okhttp3.ConnectionSpec
-import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
 import okio.IOException
 import okio.Path.Companion.toOkioPath
-import org.koitharu.kotatsu.parsers.MangaParser
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
@@ -34,12 +35,11 @@ import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import java.io.File
 import java.net.IDN
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val HTTP_CACHE_SIZE = 50L * 1024 * 1024
 private const val IMAGE_CACHE_SIZE = 512L * 1024 * 1024
+private const val NANOS_IN_MILLI = 1_000_000L
 
 /** Reads the websites the manga comes from. */
 interface Sources {
@@ -59,27 +59,30 @@ interface Sources {
 	suspend fun pageUrl(page: MangaPage): String
 }
 
-/** @param cacheFolder may be emptied at any time */
-class WebSources(cacheFolder: File) : Sources {
+/** Turns every failure of a parser into one that the window can show. */
+class WebSources(folder: File, settings: AppSettings) : Sources {
 
-	private val parsers = ConcurrentHashMap<ParserMangaSource, MangaParser>()
+	/** May be emptied at any time. */
+	private val cacheFolder = File(folder, "cache")
 
-	private val client = OkHttpClient.Builder()
-		.connectTimeout(20, TimeUnit.SECONDS)
-		.readTimeout(60, TimeUnit.SECONDS)
-		.writeTimeout(20, TimeUnit.SECONDS)
-		.cookieJar(MemoryCookieJar())
-		// Some manga sites and image hosts are still http-only
-		.connectionSpecs(listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.COMPATIBLE_TLS, ConnectionSpec.CLEARTEXT))
-		.cache(Cache(File(cacheFolder, "http"), HTTP_CACHE_SIZE))
-		.addInterceptor(GZipInterceptor())
-		.addInterceptor(CloudFlareInterceptor())
-		.addInterceptor(RateLimitInterceptor())
-		.addNetworkInterceptor(CacheLimitInterceptor())
-		.addInterceptor(SourceInterceptor(::parserOf))
-		.build()
+	private val client: OkHttpClient = baseHttpClient(
+		cache = Cache(File(cacheFolder, "http"), HTTP_CACHE_SIZE),
+		cookieJar = PreferencesCookieJar(FileStore(File(folder, "cookies.json"))),
+		settings = settings,
+		proxyProvider = ProxyProvider(settings),
+	).build().forManga(CommonHeadersInterceptor(::repositories, ::context))
 
-	private val context = SourceContext(client)
+	private val context = SourceContext(client, File(folder, "sources"))
+
+	private val repositories: MangaRepository.Factory = MangaRepository.Factory(
+		loaderContext = context,
+		contentCache = MemoryContentCache(
+			scope = CoroutineScope(SupervisorJob()),
+			isLowRam = false,
+			uptime = { System.nanoTime() / NANOS_IN_MILLI },
+		),
+		mirrorSwitcher = MirrorSwitcher(settings, client),
+	)
 
 	val images: ImageLoader = ImageLoader.Builder(PlatformContext.INSTANCE)
 		.components {
@@ -94,32 +97,30 @@ class WebSources(cacheFolder: File) : Sources {
 		}
 		.build()
 
-	override fun sortOrders(source: ParserMangaSource): Set<SortOrder> = parserOf(source).availableSortOrders
+	override fun sortOrders(source: ParserMangaSource): Set<SortOrder> = repositories.create(source).sortOrders
 
-	override fun canSearch(source: ParserMangaSource): Boolean = parserOf(source).filterCapabilities.isSearchSupported
+	override fun canSearch(source: ParserMangaSource): Boolean =
+		repositories.create(source).filterCapabilities.isSearchSupported
 
-	override fun domain(source: ParserMangaSource): String = IDN.toASCII(parserOf(source).domain)
+	override fun domain(source: ParserMangaSource): String =
+		IDN.toASCII((repositories.create(source) as ParserMangaRepository).domain)
 
 	override suspend fun list(source: ParserMangaSource, offset: Int, order: SortOrder, query: String): List<Manga> =
 		onSource(source) { getList(offset, order, MangaListFilter(query = query.trim().ifEmpty { null })) }
 
-	override suspend fun details(manga: Manga): Manga = onSource(manga.source) {
-		getDetails(manga).let { it.copy(chapters = it.chapters?.withNumbersFromTitles()) }
-	}
+	override suspend fun details(manga: Manga): Manga = onSource(manga.source) { getDetails(manga) }
 
 	override suspend fun pages(chapter: MangaChapter): List<MangaPage> = onSource(chapter.source) { getPages(chapter) }
 
-	override suspend fun pageUrl(page: MangaPage): String = onSource(page.source) {
-		getPageUrl(page).also { if (it.isEmpty()) throw IOException("The page has no address") }
-	}
+	override suspend fun pageUrl(page: MangaPage): String = onSource(page.source) { getPageUrl(page) }
 
-	private suspend fun <T> onSource(source: MangaSource, block: suspend MangaParser.() -> T): T {
+	private suspend fun <T> onSource(source: MangaSource, block: suspend MangaRepository.() -> T): T {
 		if (source !is ParserMangaSource) {
 			throw IOException("Unknown source ${source.name}")
 		}
 		return withContext(Dispatchers.IO) {
 			try {
-				parserOf(source).block()
+				repositories.create(source).block()
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: IOException) {
@@ -130,50 +131,9 @@ class WebSources(cacheFolder: File) : Sources {
 			}
 		}
 	}
-
-	private fun parserOf(source: ParserMangaSource): MangaParser =
-		parsers.computeIfAbsent(source) { context.newParserInstance(it) }
 }
 
 fun imageRequest(url: String?, source: MangaSource): ImageRequest = ImageRequest.Builder(PlatformContext.INSTANCE)
 	.data(url)
 	.mangaSourceExtra(source)
 	.build()
-
-/** Adds what a website expects, and lets its parser change the answer. */
-private class SourceInterceptor(private val parserOf: (ParserMangaSource) -> MangaParser) : Interceptor {
-
-	override fun intercept(chain: Interceptor.Chain): Response {
-		val request = chain.request()
-		val source = request.tag(MangaSource::class.java)
-			?: request.header(CommonHeaders.MANGA_SOURCE)?.let { MangaSource(it) }
-		val parser = (source as? ParserMangaSource)?.let(parserOf)
-		val headers = request.headers.newBuilder().removeAll(CommonHeaders.MANGA_SOURCE)
-		if (parser != null) {
-			for ((name, value) in parser.getRequestHeaders()) {
-				if (headers[name] == null) {
-					headers[name] = value
-				}
-			}
-			if (headers[CommonHeaders.REFERER] == null) {
-				headers[CommonHeaders.REFERER] = "https://${IDN.toASCII(parser.domain)}/"
-			}
-		}
-		val complete = request.newBuilder().headers(headers.build()).build()
-		return if (parser == null) chain.proceed(complete) else parser.answer(ChainWith(chain, complete))
-	}
-
-	private fun MangaParser.answer(chain: Interceptor.Chain): Response = try {
-		intercept(chain)
-	} catch (e: IOException) {
-		throw e
-	} catch (e: Exception) {
-		// OkHttp only survives this kind of error
-		throw IOException("The parser failed: ${e.message}", e)
-	}
-
-	private class ChainWith(chain: Interceptor.Chain, private val request: Request) : Interceptor.Chain by chain {
-
-		override fun request(): Request = request
-	}
-}

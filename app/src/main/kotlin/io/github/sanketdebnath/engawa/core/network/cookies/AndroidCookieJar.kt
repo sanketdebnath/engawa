@@ -2,7 +2,6 @@ package io.github.sanketdebnath.engawa.core.network.cookies
 
 import android.webkit.CookieManager
 import androidx.annotation.WorkerThread
-import androidx.core.util.Predicate
 import okhttp3.Cookie
 import okhttp3.HttpUrl
 import kotlin.coroutines.resume
@@ -31,14 +30,14 @@ class AndroidCookieJar : MutableCookieJar {
 		}
 	}
 
-	override fun removeCookies(url: HttpUrl, predicate: Predicate<Cookie>?) {
+	override fun removeCookies(url: HttpUrl, predicate: ((Cookie) -> Boolean)?) {
 		val cookies = loadForRequest(url)
 		if (cookies.isEmpty()) {
 			return
 		}
 		val urlString = url.toString()
 		for (c in cookies) {
-			if (predicate != null && !predicate.test(c)) {
+			if (predicate != null && !predicate(c)) {
 				continue
 			}
 			val nc = c.newBuilder()

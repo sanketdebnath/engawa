@@ -1,21 +1,18 @@
 package io.github.sanketdebnath.engawa.core.parser
 
-import android.util.Log
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import io.github.sanketdebnath.engawa.BuildConfig
-import io.github.sanketdebnath.engawa.core.network.MangaHttpClient
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.util.MultiMutex
+import io.github.sanketdebnath.engawa.core.util.ext.logDebug
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
 
-class MirrorSwitcher @Inject constructor(
+class MirrorSwitcher(
 	private val settings: AppSettings,
-	@MangaHttpClient private val okHttpClient: OkHttpClient,
+	private val okHttpClient: OkHttpClient,
 ) {
 
 	// Concurrent, because different sources now switch at the same time
@@ -104,14 +101,5 @@ class MirrorSwitcher @Inject constructor(
 		}
 	}
 
-	private companion object {
-
-		const val TAG = "MirrorSwitcher"
-
-		inline fun logd(message: () -> String) {
-			if (BuildConfig.DEBUG) {
-				Log.d(TAG, message())
-			}
-		}
-	}
+	private inline fun logd(message: () -> String) = logDebug("MirrorSwitcher", message)
 }

@@ -16,6 +16,7 @@ import io.github.sanketdebnath.engawa.browser.BrowserCallback
 import io.github.sanketdebnath.engawa.browser.BrowserClient
 import io.github.sanketdebnath.engawa.core.model.getTitle
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
+import io.github.sanketdebnath.engawa.core.network.proxy.applyWebViewConfig
 import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.parsers.MangaParserAuthProvider

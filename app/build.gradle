@@ -182,7 +182,6 @@ dependencies {
 
 	implementation libs.okhttp
 	implementation libs.okhttp.tls
-	implementation libs.okhttp.dnsoverhttps
 	implementation libs.okio
 	implementation libs.kotlinx.serialization.json
 

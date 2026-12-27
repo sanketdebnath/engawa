@@ -1,7 +1,6 @@
 package io.github.sanketdebnath.engawa.core.network.cookies
 
 import androidx.annotation.WorkerThread
-import androidx.core.util.Predicate
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
@@ -15,7 +14,7 @@ interface MutableCookieJar : CookieJar {
 	override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>)
 
 	@WorkerThread
-	fun removeCookies(url: HttpUrl, predicate: Predicate<Cookie>?)
+	fun removeCookies(url: HttpUrl, predicate: ((Cookie) -> Boolean)?)
 
 	suspend fun clear(): Boolean
 }

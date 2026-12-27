@@ -7,10 +7,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import okhttp3.Cache
-import okhttp3.ConnectionSpec
-import okhttp3.CookieJar
-import okhttp3.OkHttpClient
 import io.github.sanketdebnath.engawa.BuildConfig
 import io.github.sanketdebnath.engawa.core.network.cookies.AndroidCookieJar
 import io.github.sanketdebnath.engawa.core.network.cookies.MutableCookieJar
@@ -18,11 +14,16 @@ import io.github.sanketdebnath.engawa.core.network.cookies.PreferencesCookieJar
 import io.github.sanketdebnath.engawa.core.network.imageproxy.ImageProxyInterceptor
 import io.github.sanketdebnath.engawa.core.network.imageproxy.RealImageProxyInterceptor
 import io.github.sanketdebnath.engawa.core.network.proxy.ProxyProvider
+import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.PreferencesStore
 import io.github.sanketdebnath.engawa.core.util.ext.assertNotInMainThread
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import io.github.sanketdebnath.engawa.local.data.LocalStorageManager
-import java.util.concurrent.TimeUnit
+import okhttp3.Cache
+import okhttp3.CookieJar
+import okhttp3.OkHttpClient
+import org.koitharu.kotatsu.parsers.MangaLoaderContext
 import javax.inject.Provider
 import javax.inject.Singleton
 
@@ -47,8 +48,12 @@ interface NetworkModule {
 		}.getOrElse { e ->
 			e.printStackTraceDebug()
 			// WebView is not available
-			PreferencesCookieJar(context)
+			PreferencesCookieJar(PreferencesStore(context.getSharedPreferences("cookies", Context.MODE_PRIVATE)))
 		}
+
+		@Provides
+		@Singleton
+		fun provideProxyProvider(settings: AppSettings) = ProxyProvider(settings)
 
 		@Provides
 		@Singleton
@@ -65,40 +70,23 @@ interface NetworkModule {
 			cookieJar: CookieJar,
 			settings: AppSettings,
 			proxyProvider: ProxyProvider,
-		): OkHttpClient = OkHttpClient.Builder().apply {
+		): OkHttpClient {
 			assertNotInMainThread()
-			connectTimeout(20, TimeUnit.SECONDS)
-			readTimeout(60, TimeUnit.SECONDS)
-			writeTimeout(20, TimeUnit.SECONDS)
-			cookieJar(cookieJar)
-			proxySelector(proxyProvider.selector)
-			proxyAuthenticator(proxyProvider.authenticator)
-			dns(DoHManager(cache, settings))
-			// This client carries account credentials, so plain http must fail instead of leaking them
-			connectionSpecs(listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.COMPATIBLE_TLS))
-			installExtraCertificates(contextProvider.get())
-			cache(cache)
-			addInterceptor(proxyProvider.configCheck)
-			addInterceptor(GZipInterceptor())
-			addInterceptor(CloudFlareInterceptor())
-			addInterceptor(RateLimitInterceptor())
-			if (BuildConfig.DEBUG) {
-				addInterceptor(CurlLoggingInterceptor())
-			}
-		}.build()
+			return baseHttpClient(cache, cookieJar, settings, proxyProvider).apply {
+				installExtraCertificates(contextProvider.get())
+				if (BuildConfig.DEBUG) {
+					addInterceptor(CurlLoggingInterceptor())
+				}
+			}.build()
+		}
 
 		@Provides
 		@Singleton
 		@MangaHttpClient
 		fun provideMangaHttpClient(
 			@BaseHttpClient baseClient: OkHttpClient,
-			commonHeadersInterceptor: CommonHeadersInterceptor,
-		): OkHttpClient = baseClient.newBuilder().apply {
-			// Some manga sites and image hosts are still http-only
-			connectionSpecs(baseClient.connectionSpecs + ConnectionSpec.CLEARTEXT)
-			addNetworkInterceptor(CacheLimitInterceptor())
-			addInterceptor(commonHeadersInterceptor)
-		}.build()
-
+			repositories: Provider<MangaRepository.Factory>,
+			loaderContext: Provider<MangaLoaderContext>,
+		): OkHttpClient = baseClient.forManga(CommonHeadersInterceptor(repositories::get, loaderContext::get))
 	}
 }

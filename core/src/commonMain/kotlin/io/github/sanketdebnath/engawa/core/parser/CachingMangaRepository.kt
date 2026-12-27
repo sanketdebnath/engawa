@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.core.parser
 
-import android.util.Log
 import androidx.collection.MutableLongSet
 import coil3.request.CachePolicy
 import kotlinx.coroutines.CoroutineDispatcher
@@ -9,11 +8,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
-import io.github.sanketdebnath.engawa.BuildConfig
 import io.github.sanketdebnath.engawa.core.cache.MemoryContentCache
 import io.github.sanketdebnath.engawa.core.cache.SafeDeferred
 import io.github.sanketdebnath.engawa.core.util.MultiMutex
-import io.github.sanketdebnath.engawa.core.util.ext.processLifecycleScope
+import io.github.sanketdebnath.engawa.core.util.ext.logDebug
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.MangaPage
@@ -80,7 +78,7 @@ abstract class CachingMangaRepository(
 			dispatcher = Dispatchers.Default
 		}
 		return SafeDeferred(
-			processLifecycleScope.async(dispatcher) {
+			cache.scope.async(dispatcher) {
 				runCatchingCancellable { block() }
 			},
 		)
@@ -95,8 +93,8 @@ abstract class CachingMangaRepository(
 		for (page in this) {
 			if (set.add(page.id)) {
 				result.add(page)
-			} else if (BuildConfig.DEBUG) {
-				Log.w(null, "Duplicate page: $page")
+			} else {
+				logDebug("CachingMangaRepository") { "Duplicate page: $page" }
 			}
 		}
 		return result

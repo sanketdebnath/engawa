@@ -12,6 +12,7 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.exceptions.InteractiveActionRequiredException
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.nav.router
+import io.github.sanketdebnath.engawa.core.network.proxy.applyWebViewConfig
 import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
 import io.github.sanketdebnath.engawa.core.util.ext.isHttpUrl
