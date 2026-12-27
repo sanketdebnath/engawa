@@ -119,8 +119,9 @@ exist today. Desktop follows its approved boards.
 - The copies in `:app` and `:desktop` that the shared code replaces are deleted.
 - One commit series is pushed, and `ui-inventory.md` is up to date.
 
-**State on 2026-12-27.** Phases 0 to 2 are done, except for one check: Statistics was not opened by hand in the real
-window on Windows. The window itself was opened there on the shared repositories.
+**State on 2026-12-28.** Phases 0 to 2 are done. Phase 3 is built: History, Favourites, Feed, Updated, Suggestions and
+Bookmarks use the same view models on Android and Windows, and Windows has a selection, a menu, list options and "Keep it
+in". On device moves with phase 5, because its list shares the filter with the lists of the sources.
 
 How phase 2 shares code, for the phases after it:
 

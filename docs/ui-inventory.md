@@ -1,6 +1,6 @@
 # Engawa UI status
 
-Date: 2026-12-27. Update this file with every pull request that changes a screen. Colours, type and shapes are in `DESIGN.md`, behaviour is in `deck-brief.md`.
+Date: 2026-12-28. Update this file with every pull request that changes a screen. Colours, type and shapes are in `DESIGN.md`, behaviour is in `deck-brief.md`.
 
 A screen is **done** only when the running app was put next to its approved board and matches it. **Done, sample data** means the same, but the page was filled with made-up entries, because the real ones need an account or a published version. All of it was seen on Android 17.
 
@@ -128,13 +128,15 @@ Every screen has a board on canvas page 10 (104 boards). The owner approved them
 
 | Screen | State |
 |---|---|
-| History and Favourites as a Deck beside the details, as covers in a grid, empty, and in a small window | Built. History compared with its boards in dark, light, small and empty. Favourites, the grid and the details in a small window were seen but not compared |
+| History and Favourites as a Deck beside the details, as covers in a grid or in rows, empty, and in a small window | Built and compared. The rows have no board, they are the ones of the tablet |
+| Feed, manga with new chapters, Suggestions, Bookmarks | Built and compared |
+| Selected covers with their actions, the menu of a right-click, list options, "Keep it in", marking as read | Built and compared, drawn without a window |
 | Explore with the added sources, adding sources | Built and compared |
 | The manga of a source with their order and a search, a source that does not answer or needs a browser | Built and compared |
 | Reader with one or two pages or a strip, its controls, chapter list, chapter end and errors | Built and compared |
 | Statistics | Built from the same code as on Android and compared, drawn without a window. In the real window only its place in the navigation was seen |
 | Title bar of the window | Built and used on Windows at 125% scaling: minimise, maximise beside the taskbar, full screen with `F11` |
-| Settings, Feed, On device, search in all sources, sheets, full details page | Not built |
+| Settings, On device, search in all sources, category editor, full details page | Not built |
 
 Used in the real window with a sample library: arrow keys, wheel, `G`, sections, right-click. Not checked: moving and resizing the window with the mouse, a second monitor, Linux.
 
@@ -142,17 +144,24 @@ Tried with real websites on 2026-12-27, drawn without a window. MangaDex, Weeb C
 
 What differs from the boards on purpose, until later steps of the [plan](multiplatform-plan.md):
 
-- Feed, On device and Settings are not in the navigation, because nothing stands behind them yet.
+- On device and Settings are not in the navigation, because nothing stands behind them yet. On device shares its filter with the lists of the sources and comes with them.
+- Suggestions are turned on by a button on their empty page, because there are no settings for them yet. They are looked for only when asked.
+- The Feed has no quick filters. New chapters are looked for only when asked.
+- While covers are selected, the filters stay below the bar, so that the covers do not move. "Copy links" stands for Share, and Download is missing. The bar is 52 dp high instead of 60 for the same reason.
+- The menu of a manga also has its website and the link. "Open the full page" and "Download" are missing.
+- "Keep it in" cannot make a new category, and the categories cannot be edited.
+- The list options also have more orders behind a button, as on Android.
+- "New" stands behind new chapters, as on Android. A bookmark in a chapter is not marked there.
 - Statistics stands at the bottom of the navigation until Settings exists, which is where the board opens it from. A click on a manga there shows it in History. Reading time is counted once statistics are turned on there, as on Android. A window in the background does not count.
 - The search looks through the open section or the open source only. There is no search in all sources, and the page of a broken source offers its website and not the same manga elsewhere.
 - A source has an order but no filter, no settings and no sign-in. Cookies last until the window closes.
 - The page of a broken source keeps the search box and the grid button, so that the search can be changed.
-- The heart adds to the first category or removes from all of them. Categories cannot be chosen.
+- The heart adds to the first category or removes from all of them. Others are chosen through the menu.
 - The number of pages is missing, because the database does not store it.
 - Which translation opens follows the language of the system. It cannot be changed yet.
-- The reader has no bookmarks, no automatic scroll, no preview at the slider and no "Surprise me". Its controls are solid and not glass.
+- The reader cannot add bookmarks and has no automatic scroll, no preview at the slider and no "Surprise me". Its controls are solid and not glass.
 - The chapter list of the reader is headed with the name of the manga.
-- Buttons for a backup, downloads, searching chapters and the full details page are missing, and so is "Read from here" on a chapter under the pointer.
+- Buttons for a backup, downloads, searching chapters and the full details page are missing.
 - In a small window the search stays a box, and the button for the details sits at the top and not beside Continue.
 - Adding sources has no choice of language or kind and no back arrow, its search is in the title row, and sites with several language versions are not grouped.
 - The wave shows how many chapters are read, not how far the open chapter is.
