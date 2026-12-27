@@ -2,7 +2,6 @@ package io.github.sanketdebnath.engawa.tracker.ui.feed.model
 
 import io.github.sanketdebnath.engawa.core.model.withOverride
 import io.github.sanketdebnath.engawa.core.ui.model.MangaOverride
-import io.github.sanketdebnath.engawa.list.ui.ListModelDiffCallback
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
@@ -22,14 +21,4 @@ data class FeedItem(
 		get() = override?.title.ifNullOrEmpty { manga.title }
 
 	fun toMangaWithOverride() = manga.withOverride(override)
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is FeedItem && other.id == id
-	}
-
-	override fun getChangePayload(previousState: ListModel): Any? = when {
-		previousState !is FeedItem -> null
-		isNew != previousState.isNew -> ListModelDiffCallback.PAYLOAD_ANYTHING_CHANGED
-		else -> super.getChangePayload(previousState)
-	}
 }

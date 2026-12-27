@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.scrobbling.common.domain.model
 
-import io.github.sanketdebnath.engawa.list.ui.ListModelDiffCallback
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 
 data class ScrobblingInfo(
@@ -15,15 +14,4 @@ data class ScrobblingInfo(
 	val coverUrl: String,
 	val description: CharSequence?,
 	val externalUrl: String,
-) : ListModel {
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is ScrobblingInfo && other.scrobbler == scrobbler
-	}
-
-	override fun getChangePayload(previousState: ListModel): Any? = when {
-		previousState !is ScrobblingInfo -> null
-		previousState.status != status || previousState.rating != rating -> ListModelDiffCallback.PAYLOAD_ANYTHING_CHANGED
-		else -> super.getChangePayload(previousState)
-	}
-}
+) : ListModel

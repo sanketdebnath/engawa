@@ -10,8 +10,4 @@ data class PageThumbnail(
 
 	val number
 		get() = page.index + 1
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is PageThumbnail && page == other.page
-	}
 }

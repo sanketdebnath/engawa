@@ -1,8 +1,6 @@
 package io.github.sanketdebnath.engawa.bookmarks.domain
 
-import android.database.SQLException
-import androidx.room.withTransaction
-import dagger.Reusable
+import androidx.sqlite.SQLiteException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import io.github.sanketdebnath.engawa.bookmarks.data.BookmarkEntity
@@ -13,14 +11,13 @@ import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.db.entity.toEntities
 import io.github.sanketdebnath.engawa.core.db.entity.toEntity
 import io.github.sanketdebnath.engawa.core.db.entity.toManga
+import io.github.sanketdebnath.engawa.core.db.inTransaction
 import io.github.sanketdebnath.engawa.core.ui.util.ReversibleHandle
 import io.github.sanketdebnath.engawa.core.util.ext.mapItems
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.parsers.model.Manga
-import javax.inject.Inject
 
-@Reusable
-class BookmarksRepository @Inject constructor(
+class BookmarksRepository(
 	private val db: MangaDatabase,
 ) {
 
@@ -44,7 +41,7 @@ class BookmarksRepository @Inject constructor(
 	}
 
 	suspend fun addBookmark(bookmark: Bookmark) {
-		db.withTransaction {
+		db.inTransaction {
 			val tags = bookmark.manga.tags.toEntities()
 			db.getTagsDao().upsert(tags)
 			db.getMangaDao().upsert(bookmark.manga.toEntity(), tags)
@@ -71,7 +68,7 @@ class BookmarksRepository @Inject constructor(
 
 	suspend fun removeBookmarks(ids: Set<Long>): ReversibleHandle {
 		val entities = ArrayList<BookmarkEntity>(ids.size)
-		db.withTransaction {
+		db.inTransaction {
 			val dao = db.getBookmarksDao()
 			for (pageId in ids) {
 				val e = dao.find(pageId)
@@ -89,11 +86,11 @@ class BookmarksRepository @Inject constructor(
 	) : ReversibleHandle {
 
 		override suspend fun reverse() {
-			db.withTransaction {
+			db.inTransaction {
 				for (e in entities) {
 					try {
 						db.getBookmarksDao().insert(e)
-					} catch (e: SQLException) {
+					} catch (e: SQLiteException) {
 						e.printStackTraceDebug()
 					}
 				}

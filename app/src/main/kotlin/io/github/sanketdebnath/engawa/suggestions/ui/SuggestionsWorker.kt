@@ -54,6 +54,7 @@ import io.github.sanketdebnath.engawa.core.model.isNsfw
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.nav.ReaderIntent
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
+import io.github.sanketdebnath.engawa.core.parser.external.getExternalSources
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.util.LocaleComparator
 import io.github.sanketdebnath.engawa.core.util.ext.asArrayList
@@ -252,7 +253,7 @@ class SuggestionsWorker @AssistedInject constructor(
 	private suspend fun getSources(): List<MangaSource> {
 		if (appSettings.isSuggestionsIncludeDisabledSources) {
 			val result = sourcesRepository.allMangaSources.toMutableList<MangaSource>()
-			result.addAll(sourcesRepository.getExternalSources())
+			result.addAll(applicationContext.getExternalSources())
 			result.shuffle()
 			result.sortWith(compareBy(nullsLast(LocaleComparator())) { it.getLocale() })
 			return result

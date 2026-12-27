@@ -8,9 +8,4 @@ data class ScrobblerHint(
 	@StringRes val textSecondary: Int,
 	val error: Throwable?,
 	@StringRes val actionStringRes: Int,
-) : ListModel {
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is ScrobblerHint && other.textPrimary == textPrimary
-	}
-}
+) : ListModel

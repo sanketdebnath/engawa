@@ -9,9 +9,4 @@ data class EmptyState(
 	@StringRes val actionStringRes: Int,
 	// Zero draws a magnifier, which fits a filter or search that matched nothing
 	@DrawableRes val icon: Int = 0,
-) : ListModel {
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is EmptyState
-	}
-}
+) : ListModel

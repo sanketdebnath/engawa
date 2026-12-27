@@ -1,9 +1,8 @@
 package io.github.sanketdebnath.engawa.history.data
 
-import androidx.room.withTransaction
-import dagger.Reusable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.db.entity.toEntity
@@ -30,21 +29,20 @@ import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.findById
 import org.koitharu.kotatsu.parsers.util.levenshteinDistance
-import io.github.sanketdebnath.engawa.scrobbling.common.domain.Scrobbler
-import io.github.sanketdebnath.engawa.scrobbling.common.domain.tryScrobble
+import io.github.sanketdebnath.engawa.core.db.inTransaction
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
-import io.github.sanketdebnath.engawa.tracker.domain.CheckNewChaptersUseCase
-import javax.inject.Inject
-import javax.inject.Provider
 
-@Reusable
-class HistoryRepository @Inject constructor(
+/**
+ * @param observeDownloaded the history of what is stored on this device
+ * @param onRead runs in the transaction that stores the new position
+ */
+class HistoryRepository(
 	private val db: MangaDatabase,
 	private val settings: AppSettings,
-	private val scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
 	private val mangaRepository: MangaDataRepository,
-	private val localObserver: HistoryLocalObserver,
-	private val newChaptersUseCaseProvider: Provider<CheckNewChaptersUseCase>,
+	private val observeDownloaded: (ListSortOrder, Set<ListFilterOption>, limit: Int) -> Flow<List<MangaWithHistory>> =
+		{ _, _, _ -> flowOf(emptyList()) },
+	private val onRead: suspend (manga: Manga, chapterId: Long) -> Unit = { _, _ -> },
 ) {
 
 	/** Covers for each genre, what was read last first, by the genre's name in lower case. */
@@ -98,7 +96,7 @@ class HistoryRepository @Inject constructor(
 		limit: Int
 	): Flow<List<MangaWithHistory>> {
 		if (ListFilterOption.Downloaded in filterOptions) {
-			return localObserver.observeAll(order, filterOptions, limit)
+			return observeDownloaded(order, filterOptions, limit)
 		}
 		return db.getHistoryDao().observeAll(order, filterOptions, limit).mapItems {
 			MangaWithHistory(
@@ -119,7 +117,7 @@ class HistoryRepository @Inject constructor(
 			return
 		}
 		assert(manga.chapters != null)
-		db.withTransaction {
+		db.inTransaction {
 			mangaRepository.storeManga(manga, replaceExisting = true)
 			val branch = manga.chapters?.findById(chapterId)?.branch
 			db.getHistoryDao().upsert(
@@ -135,8 +133,7 @@ class HistoryRepository @Inject constructor(
 					deletedAt = 0L,
 				),
 			)
-			newChaptersUseCaseProvider.get()(manga, chapterId)
-			scrobblers.forEach { it.tryScrobble(manga, chapterId) }
+			onRead(manga, chapterId)
 		}
 	}
 
@@ -158,23 +155,23 @@ class HistoryRepository @Inject constructor(
 		db.getHistoryDao().clear()
 	}
 
-	suspend fun delete(manga: Manga) = db.withTransaction {
+	suspend fun delete(manga: Manga) = db.inTransaction {
 		db.getHistoryDao().delete(manga.id)
 		mangaRepository.gcChaptersCache()
 	}
 
-	suspend fun deleteAfter(minDate: Long) = db.withTransaction {
+	suspend fun deleteAfter(minDate: Long) = db.inTransaction {
 		db.getHistoryDao().deleteAfter(minDate)
 		mangaRepository.gcChaptersCache()
 	}
 
-	suspend fun deleteNotFavorite() = db.withTransaction {
+	suspend fun deleteNotFavorite() = db.inTransaction {
 		db.getHistoryDao().deleteNotFavorite()
 		mangaRepository.gcChaptersCache()
 	}
 
 	suspend fun delete(ids: Collection<Long>): ReversibleHandle {
-		db.withTransaction {
+		db.inTransaction {
 			for (id in ids) {
 				db.getHistoryDao().delete(id)
 			}
@@ -212,7 +209,7 @@ class HistoryRepository @Inject constructor(
 	}
 
 	private suspend fun recover(ids: Collection<Long>) {
-		db.withTransaction {
+		db.inTransaction {
 			for (id in ids) {
 				db.getHistoryDao().recover(id)
 			}

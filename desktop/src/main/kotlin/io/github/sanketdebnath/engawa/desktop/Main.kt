@@ -48,9 +48,10 @@ private val MinimumSize = Dimension(900, 600)
 fun main(arguments: Array<String>) {
 	val folder = dataFolder(arguments)
 	val database = openLibrary(folder)
-	val settings = AppSettings(FileStore(File(folder, "settings.json")))
+	val settings = openSettings(folder)
 	try {
-		showWindow(Library(database), WebSources(folder, settings))
+		val library = Library(database, settings, sourceCovers = FileStore(File(folder, "source_covers.json")))
+		showWindow(library, WebSources(folder, settings))
 	} finally {
 		database.close()
 	}
@@ -62,6 +63,8 @@ internal fun openLibrary(folder: File): MangaDatabase {
 	check(folder.isDirectory || folder.mkdirs()) { "Cannot create $folder" }
 	return MangaDatabase(File(folder, DATABASE_NAME), FIRST_CATEGORY)
 }
+
+internal fun openSettings(folder: File) = AppSettings(FileStore(File(folder, "settings.json")))
 
 private fun showWindow(library: Library, sources: WebSources) = application(exitProcessOnExit = false) {
 	val screen = remember { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }

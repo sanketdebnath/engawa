@@ -9,7 +9,4 @@ data class ErrorState(
 	val canRetry: Boolean,
 	@StringRes val buttonText: Int,
 	@StringRes val secondaryButtonText: Int,
-) : ListModel {
-
-	override fun areItemsTheSame(other: ListModel) = other is ErrorState
-}
+) : ListModel

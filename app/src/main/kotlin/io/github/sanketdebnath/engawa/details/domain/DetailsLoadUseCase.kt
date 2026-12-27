@@ -21,6 +21,7 @@ import io.github.sanketdebnath.engawa.core.nav.MangaIntent
 import io.github.sanketdebnath.engawa.core.os.NetworkState
 import io.github.sanketdebnath.engawa.core.parser.CachingMangaRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
+import io.github.sanketdebnath.engawa.core.parser.MangaLinkResolver
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.ui.model.MangaOverride
 import io.github.sanketdebnath.engawa.core.util.ext.sanitize
@@ -42,10 +43,11 @@ class DetailsLoadUseCase @Inject constructor(
 	private val recoverUseCase: RecoverMangaUseCase,
 	private val imageGetter: Html.ImageGetter,
 	private val networkState: NetworkState,
+	private val linkResolver: MangaLinkResolver,
 ) {
 
 	operator fun invoke(intent: MangaIntent, force: Boolean): Flow<MangaDetails> = flow {
-		val manga = requireNotNull(mangaDataRepository.resolveIntent(intent, withChapters = true)) {
+		val manga = requireNotNull(resolve(intent)) {
 			"Cannot resolve intent $intent"
 		}
 		val override = mangaDataRepository.getOverride(manga.id)
@@ -65,6 +67,13 @@ class DetailsLoadUseCase @Inject constructor(
 		}
 	}.distinctUntilChanged()
 		.flowOn(Dispatchers.Default)
+
+	private suspend fun resolve(intent: MangaIntent): Manga? = when {
+		intent.manga != null -> mangaDataRepository.withStoredChapters(intent.manga)
+		intent.mangaId != 0L -> mangaDataRepository.findMangaById(intent.mangaId, withChapters = true)
+		intent.uri != null -> mangaDataRepository.withStoredChapters(linkResolver.resolve(intent.uri))
+		else -> null
+	}
 
 	/**
 	 * Load local manga + try to load the linked remote one if network is not restricted

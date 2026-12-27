@@ -61,6 +61,7 @@ fun main(arguments: Array<String>) {
 		database.fillWithReading()
 	}
 	database.close()
+	openSettings(folder).isStatsEnabled = true
 }
 
 suspend fun MangaDatabase.fillWithSamples() {

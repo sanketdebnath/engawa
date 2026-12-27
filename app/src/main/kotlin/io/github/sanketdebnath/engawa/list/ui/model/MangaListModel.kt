@@ -7,7 +7,6 @@ import io.github.sanketdebnath.engawa.core.model.genreNames
 import io.github.sanketdebnath.engawa.core.model.getTitle
 import io.github.sanketdebnath.engawa.core.model.withOverride
 import io.github.sanketdebnath.engawa.core.ui.model.MangaOverride
-import io.github.sanketdebnath.engawa.list.ui.ListModelDiffCallback.Companion.PAYLOAD_ANYTHING_CHANGED
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
@@ -42,15 +41,5 @@ sealed class MangaListModel : ListModel {
 			appendLine()
 		}
 		append(manga.source.getTitle(context))
-	}
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is MangaListModel && other.javaClass == javaClass && id == other.id
-	}
-
-	override fun getChangePayload(previousState: ListModel): Any? = when {
-		previousState !is MangaListModel || previousState.manga != manga -> null
-		previousState.counter != counter -> PAYLOAD_ANYTHING_CHANGED
-		else -> null
 	}
 }

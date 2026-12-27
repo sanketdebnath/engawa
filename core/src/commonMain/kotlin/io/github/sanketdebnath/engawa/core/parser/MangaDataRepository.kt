@@ -2,12 +2,6 @@ package io.github.sanketdebnath.engawa.core.parser
 
 import androidx.collection.LongObjectMap
 import androidx.collection.MutableLongObjectMap
-import androidx.core.net.toUri
-import androidx.room.withTransaction
-import dagger.Reusable
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.db.TABLE_FAVOURITES
 import io.github.sanketdebnath.engawa.core.db.TABLE_FAVOURITE_CATEGORIES
@@ -19,30 +13,30 @@ import io.github.sanketdebnath.engawa.core.db.entity.toEntity
 import io.github.sanketdebnath.engawa.core.db.entity.toManga
 import io.github.sanketdebnath.engawa.core.db.entity.toMangaChapters
 import io.github.sanketdebnath.engawa.core.db.entity.toMangaTags
+import io.github.sanketdebnath.engawa.core.db.inTransaction
 import io.github.sanketdebnath.engawa.core.model.LocalMangaSource
 import io.github.sanketdebnath.engawa.core.model.isLocal
-import io.github.sanketdebnath.engawa.core.nav.MangaIntent
-import io.github.sanketdebnath.engawa.core.os.AppShortcutManager
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
 import io.github.sanketdebnath.engawa.core.ui.model.MangaOverride
-import io.github.sanketdebnath.engawa.core.util.ext.toFileOrNull
+import io.github.sanketdebnath.engawa.reader.domain.ReaderColorFilter
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
-import io.github.sanketdebnath.engawa.reader.domain.ReaderColorFilter
-import javax.inject.Inject
-import javax.inject.Provider
+import java.io.File
+import java.net.URI
 
-@Reusable
-class MangaDataRepository @Inject constructor(
+/** @param findShortcuts the manga that something outside the app points to, which have to stay in the database */
+class MangaDataRepository(
 	private val db: MangaDatabase,
-	private val resolverProvider: Provider<MangaLinkResolver>,
-	private val appShortcutManagerProvider: Provider<AppShortcutManager>,
+	private val findShortcuts: () -> Set<Long> = ::emptySet,
 ) {
 
 	suspend fun saveReaderMode(manga: Manga, mode: ReaderMode) {
-		db.withTransaction {
+		db.inTransaction {
 			storeManga(manga, replaceExisting = false)
 			val entity = db.getPreferencesDao().find(manga.id) ?: newEntity(manga.id)
 			db.getPreferencesDao().upsert(entity.copy(mode = mode.id))
@@ -50,7 +44,7 @@ class MangaDataRepository @Inject constructor(
 	}
 
 	suspend fun saveColorFilter(manga: Manga, colorFilter: ReaderColorFilter?) {
-		db.withTransaction {
+		db.inTransaction {
 			storeManga(manga, replaceExisting = false)
 			val entity = db.getPreferencesDao().find(manga.id) ?: newEntity(manga.id)
 			db.getPreferencesDao().upsert(
@@ -90,7 +84,7 @@ class MangaDataRepository @Inject constructor(
 	}
 
 	suspend fun setOverride(manga: Manga, override: MangaOverride?) {
-		db.withTransaction {
+		db.inTransaction {
 			storeManga(manga, replaceExisting = false)
 			val dao = db.getPreferencesDao()
 			val entity = dao.find(manga.id) ?: newEntity(manga.id)
@@ -123,18 +117,19 @@ class MangaDataRepository @Inject constructor(
 		return db.getMangaDao().findByPublicUrl(publicUrl)?.toManga()
 	}
 
-	suspend fun resolveIntent(intent: MangaIntent, withChapters: Boolean): Manga? = when {
-		intent.manga != null -> intent.manga.withCachedChaptersIfNeeded(withChapters)
-		intent.mangaId != 0L -> findMangaById(intent.mangaId, withChapters)
-		intent.uri != null -> resolverProvider.get().resolve(intent.uri).withCachedChaptersIfNeeded(withChapters)
-		else -> null
+	suspend fun withStoredChapters(manga: Manga): Manga {
+		if (manga.isLocal || !manga.chapters.isNullOrEmpty()) {
+			return manga
+		}
+		val stored = db.getChaptersDao().findAll(manga.id)
+		return if (stored.isEmpty()) manga else manga.copy(chapters = stored.toMangaChapters())
 	}
 
 	suspend fun storeManga(manga: Manga, replaceExisting: Boolean) {
 		if (!replaceExisting && db.getMangaDao().find(manga.id) != null) {
 			return
 		}
-		db.withTransaction {
+		db.inTransaction {
 			// avoid storing local manga if remote one is already stored
 			val existing = if (manga.isLocal) {
 				db.getMangaDao().find(manga.id)?.manga
@@ -172,17 +167,16 @@ class MangaDataRepository @Inject constructor(
 	suspend fun cleanupLocalManga() {
 		val dao = db.getMangaDao()
 		val broken = dao.findAllBySource(LocalMangaSource.name)
-			.filter { x -> x.manga.url.toUri().toFileOrNull()?.exists() == false }
+			.filter { x -> x.manga.url.toLocalFile()?.exists() == false }
 		if (broken.isNotEmpty()) {
 			dao.delete(broken.map { it.manga })
 		}
 	}
 
 	suspend fun cleanupDatabase() {
-		db.withTransaction {
+		db.inTransaction {
 			gcChaptersCache()
-			val idsFromShortcuts = appShortcutManagerProvider.get().getMangaShortcuts()
-			db.getMangaDao().cleanup(idsFromShortcuts)
+			db.getMangaDao().cleanup(findShortcuts())
 		}
 	}
 
@@ -196,15 +190,11 @@ class MangaDataRepository @Inject constructor(
 		emitInitialState = emitInitialState,
 	)
 
-	private suspend fun Manga.withCachedChaptersIfNeeded(flag: Boolean): Manga = if (flag && !isLocal && chapters.isNullOrEmpty()) {
-		val cachedChapters = db.getChaptersDao().findAll(id)
-		if (cachedChapters.isEmpty()) {
-			this
-		} else {
-			copy(chapters = cachedChapters.toMangaChapters())
-		}
-	} else {
-		this
+	/** Null for anything but the address of a file, which includes one that cannot be read. */
+	private fun String.toLocalFile(): File? = try {
+		File(URI(this))
+	} catch (_: Exception) {
+		null
 	}
 
 	private fun MangaPrefsEntity.getColorFilterOrNull(): ReaderColorFilter? {

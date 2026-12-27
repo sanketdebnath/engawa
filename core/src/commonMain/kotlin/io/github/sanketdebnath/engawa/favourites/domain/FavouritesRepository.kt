@@ -1,11 +1,10 @@
 package io.github.sanketdebnath.engawa.favourites.domain
 
-import androidx.room.withTransaction
-import dagger.Reusable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
@@ -28,13 +27,18 @@ import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.levenshteinDistance
+import io.github.sanketdebnath.engawa.core.db.inTransaction
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
-import javax.inject.Inject
 
-@Reusable
-class FavouritesRepository @Inject constructor(
+/** @param observeDownloaded the favourites stored on this device, of one category or of all */
+class FavouritesRepository(
 	private val db: MangaDatabase,
-	private val localObserver: LocalFavoritesObserver,
+	private val observeDownloaded: (
+		categoryId: Long?,
+		ListSortOrder,
+		Set<ListFilterOption>,
+		limit: Int,
+	) -> Flow<List<Manga>> = { _, _, _, _ -> flowOf(emptyList()) },
 ) {
 
 	suspend fun getAllManga(): List<Manga> {
@@ -62,7 +66,7 @@ class FavouritesRepository @Inject constructor(
 
 	fun observeAll(order: ListSortOrder, filterOptions: Set<ListFilterOption>, limit: Int): Flow<List<Manga>> {
 		if (ListFilterOption.Downloaded in filterOptions) {
-			return localObserver.observeAll(order, filterOptions, limit)
+			return observeDownloaded(null, order, filterOptions, limit)
 		}
 		return db.getFavouritesDao().observeAll(order, filterOptions, limit)
 			.map { it.toMangaList() }
@@ -80,7 +84,7 @@ class FavouritesRepository @Inject constructor(
 		limit: Int
 	): Flow<List<Manga>> {
 		if (ListFilterOption.Downloaded in filterOptions) {
-			return localObserver.observeAll(categoryId, order, filterOptions, limit)
+			return observeDownloaded(categoryId, order, filterOptions, limit)
 		}
 		return db.getFavouritesDao().observeAll(categoryId, order, filterOptions, limit)
 			.map { it.toMangaList() }
@@ -121,7 +125,7 @@ class FavouritesRepository @Inject constructor(
 			TABLE_FAVOURITE_CATEGORIES,
 			emitInitialState = true,
 		).mapLatest {
-			db.withTransaction {
+			db.inTransaction {
 				val categories = db.getFavouriteCategoriesDao().findAll()
 				val res = LinkedHashMap<FavouriteCategory, List<Cover>>(categories.size)
 				for (entity in categories) {
@@ -221,7 +225,7 @@ class FavouritesRepository @Inject constructor(
 	}
 
 	suspend fun removeCategories(ids: Collection<Long>) {
-		db.withTransaction {
+		db.inTransaction {
 			for (id in ids) {
 				db.getFavouritesDao().deleteAll(id)
 				db.getFavouriteCategoriesDao().delete(id)
@@ -236,7 +240,7 @@ class FavouritesRepository @Inject constructor(
 
 	suspend fun reorderCategories(orderedIds: List<Long>) {
 		val dao = db.getFavouriteCategoriesDao()
-		db.withTransaction {
+		db.inTransaction {
 			for ((i, id) in orderedIds.withIndex()) {
 				dao.updateSortKey(id, i)
 			}
@@ -244,7 +248,7 @@ class FavouritesRepository @Inject constructor(
 	}
 
 	suspend fun addToCategory(categoryId: Long, mangas: Collection<Manga>) {
-		db.withTransaction {
+		db.inTransaction {
 			for (manga in mangas) {
 				val tags = manga.tags.toEntities()
 				db.getTagsDao().upsert(tags)
@@ -263,7 +267,7 @@ class FavouritesRepository @Inject constructor(
 	}
 
 	suspend fun removeFromFavourites(ids: Collection<Long>): ReversibleHandle {
-		db.withTransaction {
+		db.inTransaction {
 			for (id in ids) {
 				db.getFavouritesDao().delete(mangaId = id)
 			}
@@ -273,7 +277,7 @@ class FavouritesRepository @Inject constructor(
 	}
 
 	suspend fun removeFromCategory(categoryId: Long, ids: Collection<Long>): ReversibleHandle {
-		db.withTransaction {
+		db.inTransaction {
 			for (id in ids) {
 				db.getFavouritesDao().delete(categoryId = categoryId, mangaId = id)
 			}
@@ -296,7 +300,7 @@ class FavouritesRepository @Inject constructor(
 	}
 
 	private suspend fun recoverToFavourites(ids: Collection<Long>) {
-		db.withTransaction {
+		db.inTransaction {
 			for (id in ids) {
 				db.getFavouritesDao().recover(mangaId = id)
 			}
@@ -304,7 +308,7 @@ class FavouritesRepository @Inject constructor(
 	}
 
 	private suspend fun recoverToCategory(categoryId: Long, ids: Collection<Long>) {
-		db.withTransaction {
+		db.inTransaction {
 			for (id in ids) {
 				db.getFavouritesDao().recover(mangaId = id, categoryId = categoryId)
 			}

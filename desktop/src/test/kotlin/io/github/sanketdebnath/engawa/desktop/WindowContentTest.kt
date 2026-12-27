@@ -8,6 +8,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import coil3.ImageLoader
 import coil3.PlatformContext
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
+import io.github.sanketdebnath.engawa.core.prefs.FileStore
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
 import io.github.sanketdebnath.engawa.desktop.network.BrowserRequiredException
 import io.github.sanketdebnath.engawa.desktop.network.Sources
@@ -45,6 +46,8 @@ class WindowContentTest {
 
 	private val locale = Locale.getDefault()
 	private val database by lazy { MangaDatabase(File(folder.root, "test.db"), "Read later") }
+	private val settings by lazy { openSettings(folder.root).apply { isStatsEnabled = true } }
+	private val library by lazy { Library(database, settings, FileStore(File(folder.root, "covers.json"))) }
 
 	@Before
 	fun setUp() = Locale.setDefault(Locale.UK)
@@ -103,7 +106,6 @@ class WindowContentTest {
 	fun exploreShowsTheAddedSources() {
 		runBlocking {
 			database.fillWithSamples()
-			val library = Library(database)
 			for (source in library.sources.filter { it.name in setOf("MANGADEX", "WEEBCENTRAL", "MANGAPILL", "COMICK_FUN") }) {
 				library.setAdded(source, true)
 			}
@@ -141,6 +143,9 @@ class WindowContentTest {
 	fun statistics() {
 		runBlocking { database.fillWithSamples() }
 		val state = WindowState().apply { openStatistics() }
+		settings.isStatsEnabled = false
+		draw("statistics-off", state)
+		settings.isStatsEnabled = true
 		draw("statistics-empty", state)
 		runBlocking { database.fillWithReading() }
 		draw("statistics", state)
@@ -200,7 +205,7 @@ class WindowContentTest {
 		val strip = readFerry(state, page = 5).apply { chooseMode(ReaderMode.WEBTOON) }
 		draw("reader-strip", state) { state.onKey(Key.PageDown, isCtrlPressed = false) }
 		assertTrue("${strip.page}", strip.page > 5)
-		assertEquals(ReaderMode.WEBTOON, runBlocking { Library(database).readerMode(strip.manga) })
+		assertEquals(ReaderMode.WEBTOON, runBlocking { library.readerMode(strip.manga) })
 	}
 
 	@Test
@@ -210,7 +215,6 @@ class WindowContentTest {
 		val manga = runBlocking { sources.details(sources.list(mangaDex, 2, SortOrder.POPULARITY, "").first()) }
 		state.read(ReaderState(manga, manga.chapters.orEmpty(), startChapterId = 1L, startPage = 0))
 		draw("reader-first", state)
-		val library = Library(database)
 		runBlocking {
 			val item = library.history.first().single()
 			assertEquals(manga.id, item.id)
@@ -229,10 +233,9 @@ class WindowContentTest {
 	}
 
 	private val mangaDex
-		get() = Library(database).sources.first { it.name == "MANGADEX" }
+		get() = library.sources.first { it.name == "MANGADEX" }
 
 	private fun readFerry(state: WindowState, page: Int): ReaderState = runBlocking {
-		val library = Library(database)
 		val item = library.history.first().first { it.id == FERRY }
 		ReaderState(item.manga, library.chapters(item), startChapterId = 43L, startPage = page).also(state::read)
 	}
@@ -246,7 +249,6 @@ class WindowContentTest {
 		height: Int = 900,
 		halfway: ImageComposeScene.() -> Unit = {},
 	): ByteArray = runBlocking {
-		val library = Library(database)
 		val covers = ImageLoader(PlatformContext.INSTANCE)
 		// Without a real dispatcher, reading a text blocks the thread that would deliver it
 		val dispatcher = checkNotNull(coroutineContext[ContinuationInterceptor])

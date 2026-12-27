@@ -10,9 +10,9 @@ import androidx.annotation.VisibleForTesting
 import com.google.common.io.ByteStreams
 import kotlinx.coroutines.runBlocking
 import io.github.sanketdebnath.engawa.backups.data.BackupRepository
+import io.github.sanketdebnath.engawa.core.RepositoriesModule
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
-import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.filter.data.SavedFiltersRepository
 import io.github.sanketdebnath.engawa.reader.data.TapGridSettings
 import java.io.File
@@ -44,7 +44,7 @@ class AppBackupAgent : BackupAgent() {
 				database = MangaDatabase(context = applicationContext),
 				settings = AppSettings(applicationContext),
 				tapGridSettings = TapGridSettings(applicationContext),
-				mangaSourcesRepository = MangaSourcesRepository(
+				mangaSourcesRepository = RepositoriesModule.createMangaSourcesRepository(
 					context = applicationContext,
 					db = MangaDatabase(context = applicationContext),
 					settings = AppSettings(applicationContext),
@@ -77,7 +77,7 @@ class AppBackupAgent : BackupAgent() {
 					database = MangaDatabase(applicationContext),
 					settings = AppSettings(applicationContext),
 					tapGridSettings = TapGridSettings(applicationContext),
-					mangaSourcesRepository = MangaSourcesRepository(
+					mangaSourcesRepository = RepositoriesModule.createMangaSourcesRepository(
 						context = applicationContext,
 						db = MangaDatabase(context = applicationContext),
 						settings = AppSettings(applicationContext),

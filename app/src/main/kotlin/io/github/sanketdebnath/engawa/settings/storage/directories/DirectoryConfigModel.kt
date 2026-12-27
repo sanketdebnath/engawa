@@ -12,9 +12,4 @@ data class DirectoryConfigModel(
     val mangaCount: Int,
     val available: Long,
     val total: Long,
-) : ListModel {
-
-    override fun areItemsTheSame(other: ListModel): Boolean {
-        return other is DirectoryConfigModel && path == other.path
-    }
-}
+) : ListModel

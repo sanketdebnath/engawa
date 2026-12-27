@@ -8,9 +8,4 @@ data class InfoModel(
 	@StringRes val title: Int,
 	@StringRes val text: Int,
 	@DrawableRes val icon: Int,
-) : ListModel {
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is InfoModel && other.key == key
-	}
-}
+) : ListModel

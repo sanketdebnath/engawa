@@ -1,33 +1,23 @@
 package io.github.sanketdebnath.engawa.explore.data
 
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import androidx.core.content.ContextCompat
-import androidx.room.withTransaction
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import io.github.sanketdebnath.engawa.BuildConfig
-import io.github.sanketdebnath.engawa.core.LocalizedAppContext
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.db.dao.MangaSourcesDao
 import io.github.sanketdebnath.engawa.core.db.entity.MangaSourceEntity
+import io.github.sanketdebnath.engawa.core.db.inTransaction
 import io.github.sanketdebnath.engawa.core.model.LocalMangaSource
 import io.github.sanketdebnath.engawa.core.model.MangaSourceInfo
-import io.github.sanketdebnath.engawa.core.model.getTitle
 import io.github.sanketdebnath.engawa.core.model.isNsfw
 import io.github.sanketdebnath.engawa.core.parser.builtInParsers
-import io.github.sanketdebnath.engawa.core.parser.external.ExternalMangaSource
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.KeyValueStore
 import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
 import io.github.sanketdebnath.engawa.core.ui.util.ReversibleHandle
 import io.github.sanketdebnath.engawa.core.util.ext.flattenLatest
@@ -40,18 +30,22 @@ import org.koitharu.kotatsu.parsers.util.mapNotNullToSet
 import org.koitharu.kotatsu.parsers.util.mapToSet
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicBoolean
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class MangaSourcesRepository @Inject constructor(
-	@LocalizedAppContext private val context: Context,
+/**
+ * @param versionCode of the app, by which it knows the sources that came with the last update
+ * @param covers where the covers of visited sources are kept
+ * @param externalSources what other installed apps offer. Its first value has to come at once.
+ */
+class MangaSourcesRepository(
 	private val db: MangaDatabase,
 	private val settings: AppSettings,
+	private val versionCode: Int,
+	covers: KeyValueStore,
+	private val externalSources: Flow<List<MangaSource>> = flowOf(emptyList()),
 ) {
 
 	private val isNewSourcesAssimilated = AtomicBoolean(false)
-	private val coversStore by lazy { SourceCoversStore(context) }
+	private val coversStore = SourceCoversStore(covers)
 	private val dao: MangaSourcesDao
 		get() = db.getSourcesDao()
 
@@ -67,7 +61,7 @@ class MangaSourcesRepository @Inject constructor(
 		val order = settings.sourcesSortOrder
 		return dao.findAll(!settings.isAllSourcesEnabled, order).toSources(settings.isNsfwContentDisabled, order)
 			.let { enabled ->
-				val external = getExternalSources()
+				val external = externalSources.first()
 				val list = ArrayList<MangaSourceInfo>(enabled.size + external.size)
 				external.mapTo(list) { MangaSourceInfo(it, isEnabled = true, isPinned = true) }
 				list.addAll(enabled)
@@ -117,7 +111,7 @@ class MangaSourcesRepository @Inject constructor(
 			entities.removeAll { it.isEnabled }
 		}
 		if (isNewOnly) {
-			entities.retainAll { it.addedIn == BuildConfig.VERSION_CODE }
+			entities.retainAll { it.addedIn == versionCode }
 		}
 		val sources = entities.toSources(
 			skipNsfwSources = settings.isNsfwContentDisabled,
@@ -136,7 +130,7 @@ class MangaSourcesRepository @Inject constructor(
 		}
 		if (!query.isNullOrEmpty()) {
 			sources.retainAll {
-				it.getTitle(context).contains(query, ignoreCase = true) || it.name.contains(query, ignoreCase = true)
+				it.title.contains(query, ignoreCase = true) || it.name.contains(query, ignoreCase = true)
 			}
 		}
 		return sources
@@ -183,7 +177,7 @@ class MangaSourcesRepository @Inject constructor(
 		}
 	}.flattenLatest()
 		.onStart { assimilateNewSources() }
-		.combine(observeExternalSources()) { enabled, external ->
+		.combine(externalSources) { enabled, external ->
 			val list = ArrayList<MangaSourceInfo>(enabled.size + external.size)
 			external.mapTo(list) { MangaSourceInfo(it, isEnabled = true, isPinned = true) }
 			list.addAll(enabled)
@@ -209,23 +203,23 @@ class MangaSourcesRepository @Inject constructor(
 	}
 
 	suspend fun setSourcesEnabledExclusive(sources: Set<MangaSource>) {
-		db.withTransaction {
+		db.inTransaction {
 			assimilateNewSources()
 			for (s in allMangaSources) {
-				dao.setEnabled(s.name, s in sources, BuildConfig.VERSION_CODE)
+				dao.setEnabled(s.name, s in sources, versionCode)
 			}
 		}
 	}
 
 	suspend fun disableAllSources() {
-		db.withTransaction {
+		db.inTransaction {
 			assimilateNewSources()
 			dao.disableAllSources()
 		}
 	}
 
 	suspend fun setPositions(sources: List<MangaSource>) {
-		db.withTransaction {
+		db.inTransaction {
 			for ((index, item) in sources.withIndex()) {
 				dao.setSortKey(item.name, index)
 			}
@@ -233,7 +227,7 @@ class MangaSourcesRepository @Inject constructor(
 	}
 
 	fun observeHasNewSources(): Flow<Boolean> = observeIsNsfwDisabled().map { skipNsfw ->
-		val sources = dao.findAllFromVersion(BuildConfig.VERSION_CODE).toSources(skipNsfw, null)
+		val sources = dao.findAllFromVersion(versionCode).toSources(skipNsfw, null)
 		sources.isNotEmpty() && sources.size != allMangaSources.size
 	}.onStart { assimilateNewSources() }
 
@@ -241,7 +235,7 @@ class MangaSourcesRepository @Inject constructor(
 		settings.observeAsFlow(AppSettings.KEY_SOURCES_VERSION) { sourcesVersion },
 		observeIsNsfwDisabled(),
 	) { version, skipNsfw ->
-		if (version < BuildConfig.VERSION_CODE) {
+		if (version < versionCode) {
 			val sources = dao.findAllFromVersion(version).toSources(skipNsfw, null)
 			sources.isNotEmpty()
 		} else {
@@ -250,7 +244,7 @@ class MangaSourcesRepository @Inject constructor(
 	}.onStart { assimilateNewSources() }
 
 	fun clearNewSourcesBadge() {
-		settings.sourcesVersion = BuildConfig.VERSION_CODE
+		settings.sourcesVersion = versionCode
 	}
 
 	private suspend fun assimilateNewSources(): Boolean {
@@ -268,7 +262,7 @@ class MangaSourcesRepository @Inject constructor(
 				source = x.name,
 				isEnabled = isAllEnabled,
 				sortKey = ++maxSortKey,
-				addedIn = BuildConfig.VERSION_CODE,
+				addedIn = versionCode,
 				lastUsedAt = 0,
 				isPinned = false,
 				cfState = CloudFlareHelper.PROTECTION_NOT_DETECTED,
@@ -326,7 +320,7 @@ class MangaSourcesRepository @Inject constructor(
 				libraryCount = counts[info.name] ?: 0,
 				lastUsedAt = entity?.lastUsedAt ?: 0L,
 				needsCheck = entity?.cfState == CloudFlareHelper.PROTECTION_CAPTCHA,
-				canRemove = info.mangaSource is ExternalMangaSource || !settings.isAllSourcesEnabled,
+				canRemove = info.mangaSource !is ParserMangaSource || !settings.isAllSourcesEnabled,
 			)
 		}
 	}.distinctUntilChanged()
@@ -341,12 +335,12 @@ class MangaSourcesRepository @Inject constructor(
 
 	private suspend fun setSourcesEnabledImpl(sources: Collection<MangaSource>, isEnabled: Boolean) {
 		if (sources.size == 1) { // fast path
-			dao.setEnabled(sources.first().name, isEnabled, BuildConfig.VERSION_CODE)
+			dao.setEnabled(sources.first().name, isEnabled, versionCode)
 			return
 		}
-		db.withTransaction {
+		db.inTransaction {
 			for (source in sources) {
-				dao.setEnabled(source.name, isEnabled, BuildConfig.VERSION_CODE)
+				dao.setEnabled(source.name, isEnabled, versionCode)
 			}
 		}
 	}
@@ -365,49 +359,11 @@ class MangaSourcesRepository @Inject constructor(
 			dao.setPinned(sources.first().name, isPinned)
 			return
 		}
-		db.withTransaction {
+		db.inTransaction {
 			for (source in sources) {
 				dao.setPinned(source.name, isPinned)
 			}
 		}
-	}
-
-	private fun observeExternalSources(): Flow<List<ExternalMangaSource>> {
-		return callbackFlow {
-			val receiver = object : BroadcastReceiver() {
-				override fun onReceive(context: Context?, intent: Intent?) {
-					trySendBlocking(intent)
-				}
-			}
-			ContextCompat.registerReceiver(
-				context,
-				receiver,
-				IntentFilter().apply {
-					addAction(Intent.ACTION_PACKAGE_ADDED)
-					addAction(Intent.ACTION_PACKAGE_VERIFIED)
-					addAction(Intent.ACTION_PACKAGE_REPLACED)
-					addAction(Intent.ACTION_PACKAGE_REMOVED)
-					addAction(Intent.ACTION_PACKAGE_FULLY_REMOVED)
-					addDataScheme("package")
-				},
-				ContextCompat.RECEIVER_EXPORTED,
-			)
-			awaitClose { context.unregisterReceiver(receiver) }
-		}.onStart {
-			emit(null)
-		}.map {
-			getExternalSources()
-		}.distinctUntilChanged()
-			.conflate()
-	}
-
-	fun getExternalSources(): List<ExternalMangaSource> = context.packageManager.queryIntentContentProviders(
-		Intent("app.kotatsu.parser.PROVIDE_MANGA"), 0,
-	).map { resolveInfo ->
-		ExternalMangaSource(
-			packageName = resolveInfo.providerInfo.packageName,
-			authority = resolveInfo.providerInfo.authority,
-		)
 	}
 
 	private fun List<MangaSourceEntity>.toSources(
@@ -432,7 +388,7 @@ class MangaSourcesRepository @Inject constructor(
 			}
 		}
 		if (sortOrder == SourcesSortOrder.ALPHABETIC) {
-			result.sortWith(compareBy<MangaSourceInfo> { !it.isPinned }.thenBy { it.getTitle(context) })
+			result.sortWith(compareBy<MangaSourceInfo> { !it.isPinned }.thenBy { (it.mangaSource as ParserMangaSource).title })
 		}
 		return result
 	}

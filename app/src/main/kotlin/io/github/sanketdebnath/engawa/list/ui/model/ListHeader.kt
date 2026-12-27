@@ -48,8 +48,4 @@ data class ListHeader private constructor(
 		is MangaChapter -> textRaw.getLocalizedTitle(context.resources)
 		else -> null
 	}
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is ListHeader && textRaw == other.textRaw
-	}
 }

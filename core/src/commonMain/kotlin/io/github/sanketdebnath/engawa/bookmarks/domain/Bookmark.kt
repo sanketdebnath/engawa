@@ -1,7 +1,7 @@
 package io.github.sanketdebnath.engawa.bookmarks.domain
 
-import io.github.sanketdebnath.engawa.core.util.MimeTypes
-import io.github.sanketdebnath.engawa.core.util.ext.isImage
+import coil3.annotation.InternalCoilApi
+import coil3.util.MimeTypeMap
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaPage
@@ -18,19 +18,11 @@ data class Bookmark(
 	val percent: Float,
 ) : ListModel {
 
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is Bookmark &&
-			manga.id == other.manga.id &&
-			chapterId == other.chapterId &&
-			page == other.page
-	}
-
-	fun toMangaPage() = MangaPage(
+	@OptIn(InternalCoilApi::class)
+	fun toMangaPage()= MangaPage(
 		id = pageId,
 		url = imageUrl,
-		preview = imageUrl.takeIf {
-			MimeTypes.getMimeTypeFromUrl(it)?.isImage == true
-		},
+		preview = imageUrl.takeIf { MimeTypeMap.getMimeTypeFromUrl(it)?.startsWith("image/") == true },
 		source = manga.source,
 	)
 }

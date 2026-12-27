@@ -11,10 +11,6 @@ data class ScrobblerManga(
 	val isBestMatch: Boolean,
 ) : ListModel {
 
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is ScrobblerManga && other.id == id
-	}
-
 	override fun toString(): String {
 		return "ScrobblerManga #$id \"$name\" $url"
 	}

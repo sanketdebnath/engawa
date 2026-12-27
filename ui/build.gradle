@@ -31,6 +31,7 @@ kotlin {
 			api libs.compose.multiplatform.foundation
 			api libs.compose.multiplatform.material3
 			api libs.compose.multiplatform.resources
+			api libs.lifecycle.viewmodel
 			api libs.coil.compose
 			implementation libs.coil.network
 			api libs.haze.core

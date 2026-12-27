@@ -1,7 +1,15 @@
 package io.github.sanketdebnath.engawa.stats.ui
 
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.observeAsStateFlow
+import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
+import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow
+import io.github.sanketdebnath.engawa.core.util.ext.call
+import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
+import io.github.sanketdebnath.engawa.stats.data.StatsRepository
+import io.github.sanketdebnath.engawa.stats.domain.StatsData
+import io.github.sanketdebnath.engawa.stats.domain.StatsPeriod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -10,28 +18,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.prefs.AppSettings
-import io.github.sanketdebnath.engawa.core.prefs.observeAsStateFlow
-import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
-import io.github.sanketdebnath.engawa.core.ui.util.ReversibleAction
-import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow
-import io.github.sanketdebnath.engawa.core.util.ext.call
-import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
-import io.github.sanketdebnath.engawa.stats.data.StatsRepository
-import io.github.sanketdebnath.engawa.stats.domain.StatsData
-import io.github.sanketdebnath.engawa.stats.domain.StatsPeriod
-import javax.inject.Inject
 
-@HiltViewModel
-class StatsViewModel @Inject constructor(
+open class StatsViewModel(
 	private val repository: StatsRepository,
 	private val settings: AppSettings,
 	favouritesRepository: FavouritesRepository,
 ) : BaseViewModel() {
 
 	val period = MutableStateFlow(StatsPeriod.WEEK)
-	val onActionDone = MutableEventFlow<ReversibleAction>()
+	val onCleared = MutableEventFlow<Unit>()
 	val selectedCategories = MutableStateFlow<Set<Long>>(emptySet())
 	val favoriteCategories = favouritesRepository.observeCategories()
 		.take(1)
@@ -70,7 +65,7 @@ class StatsViewModel @Inject constructor(
 		launchLoadingJob(Dispatchers.Default) {
 			repository.clearStats()
 			stats.value = StatsData()
-			onActionDone.call(ReversibleAction(R.string.stats_cleared, null))
+			onCleared.call(Unit)
 		}
 	}
 }

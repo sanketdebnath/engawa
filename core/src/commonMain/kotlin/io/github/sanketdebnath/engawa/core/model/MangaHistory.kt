@@ -1,10 +1,7 @@
 package io.github.sanketdebnath.engawa.core.model
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
 import java.time.Instant
 
-@Parcelize
 data class MangaHistory(
 	val createdAt: Instant,
 	val updatedAt: Instant,
@@ -13,4 +10,4 @@ data class MangaHistory(
 	val scroll: Int,
 	val percent: Float,
 	val chaptersCount: Int,
-) : Parcelable
+)

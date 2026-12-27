@@ -10,9 +10,4 @@ data class TipModel(
 	@DrawableRes val icon: Int,
 	@StringRes val primaryButtonText: Int,
 	@StringRes val secondaryButtonText: Int,
-) : ListModel {
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is TipModel && other.key == key
-	}
-}
+) : ListModel

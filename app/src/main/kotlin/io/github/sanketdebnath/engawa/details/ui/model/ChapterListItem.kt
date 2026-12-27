@@ -89,21 +89,6 @@ data class ChapterListItem(
 		return (flags and flag) == flag
 	}
 
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is ChapterListItem && chapter.id == other.chapter.id
-	}
-
-	override fun getChangePayload(previousState: ListModel): Any? {
-		if (previousState !is ChapterListItem) {
-			return super.getChangePayload(previousState)
-		}
-		return if (chapter == previousState.chapter && flags != previousState.flags) {
-			flags
-		} else {
-			super.getChangePayload(previousState)
-		}
-	}
-
 	companion object {
 
 		const val FLAG_UNREAD: Byte = 2

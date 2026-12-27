@@ -5,9 +5,11 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.SnackbarErrorObserver
 import io.github.sanketdebnath.engawa.core.nav.router
 import io.github.sanketdebnath.engawa.core.ui.compose.ComposeActivity
+import io.github.sanketdebnath.engawa.core.ui.util.ReversibleAction
 import io.github.sanketdebnath.engawa.core.ui.util.ReversibleActionObserver
 import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -16,7 +18,7 @@ import io.github.sanketdebnath.engawa.stats.domain.StatsPeriod
 @AndroidEntryPoint
 class StatsActivity : ComposeActivity(), StatsListener {
 
-	private val viewModel: StatsViewModel by viewModels()
+	private val viewModel: StatsHiltViewModel by viewModels()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -30,7 +32,9 @@ class StatsActivity : ComposeActivity(), StatsListener {
 			StatsScreen(StatsState(stats, period, categories, selected, isLoading, isEnabled), this)
 		}
 		viewModel.onError.observeEvent(this, SnackbarErrorObserver(snackbarHost, null))
-		viewModel.onActionDone.observeEvent(this, ReversibleActionObserver(snackbarHost))
+		viewModel.onCleared.observeEvent(this) {
+			ReversibleActionObserver(snackbarHost).emit(ReversibleAction(R.string.stats_cleared, null))
+		}
 	}
 
 	override fun onBack() = onBackPressedDispatcher.onBackPressed()

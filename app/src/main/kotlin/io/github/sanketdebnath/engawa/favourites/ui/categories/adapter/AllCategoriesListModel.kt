@@ -7,9 +7,4 @@ data class AllCategoriesListModel(
 	val mangaCount: Int,
 	val covers: List<Cover>,
 	val isVisible: Boolean,
-) : ListModel {
-
-	override fun areItemsTheSame(other: ListModel): Boolean {
-		return other is AllCategoriesListModel
-	}
-}
+) : ListModel
