@@ -35,16 +35,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.model.distinctByTitle
 import io.github.sanketdebnath.engawa.core.model.genreNames
 import io.github.sanketdebnath.engawa.core.model.isLocal
@@ -60,9 +57,40 @@ import io.github.sanketdebnath.engawa.details.ui.TagChips
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 import io.github.sanketdebnath.engawa.details.ui.withSafeLinks
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
-import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.titleResId
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.title
+import io.github.sanketdebnath.engawa.ui.resources.about
+import io.github.sanketdebnath.engawa.ui.resources.author
+import io.github.sanketdebnath.engawa.ui.resources.chapters
+import io.github.sanketdebnath.engawa.ui.resources.collapse
+import io.github.sanketdebnath.engawa.ui.resources.deck_favourite
+import io.github.sanketdebnath.engawa.ui.resources.deck_favourite_add
+import io.github.sanketdebnath.engawa.ui.resources.deck_hide_read
+import io.github.sanketdebnath.engawa.ui.resources.deck_load_failed
+import io.github.sanketdebnath.engawa.ui.resources.deck_new_count
+import io.github.sanketdebnath.engawa.ui.resources.deck_no_chapters
+import io.github.sanketdebnath.engawa.ui.resources.deck_open_full
+import io.github.sanketdebnath.engawa.ui.resources.deck_page
+import io.github.sanketdebnath.engawa.ui.resources.deck_select
+import io.github.sanketdebnath.engawa.ui.resources.deck_show_read
+import io.github.sanketdebnath.engawa.ui.resources.deck_status
+import io.github.sanketdebnath.engawa.ui.resources.deck_tracking
+import io.github.sanketdebnath.engawa.ui.resources.deck_tracking_value
+import io.github.sanketdebnath.engawa.ui.resources.download
+import io.github.sanketdebnath.engawa.ui.resources.expand
+import io.github.sanketdebnath.engawa.ui.resources.genres
+import io.github.sanketdebnath.engawa.ui.resources.ic_download
+import io.github.sanketdebnath.engawa.ui.resources.ic_expand_more
+import io.github.sanketdebnath.engawa.ui.resources.ic_heart
+import io.github.sanketdebnath.engawa.ui.resources.ic_heart_outline
+import io.github.sanketdebnath.engawa.ui.resources.ic_open_in_full
+import io.github.sanketdebnath.engawa.ui.resources.ic_save_ok
+import io.github.sanketdebnath.engawa.ui.resources.on_device
+import io.github.sanketdebnath.engawa.ui.resources.try_again
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.MangaTag
-import org.jetbrains.compose.resources.stringResource as sharedString
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 private const val DESCRIPTION_LINES = 5
 
@@ -234,7 +262,7 @@ private fun ChapterRow(item: ChapterListItem, back: DeckBack.Ready, corners: Cor
 	val support = if (isInProgress && back.history != null) {
 		stringResource(R.string.deck_page,back.history.page + 1)
 	} else {
-		item.uploadDate?.toString() ?: item.chapter.scanlator
+		item.uploadDateText() ?: item.chapter.scanlator
 	}
 	PressableSurface(
 		onClick = onClick,
@@ -260,7 +288,7 @@ private fun ChapterRow(item: ChapterListItem, back: DeckBack.Ready, corners: Cor
 			}
 			Column(Modifier.weight(1f)) {
 				Text(
-					text = item.getTitle(LocalResources.current),
+					text = item.chapter.displayTitle(),
 					style = MaterialTheme.typography.labelLarge,
 					maxLines = 2,
 					overflow = TextOverflow.Ellipsis,
@@ -326,7 +354,7 @@ private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: Libr
 		}
 		Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
 			val chapterCount = pluralStringResource(R.plurals.chapters, back.chapters.size, back.chapters.size)
-			val state = manga.state?.let { sharedString(it.titleRes) }
+			val state = manga.state?.let { stringResource(it.titleRes) }
 			Fact(stringResource(R.string.author), manga.authors.joinToString())
 			if (links == null) {
 				Fact(stringResource(R.string.genres), manga.genreNames.joinToString())
@@ -335,20 +363,20 @@ private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: Libr
 			for (info in back.tracking) {
 				Fact(
 					stringResource(R.string.deck_tracking),
-					stringResource(R.string.deck_tracking_value, stringResource(info.scrobbler.titleResId), info.chapter),
+					stringResource(R.string.deck_tracking_value, stringResource(info.scrobbler.title), info.chapter),
 				)
 			}
 		}
 		Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
 			BackAction(
-				icon = if (back.isFavourite) R.drawable.ic_heart else R.drawable.ic_heart_outline,
+				icon = painterResource(if (back.isFavourite) R.drawable.ic_heart else R.drawable.ic_heart_outline),
 				title = stringResource(if (back.isFavourite) R.string.deck_favourite else R.string.deck_favourite_add),
 				corners = Corners.row(0, if (item.manga.isLocal) 1 else 2, 26.dp),
 				modifier = Modifier.weight(1f),
 			) { listener.onFavouriteClick(item) }
 			if (!item.manga.isLocal) {
 				BackAction(
-					icon = R.drawable.ic_download,
+					icon = painterResource(R.drawable.ic_download),
 					title = stringResource(R.string.download),
 					corners = Corners.row(1, 2, 26.dp),
 					modifier = Modifier.weight(1f),
@@ -362,7 +390,7 @@ private fun AboutSide(item: MangaListModel, back: DeckBack.Ready, listener: Libr
 private fun Fact(name: String, value: String) = FactRow(name, value, nameWidth = 66.dp)
 
 @Composable
-private fun BackAction(icon: Int, title: String, corners: Corners, modifier: Modifier, onClick: () -> Unit) {
+private fun BackAction(icon: Painter,title: String, corners: Corners, modifier: Modifier, onClick: () -> Unit) {
 	PressableSurface(
 		onClick = onClick,
 		corners = corners,
@@ -374,7 +402,7 @@ private fun BackAction(icon: Int, title: String, corners: Corners, modifier: Mod
 			horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
-			Icon(painterResource(icon), contentDescription = null)
+			Icon(icon, contentDescription = null)
 			Text(title, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 		}
 	}

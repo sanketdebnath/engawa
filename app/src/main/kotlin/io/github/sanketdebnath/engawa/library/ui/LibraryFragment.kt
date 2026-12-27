@@ -60,7 +60,7 @@ abstract class LibraryFragment : SectionFragment(), LibraryListener, PaneListene
 	/** Whether covers in the grid show that they are favourites already. */
 	protected open val marksFavourites = false
 
-	private val cardViewModel by viewModels<DeckCardViewModel>()
+	private val cardViewModel by viewModels<DeckCardHiltViewModel>()
 	private var isSearchShown by mutableStateOf(false)
 
 	@Composable

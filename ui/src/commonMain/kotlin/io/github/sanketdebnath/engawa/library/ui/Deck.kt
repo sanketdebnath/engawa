@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.library.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -16,25 +15,42 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.model.genreNames
-import io.github.sanketdebnath.engawa.core.model.getLocalizedTitle
-import io.github.sanketdebnath.engawa.core.model.getTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckActionRow
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckCaption
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckFrame
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckThumbnailHeight
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckThumbnailWidth
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.ui.resources._continue
+import io.github.sanketdebnath.engawa.ui.resources.chapter_number
+import io.github.sanketdebnath.engawa.ui.resources.chapters
+import io.github.sanketdebnath.engawa.ui.resources.deck_open_full
+import io.github.sanketdebnath.engawa.ui.resources.deck_page
+import io.github.sanketdebnath.engawa.ui.resources.deck_position
+import io.github.sanketdebnath.engawa.ui.resources.deck_position_new
+import io.github.sanketdebnath.engawa.ui.resources.deck_read_again
+import io.github.sanketdebnath.engawa.ui.resources.deck_read_all
+import io.github.sanketdebnath.engawa.ui.resources.deck_show_back
+import io.github.sanketdebnath.engawa.ui.resources.deck_show_cover
+import io.github.sanketdebnath.engawa.ui.resources.deck_show_title
+import io.github.sanketdebnath.engawa.ui.resources.deck_start_reading
+import io.github.sanketdebnath.engawa.ui.resources.deck_turn_over
+import io.github.sanketdebnath.engawa.ui.resources.ic_images
+import io.github.sanketdebnath.engawa.ui.resources.ic_list
+import io.github.sanketdebnath.engawa.ui.resources.ic_play
+import io.github.sanketdebnath.engawa.ui.resources.new_chapters
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 
 /** @param latestItems see [DeckFrame] */
@@ -68,9 +84,9 @@ fun Deck(
 			val itemProgress = progress?.takeIf { it.mangaId == item.id }
 			DeckActionRow(
 				label = stringResource(deckReadLabel(itemProgress)),
-				icon = R.drawable.ic_play,
+				icon = painterResource(R.drawable.ic_play),
 				onClick = { listener.onRead(item, itemProgress) },
-				turnIcon = if (isTurned) R.drawable.ic_images else R.drawable.ic_list,
+				turnIcon = painterResource(if (isTurned) R.drawable.ic_images else R.drawable.ic_list),
 				turnLabel = stringResource(if (isTurned) R.string.deck_show_cover else R.string.deck_show_back),
 				onTurn = { onTurnedChange(!isTurned) }.takeUnless { hasPane },
 			)
@@ -102,8 +118,7 @@ fun Deck(
 }
 
 /** @param progress null for a manga that was never opened */
-@StringRes
-internal fun deckReadLabel(progress: DeckProgress?): Int = when {
+fun deckReadLabel(progress: DeckProgress?): StringResource = when {
 	progress == null -> R.string.deck_start_reading
 	progress.isCompleted -> R.string.deck_read_again
 	else -> R.string._continue
@@ -123,7 +138,7 @@ private fun positionText(item: MangaListModel, progress: DeckProgress?): String 
 		progress != null -> stringResource(R.string.deck_page, progress.page)
 		item.counter > 0 -> pluralStringResource(R.plurals.new_chapters, item.counter, item.counter)
 		item.manga.tags.isNotEmpty() -> item.manga.genreNames.take(3).joinToString()
-		else -> item.source.getTitle(LocalContext.current)
+		else -> item.source.displayTitle()
 	}
 }
 
@@ -131,7 +146,7 @@ private fun positionText(item: MangaListModel, progress: DeckProgress?): String 
 @Composable
 private fun chapterLabel(chapter: MangaChapter): String =
 	chapter.numberString()?.let { stringResource(R.string.chapter_number, it) }
-		?: chapter.getLocalizedTitle(LocalResources.current)
+		?: chapter.displayTitle()
 
 @Composable
 private fun Thumbnail(item: MangaListModel, isCurrent: Boolean, onClick: () -> Unit) {

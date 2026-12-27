@@ -17,18 +17,26 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.genreNames
 import io.github.sanketdebnath.engawa.core.ui.compose.PrimaryButton
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.ui.resources.chapters
+import io.github.sanketdebnath.engawa.ui.resources.close
+import io.github.sanketdebnath.engawa.ui.resources.deck_pane_empty
+import io.github.sanketdebnath.engawa.ui.resources.details_cover_of
+import io.github.sanketdebnath.engawa.ui.resources.ic_close
+import io.github.sanketdebnath.engawa.ui.resources.ic_list
+import io.github.sanketdebnath.engawa.ui.resources.ic_play
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 import org.koitharu.kotatsu.parsers.model.Manga
 
 interface PaneListener : PaneLinks {
@@ -44,7 +52,7 @@ interface PaneListener : PaneLinks {
  * @param onClose clears the selection of the grid, or null beside the Deck, which has its own read button
  */
 @Composable
-internal fun DetailsPane(
+fun DetailsPane(
 	item: MangaListModel?,
 	back: DeckBack,
 	progress: DeckProgress?,
@@ -57,7 +65,7 @@ internal fun DetailsPane(
 	PaneSurface(width) {
 		if (item == null) {
 			OutlinedDeck(
-				icon = R.drawable.ic_list,
+				icon = painterResource(R.drawable.ic_list),
 				title = stringResource(R.string.deck_pane_empty),
 				text = "",
 				action = null,
@@ -77,7 +85,7 @@ internal fun DetailsPane(
 							modifier = Modifier
 								.fillMaxWidth()
 								.padding(horizontal = 20.dp),
-							icon = R.drawable.ic_play,
+							icon = painterResource(R.drawable.ic_play),
 						)
 					}
 					Box(

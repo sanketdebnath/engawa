@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -25,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 
@@ -70,7 +70,7 @@ fun ChapterRow(
 		stringResource(R.string.deck_page, currentPage + 1)
 	} else {
 		listOfNotNull(
-			item.uploadDate?.toString(),
+			item.uploadDateText(),
 			item.chapter.scanlator?.takeIf { it.isNotBlank() },
 		).joinToString()
 	}
@@ -107,7 +107,7 @@ fun ChapterRow(
 			}
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
 				Text(
-					text = item.getTitle(LocalResources.current),
+					text = item.chapter.displayTitle(),
 					style = MaterialTheme.typography.labelLarge,
 					maxLines = 2,
 					overflow = TextOverflow.Ellipsis,

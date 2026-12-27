@@ -42,7 +42,7 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.prefs.NavItem
 import io.github.sanketdebnath.engawa.core.prefs.title
 import io.github.sanketdebnath.engawa.core.ui.compose.keepWordsWhole
-import io.github.sanketdebnath.engawa.library.ui.HeaderButton
+import io.github.sanketdebnath.engawa.library.ui.ContinueButton
 
 /** A section with its name and the gap below it. */
 private val RoomyItemHeight = 78.dp
@@ -99,14 +99,6 @@ fun MainRail(
 				}
 			}
 		}
-	}
-}
-
-/** Opens the last manga. */
-@Composable
-fun ContinueButton(onClick: () -> Unit) {
-	Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-		HeaderButton(R.drawable.ic_play, stringResource(R.string._continue), onClick = onClick)
 	}
 }
 

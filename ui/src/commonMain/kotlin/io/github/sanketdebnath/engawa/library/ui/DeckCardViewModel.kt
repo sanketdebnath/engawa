@@ -2,7 +2,6 @@ package io.github.sanketdebnath.engawa.library.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,12 +21,10 @@ import kotlinx.coroutines.plus
 import io.github.sanketdebnath.engawa.core.model.MangaHistory
 import io.github.sanketdebnath.engawa.core.model.getPreferredBranch
 import io.github.sanketdebnath.engawa.core.model.isLocal
-import io.github.sanketdebnath.engawa.core.nav.MangaIntent
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
 import io.github.sanketdebnath.engawa.details.data.MangaDetails
 import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
-import io.github.sanketdebnath.engawa.details.domain.DetailsLoadUseCase
 import io.github.sanketdebnath.engawa.details.ui.mapChapters
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
@@ -38,7 +35,6 @@ import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.util.findById
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
-import javax.inject.Inject
 
 @Immutable
 sealed interface DeckBack {
@@ -61,13 +57,17 @@ sealed interface DeckBack {
 	}
 }
 
-/** Loads what the current card shows beyond its cover. Details are only fetched while the card is turned over, or shown in the pane. */
-@HiltViewModel
-class DeckCardViewModel @Inject constructor(
+/**
+ * Loads what the current card shows beyond its cover. Details are only fetched while the card is turned over, or shown
+ * in the pane.
+ *
+ * @param fetchDetails emits what is stored first, then what the source answers
+ */
+open class DeckCardViewModel(
 	private val historyRepository: HistoryRepository,
 	private val mangaDataRepository: MangaDataRepository,
 	private val localMangaRepository: LocalMangaRepository,
-	private val detailsLoadUseCase: DetailsLoadUseCase,
+	private val fetchDetails: (Manga) -> Flow<MangaDetails>,
 	private val interactor: DetailsInteractor,
 ) : BaseViewModel() {
 
@@ -158,7 +158,7 @@ class DeckCardViewModel @Inject constructor(
 	/** Chapters already stored on the device stay visible when the source cannot be reached. */
 	private fun loadDetails(manga: Manga): Flow<MangaDetails> = flow {
 		var hasChapters = false
-		detailsLoadUseCase(MangaIntent.of(manga), force = false)
+		fetchDetails(manga)
 			.catch { error -> if (!hasChapters) throw error }
 			.collect { details ->
 				if (details.allChapters.isNotEmpty() || details.isLoaded) {

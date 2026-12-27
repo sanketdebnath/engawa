@@ -18,19 +18,17 @@ import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
-import io.github.sanketdebnath.engawa.scrobbling.common.domain.Scrobbler
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
 import io.github.sanketdebnath.engawa.tracker.domain.TrackingRepository
-import javax.inject.Inject
 
-/* TODO: remove */
-class DetailsInteractor @Inject constructor(
+/** @param observeTracking emits an empty list too, because callers wait for its first value */
+class DetailsInteractor(
 	private val historyRepository: HistoryRepository,
 	private val favouritesRepository: FavouritesRepository,
 	private val localMangaRepository: LocalMangaRepository,
 	private val trackingRepository: TrackingRepository,
 	private val settings: AppSettings,
-	private val scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
+	private val observeTracking: (mangaId: Long) -> Flow<List<ScrobblingInfo>>,
 ) {
 
 	fun observeFavourite(mangaId: Long): Flow<Set<FavouriteCategory>> {
@@ -48,13 +46,7 @@ class DetailsInteractor @Inject constructor(
 			}
 	}
 
-	fun observeScrobblingInfo(mangaId: Long): Flow<List<ScrobblingInfo>> {
-		return combine(
-			scrobblers.map { it.observeScrobblingInfo(mangaId) },
-		) { scrobblingInfo ->
-			scrobblingInfo.filterNotNull()
-		}
-	}
+	fun observeScrobblingInfo(mangaId: Long): Flow<List<ScrobblingInfo>> = observeTracking(mangaId)
 
 	fun observeIncognitoMode(mangaFlow: Flow<Manga?>): Flow<TriStateOption> {
 		return mangaFlow

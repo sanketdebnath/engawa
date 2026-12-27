@@ -23,7 +23,7 @@ import io.github.sanketdebnath.engawa.core.model.getTitle
 import io.github.sanketdebnath.engawa.core.nav.router
 import io.github.sanketdebnath.engawa.core.ui.compose.ComposeActivity
 import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
-import io.github.sanketdebnath.engawa.library.ui.DeckCardViewModel
+import io.github.sanketdebnath.engawa.library.ui.DeckCardHiltViewModel
 import io.github.sanketdebnath.engawa.library.ui.LibraryContent
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.library.ui.LibraryScreen
@@ -41,7 +41,7 @@ import io.github.sanketdebnath.engawa.ui.resources.ic_retry
 class SearchActivity : ComposeActivity() {
 
 	private val viewModel by viewModels<SearchViewModel>()
-	private val cardViewModel by viewModels<DeckCardViewModel>()
+	private val cardViewModel by viewModels<DeckCardHiltViewModel>()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)

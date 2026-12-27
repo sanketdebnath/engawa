@@ -1,13 +1,9 @@
 package io.github.sanketdebnath.engawa.details.ui
 
-import android.text.Spanned
-import android.text.style.URLSpan
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,9 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -38,11 +32,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
@@ -53,15 +42,12 @@ import io.github.sanketdebnath.engawa.core.model.genreNames
 import io.github.sanketdebnath.engawa.core.model.getTitle
 import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
-import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.FactRow
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.reachIntoMargins
-import io.github.sanketdebnath.engawa.core.ui.widgets.ChipsView
 import io.github.sanketdebnath.engawa.core.util.FileSize
-import io.github.sanketdebnath.engawa.core.util.ext.isHttpUrl
 import io.github.sanketdebnath.engawa.library.ui.Cover
 import io.github.sanketdebnath.engawa.library.ui.CoverTitle
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
@@ -276,62 +262,6 @@ fun DetailsDescription(
 			if (hasTags && state.tags.isNotEmpty()) {
 				TagChips(state.tags, listener::onTagClick)
 			}
-		}
-	}
-}
-
-@Composable
-internal fun TagChips(tags: List<ChipsView.ChipModel>, onTagClick: (ChipsView.ChipModel) -> Unit) {
-	FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-		for (tag in tags) {
-			val title = tag.title.orEmpty()
-			val onClick = { onTagClick(tag) }
-			if (tag.isWarning) {
-				WarningChip(title, colorResource(R.color.warning), onClick, Modifier.padding(bottom = 6.dp))
-			} else {
-				ChoiceChip(title, null, onClick, Modifier.padding(bottom = 6.dp))
-			}
-		}
-	}
-}
-
-/** A genre on the warning list. [ChoiceChip] has no tint. */
-@Composable
-private fun WarningChip(title: String, tint: Color, onClick: () -> Unit, modifier: Modifier) {
-	PressableSurface(
-		onClick = onClick,
-		corners = Corners(16.dp),
-		color = MaterialTheme.colorScheme.surfaceContainerHigh,
-		contentColor = tint,
-		modifier = modifier,
-	) {
-		Box(
-			modifier = Modifier
-				.heightIn(min = 48.dp)
-				.padding(horizontal = 18.dp, vertical = 6.dp),
-			contentAlignment = Alignment.Center,
-		) {
-			Text(title, style = MaterialTheme.typography.labelLarge)
-		}
-	}
-}
-
-/** Descriptions come from websites, so only web links in them can be opened. */
-internal fun CharSequence.withSafeLinks(onClick: (String) -> Unit): AnnotatedString {
-	val source = this
-	return buildAnnotatedString {
-		append(source.toString())
-		if (source !is Spanned) {
-			return@buildAnnotatedString
-		}
-		val styles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
-		for (span in source.getSpans(0, source.length, URLSpan::class.java)) {
-			val url = span.url?.takeIf { it.isHttpUrl() } ?: continue
-			addLink(
-				LinkAnnotation.Clickable(url, styles) { onClick(url) },
-				source.getSpanStart(span),
-				source.getSpanEnd(span),
-			)
 		}
 	}
 }

@@ -8,6 +8,10 @@ import java.time.LocalDate
 @Composable
 expect fun dateText(date: LocalDate): String
 
+/** How many days ago [time] was, or the date if that is long past. */
+@Composable
+expect fun relativeDateText(time: Long): String
+
 /** The system knows this in more languages than the app. */
 @Composable
 expect fun selectAllText(): String

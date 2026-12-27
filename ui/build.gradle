@@ -42,6 +42,10 @@ kotlin {
 			api libs.haze.core
 			api libs.haze.blur
 		}
+		androidMain.dependencies {
+			implementation libs.androidx.activity.compose
+			implementation libs.androidx.core
+		}
 		jvmTest.dependencies {
 			implementation libs.junit
 			implementation libs.kotlinx.coroutines.test

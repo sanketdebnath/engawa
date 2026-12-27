@@ -16,6 +16,7 @@ import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.parser.external.observeExternalSources
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.PreferencesStore
+import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
 import io.github.sanketdebnath.engawa.details.domain.ProgressUpdateUseCase
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
@@ -36,6 +37,7 @@ import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionRepository
 import io.github.sanketdebnath.engawa.tracker.domain.CheckNewChaptersUseCase
 import io.github.sanketdebnath.engawa.tracker.domain.TrackingRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.combine
 import javax.inject.Provider
 import javax.inject.Singleton
 
@@ -150,6 +152,25 @@ object RepositoriesModule {
 		favouritesRepository = favouritesRepository,
 		localMangaIndex = localMangaIndex,
 		dataRepository = dataRepository,
+	)
+
+	@Provides
+	fun provideDetailsInteractor(
+		historyRepository: HistoryRepository,
+		favouritesRepository: FavouritesRepository,
+		localMangaRepository: LocalMangaRepository,
+		trackingRepository: TrackingRepository,
+		settings: AppSettings,
+		scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
+	) = DetailsInteractor(
+		historyRepository = historyRepository,
+		favouritesRepository = favouritesRepository,
+		localMangaRepository = localMangaRepository,
+		trackingRepository = trackingRepository,
+		settings = settings,
+		observeTracking = { mangaId ->
+			combine(scrobblers.map { it.observeScrobblingInfo(mangaId) }) { it.filterNotNull() }
+		},
 	)
 
 	/** For the backup agent too, which runs without the dependency graph. */

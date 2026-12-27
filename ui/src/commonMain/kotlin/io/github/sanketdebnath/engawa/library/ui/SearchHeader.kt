@@ -1,8 +1,5 @@
 package io.github.sanketdebnath.engawa.library.ui
 
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputConnection
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -23,18 +20,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.InterceptPlatformTextInput
-import androidx.compose.ui.platform.PlatformTextInputInterceptor
-import androidx.compose.ui.platform.PlatformTextInputMethodRequest
-import androidx.compose.ui.platform.PlatformTextInputSession
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.view.inputmethod.EditorInfoCompat
-import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.core.ui.compose.BackHandler
+import io.github.sanketdebnath.engawa.ui.resources.back
+import io.github.sanketdebnath.engawa.ui.resources.clear
+import io.github.sanketdebnath.engawa.ui.resources.ic_arrow_back
+import io.github.sanketdebnath.engawa.ui.resources.ic_close
+import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 /** Takes the place of a list's header while its search field is open. */
 @Composable
@@ -90,27 +87,3 @@ fun searchFieldColors() = TextFieldDefaults.colors(
 	cursorColor = MaterialTheme.colorScheme.onSurface,
 )
 
-/** Asks the keyboard not to learn from what is typed in [content] while [isPrivate]. Compose has no option for it. */
-@Composable
-fun PrivateTextInput(isPrivate: Boolean, content: @Composable () -> Unit) {
-	val interceptor = remember(isPrivate) {
-		object : PlatformTextInputInterceptor {
-			override suspend fun interceptStartInputMethod(
-				request: PlatformTextInputMethodRequest,
-				nextHandler: PlatformTextInputSession,
-			): Nothing = nextHandler.startInputMethod(if (isPrivate) PrivateInputRequest(request) else request)
-		}
-	}
-	InterceptPlatformTextInput(interceptor, content)
-}
-
-private class PrivateInputRequest(
-	private val request: PlatformTextInputMethodRequest,
-) : PlatformTextInputMethodRequest {
-
-	override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
-		val connection = request.createInputConnection(outAttributes)
-		outAttributes.imeOptions = outAttributes.imeOptions or EditorInfoCompat.IME_FLAG_NO_PERSONALIZED_LEARNING
-		return connection
-	}
-}

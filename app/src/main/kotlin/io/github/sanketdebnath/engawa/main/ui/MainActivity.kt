@@ -44,7 +44,7 @@ import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import io.github.sanketdebnath.engawa.databinding.ActivityMainBinding
 import io.github.sanketdebnath.engawa.details.service.MangaPrefetchService
-import io.github.sanketdebnath.engawa.library.ui.DeckCardViewModel
+import io.github.sanketdebnath.engawa.library.ui.DeckCardHiltViewModel
 import io.github.sanketdebnath.engawa.local.ui.LocalIndexUpdateService
 import io.github.sanketdebnath.engawa.local.ui.LocalStorageCleanupWorker
 import io.github.sanketdebnath.engawa.main.ui.owners.BottomNavOwner
@@ -66,7 +66,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), BottomNavOwner, Librar
 
 	private val viewModel by viewModels<MainViewModel>()
 	private val searchViewModel by viewModels<SearchSuggestionViewModel>()
-	private val searchCardViewModel by viewModels<DeckCardViewModel>()
+	private val searchCardViewModel by viewModels<DeckCardHiltViewModel>()
 	private lateinit var navigationDelegate: MainNavigationDelegate
 	private var isSearchOpen by mutableStateOf(false)
 

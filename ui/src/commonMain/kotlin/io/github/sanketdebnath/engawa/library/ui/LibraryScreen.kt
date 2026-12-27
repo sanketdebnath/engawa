@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.library.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import io.github.sanketdebnath.engawa.core.model.isLocal
+import io.github.sanketdebnath.engawa.core.ui.compose.BackHandler
 import io.github.sanketdebnath.engawa.core.ui.compose.FastScroller
 import io.github.sanketdebnath.engawa.core.ui.compose.glassSource
 import io.github.sanketdebnath.engawa.core.ui.compose.hidesMainBar
@@ -47,7 +47,6 @@ import io.github.sanketdebnath.engawa.core.ui.compose.reachIntoMargins
 import io.github.sanketdebnath.engawa.list.ui.model.ErrorState
 import io.github.sanketdebnath.engawa.list.ui.model.ListHeader
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
-import io.github.sanketdebnath.engawa.main.ui.ContinueButton
 import org.jetbrains.compose.resources.stringResource
 
 private const val LOAD_MORE_DISTANCE = 6

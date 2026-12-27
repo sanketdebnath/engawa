@@ -3,9 +3,12 @@ package io.github.sanketdebnath.engawa.library.ui
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
+import io.github.sanketdebnath.engawa.core.nav.MangaIntent
 import io.github.sanketdebnath.engawa.core.os.NetworkState
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
+import io.github.sanketdebnath.engawa.details.domain.DetailsLoadUseCase
 import io.github.sanketdebnath.engawa.favourites.domain.FavoritesListQuickFilter
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.favourites.ui.list.FavouritesListViewModel
@@ -15,6 +18,7 @@ import io.github.sanketdebnath.engawa.history.domain.HistoryListQuickFilter
 import io.github.sanketdebnath.engawa.history.domain.MarkAsReadUseCase
 import io.github.sanketdebnath.engawa.history.ui.HistoryListViewModel
 import io.github.sanketdebnath.engawa.list.domain.MangaListMapper
+import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
 import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionRepository
@@ -92,7 +96,22 @@ class FavouritesListHiltViewModel private constructor(
 }
 
 @HiltViewModel
-class FeedHiltViewModel @Inject constructor(
+class DeckCardHiltViewModel @Inject constructor(
+	historyRepository: HistoryRepository,
+	mangaRepository: MangaDataRepository,
+	localMangaRepository: LocalMangaRepository,
+	loadDetails: DetailsLoadUseCase,
+	interactor: DetailsInteractor,
+) : DeckCardViewModel(
+	historyRepository = historyRepository,
+	mangaDataRepository = mangaRepository,
+	localMangaRepository = localMangaRepository,
+	fetchDetails = { loadDetails(MangaIntent.of(it), force = false) },
+	interactor = interactor,
+)
+
+@HiltViewModel
+class FeedHiltViewModel@Inject constructor(
 	settings: AppSettings,
 	repository: TrackingRepository,
 	scheduler: TrackWorker.Scheduler,

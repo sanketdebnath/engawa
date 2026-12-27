@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -30,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 
@@ -43,7 +43,7 @@ fun SelectableChapterRow(
 ) {
 	val item = row.item
 	val support = listOfNotNull(
-		item.uploadDate?.toString(),
+		item.uploadDateText(),
 		item.chapter.scanlator?.takeIf { it.isNotBlank() },
 	).joinToString()
 	ChapterSurface(
@@ -75,7 +75,7 @@ fun SelectableChapterRow(
 			}
 			Column(Modifier.weight(1f)) {
 				Text(
-					text = item.getTitle(LocalResources.current),
+					text = item.chapter.displayTitle(),
 					style = MaterialTheme.typography.labelLarge,
 					maxLines = 2,
 					overflow = TextOverflow.Ellipsis,
@@ -101,7 +101,7 @@ fun SelectableChapterCell(
 	onClick: () -> Unit,
 	onLongClick: () -> Unit,
 ) {
-	val title = item.getTitle(LocalResources.current)
+	val title = item.chapter.displayTitle()
 	ChapterSurface(
 		item = item,
 		isSelected = isSelected,

@@ -4,7 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.deck_start_reading
 
 class DetailsPaneLayoutTest {
 
@@ -34,6 +35,6 @@ class DetailsPaneLayoutTest {
 
 	@Test
 	fun `the read button says where reading stands`() {
-		assertEquals(R.string.deck_start_reading, deckReadLabel(null))
+		assertEquals(Res.string.deck_start_reading, deckReadLabel(null))
 	}
 }
