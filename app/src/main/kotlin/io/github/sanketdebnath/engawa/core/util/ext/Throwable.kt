@@ -31,6 +31,7 @@ import io.github.sanketdebnath.engawa.core.exceptions.UnsupportedSourceException
 import io.github.sanketdebnath.engawa.core.exceptions.WrapperIOException
 import io.github.sanketdebnath.engawa.core.exceptions.WrongPasswordException
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.ExceptionResolver
+import io.github.sanketdebnath.engawa.details.ui.pager.msgResId
 import org.koitharu.kotatsu.parsers.ErrorMessages.FILTER_BOTH_LOCALE_GENRES_NOT_SUPPORTED
 import org.koitharu.kotatsu.parsers.ErrorMessages.FILTER_BOTH_STATES_GENRES_NOT_SUPPORTED
 import org.koitharu.kotatsu.parsers.ErrorMessages.FILTER_MULTIPLE_GENRES_NOT_SUPPORTED
@@ -43,6 +44,7 @@ import org.koitharu.kotatsu.parsers.exception.ParseException
 import org.koitharu.kotatsu.parsers.exception.TooManyRequestExceptions
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.ScrobblerAuthRequiredException
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.titleResId
 import java.io.File
 import java.net.ConnectException
 import java.net.HttpURLConnection
@@ -141,22 +143,6 @@ private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = w
 
     else -> mapDisplayMessage(message, resources) ?: message
 }.takeUnless { it.isNullOrBlank() }
-
-@DrawableRes
-fun Throwable.getDisplayIcon(): Int = when (this) {
-    is AuthRequiredException -> R.drawable.ic_auth_key_large
-    is CloudFlareProtectedException -> R.drawable.ic_bot_large
-    is UnknownHostException,
-    is SocketTimeoutException,
-    is ConnectException,
-    is NoRouteToHostException,
-    is ProtocolException -> R.drawable.ic_plug_large
-
-    is CloudFlareBlockedException -> R.drawable.ic_denied_large
-
-    is InteractiveActionRequiredException -> R.drawable.ic_interaction_large
-    else -> R.drawable.ic_error_large
-}
 
 fun Throwable.getCauseUrl(): String? = when (this) {
     is ParseException -> url

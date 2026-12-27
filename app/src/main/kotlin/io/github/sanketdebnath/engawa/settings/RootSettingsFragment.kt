@@ -41,6 +41,8 @@ import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.util.FileSize
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerService
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.iconResId
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.titleResId
 import io.github.sanketdebnath.engawa.settings.about.AboutSettingsFragment
 import io.github.sanketdebnath.engawa.settings.appearance.PrivacySettingsFragment
 import io.github.sanketdebnath.engawa.settings.compose.LinkRow

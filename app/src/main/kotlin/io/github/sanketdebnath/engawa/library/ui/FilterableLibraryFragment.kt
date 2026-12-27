@@ -37,6 +37,7 @@ import io.github.sanketdebnath.engawa.remotelist.ui.RemoteListViewModel
 import io.github.sanketdebnath.engawa.remotelist.ui.globalSearch
 import io.github.sanketdebnath.engawa.search.ui.MangaListActivity
 import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.filter_search_warning
 import io.github.sanketdebnath.engawa.ui.resources.ic_clear_all
 import io.github.sanketdebnath.engawa.ui.resources.ic_search
 import io.github.sanketdebnath.engawa.ui.resources.ic_sort_desc
@@ -166,7 +167,7 @@ abstract class FilterableLibraryFragment : LibraryFragment(), FilterCoordinator.
 			previous.hasNonSearchOptions()
 		) {
 			filter.set(MangaListFilter(query = query.trim()))
-			viewModel.onActionDone.call(ReversibleAction(R.string.filter_search_warning) { filter.set(previous) })
+			viewModel.onActionDone.call(ReversibleAction(Res.string.filter_search_warning) { filter.set(previous) })
 		} else {
 			filter.setQuery(query)
 		}

@@ -231,7 +231,7 @@ class SearchViewModel @Inject constructor(
 
 	private suspend fun searchLibrary(
 		titleResId: Int,
-		@MangaListMapper.Flags flags: Int,
+		flags: Int,
 		search: suspend () -> List<Manga>,
 	): SourceResult? = runCatchingCancellable {
 		search()

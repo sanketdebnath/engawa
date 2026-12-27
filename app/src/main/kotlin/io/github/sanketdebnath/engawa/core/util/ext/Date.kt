@@ -2,10 +2,7 @@ package io.github.sanketdebnath.engawa.core.util.ext
 
 import android.content.res.Resources
 import io.github.sanketdebnath.engawa.R
-import java.time.Instant
 import java.util.concurrent.TimeUnit
-
-fun Long.toInstantOrNull() = if (this == 0L) null else Instant.ofEpochMilli(this)
 
 fun Resources.formatDurationShort(millis: Long): String? {
 	val hours = TimeUnit.MILLISECONDS.toHours(millis).toInt()

@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.db.removeObserverAsync
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
@@ -25,6 +24,11 @@ import org.koitharu.kotatsu.parsers.util.move
 import io.github.sanketdebnath.engawa.settings.sources.model.SourceConfigItem
 import io.github.sanketdebnath.engawa.settings.sources.model.SourcesManageState
 import io.github.sanketdebnath.engawa.settings.sources.model.moved
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.moved_to_top
+import io.github.sanketdebnath.engawa.ui.resources.source_disabled
+import io.github.sanketdebnath.engawa.ui.resources.source_pinned
+import io.github.sanketdebnath.engawa.ui.resources.source_unpinned
 import javax.inject.Inject
 
 @HiltViewModel
@@ -81,7 +85,7 @@ class SourcesManageViewModel @Inject constructor(
 		saveSourcesOrder(state.items.toMutableList().apply { move(index, 0) })
 		launchJob(Dispatchers.Default) {
 			commitJob?.join()
-			onActionDone.call(ReversibleAction(R.string.moved_to_top) { saveSourcesOrder(state.items) })
+			onActionDone.call(ReversibleAction(Res.string.moved_to_top) { saveSourcesOrder(state.items) })
 		}
 	}
 
@@ -92,14 +96,14 @@ class SourcesManageViewModel @Inject constructor(
 	fun remove(source: MangaSource) {
 		launchJob(Dispatchers.Default) {
 			val rollback = repository.setSourcesEnabled(setOf(source), isEnabled = false)
-			onActionDone.call(ReversibleAction(R.string.source_disabled, rollback))
+			onActionDone.call(ReversibleAction(Res.string.source_disabled, rollback))
 		}
 	}
 
 	fun setPinned(source: MangaSource, isPinned: Boolean) {
 		launchJob(Dispatchers.Default) {
 			repository.setIsPinned(setOf(source), isPinned)
-			val message = if (isPinned) R.string.source_pinned else R.string.source_unpinned
+			val message = if (isPinned) Res.string.source_pinned else Res.string.source_unpinned
 			// The handle from the repository switches the source on or off instead of undoing the pin
 			onActionDone.call(ReversibleAction(message) { repository.setIsPinned(setOf(source), !isPinned) })
 		}

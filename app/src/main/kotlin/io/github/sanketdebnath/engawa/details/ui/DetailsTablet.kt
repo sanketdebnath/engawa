@@ -73,6 +73,7 @@ import io.github.sanketdebnath.engawa.details.ui.pager.SheetTab
 import io.github.sanketdebnath.engawa.library.ui.Cover
 import io.github.sanketdebnath.engawa.library.ui.CoverTitle
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.iconResId
 import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.ContentRating
 

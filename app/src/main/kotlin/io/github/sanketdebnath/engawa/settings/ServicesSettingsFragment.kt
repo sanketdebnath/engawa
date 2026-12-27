@@ -49,6 +49,8 @@ import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import io.github.sanketdebnath.engawa.core.util.ext.viewLifecycleScope
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerService
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.iconResId
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.titleResId
 import io.github.sanketdebnath.engawa.scrobbling.common.ui.ScrobblerAuthHelper
 import io.github.sanketdebnath.engawa.scrobbling.common.ui.config.brandColor
 import io.github.sanketdebnath.engawa.settings.compose.DisabledRow

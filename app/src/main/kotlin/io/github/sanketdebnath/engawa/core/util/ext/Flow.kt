@@ -24,18 +24,6 @@ import org.koitharu.kotatsu.parsers.util.suspendlazy.SuspendLazy
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
-fun <T> Flow<T>.onFirst(action: suspend (T) -> Unit): Flow<T> {
-	var isFirstCall = true
-	return onEach {
-		if (isFirstCall) {
-			action(it)
-			isFirstCall = false
-		}
-	}.onCompletion {
-		isFirstCall = true
-	}
-}
-
 fun <T> Flow<T>.onEachWhile(action: suspend (T) -> Boolean): Flow<T> {
 	var isCalled = false
 	return onEach {

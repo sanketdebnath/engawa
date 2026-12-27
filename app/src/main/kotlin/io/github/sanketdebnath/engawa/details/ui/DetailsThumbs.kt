@@ -26,6 +26,7 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.details.ui.pager.bookmarks.BookmarksViewModel
 import io.github.sanketdebnath.engawa.details.ui.pager.chapters.TabHeader
+import io.github.sanketdebnath.engawa.details.ui.pager.msgResId
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesViewModel
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.Thumb
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.ThumbRow

@@ -24,7 +24,10 @@ kotlin {
 	}
 
 	compilerOptions {
-		optIn.add('org.koitharu.kotatsu.parsers.InternalParsersApi')
+		optIn.addAll(
+			'kotlinx.coroutines.ExperimentalCoroutinesApi',
+			'org.koitharu.kotatsu.parsers.InternalParsersApi',
+		)
 	}
 
 	sourceSets {
@@ -74,6 +77,10 @@ abstract class ConvertAndroidResources extends DefaultTask {
 		androidResources.get().asFile.listFiles().sort().each { folder ->
 			if (folder.name == 'drawable') {
 				convertIcons(folder, new File(target, folder.name))
+			} else if (folder.name == 'raw') {
+				def list = new File(folder, 'tags_warnlist')
+				new File(target, 'files').mkdirs()
+				new File(target, "files/${list.name}").setText(list.getText('UTF-8'), 'UTF-8')
 			} else if (folder.name ==~ /values(-[a-z]{2,3}(-r[A-Z]{2})?)?/) {
 				convertTexts(folder, new File(target, folder.name))
 				RENAMED_LANGUAGES[folder.name]?.with { convertTexts(folder, new File(target, it)) }

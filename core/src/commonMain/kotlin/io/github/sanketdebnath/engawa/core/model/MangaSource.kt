@@ -2,10 +2,12 @@ package io.github.sanketdebnath.engawa.core.model
 
 import io.github.sanketdebnath.engawa.core.parser.builtInParsers
 import io.github.sanketdebnath.engawa.core.parser.external.ExternalMangaSource
+import io.github.sanketdebnath.engawa.core.util.ext.toLocaleOrNull
 import org.koitharu.kotatsu.parsers.model.ContentType
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.splitTwoParts
+import java.util.Locale
 
 data object LocalMangaSource : MangaSource {
 	override val name = "LOCAL"
@@ -39,6 +41,8 @@ fun MangaSource.isNsfw(): Boolean = when (this) {
 	is ParserMangaSource -> contentType == ContentType.HENTAI
 	else -> false
 }
+
+fun MangaSource.getLocale(): Locale? = (unwrap() as? ParserMangaSource)?.locale?.toLocaleOrNull()
 
 tailrec fun MangaSource.unwrap(): MangaSource = if (this is MangaSourceInfo) {
 	mangaSource.unwrap()

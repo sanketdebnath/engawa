@@ -60,6 +60,7 @@ import io.github.sanketdebnath.engawa.details.ui.TagChips
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 import io.github.sanketdebnath.engawa.details.ui.withSafeLinks
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.titleResId
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.jetbrains.compose.resources.stringResource as sharedString
 

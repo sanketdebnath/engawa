@@ -30,6 +30,7 @@ import io.github.sanketdebnath.engawa.core.util.ext.observe
 import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
 import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.titleResId
 
 /** Status and score of the open manga on one tracking website. */
 @AndroidEntryPoint

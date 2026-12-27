@@ -7,6 +7,7 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.util.ext.findActivity
 import io.github.sanketdebnath.engawa.main.ui.owners.BottomNavOwner
 import io.github.sanketdebnath.engawa.main.ui.owners.BottomSheetOwner
+import org.jetbrains.compose.resources.getString
 
 class ReversibleActionObserver(
 	private val snackbarHost: View,
@@ -15,7 +16,7 @@ class ReversibleActionObserver(
 	override suspend fun emit(value: ReversibleAction) {
 		val handle = value.handle
 		val length = if (handle == null) Snackbar.LENGTH_SHORT else Snackbar.LENGTH_LONG
-		val snackbar = Snackbar.make(snackbarHost, value.stringResId, length)
+		val snackbar = Snackbar.make(snackbarHost, getString(value.text), length)
 		when (val activity = snackbarHost.context.findActivity()) {
 			is BottomNavOwner -> snackbar.anchorView = activity.bottomNav
 			is BottomSheetOwner -> snackbar.anchorView = activity.bottomSheet

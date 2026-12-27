@@ -72,6 +72,8 @@ import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerService
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.iconResId
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.titleResId
 import io.github.sanketdebnath.engawa.stats.ui.text
 
 private const val COLLAPSED_LINES = 2

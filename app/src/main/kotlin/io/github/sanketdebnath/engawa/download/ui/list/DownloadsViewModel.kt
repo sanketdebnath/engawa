@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
@@ -47,8 +46,12 @@ import io.github.sanketdebnath.engawa.local.data.LocalStorageManager
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources.canceled
+import io.github.sanketdebnath.engawa.ui.resources.downloads_cancelled
 import io.github.sanketdebnath.engawa.ui.resources.downloads_empty_hint
+import io.github.sanketdebnath.engawa.ui.resources.downloads_paused
 import io.github.sanketdebnath.engawa.ui.resources.downloads_ready
+import io.github.sanketdebnath.engawa.ui.resources.downloads_removed
+import io.github.sanketdebnath.engawa.ui.resources.downloads_resumed
 import io.github.sanketdebnath.engawa.ui.resources.downloads_up_next
 import io.github.sanketdebnath.engawa.ui.resources.ic_download
 import io.github.sanketdebnath.engawa.ui.resources.text_downloads_list_holder
@@ -122,14 +125,14 @@ class DownloadsViewModel @Inject constructor(
 					workScheduler.cancel(work.id)
 				}
 			}
-			onActionDone.call(ReversibleAction(R.string.downloads_cancelled, null))
+			onActionDone.call(ReversibleAction(Res.string.downloads_cancelled, null))
 		}
 	}
 
 	fun cancelAll() {
 		launchJob(Dispatchers.Default) {
 			workScheduler.cancelAll()
-			onActionDone.call(ReversibleAction(R.string.downloads_cancelled, null))
+			onActionDone.call(ReversibleAction(Res.string.downloads_cancelled, null))
 		}
 	}
 
@@ -140,7 +143,7 @@ class DownloadsViewModel @Inject constructor(
 				workScheduler.pause(work.id)
 			}
 		}
-		onActionDone.call(ReversibleAction(R.string.downloads_paused, null))
+		onActionDone.call(ReversibleAction(Res.string.downloads_paused, null))
 	}
 
 	fun pauseAll() {
@@ -153,7 +156,7 @@ class DownloadsViewModel @Inject constructor(
 			}
 		}
 		if (isPaused) {
-			onActionDone.call(ReversibleAction(R.string.downloads_paused, null))
+			onActionDone.call(ReversibleAction(Res.string.downloads_paused, null))
 		}
 	}
 
@@ -167,7 +170,7 @@ class DownloadsViewModel @Inject constructor(
 			}
 		}
 		if (isResumed) {
-			onActionDone.call(ReversibleAction(R.string.downloads_resumed, null))
+			onActionDone.call(ReversibleAction(Res.string.downloads_resumed, null))
 		}
 	}
 
@@ -178,7 +181,7 @@ class DownloadsViewModel @Inject constructor(
 				workScheduler.resume(work.id)
 			}
 		}
-		onActionDone.call(ReversibleAction(R.string.downloads_resumed, null))
+		onActionDone.call(ReversibleAction(Res.string.downloads_resumed, null))
 	}
 
 	fun remove(ids: Set<Long>) {
@@ -191,14 +194,14 @@ class DownloadsViewModel @Inject constructor(
 				}
 			}
 			workScheduler.delete(uuids)
-			onActionDone.call(ReversibleAction(R.string.downloads_removed, null))
+			onActionDone.call(ReversibleAction(Res.string.downloads_removed, null))
 		}
 	}
 
 	fun removeCompleted() {
 		launchJob(Dispatchers.Default) {
 			workScheduler.removeCompleted()
-			onActionDone.call(ReversibleAction(R.string.downloads_removed, null))
+			onActionDone.call(ReversibleAction(Res.string.downloads_removed, null))
 		}
 	}
 

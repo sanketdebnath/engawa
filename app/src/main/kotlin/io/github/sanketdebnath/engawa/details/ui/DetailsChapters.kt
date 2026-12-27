@@ -41,6 +41,7 @@ import io.github.sanketdebnath.engawa.details.ui.pager.EmptyMangaReason
 import io.github.sanketdebnath.engawa.details.ui.pager.chapters.ChapterSheetRow
 import io.github.sanketdebnath.engawa.details.ui.pager.chapters.SelectableChapterCell
 import io.github.sanketdebnath.engawa.details.ui.pager.chapters.TabHeader
+import io.github.sanketdebnath.engawa.details.ui.pager.msgResId
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem

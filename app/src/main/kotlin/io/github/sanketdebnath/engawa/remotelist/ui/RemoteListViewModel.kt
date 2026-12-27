@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.MangaSource
 import io.github.sanketdebnath.engawa.core.model.distinctById
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
@@ -62,6 +61,7 @@ import io.github.sanketdebnath.engawa.ui.resources.ic_add
 import io.github.sanketdebnath.engawa.ui.resources.nothing_found
 import io.github.sanketdebnath.engawa.ui.resources.open_in_browser
 import io.github.sanketdebnath.engawa.ui.resources.reset_filter
+import io.github.sanketdebnath.engawa.ui.resources.source_enabled
 import io.github.sanketdebnath.engawa.ui.resources.source_not_added
 import io.github.sanketdebnath.engawa.ui.resources.source_not_added_hint
 import io.github.sanketdebnath.engawa.ui.resources.source_website
@@ -238,7 +238,7 @@ open class RemoteListViewModel @Inject constructor(
 	fun addSource() {
 		launchJob(Dispatchers.Default) {
 			val rollback = sourcesRepository.setSourcesEnabled(setOf(source), isEnabled = true)
-			onActionDone.call(ReversibleAction(R.string.source_enabled, rollback))
+			onActionDone.call(ReversibleAction(Res.string.source_enabled, rollback))
 		}
 	}
 

@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.bookmarks.domain.Bookmark
 import io.github.sanketdebnath.engawa.bookmarks.domain.BookmarksRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
@@ -30,8 +29,11 @@ import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.reader.ui.PageSaveHelper
 import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.bookmarks_removed
 import io.github.sanketdebnath.engawa.ui.resources.no_bookmarks_summary
 import io.github.sanketdebnath.engawa.ui.resources.no_bookmarks_yet
+import io.github.sanketdebnath.engawa.ui.resources.page_saved
+import io.github.sanketdebnath.engawa.ui.resources.pages_saved
 import javax.inject.Inject
 
 @HiltViewModel
@@ -63,7 +65,7 @@ class BookmarksViewModel @Inject constructor(
 	fun removeBookmarks(ids: Set<Long>) {
 		launchJob(Dispatchers.Default) {
 			val handle = bookmarksRepository.removeBookmarks(ids)
-			onActionDone.call(ReversibleAction(R.string.bookmarks_removed, handle))
+			onActionDone.call(ReversibleAction(Res.string.bookmarks_removed, handle))
 		}
 	}
 
@@ -80,7 +82,7 @@ class BookmarksViewModel @Inject constructor(
 				)
 			}
 			val dest = pageSaveHelper.save(tasks)
-			val msg = if (dest.size == 1) R.string.page_saved else R.string.pages_saved
+			val msg = if (dest.size == 1) Res.string.page_saved else Res.string.pages_saved
 			onActionDone.call(ReversibleAction(msg, null))
 		}
 	}

@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.isNsfw
 import io.github.sanketdebnath.engawa.core.parser.builtInParsers
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
@@ -24,6 +23,9 @@ import io.github.sanketdebnath.engawa.core.util.ext.call
 import io.github.sanketdebnath.engawa.core.util.ext.mapSortedByCount
 import io.github.sanketdebnath.engawa.core.util.ext.toLocale
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.source_disabled
+import io.github.sanketdebnath.engawa.ui.resources.source_enabled
 import org.koitharu.kotatsu.parsers.model.ContentType
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
@@ -96,7 +98,7 @@ class SourcesCatalogViewModel @Inject constructor(
 	fun setAdded(source: MangaSource, isAdded: Boolean) {
 		launchJob(Dispatchers.Default) {
 			val rollback = repository.setSourcesEnabled(setOf(source), isAdded)
-			val message = if (isAdded) R.string.source_enabled else R.string.source_disabled
+			val message = if (isAdded) Res.string.source_enabled else Res.string.source_disabled
 			onActionDone.call(ReversibleAction(message, rollback))
 		}
 	}

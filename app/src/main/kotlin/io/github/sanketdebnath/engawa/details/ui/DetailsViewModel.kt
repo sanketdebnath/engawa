@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.bookmarks.domain.BookmarksRepository
 import io.github.sanketdebnath.engawa.core.model.getPreferredBranch
 import io.github.sanketdebnath.engawa.core.nav.MangaIntent
@@ -55,6 +54,8 @@ import io.github.sanketdebnath.engawa.scrobbling.common.domain.Scrobbler
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingStatus
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.removed_from_history
 import javax.inject.Inject
 
 @HiltViewModel
@@ -229,7 +230,7 @@ class DetailsViewModel @Inject constructor(
 	fun removeFromHistory() {
 		launchJob(Dispatchers.Default) {
 			val handle = historyRepository.delete(setOf(mangaId))
-			onActionDone.call(ReversibleAction(R.string.removed_from_history, handle))
+			onActionDone.call(ReversibleAction(Res.string.removed_from_history, handle))
 		}
 	}
 

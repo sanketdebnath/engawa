@@ -5,7 +5,6 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.SnackbarErrorObserver
 import io.github.sanketdebnath.engawa.core.nav.router
 import io.github.sanketdebnath.engawa.core.ui.compose.ComposeActivity
@@ -14,6 +13,8 @@ import io.github.sanketdebnath.engawa.core.ui.util.ReversibleActionObserver
 import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.stats.domain.StatsPeriod
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.stats_cleared
 
 @AndroidEntryPoint
 class StatsActivity : ComposeActivity(), StatsListener {
@@ -33,7 +34,7 @@ class StatsActivity : ComposeActivity(), StatsListener {
 		}
 		viewModel.onError.observeEvent(this, SnackbarErrorObserver(snackbarHost, null))
 		viewModel.onCleared.observeEvent(this) {
-			ReversibleActionObserver(snackbarHost).emit(ReversibleAction(R.string.stats_cleared, null))
+			ReversibleActionObserver(snackbarHost).emit(ReversibleAction(Res.string.stats_cleared, null))
 		}
 	}
 

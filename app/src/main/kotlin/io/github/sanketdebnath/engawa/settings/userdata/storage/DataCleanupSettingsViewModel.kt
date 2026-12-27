@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runInterruptible
 import okhttp3.Cache
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.network.cookies.MutableCookieJar
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
@@ -24,6 +23,10 @@ import io.github.sanketdebnath.engawa.local.data.LocalStorageManager
 import io.github.sanketdebnath.engawa.local.domain.DeleteReadChaptersUseCase
 import io.github.sanketdebnath.engawa.search.domain.MangaSearchRepository
 import io.github.sanketdebnath.engawa.tracker.domain.TrackingRepository
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.cookies_cleared
+import io.github.sanketdebnath.engawa.ui.resources.search_history_cleared
+import io.github.sanketdebnath.engawa.ui.resources.updates_feed_cleared
 import java.util.EnumMap
 import javax.inject.Inject
 import javax.inject.Provider
@@ -112,14 +115,14 @@ class DataCleanupSettingsViewModel @Inject constructor(
         launchJob(Dispatchers.Default) {
             searchRepository.clearSearchHistory()
             searchHistoryCount.value = searchRepository.getSearchHistoryCount()
-            onActionDone.call(ReversibleAction(R.string.search_history_cleared, null))
+            onActionDone.call(ReversibleAction(Res.string.search_history_cleared, null))
         }
     }
 
     fun clearCookies() {
         launchJob {
             cookieJar.clear()
-            onActionDone.call(ReversibleAction(R.string.cookies_cleared, null))
+            onActionDone.call(ReversibleAction(Res.string.cookies_cleared, null))
         }
     }
 
@@ -134,7 +137,7 @@ class DataCleanupSettingsViewModel @Inject constructor(
                         cont.resume(Unit)
                     }
                 }
-                onActionDone.call(ReversibleAction(R.string.updates_feed_cleared, null))
+                onActionDone.call(ReversibleAction(Res.string.updates_feed_cleared, null))
             } finally {
                 loadingKeys.update { it - AppSettings.KEY_WEBVIEW_CLEAR }
             }
@@ -147,7 +150,7 @@ class DataCleanupSettingsViewModel @Inject constructor(
                 loadingKeys.update { it + AppSettings.KEY_UPDATES_FEED_CLEAR }
                 trackingRepository.clearLogs()
                 feedItemsCount.value = trackingRepository.getLogsCount()
-                onActionDone.call(ReversibleAction(R.string.updates_feed_cleared, null))
+                onActionDone.call(ReversibleAction(Res.string.updates_feed_cleared, null))
             } finally {
                 loadingKeys.update { it - AppSettings.KEY_UPDATES_FEED_CLEAR }
             }
@@ -162,7 +165,7 @@ class DataCleanupSettingsViewModel @Inject constructor(
                 val repository = mangaDataRepositoryProvider.get()
                 repository.cleanupLocalManga()
                 repository.cleanupDatabase()
-                onActionDone.call(ReversibleAction(R.string.updates_feed_cleared, null))
+                onActionDone.call(ReversibleAction(Res.string.updates_feed_cleared, null))
             } finally {
                 loadingKeys.update { it - AppSettings.KEY_CLEAR_MANGA_DATA }
             }

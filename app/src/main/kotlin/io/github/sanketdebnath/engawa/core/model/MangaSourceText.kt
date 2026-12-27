@@ -16,13 +16,9 @@ import io.github.sanketdebnath.engawa.core.parser.external.ExternalMangaSource
 import io.github.sanketdebnath.engawa.core.parser.external.resolveName
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayName
 import io.github.sanketdebnath.engawa.core.util.ext.toLocale
-import io.github.sanketdebnath.engawa.core.util.ext.toLocaleOrNull
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
-import java.util.Locale
 import org.jetbrains.compose.resources.stringResource as sharedString
-
-fun MangaSource.getLocale(): Locale? = (unwrap() as? ParserMangaSource)?.locale?.toLocaleOrNull()
 
 @Composable
 fun MangaSource.summary(): String? = when (val source = unwrap()) {

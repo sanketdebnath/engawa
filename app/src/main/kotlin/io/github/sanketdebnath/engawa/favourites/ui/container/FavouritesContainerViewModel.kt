@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.FavouriteCategory
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
@@ -21,6 +20,8 @@ import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow
 import io.github.sanketdebnath.engawa.core.util.ext.call
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.favourites.ui.list.NO_ID
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.category_hidden_done
 import javax.inject.Inject
 
 @HiltViewModel
@@ -76,7 +77,7 @@ class FavouritesContainerViewModel @Inject constructor(
 				val reverse = ReversibleHandle {
 					favouritesRepository.updateCategory(categoryId, isVisibleInLibrary = true)
 				}
-				onActionDone.call(ReversibleAction(R.string.category_hidden_done, reverse))
+				onActionDone.call(ReversibleAction(Res.string.category_hidden_done, reverse))
 			}
 		}
 	}

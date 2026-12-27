@@ -6,6 +6,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.sanketdebnath.engawa.core.nav.router
+import io.github.sanketdebnath.engawa.library.ui.FeedHiltViewModel
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.library.ui.SectionFragment
 import io.github.sanketdebnath.engawa.list.domain.ListFilterOption
@@ -25,7 +26,7 @@ import org.jetbrains.compose.resources.stringResource
 @AndroidEntryPoint
 class FeedDeckFragment : SectionFragment(), FeedListener {
 
-	private val viewModel by viewModels<FeedViewModel>()
+	private val viewModel by viewModels<FeedHiltViewModel>()
 
 	@Composable
 	override fun Section() {

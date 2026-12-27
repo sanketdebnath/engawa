@@ -7,7 +7,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.backups.domain.BackupUtils
 import io.github.sanketdebnath.engawa.backups.domain.ExternalBackupStorage
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
@@ -17,6 +16,8 @@ import io.github.sanketdebnath.engawa.core.ui.util.ReversibleAction
 import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow
 import io.github.sanketdebnath.engawa.core.util.ext.call
 import io.github.sanketdebnath.engawa.core.util.ext.resolveFile
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.connection_ok
 import java.util.Date
 import javax.inject.Inject
 
@@ -45,7 +46,7 @@ class PeriodicalBackupSettingsViewModel @Inject constructor(
 			try {
 				isTelegramCheckLoading.value = true
 				telegramUploader.sendTestMessage()
-				onActionDone.call(ReversibleAction(R.string.connection_ok, null))
+				onActionDone.call(ReversibleAction(Res.string.connection_ok, null))
 			} finally {
 				isTelegramCheckLoading.value = false
 			}

@@ -28,6 +28,7 @@ import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerSe
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerUser
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingStatus
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.titleResId
 import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources.nothing_here
 import io.github.sanketdebnath.engawa.ui.resources.scrobbling_empty_hint

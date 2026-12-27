@@ -60,6 +60,7 @@ import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerSe
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerUser
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingStatus
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.iconResId
 import kotlin.math.roundToInt
 
 private const val STARS = 5

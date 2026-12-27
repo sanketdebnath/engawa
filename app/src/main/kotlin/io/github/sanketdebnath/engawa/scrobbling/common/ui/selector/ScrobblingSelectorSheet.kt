@@ -44,6 +44,8 @@ import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import io.github.sanketdebnath.engawa.list.ui.model.LoadingFooter
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.ScrobblerAuthRequiredException
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblerManga
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.iconResId
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.titleResId
 import io.github.sanketdebnath.engawa.scrobbling.common.ui.selector.model.ScrobblerHint
 
 private const val MIN_QUERY_LENGTH = 3

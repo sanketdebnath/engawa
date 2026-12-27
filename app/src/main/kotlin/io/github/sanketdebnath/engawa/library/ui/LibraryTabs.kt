@@ -30,7 +30,6 @@ import io.github.sanketdebnath.engawa.core.util.ext.tryLaunch
 import io.github.sanketdebnath.engawa.favourites.ui.container.FavouritesContainerViewModel
 import io.github.sanketdebnath.engawa.favourites.ui.list.FavouritesListViewModel
 import io.github.sanketdebnath.engawa.favourites.ui.list.NO_ID
-import io.github.sanketdebnath.engawa.history.ui.HistoryListViewModel
 import io.github.sanketdebnath.engawa.history.ui.confirmClearHistory
 import io.github.sanketdebnath.engawa.list.ui.config.ListConfigSection
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
@@ -39,8 +38,6 @@ import io.github.sanketdebnath.engawa.local.ui.LocalListViewModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.remotelist.ui.RemoteListFragment
 import io.github.sanketdebnath.engawa.settings.storage.RequestStorageManagerPermissionContract
-import io.github.sanketdebnath.engawa.suggestions.ui.SuggestionsViewModel
-import io.github.sanketdebnath.engawa.tracker.ui.updates.UpdatesViewModel
 import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources._import
 import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_find
@@ -61,7 +58,7 @@ private const val STATE_CATEGORY = "category"
 @AndroidEntryPoint
 class HistoryDeckFragment : LibraryFragment() {
 
-	override val viewModel by viewModels<HistoryListViewModel>()
+	override val viewModel by viewModels<HistoryListHiltViewModel>()
 	override val actions = LibraryAction.entries
 	override val listConfigSection = ListConfigSection.History
 	override val hasDetailsPane = true
@@ -110,7 +107,7 @@ class FavouritesDeckFragment : LibraryFragment() {
 			val extras = MutableCreationExtras(defaultViewModelCreationExtras)
 			extras[DEFAULT_ARGS_KEY] = bundleOf(AppRouter.KEY_ID to categoryId)
 			return ViewModelProvider.create(viewModelStore, defaultViewModelProviderFactory, extras)[
-				"favourites_$categoryId", FavouritesListViewModel::class,
+				"favourites_$categoryId", FavouritesListHiltViewModel::class,
 			]
 		}
 
@@ -258,7 +255,7 @@ class LocalDeckFragment : FilterableLibraryFragment() {
 @AndroidEntryPoint
 class UpdatesDeckFragment : LibraryFragment() {
 
-	override val viewModel by viewModels<UpdatesViewModel>()
+	override val viewModel by viewModels<UpdatesHiltViewModel>()
 	override val actions = listOf(LibraryAction.DOWNLOAD, LibraryAction.SHARE, LibraryAction.REMOVE)
 	override val listConfigSection = ListConfigSection.Updated
 	override val hasDetailsPane = true
@@ -286,7 +283,7 @@ class UpdatesDeckFragment : LibraryFragment() {
 @AndroidEntryPoint
 class SuggestionsDeckFragment : LibraryFragment() {
 
-	override val viewModel by viewModels<SuggestionsViewModel>()
+	override val viewModel by viewModels<SuggestionsHiltViewModel>()
 	override val actions = listOf(LibraryAction.FAVOURITE, LibraryAction.DOWNLOAD, LibraryAction.SHARE)
 	override val listConfigSection = ListConfigSection.Suggestions
 	override val hasDetailsPane = true

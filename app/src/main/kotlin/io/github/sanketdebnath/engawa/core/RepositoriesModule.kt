@@ -12,14 +12,18 @@ import io.github.sanketdebnath.engawa.bookmarks.domain.BookmarksRepository
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.os.AppShortcutManager
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
+import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.parser.external.observeExternalSources
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.PreferencesStore
+import io.github.sanketdebnath.engawa.details.domain.ProgressUpdateUseCase
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.LocalFavoritesObserver
 import io.github.sanketdebnath.engawa.history.data.HistoryLocalObserver
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
+import io.github.sanketdebnath.engawa.history.domain.MarkAsReadUseCase
+import io.github.sanketdebnath.engawa.list.domain.MangaListMapper
 import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
 import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
 import io.github.sanketdebnath.engawa.local.data.LocalStorageManager
@@ -28,7 +32,9 @@ import io.github.sanketdebnath.engawa.local.domain.MangaLock
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.Scrobbler
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.tryScrobble
+import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionRepository
 import io.github.sanketdebnath.engawa.tracker.domain.CheckNewChaptersUseCase
+import io.github.sanketdebnath.engawa.tracker.domain.TrackingRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -112,6 +118,39 @@ object RepositoriesModule {
 		settings: AppSettings,
 		lock: MangaLock,
 	) = LocalMangaRepository(storage, index, changes, settings, lock)
+
+	@Provides
+	@Reusable
+	fun provideTrackingRepository(
+		db: MangaDatabase,
+		settings: AppSettings,
+		updateProgress: Provider<ProgressUpdateUseCase>,
+	) = TrackingRepository(db, settings) { updateProgress.get()(it) }
+
+	@Provides
+	fun provideSuggestionRepository(db: MangaDatabase) = SuggestionRepository(db)
+
+	@Provides
+	fun provideMarkAsReadUseCase(historyRepository: HistoryRepository, factory: MangaRepository.Factory) =
+		MarkAsReadUseCase(historyRepository, factory)
+
+	@Provides
+	@Reusable
+	fun provideMangaListMapper(
+		settings: AppSettings,
+		trackingRepository: TrackingRepository,
+		historyRepository: HistoryRepository,
+		favouritesRepository: FavouritesRepository,
+		localMangaIndex: LocalMangaIndex,
+		dataRepository: MangaDataRepository,
+	) = MangaListMapper(
+		settings = settings,
+		trackingRepository = trackingRepository,
+		historyRepository = historyRepository,
+		favouritesRepository = favouritesRepository,
+		localMangaIndex = localMangaIndex,
+		dataRepository = dataRepository,
+	)
 
 	/** For the backup agent too, which runs without the dependency graph. */
 	fun createMangaSourcesRepository(context: Context, db: MangaDatabase, settings: AppSettings) =

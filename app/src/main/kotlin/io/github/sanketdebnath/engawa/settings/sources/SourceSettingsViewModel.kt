@@ -6,7 +6,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.HttpUrl
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.MangaSource
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.network.cookies.MutableCookieJar
@@ -19,6 +18,8 @@ import io.github.sanketdebnath.engawa.core.ui.util.ReversibleAction
 import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow
 import io.github.sanketdebnath.engawa.core.util.ext.call
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.cookies_cleared
 import org.koitharu.kotatsu.parsers.MangaParserAuthProvider
 import org.koitharu.kotatsu.parsers.exception.AuthRequiredException
 import javax.inject.Inject
@@ -76,7 +77,7 @@ class SourceSettingsViewModel @Inject constructor(
 				.host(repository.domain)
 				.build()
 			cookieJar.removeCookies(url, null)
-			onActionDone.call(ReversibleAction(R.string.cookies_cleared, null))
+			onActionDone.call(ReversibleAction(Res.string.cookies_cleared, null))
 			loadUsername(repository.getAuthProvider())
 		}
 	}

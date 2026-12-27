@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import okhttp3.Headers
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.exceptions.CloudFlareProtectedException
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.CaptchaHandler
 import io.github.sanketdebnath.engawa.core.os.AppShortcutManager
@@ -30,6 +29,13 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionRepository
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.source_disabled
+import io.github.sanketdebnath.engawa.ui.resources.source_pinned
+import io.github.sanketdebnath.engawa.ui.resources.source_unpinned
+import io.github.sanketdebnath.engawa.ui.resources.sources_disabled
+import io.github.sanketdebnath.engawa.ui.resources.sources_pinned
+import io.github.sanketdebnath.engawa.ui.resources.sources_unpinned
 import javax.inject.Inject
 
 sealed interface SourceDeckItem {
@@ -104,9 +110,9 @@ class SourceDeckViewModel @Inject constructor(
 		launchJob(Dispatchers.Default) {
 			sourcesRepository.setIsPinned(sources, isPinned)
 			val message = if (sources.size == 1) {
-				if (isPinned) R.string.source_pinned else R.string.source_unpinned
+				if (isPinned) Res.string.source_pinned else Res.string.source_unpinned
 			} else {
-				if (isPinned) R.string.sources_pinned else R.string.sources_unpinned
+				if (isPinned) Res.string.sources_pinned else Res.string.sources_unpinned
 			}
 			onActionDone.call(ReversibleAction(message, null))
 		}
@@ -115,7 +121,7 @@ class SourceDeckViewModel @Inject constructor(
 	fun disable(sources: Collection<MangaSource>) {
 		launchJob(Dispatchers.Default) {
 			val rollback = sourcesRepository.setSourcesEnabled(sources, isEnabled = false)
-			val message = if (sources.size == 1) R.string.source_disabled else R.string.sources_disabled
+			val message = if (sources.size == 1) Res.string.source_disabled else Res.string.sources_disabled
 			onActionDone.call(ReversibleAction(message, rollback))
 		}
 	}

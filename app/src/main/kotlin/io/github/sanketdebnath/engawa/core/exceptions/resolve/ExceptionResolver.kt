@@ -16,12 +16,13 @@ import io.github.sanketdebnath.engawa.browser.BrowserActivity
 import io.github.sanketdebnath.engawa.browser.cloudflare.CloudFlareActivity
 import io.github.sanketdebnath.engawa.core.exceptions.CloudFlareProtectedException
 import io.github.sanketdebnath.engawa.core.exceptions.EmptyMangaException
+import io.github.sanketdebnath.engawa.core.exceptions.ErrorAction
 import io.github.sanketdebnath.engawa.core.exceptions.InteractiveActionRequiredException
 import io.github.sanketdebnath.engawa.core.exceptions.ProxyConfigException
 import io.github.sanketdebnath.engawa.core.exceptions.UnsupportedSourceException
+import io.github.sanketdebnath.engawa.core.exceptions.errorAction
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.nav.router
-import io.github.sanketdebnath.engawa.core.util.ext.isHttpUrl
 import io.github.sanketdebnath.engawa.details.ui.pager.EmptyMangaReason
 import org.koitharu.kotatsu.parsers.exception.AuthRequiredException
 import org.koitharu.kotatsu.parsers.exception.NotFoundException
@@ -193,24 +194,14 @@ class ExceptionResolver private constructor(
     companion object {
 
         @StringRes
-        fun getResolveStringId(e: Throwable) = when (e) {
-            is CloudFlareProtectedException -> R.string.captcha_solve
-            is ScrobblerAuthRequiredException,
-            is AuthRequiredException -> R.string.sign_in
-
-            is NotFoundException -> if (e.url.isHttpUrl()) R.string.open_in_browser else 0
-            is UnsupportedSourceException -> if (e.manga != null) R.string.alternatives else 0
-            is ProxyConfigException -> R.string.settings
-
-            is InteractiveActionRequiredException -> R.string._continue
-
-            is EmptyMangaException -> when (e.reason) {
-                EmptyMangaReason.RESTRICTED -> if (e.manga.publicUrl.isHttpUrl()) R.string.open_in_browser else 0
-                EmptyMangaReason.NO_CHAPTERS -> R.string.alternatives
-                else -> 0
-            }
-
-            else -> 0
+        fun getResolveStringId(e: Throwable) = when (e.errorAction()) {
+            ErrorAction.SOLVE_CAPTCHA -> R.string.captcha_solve
+            ErrorAction.SIGN_IN -> R.string.sign_in
+            ErrorAction.OPEN_IN_BROWSER -> R.string.open_in_browser
+            ErrorAction.FIND_ALTERNATIVES -> R.string.alternatives
+            ErrorAction.OPEN_SETTINGS -> R.string.settings
+            ErrorAction.CONTINUE -> R.string._continue
+            null -> 0
         }
 
         fun canResolve(e: Throwable) = getResolveStringId(e) != 0

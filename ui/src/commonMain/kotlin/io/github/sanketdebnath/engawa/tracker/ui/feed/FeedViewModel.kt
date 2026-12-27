@@ -1,0 +1,182 @@
+package io.github.sanketdebnath.engawa.tracker.ui.feed
+
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.plus
+import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.ListMode
+import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
+import io.github.sanketdebnath.engawa.core.prefs.observeAsStateFlow
+import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
+import io.github.sanketdebnath.engawa.core.ui.model.DateTimeAgo
+import io.github.sanketdebnath.engawa.core.ui.util.ReversibleAction
+import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow
+import io.github.sanketdebnath.engawa.core.util.ext.calculateTimeAgo
+import io.github.sanketdebnath.engawa.core.util.ext.call
+import io.github.sanketdebnath.engawa.list.domain.ListFilterOption
+import io.github.sanketdebnath.engawa.list.domain.MangaListMapper
+import io.github.sanketdebnath.engawa.list.domain.QuickFilterListener
+import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
+import io.github.sanketdebnath.engawa.list.ui.model.ListHeader
+import io.github.sanketdebnath.engawa.list.ui.model.ListModel
+import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
+import io.github.sanketdebnath.engawa.list.ui.model.toErrorState
+import io.github.sanketdebnath.engawa.tracker.domain.TrackingRepository
+import io.github.sanketdebnath.engawa.tracker.domain.UpdatesListQuickFilter
+import io.github.sanketdebnath.engawa.tracker.domain.model.TrackingLogItem
+import io.github.sanketdebnath.engawa.tracker.ui.feed.model.FeedItem
+import io.github.sanketdebnath.engawa.tracker.ui.feed.model.UpdatedMangaHeader
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.updates_feed_cleared
+import io.github.sanketdebnath.engawa.ui.resources.empty_feed_title
+import io.github.sanketdebnath.engawa.ui.resources.feed_check_now
+import io.github.sanketdebnath.engawa.ui.resources.ic_feed
+import io.github.sanketdebnath.engawa.ui.resources.text_feed_holder
+import io.github.sanketdebnath.engawa.ui.resources.unknown
+import java.util.concurrent.atomic.AtomicBoolean
+
+private const val PAGE_SIZE = 20
+
+/**
+ * @param checkNow starts looking for new chapters
+ * @param isChecking whether that is going on
+ */
+open class FeedViewModel(
+	private val settings: AppSettings,
+	private val repository: TrackingRepository,
+	private val checkNow: () -> Unit,
+	isChecking: Flow<Boolean>,
+	private val mangaListMapper: MangaListMapper,
+	private val quickFilter: UpdatesListQuickFilter,
+) : BaseViewModel(), QuickFilterListener by quickFilter {
+
+	private val limit = MutableStateFlow(PAGE_SIZE)
+	private val isReady = AtomicBoolean(false)
+
+	val isRunning = isChecking
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, false)
+
+	val isHeaderEnabled = settings.observeAsStateFlow(
+		scope = viewModelScope + Dispatchers.Default,
+		key = AppSettings.KEY_FEED_HEADER,
+		valueProducer = { isFeedHeaderVisible },
+	)
+
+	val onActionDone = MutableEventFlow<ReversibleAction>()
+
+	@Suppress("USELESS_CAST")
+	val content = combine(
+		observeHeader(),
+		quickFilter.appliedOptions,
+		combine(limit, quickFilter.appliedOptions.combineWithSettings(), ::Pair)
+			.flatMapLatest { repository.observeTrackingLog(it.first, it.second) },
+	) { header, filters, list ->
+		val result = ArrayList<ListModel>((list.size * 1.4).toInt().coerceAtLeast(3))
+		quickFilter.filterItem(filters)?.let(result::add)
+		if (header != null) {
+			result += header
+		}
+		if (list.isEmpty()) {
+			result += EmptyState(
+				textPrimary = Res.string.empty_feed_title,
+				textSecondary = Res.string.text_feed_holder,
+				action = Res.string.feed_check_now,
+				icon = Res.drawable.ic_feed,
+			)
+		} else {
+			isReady.set(true)
+			list.mapListTo(result)
+		}
+		result as List<ListModel>
+	}.catch { e ->
+		emit(listOf(e.toErrorState(canRetry = false)))
+	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
+
+	init {
+		launchJob(Dispatchers.Default) {
+			repository.gc()
+		}
+	}
+
+	fun clearFeed(clearCounters: Boolean) {
+		launchLoadingJob(Dispatchers.Default) {
+			repository.clearLogs()
+			if (clearCounters) {
+				repository.clearCounters()
+			}
+			onActionDone.call(ReversibleAction(Res.string.updates_feed_cleared, null))
+		}
+	}
+
+	fun requestMoreItems() {
+		if (isReady.compareAndSet(true, false)) {
+			limit.value += PAGE_SIZE
+		}
+	}
+
+	fun update() = checkNow()
+
+	fun setHeaderEnabled(value: Boolean) {
+		settings.isFeedHeaderVisible = value
+	}
+
+	fun onItemClick(item: FeedItem) {
+		launchJob(Dispatchers.Default, CoroutineStart.ATOMIC) {
+			repository.markAsRead(item.id)
+		}
+	}
+
+	private suspend fun List<TrackingLogItem>.mapListTo(destination: MutableList<ListModel>) {
+		var prevDate: DateTimeAgo? = null
+		for (item in this) {
+			val date = calculateTimeAgo(item.createdAt)
+			if (prevDate != date) {
+				destination += if (date != null) {
+					ListHeader(date)
+				} else {
+					ListHeader(Res.string.unknown)
+				}
+			}
+			prevDate = date
+			destination += mangaListMapper.toFeedItem(item)
+		}
+	}
+
+	private fun observeHeader() = isHeaderEnabled.flatMapLatest { hasHeader ->
+		if (hasHeader) {
+			quickFilter.appliedOptions.combineWithSettings().flatMapLatest {
+				repository.observeUpdatedManga(10, it)
+			}.map { mangaList ->
+				if (mangaList.isEmpty()) {
+					null
+				} else {
+					UpdatedMangaHeader(
+						mangaList.map { mangaListMapper.toListModel(it.manga, ListMode.GRID) },
+					)
+				}
+			}
+		} else {
+			flowOf(null)
+		}
+	}
+
+	private fun Flow<Set<ListFilterOption>>.combineWithSettings(): Flow<Set<ListFilterOption>> = combine(
+		settings.observeAsFlow(AppSettings.KEY_DISABLE_NSFW) { isNsfwContentDisabled },
+	) { filters, skipNsfw ->
+		if (skipNsfw) {
+			filters + ListFilterOption.SFW
+		} else {
+			filters
+		}
+	}
+}
