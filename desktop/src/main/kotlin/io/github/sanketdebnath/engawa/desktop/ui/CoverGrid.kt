@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -38,6 +40,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -45,10 +54,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.sanketdebnath.engawa.desktop.WindowState
+import io.github.sanketdebnath.engawa.library.ui.CompactCoverRow
 import io.github.sanketdebnath.engawa.library.ui.DeckCardViewModel
+import io.github.sanketdebnath.engawa.library.ui.DetailedCoverRow
 import io.github.sanketdebnath.engawa.library.ui.positionText
 import io.github.sanketdebnath.engawa.list.ui.model.ListHeader
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
+import io.github.sanketdebnath.engawa.list.ui.model.MangaCompactListModel
+import io.github.sanketdebnath.engawa.list.ui.model.MangaDetailedListModel
+import io.github.sanketdebnath.engawa.list.ui.model.MangaGridModel
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources.deck_new_count
@@ -59,6 +74,7 @@ import org.jetbrains.compose.resources.stringResource
 /** With this many manga left to look at, a website is asked for more. */
 const val LOAD_AHEAD = 8
 
+private val TileWidth = 170.dp
 private val TileCorner = 24.dp
 private val TileShape = RoundedCornerShape(TileCorner)
 
@@ -67,18 +83,26 @@ private val RingGap = 4.dp
 private val RingWidth = 3.dp
 
 /**
+ * All manga of a list, as covers or in rows, whichever the list was made for.
+ *
  * @param rows manga, and headers if they are grouped
  * @param topRoom what the header takes besides its first row
+ * @param scale of the covers
  * @param cards knows how far the reader is
+ * @param entriesOf see [MangaMenu]
  */
 @Composable
 fun CoverGrid(
 	rows: List<ListModel>,
 	current: MangaListModel,
 	topRoom: Dp,
+	scale: Float,
 	cards: DeckCardViewModel,
+	state: WindowState,
+	entriesOf: @Composable (MangaListModel) -> List<MenuEntry>,
 	onNearEnd: () -> Unit,
-	onClick: (MangaListModel) -> Unit,
+	onRead: (MangaListModel) -> Unit,
+	onChoose: (MangaListModel) -> Unit,
 ) {
 	val grid = rememberLazyGridState(
 		rows.indexOf(current).let { if (rows.getOrNull(it - 1) is ListHeader) it - 1 else it }.coerceAtLeast(0),
@@ -88,23 +112,38 @@ fun CoverGrid(
 			.filter { it >= rows.size - LOAD_AHEAD }
 			.collect { onNearEnd() }
 	}
+	val keyboard = LocalWindowInfo.current
+	val isSelecting = state.selectedIds.isNotEmpty()
+	val hasCovers = rows.any { it is MangaGridModel }
 	LazyVerticalGrid(
-		columns = GridCells.Adaptive(170.dp),
+		columns = GridCells.Adaptive(TileWidth * scale),
 		modifier = Modifier.fillMaxSize().padding(top = 112.dp + topRoom),
 		state = grid,
 		contentPadding = PaddingValues(start = 28.dp, top = 16.dp, end = 28.dp, bottom = 28.dp),
 		horizontalArrangement = Arrangement.spacedBy(20.dp),
-		verticalArrangement = Arrangement.spacedBy(24.dp),
+		verticalArrangement = Arrangement.spacedBy(if (hasCovers) 24.dp else 6.dp),
 	) {
 		itemsIndexed(
 			items = rows,
 			key = { index, row -> if (row is MangaListModel) row.id else "header $index" },
-			span = { _, row -> GridItemSpan(if (row is MangaListModel) 1 else maxLineSpan) },
-			contentType = { _, row -> row is MangaListModel },
+			span = { _, row -> GridItemSpan(if (row is MangaGridModel) 1 else maxLineSpan) },
+			contentType = { _, row -> row::class },
 		) { _, row ->
 			when (row) {
-				is MangaListModel -> MangaMenu(row.manga) {
-					Tile(row, isCurrent = row.id == current.id, cards) { onClick(row) }
+				is MangaListModel -> MangaMenu(row.manga, { entriesOf(row) }) {
+					val isSelected = row.id in state.selectedIds
+					val isMarked = if (isSelecting) isSelected else row.id == current.id
+					val select = { state.toggleSelected(row.id) }
+					val onClick = {
+						if (isSelecting || keyboard.keyboardModifiers.isCtrlPressed) select() else onChoose(row)
+					}
+					Box(Modifier.tileKeys(onSelect = select, onRead = { onRead(row) }), propagateMinConstraints = true) {
+						when (row) {
+							is MangaGridModel -> Tile(row, isMarked, isSelected, cards, onClick)
+							is MangaCompactListModel -> CompactCoverRow(row, isMarked, onClick, onLongClick = select)
+							is MangaDetailedListModel -> DetailedCoverRow(row, isMarked, onClick, onLongClick = select)
+						}
+					}
 				}
 
 				is ListHeader -> Text(
@@ -117,8 +156,26 @@ fun CoverGrid(
 	}
 }
 
+/** Taken before the tile sees them, which would treat both keys as a click. */
+private fun Modifier.tileKeys(onSelect: () -> Unit, onRead: () -> Unit) = onPreviewKeyEvent { event ->
+	val action = when (event.key) {
+		Key.Spacebar -> onSelect
+		Key.Enter, Key.NumPadEnter -> onRead
+		else -> return@onPreviewKeyEvent false
+	}
+	if (event.type == KeyEventType.KeyDown) action()
+	true
+}
+
+/** @param isMarked whether it has the ring, as the chosen manga or as one of the selected */
 @Composable
-private fun Tile(item: MangaListModel, isCurrent: Boolean, cards: DeckCardViewModel, onClick: () -> Unit) {
+private fun Tile(
+	item: MangaListModel,
+	isMarked: Boolean,
+	isSelected: Boolean,
+	cards: DeckCardViewModel,
+	onClick: () -> Unit,
+) {
 	val colors = MaterialTheme.colorScheme
 	val interactions = remember { MutableInteractionSource() }
 	// Wrapped, because null already means that the manga was never opened
@@ -127,15 +184,27 @@ private fun Tile(item: MangaListModel, isCurrent: Boolean, cards: DeckCardViewMo
 		Modifier
 			// The ripple belongs to the cover only, while the title can be clicked too
 			.clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
-			.semantics { selected = isCurrent },
+			.semantics { selected = isMarked },
 	) {
-		Box(if (isCurrent) Modifier.chosenRing(colors.onSurface, TileCorner) else Modifier) {
+		Box(if (isMarked) Modifier.chosenRing(colors.onSurface, TileCorner) else Modifier) {
 			Cover(
 				item.toMangaWithOverride(),
 				Modifier.fillMaxWidth().aspectRatio(COVER_RATIO).clip(TileShape).indication(interactions, ripple()),
 				hasTitle = false,
 			)
-			if (item.counter > 0) {
+			if (isSelected) {
+				Icon(
+					Icons.Check,
+					contentDescription = null,
+					modifier = Modifier
+						.align(Alignment.TopEnd)
+						.offset(x = (-10).dp, y = 10.dp)
+						.size(36.dp)
+						.background(colors.onSurface, CircleShape)
+						.padding(7.dp),
+					tint = colors.surface,
+				)
+			} else if (item.counter > 0) {
 				Text(
 					stringResource(Res.string.deck_new_count, item.counter),
 					modifier = Modifier

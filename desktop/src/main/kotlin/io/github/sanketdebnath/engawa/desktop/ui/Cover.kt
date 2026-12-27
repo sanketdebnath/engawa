@@ -1,7 +1,5 @@
 package io.github.sanketdebnath.engawa.desktop.ui
 
-import androidx.compose.foundation.ContextMenuArea
-import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -23,13 +21,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.sanketdebnath.engawa.core.ui.compose.LocalCoverLoader
 import io.github.sanketdebnath.engawa.desktop.network.imageRequest
-import io.github.sanketdebnath.engawa.desktop.resources.Res
-import io.github.sanketdebnath.engawa.desktop.resources.copy_link
-import io.github.sanketdebnath.engawa.desktop.resources.open_website
-import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.Manga
-import java.awt.Toolkit
-import java.awt.datatransfer.StringSelection
 import io.github.sanketdebnath.engawa.library.ui.Cover as SharedCover
 
 const val COVER_RATIO = 330f / 473f
@@ -78,28 +70,5 @@ fun Modifier.fadeSides(start: Float, end: Float): Modifier = drawWithContent {
 			1f to Color.Transparent,
 		),
 		blendMode = BlendMode.DstIn,
-	)
-}
-
-/** What a right-click on a manga offers. */
-@Composable
-fun MangaMenu(manga: Manga, content: @Composable () -> Unit) {
-	val openLabel = stringResource(Res.string.open_website)
-	val copyLabel = stringResource(Res.string.copy_link)
-	val address = webAddress(manga.publicUrl)
-	ContextMenuArea(
-		items = {
-			if (address == null) {
-				emptyList()
-			} else {
-				listOf(
-					ContextMenuItem(openLabel) { openWebsite(address) },
-					ContextMenuItem(copyLabel) {
-						Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(address.toString()), null)
-					},
-				)
-			}
-		},
-		content = content,
 	)
 }

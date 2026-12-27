@@ -24,9 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -34,31 +31,45 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.keepWordsWhole
-import io.github.sanketdebnath.engawa.core.ui.compose.sheetScroll
 import io.github.sanketdebnath.engawa.favourites.domain.model.Cover
 import io.github.sanketdebnath.engawa.favourites.ui.categories.CoverFan
 import io.github.sanketdebnath.engawa.favourites.ui.categories.select.model.KeepInCategory
+import io.github.sanketdebnath.engawa.ui.resources.add_new_category
+import io.github.sanketdebnath.engawa.ui.resources.ic_add
+import io.github.sanketdebnath.engawa.ui.resources.ic_check_circle
+import io.github.sanketdebnath.engawa.ui.resources.ic_eye_off
+import io.github.sanketdebnath.engawa.ui.resources.ic_minus
+import io.github.sanketdebnath.engawa.ui.resources.ic_notification
+import io.github.sanketdebnath.engawa.ui.resources.sheet_keep_count
+import io.github.sanketdebnath.engawa.ui.resources.sheet_keep_hidden
+import io.github.sanketdebnath.engawa.ui.resources.sheet_keep_tracked
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.Manga
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 private const val COVER_RATIO = 60f / 86f
 private val MinTileWidth = 150.dp
 private val TileHeight = 176.dp
 
+/** @param onCreateClick null where categories cannot be made */
 @Composable
 fun KeepInGrid(
 	manga: List<Manga>,
 	titles: String,
 	categories: List<KeepInCategory>,
 	onCategoryClick: (KeepInCategory) -> Unit,
-	onCreateClick: () -> Unit,
+	onCreateClick: (() -> Unit)?,
+	modifier: Modifier = Modifier,
 ) {
 	LazyVerticalGrid(
 		columns = GridCells.Adaptive(MinTileWidth),
-		modifier = Modifier.sheetScroll(),
+		modifier = modifier,
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
@@ -68,7 +79,9 @@ fun KeepInGrid(
 		items(categories, key = { it.category.id }) { item ->
 			CategoryTile(item) { onCategoryClick(item) }
 		}
-		item(key = "create") { CreateTile(onCreateClick) }
+		if (onCreateClick != null) {
+			item(key = "create") { CreateTile(onCreateClick) }
+		}
 	}
 }
 
@@ -174,7 +187,7 @@ private fun CategorySupport(item: KeepInCategory) {
 }
 
 @Composable
-private fun CategoryMark(icon: Int, label: String) {
+private fun CategoryMark(icon: DrawableResource, label: String) {
 	Icon(
 		painter = painterResource(icon),
 		contentDescription = label,

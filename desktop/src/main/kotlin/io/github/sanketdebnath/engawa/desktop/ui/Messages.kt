@@ -10,7 +10,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.core.ui.util.ReversibleAction
@@ -21,9 +24,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import org.jetbrains.compose.resources.getString
 
-/** Says what has just been done, and takes it back if the reader wants that. */
+/** Says what has just been done or what went wrong, and takes it back if the reader wants that. */
 @Composable
-fun Messages(actions: EventFlow<ReversibleAction>, modifier: Modifier = Modifier) {
+fun Messages(actions: EventFlow<ReversibleAction>, errors: EventFlow<Throwable>, modifier: Modifier = Modifier) {
 	val host = remember { SnackbarHostState() }
 	LaunchedEffect(actions) {
 		actions.filterNotNull().collectLatest { event ->
@@ -37,6 +40,17 @@ fun Messages(actions: EventFlow<ReversibleAction>, modifier: Modifier = Modifier
 					action.handle?.reverse()
 				}
 			}
+		}
+	}
+	var error by remember { mutableStateOf<Throwable?>(null) }
+	LaunchedEffect(errors) {
+		errors.filterNotNull().collect { event -> event.consume { error = it } }
+	}
+	error?.let { shown ->
+		val text = failureText(shown)
+		LaunchedEffect(shown) {
+			host.showSnackbar(text, duration = SnackbarDuration.Long)
+			error = null
 		}
 	}
 	SnackbarHost(host, modifier.widthIn(max = 440.dp)) { data ->

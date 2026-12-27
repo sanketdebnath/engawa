@@ -12,11 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.util.ext.mangaSourceExtra
 import io.github.sanketdebnath.engawa.explore.ui.cardColor
 import io.github.sanketdebnath.engawa.favourites.domain.model.Cover
@@ -33,7 +33,7 @@ private const val SIDE_TILT = 11f
  * @param sideDrop how far the two side covers hang below the middle one
  */
 @Composable
-internal fun CoverFan(covers: List<Cover>, coverWidth: Dp, coverRatio: Float, sideDrop: Dp, cornerRadius: Dp) {
+fun CoverFan(covers: List<Cover>, coverWidth: Dp, coverRatio: Float, sideDrop: Dp, cornerRadius: Dp) {
 	val sideShift = coverWidth * 0.48f
 	val cover = Modifier
 		.size(coverWidth, coverWidth / coverRatio)
@@ -56,8 +56,8 @@ internal fun CoverFan(covers: List<Cover>, coverWidth: Dp, coverRatio: Float, si
  * @param hasLetter false where another cover would hide half of the letter that stands in for a missing picture
  */
 @Composable
-internal fun PlainCover(cover: Cover, modifier: Modifier, hasLetter: Boolean = true) {
-	val context = LocalContext.current
+fun PlainCover(cover: Cover, modifier: Modifier, hasLetter: Boolean = true) {
+	val context = LocalPlatformContext.current
 	val request = remember(cover) {
 		ImageRequest.Builder(context)
 			.data(cover.url)
@@ -66,6 +66,6 @@ internal fun PlainCover(cover: Cover, modifier: Modifier, hasLetter: Boolean = t
 			.build()
 	}
 	val source = cover.mangaSource
-	val letter = if (hasLetter) source.getTitle(context).jacketLetter() else ""
+	val letter = if (hasLetter) source.displayTitle().jacketLetter() else ""
 	CoverImage(request, source.cardColor(), letter, modifier)
 }

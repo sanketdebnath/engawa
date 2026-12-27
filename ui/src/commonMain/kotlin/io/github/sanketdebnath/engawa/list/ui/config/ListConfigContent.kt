@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,25 +25,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.SegmentedRow
-import io.github.sanketdebnath.engawa.core.ui.compose.SheetScaffold
 import io.github.sanketdebnath.engawa.core.ui.compose.SwitchRow
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.library.ui.InkSlider
 import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
+import io.github.sanketdebnath.engawa.ui.resources.browse_cover_size
+import io.github.sanketdebnath.engawa.ui.resources.browse_group_by_date
+import io.github.sanketdebnath.engawa.ui.resources.browse_order
+import io.github.sanketdebnath.engawa.ui.resources.by_name
+import io.github.sanketdebnath.engawa.ui.resources.last_read
+import io.github.sanketdebnath.engawa.ui.resources.list_more_orders
+import io.github.sanketdebnath.engawa.ui.resources.list_order_new
+import io.github.sanketdebnath.engawa.ui.resources.percent_string_pattern
+import io.github.sanketdebnath.engawa.ui.resources.progress
+import io.github.sanketdebnath.engawa.ui.resources.show_quick_filters
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 private val UsualOrders = listOf(
 	ListSortOrder.LAST_READ to R.string.last_read,
@@ -56,22 +65,15 @@ private val GridSizes = 50f..150f
 /** One stop for every 5 percent. */
 private const val GRID_SIZE_STEPS = 19
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The options of a list one below the other. The caller puts them into a column and names them. */
 @Composable
-fun ListConfigContent(
-	state: ListConfigState,
-	sortOrders: List<ListSortOrder>,
-	onLookChange: (ListLook) -> Unit,
-	onGridSizeChange: (Int) -> Unit,
-	onSortOrderChange: (ListSortOrder) -> Unit,
-	onGroupedChange: (Boolean) -> Unit,
-	onQuickFilterChange: (Boolean) -> Unit,
-) = SheetScaffold(title = stringResource(R.string.browse_show_as)) {
+fun ListConfigContent(viewModel: ListConfigViewModel) {
+	val state by viewModel.state.collectAsState()
 	Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
 		for (looks in ListLook.entries.chunked(2)) {
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 				for (look in looks) {
-					LookTile(look, look == state.look, Modifier.weight(1f)) { onLookChange(look) }
+					LookTile(look, look == state.look, Modifier.weight(1f)) { viewModel.setLook(look) }
 				}
 			}
 		}
@@ -85,32 +87,34 @@ fun ListConfigContent(
 				range = GridSizes,
 				label = label,
 				valueText = stringResource(R.string.percent_string_pattern, state.gridSize.toString()),
-				onChange = { onGridSizeChange(it.roundToInt()) },
+				onChange = { viewModel.setGridSize(it.roundToInt()) },
 				steps = GRID_SIZE_STEPS,
 			)
 		}
 	}
-	if (sortOrders.isNotEmpty()) {
-		OrderSection(sortOrders, state.sortOrder, onSortOrderChange)
+	if (viewModel.sortOrders.isNotEmpty()) {
+		OrderSection(viewModel.sortOrders, state.sortOrder, viewModel::setSortOrder)
 	}
-	val switchCount = listOfNotNull(state.isGrouped, state.isQuickFilter).size
+	val isGrouped = state.isGrouped
+	val isQuickFilter = state.isQuickFilter
+	val switchCount = listOfNotNull(isGrouped, isQuickFilter).size
 	if (switchCount > 0) {
 		Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-			if (state.isGrouped != null) {
+			if (isGrouped != null) {
 				SwitchRow(
 					title = stringResource(R.string.browse_group_by_date),
-					isChecked = state.isGrouped && state.isGroupingAvailable,
+					isChecked = isGrouped && state.isGroupingAvailable,
 					corners = Corners.column(0, switchCount, 26.dp),
-					onChange = onGroupedChange,
+					onChange = viewModel::setGrouped,
 					isEnabled = state.isGroupingAvailable,
 				)
 			}
-			if (state.isQuickFilter != null) {
+			if (isQuickFilter != null) {
 				SwitchRow(
 					title = stringResource(R.string.show_quick_filters),
-					isChecked = state.isQuickFilter,
+					isChecked = isQuickFilter,
 					corners = Corners.column(switchCount - 1, switchCount, 26.dp),
-					onChange = onQuickFilterChange,
+					onChange = viewModel::setQuickFilter,
 				)
 			}
 		}

@@ -437,7 +437,7 @@ class AppRouter private constructor(
 
     fun showListConfigSheet(section: ListConfigSection) {
         ListConfigBottomSheet().withArgs(1) {
-            putParcelable(KEY_LIST_SECTION, section)
+            putSerializable(KEY_LIST_SECTION, section)
         }.showDistinct()
     }
 

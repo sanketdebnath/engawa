@@ -40,12 +40,14 @@ import org.jetbrains.compose.resources.stringResource
  * The manga as large covers.
  *
  * @param caption stands under the current cover, in place of where the reader stopped
+ * @param entriesOf see [MangaMenu]
  */
 @Composable
 fun Deck(
 	items: List<MangaListModel>,
 	current: MangaListModel,
 	caption: String?,
+	entriesOf: @Composable (MangaListModel) -> List<MenuEntry>,
 	progress: DeckProgress?,
 	back: DeckBack,
 	steps: Flow<Int>,
@@ -64,7 +66,7 @@ fun Deck(
 	isCompact = isCompact,
 	onChoose = onChoose,
 	onOpen = onShowDetails,
-	card = { item, modifier -> MangaMenu(item.manga) { Cover(item.toMangaWithOverride(), modifier) } },
+	card = { item, modifier -> MangaMenu(item.manga, { entriesOf(item) }) { Cover(item.toMangaWithOverride(), modifier) } },
 	thumbnail = { item, isCurrent -> Box { Thumbnail(item, isCurrent) } },
 	onNearEnd = onNearEnd,
 ) {

@@ -93,6 +93,24 @@ class WindowContentTest {
 	}
 
 	@Test
+	fun coversAreSelectedAndEscapeEndsIt() {
+		runBlocking { database.fillWithSamples() }
+		val state = WindowState().apply {
+			isGrid = true
+			select(FERRY)
+			select(FERRY + 1)
+		}
+		draw("selection", state)
+		draw("selection-small", state, width = 900, height = 600)
+		assertEquals(setOf(FERRY, FERRY + 1), state.selectedIds)
+		assertTrue(state.goBack())
+		assertTrue(state.selectedIds.isEmpty())
+		state.keeping = runBlocking { library.search(Section.HISTORY, "ferry") }.map { it.manga }
+		draw("keep-in", state) { assertTrue(state.goBack()) }
+		assertTrue(state.keeping.isEmpty())
+	}
+
+	@Test
 	fun listLoadsMoreUntilItReachesTheChosenManga() {
 		runBlocking { database.fillWithSamples(copies = 5) }
 		val state = WindowState().apply { showInHistory(40L) }

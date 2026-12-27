@@ -133,7 +133,7 @@ fun BookmarksScreen(library: Library, sources: Sources, models: ViewModelStore, 
 				shown is BookmarksContent.Empty -> EmptyDeck(NoBookmarks) { state.open(Section.EXPLORE) }
 				query.isNotEmpty() -> Notice(stringResource(DesktopRes.string.nothing_found, query), text = null)
 			}
-			Messages(model.onActionDone, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
+			Messages(model.onActionDone, model.onError, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
 		}
 		Box(Modifier.padding(start = RailWidth, end = paneRoom)) {
 			DeckHeader(

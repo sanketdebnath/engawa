@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStore
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.Section
 import io.github.sanketdebnath.engawa.desktop.WindowState
@@ -101,12 +103,20 @@ fun WindowContent(
 	onFullscreen: () -> Unit = {},
 ) {
 	val models = rememberViewModelStore(library)
-	state.reader?.let { reader ->
-		key(reader) {
-			ReaderScreen(reader, library, sources, isFullscreen, onFullscreen, onClose = { state.reader = null })
+	CompositionLocalProvider(LocalWindowState provides state) {
+		val reader = state.reader
+		if (reader == null) {
+			Sections(library, sources, models, state)
+		} else {
+			key(reader) {
+				ReaderScreen(reader, library, sources, isFullscreen, onFullscreen, onClose = { state.reader = null })
+			}
 		}
-		return
 	}
+}
+
+@Composable
+private fun Sections(library: Library, sources: Sources, models: ViewModelStore, state: WindowState) {
 	Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
 		val section = state.section
 		when {
@@ -121,6 +131,9 @@ fun WindowContent(
 			else -> key(section, state.category) { LibraryScreen(section, library, models, state) }
 		}
 		Rail(state)
+		if (state.keeping.isNotEmpty()) {
+			KeepInPane(state.keeping, library) { state.keeping = emptyList() }
+		}
 	}
 }
 

@@ -1,0 +1,132 @@
+package io.github.sanketdebnath.engawa.desktop.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
+import io.github.sanketdebnath.engawa.desktop.resources.Res
+import io.github.sanketdebnath.engawa.desktop.resources.copy_link
+import io.github.sanketdebnath.engawa.desktop.resources.open_website
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koitharu.kotatsu.parsers.model.Manga
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
+
+/**
+ * What a list does with its manga besides showing them.
+ *
+ * @param markAsRead null where the list says nothing about reading
+ * @param removal null where the manga cannot be taken out of the list
+ */
+class MangaActions(val markAsRead: ((Set<Manga>) -> Unit)? = null, val removal: Removal? = null)
+
+/**
+ * @param shortTitle names it in the menu of a single manga
+ * @param support says what is kept
+ */
+class Removal(
+	val title: StringResource,
+	val shortTitle: StringResource = title,
+	val support: StringResource? = null,
+	val remove: (Set<Long>) -> Unit,
+)
+
+/** @param key does the same without the menu */
+class MenuEntry(val title: String, val icon: ImageVector, val key: String? = null, val onClick: () -> Unit)
+
+/** What a right-click on a manga offers: [entries], and its page on the website. */
+@Composable
+fun MangaMenu(
+	manga: Manga,
+	entries: @Composable () -> List<MenuEntry> = { emptyList() },
+	content: @Composable () -> Unit,
+) {
+	var place by remember { mutableStateOf<IntOffset?>(null) }
+	Box(
+		Modifier.onPointerEvent(PointerEventType.Press) { event ->
+			if (event.buttons.isSecondaryPressed) place = event.changes.first().position.round()
+		},
+		propagateMinConstraints = true,
+	) {
+		content()
+		place?.let { opened ->
+			val all = entries() + websiteEntries(manga)
+			if (all.isEmpty()) return@let
+			Box(Modifier.matchParentSize()) {
+				Box(Modifier.offset { opened }) {
+					EntryMenu(all) { place = null }
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun EntryMenu(entries: List<MenuEntry>, onDismiss: () -> Unit) {
+	CloseOnEscape(onDismiss)
+	DropdownMenu(
+		expanded = true,
+		onDismissRequest = onDismiss,
+		shape = RoundedCornerShape(28.dp),
+		containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+	) {
+		for (entry in entries) {
+			DropdownMenuItem(
+				text = { Text(entry.title, style = MaterialTheme.typography.labelLarge) },
+				onClick = {
+					onDismiss()
+					entry.onClick()
+				},
+				modifier = Modifier
+					.padding(horizontal = 8.dp)
+					.widthIn(min = 276.dp)
+					.heightIn(min = 48.dp)
+					.clip(RoundedCornerShape(20.dp)),
+				leadingIcon = { Icon(entry.icon, contentDescription = null) },
+				trailingIcon = entry.key?.let { key ->
+					{
+						Text(
+							key,
+							color = MaterialTheme.colorScheme.onSurfaceVariant,
+							style = MaterialTheme.typography.bodySmall,
+						)
+					}
+				},
+			)
+		}
+	}
+}
+
+@Composable
+private fun websiteEntries(manga: Manga): List<MenuEntry> {
+	val address = webAddress(manga.publicUrl) ?: return emptyList()
+	return listOf(
+		MenuEntry(stringResource(Res.string.open_website), Icons.OpenExternal) { openWebsite(address) },
+		MenuEntry(stringResource(Res.string.copy_link), Icons.Share) { copyText(address.toString()) },
+	)
+}
+
+fun copyText(text: String) =
+	Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)

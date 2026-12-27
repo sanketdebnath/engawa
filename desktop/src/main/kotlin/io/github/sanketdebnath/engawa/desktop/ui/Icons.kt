@@ -10,11 +10,15 @@ import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources.ic_add
 import io.github.sanketdebnath.engawa.ui.resources.ic_arrow_back
 import io.github.sanketdebnath.engawa.ui.resources.ic_check
+import io.github.sanketdebnath.engawa.ui.resources.ic_check_circle
 import io.github.sanketdebnath.engawa.ui.resources.ic_chevron_right
 import io.github.sanketdebnath.engawa.ui.resources.ic_close
+import io.github.sanketdebnath.engawa.ui.resources.ic_delete
 import io.github.sanketdebnath.engawa.ui.resources.ic_expand_more
 import io.github.sanketdebnath.engawa.ui.resources.ic_explore_checked
 import io.github.sanketdebnath.engawa.ui.resources.ic_explore_normal
+import io.github.sanketdebnath.engawa.ui.resources.ic_eye_check
+import io.github.sanketdebnath.engawa.ui.resources.ic_folder_star
 import io.github.sanketdebnath.engawa.ui.resources.ic_grid
 import io.github.sanketdebnath.engawa.ui.resources.ic_heart
 import io.github.sanketdebnath.engawa.ui.resources.ic_heart_outline
@@ -25,6 +29,8 @@ import io.github.sanketdebnath.engawa.ui.resources.ic_open_external
 import io.github.sanketdebnath.engawa.ui.resources.ic_play
 import io.github.sanketdebnath.engawa.ui.resources.ic_prev
 import io.github.sanketdebnath.engawa.ui.resources.ic_search
+import io.github.sanketdebnath.engawa.ui.resources.ic_select_group
+import io.github.sanketdebnath.engawa.ui.resources.ic_share
 import io.github.sanketdebnath.engawa.ui.resources.ic_sort_asc
 import io.github.sanketdebnath.engawa.ui.resources.ic_sort_desc
 import io.github.sanketdebnath.engawa.ui.resources.ic_tune
@@ -83,6 +89,18 @@ object Icons {
 		@Composable get() = vectorResource(Res.drawable.ic_zoom_out)
 	val Close: ImageVector
 		@Composable get() = vectorResource(Res.drawable.ic_close)
+	val Share: ImageVector
+		@Composable get() = vectorResource(Res.drawable.ic_share)
+	val Delete: ImageVector
+		@Composable get() = vectorResource(Res.drawable.ic_delete)
+	val MarkRead: ImageVector
+		@Composable get() = vectorResource(Res.drawable.ic_eye_check)
+	val Categories: ImageVector
+		@Composable get() = vectorResource(Res.drawable.ic_folder_star)
+	val Select: ImageVector
+		@Composable get() = vectorResource(Res.drawable.ic_check_circle)
+	val SelectAll: ImageVector
+		@Composable get() = vectorResource(Res.drawable.ic_select_group)
 
 	// Android has no use for these
 	val ChevronLeft = icon("M15.41,7.41L14,6l-6,6 6,6 1.41,-1.41L10.83,12z")

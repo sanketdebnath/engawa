@@ -18,6 +18,7 @@ import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.FavoritesListQuickFilter
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.LocalFavoritesObserver
+import io.github.sanketdebnath.engawa.favourites.ui.categories.select.FavoriteDialogViewModel
 import io.github.sanketdebnath.engawa.favourites.ui.list.FavouritesListViewModel
 import io.github.sanketdebnath.engawa.history.data.HistoryLocalObserver
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
@@ -27,6 +28,8 @@ import io.github.sanketdebnath.engawa.history.ui.HistoryListViewModel
 import io.github.sanketdebnath.engawa.library.ui.DeckCardViewModel
 import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
 import io.github.sanketdebnath.engawa.list.domain.MangaListMapper
+import io.github.sanketdebnath.engawa.list.ui.config.ListConfigSection
+import io.github.sanketdebnath.engawa.list.ui.config.ListConfigViewModel
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
 import io.github.sanketdebnath.engawa.local.data.LocalStorage
@@ -203,7 +206,11 @@ class Library(
 
 	fun bookmarksViewModel() = AllBookmarksViewModel(bookmarks, mangaData)
 
-	fun cardViewModel() =DeckCardViewModel(
+	fun listConfigViewModel(section: ListConfigSection) = ListConfigViewModel(section, settings, favourites)
+
+	fun favoriteDialogViewModel(manga: List<Manga>) = FavoriteDialogViewModel(manga, favourites, settings)
+
+	fun cardViewModel() = DeckCardViewModel(
 		historyRepository = history,
 		mangaDataRepository = mangaData,
 		localMangaRepository = localManga,
@@ -219,10 +226,11 @@ class Library(
 	)
 
 	/** Adds what the reader has done with manga that come from a website. */
-	suspend fun listModels(manga: List<Manga>): List<MangaListModel> = listMapper.toListModelList(manga, ListMode.GRID)
+	suspend fun listModels(manga: List<Manga>, mode: ListMode = ListMode.GRID): List<MangaListModel> =
+		listMapper.toListModelList(manga, mode)
 
 	/** Looks through all of the history or the favourites, whether the window has loaded it yet or not. */
-	suspend fun search(section: Section, query: String): List<MangaListModel> {
+	suspend fun search(section: Section, query: String, mode: ListMode = ListMode.GRID): List<MangaListModel> {
 		val found = listOf(SearchKind.TITLE, SearchKind.AUTHOR).flatMap { kind ->
 			when (section) {
 				Section.HISTORY -> history.search(query, kind, Int.MAX_VALUE)
@@ -230,7 +238,7 @@ class Library(
 				Section.EXPLORE, Section.FEED, Section.UPDATED, Section.SUGGESTIONS, Section.BOOKMARKS -> emptyList()
 			}
 		}
-		return listModels(found.distinctBy { it.id })
+		return listModels(found.distinctBy { it.id }, mode)
 	}
 
 	suspend fun setAdded(source: ParserMangaSource, isAdded: Boolean) {

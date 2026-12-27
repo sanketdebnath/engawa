@@ -1,9 +1,7 @@
 package io.github.sanketdebnath.engawa.favourites.ui.categories.select
 
 import androidx.collection.MutableLongIntMap
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,28 +11,20 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import io.github.sanketdebnath.engawa.core.model.FavouriteCategory
 import io.github.sanketdebnath.engawa.core.model.ids
-import io.github.sanketdebnath.engawa.core.model.parcelable.ParcelableManga
-import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
-import io.github.sanketdebnath.engawa.core.util.ext.require
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.model.Cover
 import io.github.sanketdebnath.engawa.favourites.ui.categories.select.model.KeepInCategory
 import io.github.sanketdebnath.engawa.favourites.ui.categories.select.model.membershipOf
-import javax.inject.Inject
+import org.koitharu.kotatsu.parsers.model.Manga
 
-@HiltViewModel
-class FavoriteDialogViewModel @Inject constructor(
-	savedStateHandle: SavedStateHandle,
+open class FavoriteDialogViewModel(
+	val manga: List<Manga>,
 	private val favouritesRepository: FavouritesRepository,
 	settings: AppSettings,
 ) : BaseViewModel() {
-
-	val manga = savedStateHandle.require<List<ParcelableManga>>(AppRouter.KEY_MANGA_LIST).map {
-		it.manga
-	}
 
 	private val refreshTrigger = MutableStateFlow(Any())
 

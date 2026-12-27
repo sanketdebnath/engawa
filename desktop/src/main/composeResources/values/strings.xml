@@ -24,6 +24,17 @@
 	<string name="find_bookmark">Find a bookmark</string>
 	<string name="nothing_found">Nothing found for “%1$s”</string>
 
+	<string name="continue_reading">Continue</string>
+	<string name="key_enter">Enter</string>
+	<string name="key_space">Space</string>
+	<string name="categories">Categories</string>
+	<string name="stop_selecting">Stop selecting (Esc)</string>
+	<string name="select_all">Select all</string>
+	<string name="show_actions">Show what to do with them</string>
+	<string name="keep_in_favourites">Keep in favourites</string>
+	<string name="copy_links">Copy links</string>
+	<string name="files_stay">Files on this device stay</string>
+
 	<string name="change_category">Show a category</string>
 	<string name="position_page">Page %1$d</string>
 	<string name="read_from_here">Read from here</string>

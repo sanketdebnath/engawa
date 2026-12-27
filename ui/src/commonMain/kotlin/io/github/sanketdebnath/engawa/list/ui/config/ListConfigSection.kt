@@ -1,24 +1,19 @@
 package io.github.sanketdebnath.engawa.list.ui.config
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
+import java.io.Serializable
 
-sealed interface ListConfigSection : Parcelable {
+/** Can be stored, because Android hands it to a sheet that may have to be built again. */
+sealed interface ListConfigSection : Serializable {
 
-	@Parcelize
 	data object History : ListConfigSection
 
-	@Parcelize
 	data object General : ListConfigSection
 
-	@Parcelize
 	data class Favorites(
 		val categoryId: Long,
 	) : ListConfigSection
 
-	@Parcelize
 	data object Suggestions : ListConfigSection
 
-	@Parcelize
 	data object Updated : ListConfigSection
 }

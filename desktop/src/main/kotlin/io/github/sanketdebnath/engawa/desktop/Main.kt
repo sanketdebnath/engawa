@@ -51,7 +51,7 @@ fun main(arguments: Array<String>) {
 	val settings = openSettings(folder)
 	try {
 		val sources = WebSources(folder, settings)
-		showWindow(Library(database, settings, sources, folder), sources)
+		showWindow(Library(database, settings, sources, folder), sources, settings)
 	} finally {
 		database.close()
 	}
@@ -66,13 +66,17 @@ internal fun openLibrary(folder: File): MangaDatabase {
 
 internal fun openSettings(folder: File) = AppSettings(FileStore(File(folder, "settings.json")))
 
-private fun showWindow(library: Library, sources: WebSources) = application(exitProcessOnExit = false) {
+private fun showWindow(
+	library: Library,
+	sources: WebSources,
+	settings: AppSettings,
+) = application(exitProcessOnExit = false) {
 	val screen = remember { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }
 	val frame = rememberWindowState(
 		position = WindowPosition(Alignment.Center),
 		size = DpSize(minOf(1440, screen.width).dp, minOf(900, screen.height).dp),
 	)
-	val state = remember { WindowState() }
+	val state = remember { WindowState(settings) }
 	fun toggle(placement: WindowPlacement) {
 		frame.placement = if (frame.placement == placement) WindowPlacement.Floating else placement
 	}

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.lifecycle.ViewModelStore
+import io.github.sanketdebnath.engawa.core.prefs.ListMode
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.SourceList
 import io.github.sanketdebnath.engawa.desktop.WindowState
@@ -70,6 +71,7 @@ import io.github.sanketdebnath.engawa.desktop.resources.search_source
 import io.github.sanketdebnath.engawa.desktop.resources.source_failed
 import io.github.sanketdebnath.engawa.desktop.resources.source_needs_browser
 import io.github.sanketdebnath.engawa.desktop.resources.try_again
+import io.github.sanketdebnath.engawa.list.ui.config.ListConfigSection
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -95,7 +97,10 @@ fun SourceScreen(list: SourceList, library: Library, models: ViewModelStore, sta
 		list.show(state.query)
 	}
 	val items = list.items.orEmpty()
-	val shown by produceState(emptyList<MangaListModel>(), items) { value = library.listModels(items) }
+	val options = models.viewModel("source options") { library.listConfigViewModel(ListConfigSection.General) }
+	val optionState by options.state.collectAsState()
+	val mode = optionState.look.mode ?: ListMode.GRID
+	val shown by produceState(emptyList<MangaListModel>(), items, mode) { value = library.listModels(items, mode) }
 	DeckScreen(
 		items = if (items.isEmpty()) emptyList() else shown,
 		chosen = list.chosen,
@@ -104,6 +109,7 @@ fun SourceScreen(list: SourceList, library: Library, models: ViewModelStore, sta
 		state = state,
 		onChoose = { list.chosen = it.id },
 		onNearEnd = { scope.launch { list.loadMore() } },
+		options = options,
 		emptyContent = {
 			val known by remember(library) { library.mangaBySource }.collectAsState(initial = emptyMap())
 			SourceNotice(list, known[list.source.name].orEmpty(), state.query.trim()) { attempt++ }

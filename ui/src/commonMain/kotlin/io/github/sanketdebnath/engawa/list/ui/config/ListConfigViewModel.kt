@@ -1,9 +1,6 @@
 package io.github.sanketdebnath.engawa.list.ui.config
 
-import androidx.annotation.StringRes
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,21 +9,22 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.ListMode
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
-import io.github.sanketdebnath.engawa.core.util.ext.require
-import io.github.sanketdebnath.engawa.core.util.ext.sortedByOrdinal
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.favourites.ui.list.NO_ID
 import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
+import io.github.sanketdebnath.engawa.ui.resources.browse_look_deck
+import io.github.sanketdebnath.engawa.ui.resources.browse_look_list
+import io.github.sanketdebnath.engawa.ui.resources.details
+import io.github.sanketdebnath.engawa.ui.resources.grid
+import org.jetbrains.compose.resources.StringResource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
-import javax.inject.Inject
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 /** How a list shows its manga. The Deck is shared by all lists, the other looks are kept for each section. */
-enum class ListLook(@StringRes val title: Int, val mode: ListMode?) {
+enum class ListLook(val title: StringResource, val mode: ListMode?) {
 
 	DECK(R.string.browse_look_deck, null),
 	GRID(R.string.grid, ListMode.GRID),
@@ -48,14 +46,12 @@ data class ListConfigState(
 	val isQuickFilter: Boolean?,
 )
 
-@HiltViewModel
-class ListConfigViewModel @Inject constructor(
-	savedStateHandle: SavedStateHandle,
+open class ListConfigViewModel(
+	private val section: ListConfigSection,
 	private val settings: AppSettings,
 	private val favouritesRepository: FavouritesRepository,
 ) : BaseViewModel() {
 
-	private val section = savedStateHandle.require<ListConfigSection>(AppRouter.KEY_LIST_SECTION)
 	private val categoryOrder = MutableStateFlow<ListSortOrder?>(null)
 
 	/** Empty when there is nothing to choose. */
@@ -66,7 +62,7 @@ class ListConfigViewModel @Inject constructor(
 		ListConfigSection.Suggestions,
 		ListConfigSection.General,
 		ListConfigSection.Updated -> emptySet()
-	}.sortedByOrdinal()
+	}.sortedBy { it.ordinal }
 
 	val state: StateFlow<ListConfigState> = combine(
 		settings.observeChanges().onStart { emit(null) },

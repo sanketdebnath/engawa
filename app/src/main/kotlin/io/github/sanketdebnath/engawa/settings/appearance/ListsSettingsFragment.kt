@@ -27,6 +27,7 @@ import io.github.sanketdebnath.engawa.settings.compose.SettingsPageFragment
 import io.github.sanketdebnath.engawa.settings.compose.SliderSettingRow
 import io.github.sanketdebnath.engawa.settings.compose.setting
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource as sharedString
 
 private const val GRID_SIZE_MIN = 50f
 private const val GRID_SIZE_MAX = 150f
@@ -115,7 +116,7 @@ class ListsSettingsFragment : SettingsPageFragment(R.string.settings_lists) {
 			SegmentedRow(
 				items = ListLook.entries,
 				isSelected = { it == look },
-				nameOf = { stringResource(it.title) },
+				nameOf = { sharedString(it.title) },
 				onClick = {
 					// The deck keeps the list mode, for the lists that have no deck
 					settings.isLibraryGrid = it != ListLook.DECK

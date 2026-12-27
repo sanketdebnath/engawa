@@ -19,8 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -31,17 +33,24 @@ import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.ReaderState
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
+import io.github.sanketdebnath.engawa.desktop.resources.categories
+import io.github.sanketdebnath.engawa.desktop.resources.continue_reading
+import io.github.sanketdebnath.engawa.desktop.resources.key_enter
+import io.github.sanketdebnath.engawa.desktop.resources.key_space
 import io.github.sanketdebnath.engawa.desktop.resources.show_deck
 import io.github.sanketdebnath.engawa.desktop.resources.show_details
 import io.github.sanketdebnath.engawa.desktop.resources.show_grid
 import io.github.sanketdebnath.engawa.library.ui.ChipRow
 import io.github.sanketdebnath.engawa.library.ui.DeckBack
 import io.github.sanketdebnath.engawa.library.ui.DeckCardViewModel
+import io.github.sanketdebnath.engawa.list.ui.config.ListConfigViewModel
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.ui.resources.deck_select
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.MangaChapter
+import io.github.sanketdebnath.engawa.ui.resources.Res as SharedRes
 
 val PaneWidth = 480.dp
 val PaneMargin = 16.dp
@@ -61,6 +70,8 @@ private const val WHEEL_LINE = 64f
  * @param rows [items] and the headers between them, which only the grid shows
  * @param onNearEnd called when only a few manga are left to look at
  * @param caption see [Deck]
+ * @param actions what the menu and the selection offer besides reading
+ * @param options null where the list cannot look any different
  * @param emptyContent stands in for the Deck while there are no manga
  * @param body takes the place of the Deck and the grid, except while something is searched
  * @param header gets the buttons that belong to its right end
@@ -78,6 +89,8 @@ fun DeckScreen(
 	filters: List<ChipsView.ChipModel> = emptyList(),
 	onFilter: (ChipsView.ChipModel) -> Unit = {},
 	caption: @Composable (MangaListModel) -> String? = { null },
+	actions: MangaActions = MangaActions(),
+	options: ListConfigViewModel? = null,
 	emptyContent: @Composable () -> Unit,
 	body: (@Composable (current: MangaListModel) -> Unit)? = null,
 	header: @Composable (tools: @Composable () -> Unit) -> Unit,
@@ -93,6 +106,28 @@ fun DeckScreen(
 			state.read(readerOf(back, chapter))
 		}
 	}
+	// A manga that was not chosen before has to load its chapters first
+	var awaited by remember { mutableStateOf<Long?>(null) }
+	LaunchedEffect(awaited, back) {
+		if (awaited == current?.id && back is DeckBack.Ready) {
+			awaited = null
+			read(null)
+		}
+	}
+	val choose = { item: MangaListModel ->
+		awaited = null
+		onChoose(item)
+	}
+	val chooseAndRead = { item: MangaListModel ->
+		onChoose(item)
+		awaited = item.id
+	}
+	val hasGrid = body == null && state.isGrid || state.query.isNotBlank()
+	val entriesOf: @Composable (MangaListModel) -> List<MenuEntry> = { item ->
+		menuEntries(item, actions, state, hasGrid) { chooseAndRead(item) }
+	}
+	val selected = items.filter { it.id in state.selectedIds }
+	val gridScale = options?.state?.collectAsState()?.value?.gridSize?.div(100f) ?: 1f
 	BoxWithConstraints(Modifier.fillMaxSize()) {
 		val hasPane = maxWidth >= RoomForPane
 		val paneRoom = if (hasPane) PaneWidth + PaneMargin else 0.dp
@@ -107,8 +142,18 @@ fun DeckScreen(
 			when {
 				current == null -> emptyContent()
 				body != null && state.query.isBlank() -> body(current)
-				state.isGrid || state.query.isNotBlank() -> CoverGrid(rows, current, filterRoom, cards, onNearEnd) {
-					onChoose(it)
+				hasGrid -> CoverGrid(
+					rows = rows,
+					current = current,
+					topRoom = filterRoom,
+					scale = gridScale,
+					cards = cards,
+					state = state,
+					entriesOf = entriesOf,
+					onNearEnd = onNearEnd,
+					onRead = chooseAndRead,
+				) {
+					choose(it)
 					state.isPaneOpen = true
 				}
 
@@ -117,11 +162,12 @@ fun DeckScreen(
 						items = items,
 						current = current,
 						caption = caption(current),
+						entriesOf = entriesOf,
 						progress = progress?.takeIf { it.mangaId == current.id },
 						back = back,
 						steps = state.steps,
 						isCompact = !hasPane,
-						onChoose = onChoose,
+						onChoose = choose,
 						onShowDetails = { state.isPaneOpen = true },
 						onNearEnd = onNearEnd,
 						onRead = { read(null) },
@@ -132,16 +178,31 @@ fun DeckScreen(
 		}
 		// Keeps its width without a pane, or the search box would jump while someone types
 		Column(Modifier.padding(start = RailWidth, end = paneRoom), Arrangement.spacedBy(16.dp)) {
-			header {
-				DeckTools(
-					state,
-					hasLayoutButton = body == null,
-					hasDetailsButton = !hasPane && current != null && !state.isPaneOpen,
-				)
+			if (selected.isEmpty()) {
+				header {
+					options?.let { ListOptionsButton(it, state) }
+					DeckTools(
+						state,
+						hasLayoutButton = body == null,
+						hasDetailsButton = !hasPane && current != null && !state.isPaneOpen,
+					)
+				}
+			} else {
+				SelectionBar(selected.size, items, state, hasPane)
 			}
 			if (filters.isNotEmpty()) Filters(filters, onFilter)
 		}
-		if (current != null && (hasPane || state.isPaneOpen)) {
+		val paneModifier = Modifier
+			.align(Alignment.TopEnd)
+			.padding(top = TitleBarHeight + 8.dp, end = PaneMargin, bottom = PaneMargin)
+			.width(PaneWidth)
+			.fillMaxHeight()
+		if (!hasPane && !state.isPaneOpen) {
+			return@BoxWithConstraints
+		}
+		if (selected.isNotEmpty()) {
+			SelectionPane(selected, actions, state, { state.isPaneOpen = false }.takeUnless { hasPane }, paneModifier)
+		} else if (current != null) {
 			val isFavourite by remember(library, current.id) { library.observeFavourite(current.id) }.collectAsState(false)
 			DetailsPane(
 				item = current,
@@ -154,15 +215,39 @@ fun DeckScreen(
 					scope.launch { library.setFavourite(manga, isFavourite) }
 				},
 				onClose = { state.isPaneOpen = false }.takeUnless { hasPane },
-				modifier = Modifier
-					.align(Alignment.TopEnd)
-					.padding(top = TitleBarHeight + 8.dp, end = PaneMargin, bottom = PaneMargin)
-					.width(PaneWidth)
-					.fillMaxHeight(),
+				modifier = paneModifier,
 			)
 		}
 	}
 }
+
+/** @param hasGrid whether covers can be selected */
+@Composable
+private fun menuEntries(
+	item: MangaListModel,
+	actions: MangaActions,
+	state: WindowState,
+	hasGrid: Boolean,
+	onRead: () -> Unit,
+): List<MenuEntry> = listOfNotNull(
+	MenuEntry(
+		stringResource(Res.string.continue_reading),
+		Icons.Play,
+		stringResource(Res.string.key_enter).takeIf { hasGrid },
+		onRead,
+	),
+	MenuEntry(stringResource(Res.string.categories), Icons.Categories) { state.keeping = listOf(item.manga) },
+	if (hasGrid) {
+		MenuEntry(stringResource(SharedRes.string.deck_select), Icons.Select, stringResource(Res.string.key_space)) {
+			state.toggleSelected(item.id)
+		}
+	} else {
+		null
+	},
+	actions.removal?.let { removal ->
+		MenuEntry(stringResource(removal.shortTitle), Icons.Delete) { removal.remove(setOf(item.id)) }
+	},
+)
 
 /** @param chapter the one to open, or null to go on where the reader stopped */
 internal fun readerOf(card: DeckBack.Ready, chapter: MangaChapter?): ReaderState {

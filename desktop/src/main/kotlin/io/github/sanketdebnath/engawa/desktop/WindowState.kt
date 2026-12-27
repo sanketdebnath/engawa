@@ -5,9 +5,11 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.favourites.ui.list.NO_ID
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import org.koitharu.kotatsu.parsers.model.Manga
 
 /**
  * The sections that work so far. The others join when they are built.
@@ -18,12 +20,36 @@ enum class Section(val parent: Section? = null) {
 	HISTORY, FAVOURITES, EXPLORE, FEED, UPDATED(FEED), SUGGESTIONS(EXPLORE), BOOKMARKS(EXPLORE)
 }
 
-/** Where the reader is in the window, and what the keys do there. */
-class WindowState {
+/**
+ * Where the reader is in the window, and what the keys do there.
+ *
+ * @param settings keeps the layout for the next start
+ */
+class WindowState(private val settings: AppSettings? = null) {
+
+	private var layout by mutableStateOf(settings?.isLibraryGrid == true)
 
 	var section by mutableStateOf(Section.HISTORY)
 		private set
-	var isGrid by mutableStateOf(false)
+	var isGrid: Boolean
+		get() = layout
+		set(value) {
+			if (value == layout) return
+			layout = value
+			settings?.isLibraryGrid = value
+			stopSelecting()
+		}
+
+	/** The covers selected in the grid of the open screen. */
+	var selectedIds by mutableStateOf(emptySet<Long>())
+		private set
+
+	/** The manga whose categories are being chosen. */
+	var keeping by mutableStateOf(emptyList<Manga>())
+
+	/** Closes the menus and dialogs that are open, the newest last. */
+	val overlays = mutableListOf<() -> Unit>()
+
 	var isPaneOpen by mutableStateOf(false)
 	var query by mutableStateOf("")
 	var isSearchFocused by mutableStateOf(false)
@@ -69,6 +95,19 @@ class WindowState {
 	fun showCategory(id: Long) {
 		category = id
 		chosen.remove(Section.FAVOURITES)
+		stopSelecting()
+	}
+
+	fun select(mangaId: Long) {
+		selectedIds += mangaId
+	}
+
+	fun toggleSelected(mangaId: Long) {
+		selectedIds = if (mangaId in selectedIds) selectedIds - mangaId else selectedIds + mangaId
+	}
+
+	fun stopSelecting() {
+		selectedIds = emptySet()
 	}
 
 	/** Lies over the open section, which is still there on the way back. */
@@ -103,13 +142,14 @@ class WindowState {
 		if (isOther) isSearchFocused = false
 		query = ""
 		isPaneOpen = false
+		stopSelecting()
 	}
 
 	/** @return whether the key did something, so that nothing else should act on it */
 	fun onKey(key: Key, isCtrlPressed: Boolean): Boolean = when {
 		key == Key.Escape -> goBack()
 		reader != null -> reader?.onKey(key, isCtrlPressed) == true
-		isStatisticsOpen -> false
+		isStatisticsOpen || overlays.isNotEmpty() -> false
 		key == Key.F && isCtrlPressed -> searchRequests.tryEmit(Unit)
 		// The other keys belong to the text
 		isSearchFocused || isCtrlPressed || isAddingSources -> false
@@ -125,6 +165,11 @@ class WindowState {
 	}
 
 	fun goBack(): Boolean = when {
+		overlays.isNotEmpty() -> {
+			overlays.last()()
+			true
+		}
+
 		reader != null -> {
 			if (reader?.isChapterListOpen == true) reader?.isChapterListOpen = false else reader = null
 			true
@@ -132,6 +177,11 @@ class WindowState {
 
 		isStatisticsOpen -> {
 			isStatisticsOpen = false
+			true
+		}
+
+		selectedIds.isNotEmpty() -> {
+			stopSelecting()
 			true
 		}
 

@@ -2,7 +2,9 @@ package io.github.sanketdebnath.engawa.desktop.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -23,10 +26,14 @@ import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
 import io.github.sanketdebnath.engawa.desktop.resources.back
 import io.github.sanketdebnath.engawa.desktop.resources.change_category
+import io.github.sanketdebnath.engawa.desktop.resources.files_stay
 import io.github.sanketdebnath.engawa.desktop.resources.nothing_found
+import io.github.sanketdebnath.engawa.desktop.resources.remove_favourite
 import io.github.sanketdebnath.engawa.desktop.resources.search_manga
 import io.github.sanketdebnath.engawa.desktop.resources.turn_on_suggestions
+import io.github.sanketdebnath.engawa.favourites.ui.list.FavouritesListViewModel
 import io.github.sanketdebnath.engawa.favourites.ui.list.NO_ID
+import io.github.sanketdebnath.engawa.history.ui.HistoryListViewModel
 import io.github.sanketdebnath.engawa.library.ui.LibraryContent
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
@@ -34,14 +41,18 @@ import io.github.sanketdebnath.engawa.library.ui.toLibraryState
 import io.github.sanketdebnath.engawa.list.domain.ListFilterOption
 import io.github.sanketdebnath.engawa.list.domain.QuickFilterListener
 import io.github.sanketdebnath.engawa.list.ui.MangaListViewModel
+import io.github.sanketdebnath.engawa.list.ui.config.ListConfigSection
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.suggestions.ui.SuggestionsViewModel
 import io.github.sanketdebnath.engawa.tracker.ui.updates.UpdatesViewModel
 import io.github.sanketdebnath.engawa.ui.resources.all_favourites
 import io.github.sanketdebnath.engawa.ui.resources.deck_load_failed
+import io.github.sanketdebnath.engawa.ui.resources.details_forget
 import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_turn_on
 import io.github.sanketdebnath.engawa.ui.resources.ic_refresh
+import io.github.sanketdebnath.engawa.ui.resources.remove
+import io.github.sanketdebnath.engawa.ui.resources.remove_from_history
 import io.github.sanketdebnath.engawa.ui.resources.suggestion_reason_one
 import io.github.sanketdebnath.engawa.ui.resources.suggestion_reason_two
 import io.github.sanketdebnath.engawa.ui.resources.suggestions_updating
@@ -67,10 +78,15 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 	val loaded = remember(content) { content.toLibraryState() }
 	val covers = loaded.content as? LibraryContent.Covers
 	val query = state.query.trim()
-	val found by produceState<List<MangaListModel>?>(null, section, query) {
+	val options = models.viewModel("options $section ${state.category}") {
+		library.listConfigViewModel(section.configSection(state.category))
+	}
+	val mode by list.listMode.collectAsState()
+	// The list changes when one of its manga does, which the search may have found as well
+	val found by produceState<List<MangaListModel>?>(null, section, query, mode, content) {
 		value = when {
 			query.isEmpty() -> null
-			section.parent == null -> library.search(section, query)
+			section.parent == null -> library.search(section, query, mode)
 			// These lists are loaded as a whole
 			else -> covers?.manga.orEmpty().filter { it.title.contains(query, ignoreCase = true) }
 		}
@@ -91,6 +107,8 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 		filters = filters,
 		onFilter = { chip -> (chip.data as? ListFilterOption)?.let { filter?.toggleFilterOption(it) } },
 		caption = { item -> (list as? SuggestionsViewModel)?.let { reasonFor(item.id, it) } },
+		actions = remember(list) { list.actions() },
+		options = options,
 		emptyContent = {
 			val shown = loaded.content
 			val isFinding by library.isFindingSuggestions.collectAsState()
@@ -128,6 +146,35 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 			if (section == Section.FAVOURITES) FavouritesTitle(library, state) else ScreenTitle(stringResource(section.title))
 		}
 	}
+	Box(Modifier.fillMaxSize().padding(bottom = 24.dp), Alignment.BottomCenter) { Messages(list.onActionDone, list.onError) }
+}
+
+private fun Section.configSection(category: Long): ListConfigSection = when (this) {
+	Section.HISTORY -> ListConfigSection.History
+	Section.FAVOURITES -> ListConfigSection.Favorites(category)
+	Section.UPDATED -> ListConfigSection.Updated
+	Section.SUGGESTIONS -> ListConfigSection.Suggestions
+	Section.EXPLORE, Section.FEED, Section.BOOKMARKS -> ListConfigSection.General
+}
+
+private fun MangaListViewModel.actions(): MangaActions = when (this) {
+	is HistoryListViewModel -> MangaActions(
+		markAsRead = ::markAsRead,
+		removal = Removal(
+			title = SharedRes.string.remove_from_history,
+			shortTitle = SharedRes.string.details_forget,
+			support = Res.string.files_stay,
+			remove = ::removeFromHistory,
+		),
+	)
+
+	is FavouritesListViewModel -> MangaActions(
+		markAsRead = ::markAsRead,
+		removal = Removal(Res.string.remove_favourite, support = Res.string.files_stay, remove = ::removeFromFavourites),
+	)
+
+	is UpdatesViewModel -> MangaActions(removal = Removal(SharedRes.string.remove, remove = ::remove))
+	else -> MangaActions()
 }
 
 private fun ViewModelStore.listOf(section: Section, library: Library, category: Long): MangaListViewModel =

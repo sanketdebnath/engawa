@@ -15,19 +15,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.core.model.parcelable.ParcelableManga
+import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.nav.router
+import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.ui.compose.ComposeBinding
 import io.github.sanketdebnath.engawa.core.ui.compose.ComposeSheet
 import io.github.sanketdebnath.engawa.core.ui.compose.PrimaryButton
 import io.github.sanketdebnath.engawa.core.ui.compose.SheetScaffold
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
+import io.github.sanketdebnath.engawa.core.ui.compose.sheetScroll
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
 import io.github.sanketdebnath.engawa.core.util.ext.joinToStringWithLimit
 import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
+import io.github.sanketdebnath.engawa.core.util.ext.require
+import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import javax.inject.Inject
 
 private const val TITLES_LIMIT = 92
 
@@ -35,7 +44,7 @@ private const val TITLES_LIMIT = 92
 @AndroidEntryPoint
 class FavoriteDialog : ComposeSheet() {
 
-	private val viewModel by viewModels<FavoriteDialogViewModel>()
+	private val viewModel by viewModels<FavoriteDialogHiltViewModel>()
 
 	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
@@ -77,6 +86,7 @@ class FavoriteDialog : ComposeSheet() {
 						viewModel.setChecked(item.category.id, item.state != ToggleableState.On)
 					},
 					onCreateClick = router::openFavoriteCategoryCreate,
+					modifier = Modifier.sheetScroll(),
 				)
 			}
 		}
@@ -86,3 +96,14 @@ class FavoriteDialog : ComposeSheet() {
 		Toast.makeText(context ?: return, e.getDisplayMessage(resources), Toast.LENGTH_SHORT).show()
 	}
 }
+
+@HiltViewModel
+class FavoriteDialogHiltViewModel @Inject constructor(
+	savedStateHandle: SavedStateHandle,
+	favouritesRepository: FavouritesRepository,
+	settings: AppSettings,
+) : FavoriteDialogViewModel(
+	manga = savedStateHandle.require<List<ParcelableManga>>(AppRouter.KEY_MANGA_LIST).map { it.manga },
+	favouritesRepository = favouritesRepository,
+	settings = settings,
+)
