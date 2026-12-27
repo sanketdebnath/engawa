@@ -10,6 +10,7 @@ import io.github.sanketdebnath.engawa.core.model.isLocal
 import io.github.sanketdebnath.engawa.core.model.parcelable.ParcelableChapter
 import io.github.sanketdebnath.engawa.core.model.parcelable.ParcelableManga
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
+import io.github.sanketdebnath.engawa.core.prefs.isAllowedInBackground
 import io.github.sanketdebnath.engawa.core.ui.CoroutineIntentService
 import io.github.sanketdebnath.engawa.core.util.ext.getParcelableExtraCompat
 import io.github.sanketdebnath.engawa.core.util.ext.isPowerSaveMode
@@ -119,7 +120,7 @@ class MangaPrefetchService : CoroutineIntentService() {
 				context,
 				PrefetchCompanionEntryPoint::class.java,
 			)
-			return entryPoint.settings.isContentPrefetchEnabled
+			return entryPoint.settings.contentPrefetchPolicy.isAllowedInBackground(context)
 		}
 
 		private fun tryStart(context: Context, intent: Intent) {

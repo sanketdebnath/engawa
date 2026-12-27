@@ -74,7 +74,8 @@ fun ReaderInfoBar(viewModel: ReaderViewModel, controller: ReaderOverlayControlle
 	val settings by viewModel.readerSettingsProducer.collectAsStateWithLifecycle()
 	val isTransparent by viewModel.isInfoBarTransparent.collectAsStateWithLifecycle()
 	// The bar is read against the page, which does not have to match the theme
-	val isInverted = settings.background.isLight(context) == context.resources.isNightMode
+	val isNight = context.resources.isNightMode
+	val isInverted = settings.background.isLight(isNight) == isNight
 	val textColor = if (isInverted) colors.inverseOnSurface else colors.onSurface
 	val background = if (isInverted) colors.inverseSurface else colors.surface
 	val outline = if (isTransparent) background else null

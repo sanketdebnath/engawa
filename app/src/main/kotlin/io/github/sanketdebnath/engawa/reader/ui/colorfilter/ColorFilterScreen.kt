@@ -57,6 +57,7 @@ import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import org.koitharu.kotatsu.parsers.model.MangaPage
 import io.github.sanketdebnath.engawa.reader.domain.ReaderColorFilter
+import io.github.sanketdebnath.engawa.reader.domain.toColorFilter
 import io.github.sanketdebnath.engawa.reader.ui.SliderRow
 import kotlin.math.roundToInt
 

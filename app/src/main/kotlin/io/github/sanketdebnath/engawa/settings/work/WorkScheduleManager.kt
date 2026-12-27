@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.settings.work
 
-import android.content.SharedPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
@@ -15,9 +14,9 @@ class WorkScheduleManager @Inject constructor(
 	private val settings: AppSettings,
 	private val suggestionScheduler: SuggestionsWorker.Scheduler,
 	private val trackerScheduler: TrackWorker.Scheduler,
-) : SharedPreferences.OnSharedPreferenceChangeListener {
+) {
 
-	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+	private fun onSettingChanged(key: String?) {
 		when (key) {
 			AppSettings.KEY_TRACKER_ENABLED,
 			AppSettings.KEY_TRACKER_FREQUENCY,
@@ -37,7 +36,9 @@ class WorkScheduleManager @Inject constructor(
 	}
 
 	fun init() {
-		settings.subscribe(this)
+		processLifecycleScope.launch {
+			settings.observeChanges().collect(::onSettingChanged)
+		}
 		processLifecycleScope.launch(Dispatchers.Default) {
 			updateWorkerImpl(trackerScheduler, settings.isTrackerEnabled, true) // always force due to adaptive interval
 			updateWorkerImpl(suggestionScheduler, settings.isSuggestionsEnabled, false)

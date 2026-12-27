@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.prefs.NavItem
+import io.github.sanketdebnath.engawa.core.prefs.title
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.GlassSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
@@ -149,7 +150,6 @@ fun CountBadge(count: Int, icon: @Composable () -> Unit) = BadgedBox(
 	icon()
 }
 
-/** Compose cannot load the animated selectors that [NavItem.icon] points to. */
 @DrawableRes
 fun NavItem.barIcon(isSelected: Boolean): Int = when (this) {
 	NavItem.HISTORY -> R.drawable.ic_history

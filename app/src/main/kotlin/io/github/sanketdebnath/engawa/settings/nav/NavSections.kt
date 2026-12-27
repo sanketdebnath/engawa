@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.prefs.NavItem
+import io.github.sanketdebnath.engawa.core.prefs.title
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.RowTitleStyle
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle

@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.settings.sources
 
-import android.content.SharedPreferences
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +29,7 @@ class SourceSettingsViewModel @Inject constructor(
 	mangaRepositoryFactory: MangaRepository.Factory,
 	private val cookieJar: MutableCookieJar,
 	private val mangaSourcesRepository: MangaSourcesRepository,
-) : BaseViewModel(), SharedPreferences.OnSharedPreferenceChangeListener {
+) : BaseViewModel() {
 
 	val source = MangaSource(savedStateHandle.get<String>(AppRouter.KEY_SOURCE))
 	val repository = mangaRepositoryFactory.create(source)
@@ -46,31 +45,20 @@ class SourceSettingsViewModel @Inject constructor(
 		when (repository) {
 			is ParserMangaRepository -> {
 				browserUrl.value = "https://${repository.domain}"
-				repository.getConfig().subscribe(this)
+				launchJob {
+					repository.getConfig().changes.collect { onSettingChanged(repository, it) }
+				}
 				loadUsername(repository.getAuthProvider())
 			}
 		}
 	}
 
-	override fun onCleared() {
-		when (repository) {
-			is ParserMangaRepository -> {
-				repository.getConfig().unsubscribe(this)
-			}
+	private fun onSettingChanged(repository: ParserMangaRepository, key: String?) {
+		if (key != SourceSettings.KEY_SLOWDOWN && key != SourceSettings.KEY_SORT_ORDER) {
+			repository.invalidateCache()
 		}
-		super.onCleared()
-	}
-
-	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-		if (repository is CachingMangaRepository) {
-			if (key != SourceSettings.KEY_SLOWDOWN && key != SourceSettings.KEY_SORT_ORDER) {
-				repository.invalidateCache()
-			}
-		}
-		if (repository is ParserMangaRepository) {
-			if (key == SourceSettings.KEY_DOMAIN) {
-				browserUrl.value = "https://${repository.domain}"
-			}
+		if (key == SourceSettings.KEY_DOMAIN) {
+			browserUrl.value = "https://${repository.domain}"
 		}
 	}
 

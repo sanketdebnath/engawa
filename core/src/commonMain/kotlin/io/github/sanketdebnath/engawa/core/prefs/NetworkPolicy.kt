@@ -1,9 +1,5 @@
 package io.github.sanketdebnath.engawa.core.prefs
 
-import android.net.ConnectivityManager
-import androidx.annotation.Keep
-
-@Keep
 enum class NetworkPolicy(
 	private val key: Int,
 ) {
@@ -11,12 +7,6 @@ enum class NetworkPolicy(
 	NEVER(0),
 	ALWAYS(1),
 	NON_METERED(2);
-
-	fun isNetworkAllowed(cm: ConnectivityManager) = when (this) {
-		NEVER -> false
-		ALWAYS -> true
-		NON_METERED -> !cm.isActiveNetworkMetered
-	}
 
 	companion object {
 

@@ -6,6 +6,7 @@ import io.github.sanketdebnath.engawa.core.exceptions.resolve.ExceptionResolver
 import io.github.sanketdebnath.engawa.core.os.NetworkState
 import io.github.sanketdebnath.engawa.databinding.ItemPageWebtoonBinding
 import io.github.sanketdebnath.engawa.reader.domain.PageLoader
+import io.github.sanketdebnath.engawa.reader.domain.toColorFilter
 import io.github.sanketdebnath.engawa.reader.ui.config.ReaderSettings
 import io.github.sanketdebnath.engawa.reader.ui.pager.BasePageHolder
 

@@ -43,6 +43,7 @@ import io.github.sanketdebnath.engawa.core.network.imageproxy.ImageProxyIntercep
 import io.github.sanketdebnath.engawa.core.parser.CachingMangaRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.isAllowedInBackground
 import io.github.sanketdebnath.engawa.core.ui.image.TrimTransformation
 import io.github.sanketdebnath.engawa.core.util.FileSize
 import io.github.sanketdebnath.engawa.core.util.MimeTypes
@@ -109,7 +110,7 @@ class PageLoader @Inject constructor(
 
 	fun isPrefetchApplicable(): Boolean {
 		return repository is CachingMangaRepository
-			&& settings.isPagesPreloadEnabled
+			&& settings.pagesPreloadPolicy.isAllowedInBackground(context)
 			&& !context.isPowerSaveMode()
 			&& !isLowRam()
 	}

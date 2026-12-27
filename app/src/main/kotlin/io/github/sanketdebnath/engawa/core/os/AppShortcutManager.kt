@@ -1,7 +1,6 @@
 package io.github.sanketdebnath.engawa.core.os
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.content.pm.ShortcutManager
 import android.os.Build
 import androidx.annotation.VisibleForTesting
@@ -49,7 +48,7 @@ class AppShortcutManager @Inject constructor(
 	private val historyRepository: HistoryRepository,
 	private val mangaRepository: MangaDataRepository,
 	private val settings: AppSettings,
-) : InvalidationTracker.Observer(TABLE_HISTORY), SharedPreferences.OnSharedPreferenceChangeListener {
+) : InvalidationTracker.Observer(TABLE_HISTORY) {
 
 	private val iconSize by lazy {
 		Size(ShortcutManagerCompat.getIconMaxWidth(context), ShortcutManagerCompat.getIconMaxHeight(context))
@@ -57,7 +56,9 @@ class AppShortcutManager @Inject constructor(
 	private var shortcutsUpdateJob: Job? = null
 
 	init {
-		settings.subscribe(this)
+		processLifecycleScope.launch {
+			settings.observeChanges().collect(::onSettingChanged)
+		}
 	}
 
 	override fun onInvalidated(tables: Set<String>) {
@@ -71,7 +72,7 @@ class AppShortcutManager @Inject constructor(
 		}
 	}
 
-	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+	private fun onSettingChanged(key: String?) {
 		if (key == AppSettings.KEY_SHORTCUTS) {
 			if (settings.isDynamicShortcutsEnabled) {
 				onInvalidated(emptySet())

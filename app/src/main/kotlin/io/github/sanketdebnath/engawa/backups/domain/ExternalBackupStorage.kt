@@ -12,6 +12,7 @@ import okio.sink
 import okio.source
 import org.jetbrains.annotations.Blocking
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.periodicalBackupDirectory
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.io.File

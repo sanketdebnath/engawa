@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.prefs.NavItem
+import io.github.sanketdebnath.engawa.core.prefs.title
 import io.github.sanketdebnath.engawa.core.ui.compose.keepWordsWhole
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 

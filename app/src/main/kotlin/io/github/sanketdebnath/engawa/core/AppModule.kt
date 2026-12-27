@@ -92,6 +92,10 @@ interface AppModule {
 
 		@Provides
 		@Singleton
+		fun provideAppSettings(@ApplicationContext context: Context): AppSettings = AppSettings(context)
+
+		@Provides
+		@Singleton
 		fun provideNetworkState(
 			@ApplicationContext context: Context,
 			settings: AppSettings,

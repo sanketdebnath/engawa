@@ -35,7 +35,7 @@ import org.koitharu.kotatsu.parsers.network.UserAgents
 import io.github.sanketdebnath.engawa.settings.compose.ChoiceRow
 import io.github.sanketdebnath.engawa.settings.compose.DialogTextField
 import io.github.sanketdebnath.engawa.settings.compose.setting
-import io.github.sanketdebnath.engawa.settings.utils.validation.DomainValidator
+import io.github.sanketdebnath.engawa.core.network.isValidDomain
 
 /** Whether Engawa acts on [key]. A switch for any other one would do nothing. */
 internal fun isShownConfigKey(key: ConfigKey<*>): Boolean = when (key) {
@@ -242,7 +242,7 @@ private fun TextConfigRow(
 
 /** Empty means the default of the source. */
 internal fun isValidSourceDomain(text: String): Boolean =
-	text.isBlank() || DomainValidator.isValidDomain(text.trim())
+	text.isBlank() || isValidDomain(text.trim())
 
 internal fun isValidUserAgent(text: String): Boolean =
 	text.isBlank() || runCatching { Headers.Builder()[CommonHeaders.USER_AGENT] = text.trim() }.isSuccess

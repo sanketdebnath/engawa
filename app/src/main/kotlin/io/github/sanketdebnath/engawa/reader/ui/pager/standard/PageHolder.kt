@@ -26,6 +26,7 @@ import io.github.sanketdebnath.engawa.databinding.ItemPageBinding
 import io.github.sanketdebnath.engawa.reader.domain.PageLoader
 import io.github.sanketdebnath.engawa.reader.ui.ZoomControlListener
 import io.github.sanketdebnath.engawa.reader.ui.config.ReaderSettings
+import io.github.sanketdebnath.engawa.reader.domain.toColorFilter
 import io.github.sanketdebnath.engawa.reader.ui.pager.BasePageHolder
 import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderPage
 

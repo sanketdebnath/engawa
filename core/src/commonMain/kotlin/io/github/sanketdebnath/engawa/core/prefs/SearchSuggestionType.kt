@@ -1,19 +1,12 @@
 package io.github.sanketdebnath.engawa.core.prefs
 
-import androidx.annotation.Keep
-import androidx.annotation.StringRes
-import io.github.sanketdebnath.engawa.R
+enum class SearchSuggestionType {
 
-@Keep
-enum class SearchSuggestionType(
-	@StringRes val titleResId: Int,
-) {
-
-	GENRES(R.string.genres),
-	QUERIES_RECENT(R.string.recent_queries),
-	QUERIES_SUGGEST(R.string.suggested_queries),
-	MANGA(R.string.content_type_manga),
-	SOURCES(R.string.remote_sources),
-	RECENT_SOURCES(R.string.recent_sources),
-	AUTHORS(R.string.authors),
+	GENRES,
+	QUERIES_RECENT,
+	QUERIES_SUGGEST,
+	MANGA,
+	SOURCES,
+	RECENT_SOURCES,
+	AUTHORS,
 }

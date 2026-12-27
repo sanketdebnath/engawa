@@ -45,7 +45,7 @@ import io.github.sanketdebnath.engawa.settings.compose.KeepTogether
 import io.github.sanketdebnath.engawa.settings.compose.SettingsPageFragment
 import io.github.sanketdebnath.engawa.settings.compose.setting
 import io.github.sanketdebnath.engawa.settings.protect.FormField
-import io.github.sanketdebnath.engawa.settings.utils.validation.DomainValidator
+import io.github.sanketdebnath.engawa.core.network.isValidDomain
 import java.net.Proxy
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -256,7 +256,7 @@ class ProxyForm : ViewModel() {
 
 /** Empty is allowed, the proxy is then reported as not configured. */
 internal fun isValidProxyAddress(text: String): Boolean =
-	text.isBlank() || DomainValidator.isValidDomain(text.trim())
+	text.isBlank() || isValidDomain(text.trim())
 
 internal fun isValidProxyPort(text: String): Boolean =
 	text.isBlank() || text.trim().toIntOrNull() in 1..65535

@@ -1,7 +1,6 @@
 package io.github.sanketdebnath.engawa.core.util.ext
 
 import android.content.SharedPreferences
-import androidx.collection.ArraySet
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
 import kotlinx.coroutines.channels.awaitClose
@@ -10,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
-import org.json.JSONArray
 
 fun ListPreference.setDefaultValueCompat(defaultValue: String) {
 	if (value == null) {
@@ -64,16 +62,6 @@ fun SharedPreferences.Editor.putAll(values: Map<String, *>) {
 			is Long -> putLong(e.key, v)
 			is Float -> putFloat(e.key, v)
 			is String -> putString(e.key, v)
-			is JSONArray -> putStringSet(e.key, v.toStringSet())
 		}
 	}
-}
-
-private fun JSONArray.toStringSet(): Set<String> {
-	val len = length()
-	val result = ArraySet<String>(len)
-	for (i in 0 until len) {
-		result.add(getString(i))
-	}
-	return result
 }

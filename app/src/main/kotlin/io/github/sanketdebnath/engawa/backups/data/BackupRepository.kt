@@ -251,7 +251,8 @@ class BackupRepository @Inject constructor(
         val keys = jo.keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            map[key] = jo.get(key)
+            val value = jo.get(key)
+            map[key] = if (value is JSONArray) List(value.length()) { value.getString(it) } else value
         }
         return map
     }

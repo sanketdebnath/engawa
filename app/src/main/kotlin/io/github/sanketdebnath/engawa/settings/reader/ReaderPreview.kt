@@ -45,6 +45,7 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.ZoomMode
 import io.github.sanketdebnath.engawa.core.prefs.ReaderBackground
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
+import io.github.sanketdebnath.engawa.core.prefs.resolve
 import io.github.sanketdebnath.engawa.core.ui.compose.LocalCoverLoader
 import io.github.sanketdebnath.engawa.core.util.ext.mangaExtra
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug

@@ -24,6 +24,7 @@ import io.github.sanketdebnath.engawa.BuildConfig
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.ExceptionResolver
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
+import io.github.sanketdebnath.engawa.core.prefs.appLocales
 import io.github.sanketdebnath.engawa.core.util.ext.isWebViewUnavailable
 import io.github.sanketdebnath.engawa.main.ui.protect.ScreenshotPolicyHelper
 import androidx.appcompat.R as appcompatR

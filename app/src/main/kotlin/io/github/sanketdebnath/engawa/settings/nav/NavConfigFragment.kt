@@ -31,6 +31,8 @@ import io.github.sanketdebnath.engawa.core.os.AppShortcutManager
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.NavItem
 import io.github.sanketdebnath.engawa.core.prefs.SearchSuggestionType
+import io.github.sanketdebnath.engawa.core.prefs.title
+import io.github.sanketdebnath.engawa.core.prefs.titleResId
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.main.ui.barIcon
 import io.github.sanketdebnath.engawa.settings.appearance.SettingSwitch

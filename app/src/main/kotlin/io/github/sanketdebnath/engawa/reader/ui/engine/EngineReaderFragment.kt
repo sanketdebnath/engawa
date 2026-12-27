@@ -39,7 +39,10 @@ import io.github.sanketdebnath.engawa.core.ui.compose.EngawaTheme
 import io.github.sanketdebnath.engawa.core.ui.compose.glassSource
 import io.github.sanketdebnath.engawa.core.util.ext.getSerializableCompat
 import io.github.sanketdebnath.engawa.core.util.ext.isAnimationsEnabled
+import io.github.sanketdebnath.engawa.core.prefs.resolve
+import io.github.sanketdebnath.engawa.core.util.ext.isNightMode
 import io.github.sanketdebnath.engawa.reader.domain.PageLoader
+import io.github.sanketdebnath.engawa.reader.domain.getBackgroundTint
 import io.github.sanketdebnath.engawa.reader.ui.FloatingBars
 import io.github.sanketdebnath.engawa.reader.ui.PageReader
 import io.github.sanketdebnath.engawa.reader.ui.ReaderActivity
@@ -314,6 +317,6 @@ private fun ReaderContent.startPosition(current: ReaderState?): Pair<Int, Int> {
 }
 
 private fun ReaderSettings.backgroundColor(context: Context): Color {
-	val tint = if (background.isLight(context)) colorFilter?.getBackgroundTint()?.defaultColor else null
+	val tint = if (background.isLight(context.resources.isNightMode)) colorFilter?.getBackgroundTint()?.defaultColor else null
 	return Color(tint ?: (background.resolve(context) as? ColorDrawable)?.color ?: android.graphics.Color.BLACK)
 }

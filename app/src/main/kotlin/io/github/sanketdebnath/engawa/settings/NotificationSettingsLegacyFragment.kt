@@ -40,6 +40,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.isNsfw
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.notificationSound
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.DISABLED_ALPHA
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle

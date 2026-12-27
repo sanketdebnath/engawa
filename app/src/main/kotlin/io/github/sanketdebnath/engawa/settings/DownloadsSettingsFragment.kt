@@ -35,6 +35,7 @@ import io.github.sanketdebnath.engawa.core.os.OpenDocumentTreeHelper
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.DownloadFormat
 import io.github.sanketdebnath.engawa.core.prefs.TriStateOption
+import io.github.sanketdebnath.engawa.core.prefs.getPagesSaveDir
 import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
 import io.github.sanketdebnath.engawa.core.ui.compose.DISABLED_ALPHA
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
@@ -239,7 +240,7 @@ class DownloadsSettingsFragment : SettingsPageFragment(R.string.downloads) {
 		val doc = DocumentFile.fromTreeUri(requireContext(), uri)?.takeIf {
 			it.canWrite()
 		}
-		settings.setPagesSaveDir(doc?.uri)
+		settings.pagesSaveLocation = doc?.uri?.toString()
 	}
 
 	private fun onMeteredNetworkChanged(option: TriStateOption) {

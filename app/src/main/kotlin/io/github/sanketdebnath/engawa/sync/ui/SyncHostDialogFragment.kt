@@ -33,7 +33,7 @@ import io.github.sanketdebnath.engawa.core.util.ext.isHttpUrl
 import io.github.sanketdebnath.engawa.core.util.ext.withArgs
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import io.github.sanketdebnath.engawa.settings.protect.FormField
-import io.github.sanketdebnath.engawa.settings.utils.validation.DomainValidator
+import io.github.sanketdebnath.engawa.core.network.isValidDomain
 import io.github.sanketdebnath.engawa.sync.data.SyncSettings
 import javax.inject.Inject
 
@@ -93,7 +93,7 @@ class SyncHostDialogFragment : ComposeSheet() {
 	/** An invalid address is only marked, not refused, because a local server can have any name. */
 	private fun isAcceptableAddress(address: String): Boolean {
 		val text = address.trim()
-		return text.isEmpty() || URLUtil.isValidUrl(text) || DomainValidator.isValidDomain(text)
+		return text.isEmpty() || URLUtil.isValidUrl(text) || isValidDomain(text)
 	}
 
 	// ponytail: one short account write on the main thread, move it if the sheet ever stutters

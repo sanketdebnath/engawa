@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.settings
 
-import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -57,8 +56,7 @@ import io.github.sanketdebnath.engawa.suggestions.ui.SuggestionsWorker
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class SuggestionsSettingsFragment : SettingsPageFragment(R.string.suggestions),
-	SharedPreferences.OnSharedPreferenceChangeListener {
+class SuggestionsSettingsFragment : SettingsPageFragment(R.string.suggestions) {
 
 	@Inject
 	lateinit var repository: SuggestionRepository
@@ -73,15 +71,12 @@ class SuggestionsSettingsFragment : SettingsPageFragment(R.string.suggestions),
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		settings.subscribe(this)
+		lifecycleScope.launch {
+			settings.observeChanges().collect(::onSettingChanged)
+		}
 	}
 
-	override fun onDestroy() {
-		super.onDestroy()
-		settings.unsubscribe(this)
-	}
-
-	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+	private fun onSettingChanged(key: String?) {
 		if (settings.isSuggestionsEnabled && (key == AppSettings.KEY_SUGGESTIONS
 				|| key == AppSettings.KEY_SUGGESTIONS_EXCLUDE_TAGS
 				|| key == AppSettings.KEY_SUGGESTIONS_EXCLUDE_NSFW)

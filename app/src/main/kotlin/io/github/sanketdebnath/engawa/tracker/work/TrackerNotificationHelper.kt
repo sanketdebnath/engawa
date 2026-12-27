@@ -22,6 +22,7 @@ import io.github.sanketdebnath.engawa.core.model.isNsfw
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.nav.ReaderIntent
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.notificationSound
 import io.github.sanketdebnath.engawa.core.util.ext.checkNotificationPermission
 import io.github.sanketdebnath.engawa.core.util.ext.getQuantityStringSafe
 import io.github.sanketdebnath.engawa.core.util.ext.mangaSourceExtra

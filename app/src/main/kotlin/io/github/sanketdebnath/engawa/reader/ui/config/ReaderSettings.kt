@@ -27,7 +27,10 @@ import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
 import io.github.sanketdebnath.engawa.core.util.MediatorStateFlow
 import io.github.sanketdebnath.engawa.core.util.ext.isLowRamDevice
 import io.github.sanketdebnath.engawa.core.util.ext.processLifecycleScope
+import io.github.sanketdebnath.engawa.core.prefs.resolve
+import io.github.sanketdebnath.engawa.core.util.ext.isNightMode
 import io.github.sanketdebnath.engawa.reader.domain.ReaderColorFilter
+import io.github.sanketdebnath.engawa.reader.domain.getBackgroundTint
 
 data class ReaderSettings(
 	val zoomMode: ZoomMode,
@@ -57,7 +60,7 @@ data class ReaderSettings(
 
 	fun applyBackground(view: View) {
 		view.background = background.resolve(view.context)
-		view.backgroundTintList = if (background.isLight(view.context)) {
+		view.backgroundTintList = if (background.isLight(view.resources.isNightMode)) {
 			colorFilter?.getBackgroundTint()
 		} else {
 			null

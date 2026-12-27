@@ -11,6 +11,7 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.backups.domain.BackupUtils
 import io.github.sanketdebnath.engawa.backups.domain.ExternalBackupStorage
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.periodicalBackupDirectory
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
 import io.github.sanketdebnath.engawa.core.ui.util.ReversibleAction
 import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow

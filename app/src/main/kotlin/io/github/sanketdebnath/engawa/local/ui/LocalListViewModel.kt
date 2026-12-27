@@ -1,10 +1,10 @@
 package io.github.sanketdebnath.engawa.local.ui
 
-import android.content.SharedPreferences
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.filter
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.toChipModel
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
@@ -59,7 +59,7 @@ class LocalListViewModel @Inject constructor(
 	sourcesRepository = sourcesRepository,
 	mangaDataRepository = mangaDataRepository,
 	localStorageChanges = localStorageChanges,
-), SharedPreferences.OnSharedPreferenceChangeListener, QuickFilterListener {
+), QuickFilterListener {
 
 	val onMangaRemoved = MutableEventFlow<Unit>()
 	private val showInlineFilter: Boolean = savedStateHandle[AppRouter.KEY_IS_BOTTOMTAB] ?: false
@@ -71,7 +71,11 @@ class LocalListViewModel @Inject constructor(
 					loadList(filterCoordinator.snapshot(), append = false).join()
 				}
 		}
-		settings.subscribe(this)
+		launchJob {
+			settings.observeChanges()
+				.filter { it == AppSettings.KEY_LOCAL_MANGA_DIRS }
+				.collect { onRefresh() }
+		}
 	}
 
 	override suspend fun onBuildList(list: MutableList<ListModel>) {
@@ -118,17 +122,6 @@ class LocalListViewModel @Inject constructor(
 	}
 
 	override fun clearFilter() = filterCoordinator.reset()
-
-	override fun onCleared() {
-		settings.unsubscribe(this)
-		super.onCleared()
-	}
-
-	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-		if (key == AppSettings.KEY_LOCAL_MANGA_DIRS) {
-			onRefresh()
-		}
-	}
 
 	fun delete(ids: Set<Long>) {
 		launchLoadingJob(Dispatchers.Default) {

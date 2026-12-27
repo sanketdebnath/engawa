@@ -10,6 +10,7 @@ import io.github.sanketdebnath.engawa.core.os.NetworkState
 import io.github.sanketdebnath.engawa.databinding.ItemPageBinding
 import io.github.sanketdebnath.engawa.reader.domain.PageLoader
 import io.github.sanketdebnath.engawa.reader.ui.config.ReaderSettings
+import io.github.sanketdebnath.engawa.reader.domain.toColorFilter
 import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderPage
 import io.github.sanketdebnath.engawa.reader.ui.pager.standard.PageHolder
 

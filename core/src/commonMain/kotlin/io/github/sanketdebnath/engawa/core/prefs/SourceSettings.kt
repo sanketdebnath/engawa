@@ -1,12 +1,8 @@
 package io.github.sanketdebnath.engawa.core.prefs
 
-import android.content.Context
-import android.content.SharedPreferences.OnSharedPreferenceChangeListener
-import androidx.core.content.edit
-import io.github.sanketdebnath.engawa.BuildConfig
-import io.github.sanketdebnath.engawa.core.util.ext.getEnumValue
-import io.github.sanketdebnath.engawa.core.util.ext.putEnumValue
-import io.github.sanketdebnath.engawa.core.util.ext.sanitizeHeaderValue
+import io.github.sanketdebnath.engawa.core.network.isValidDomain
+import io.github.sanketdebnath.engawa.core.network.sanitizeHeaderValue
+import kotlinx.coroutines.flow.Flow
 import org.koitharu.kotatsu.parsers.config.ConfigKey
 import org.koitharu.kotatsu.parsers.config.MangaSourceConfig
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -14,18 +10,21 @@ import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.parsers.network.UserAgents
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
-import io.github.sanketdebnath.engawa.settings.utils.validation.DomainValidator
 import java.io.File
 
-class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig {
+/**
+ * The settings of one source.
+ *
+ * @param appUserAgent says what the app is, because some websites block clients that pose as a browser
+ */
+class SourceSettings(private val prefs: KeyValueStore, private val appUserAgent: String) : MangaSourceConfig {
 
-    private val prefs = context.getSharedPreferences(
-        source.name.replace(File.separatorChar, '$'),
-        Context.MODE_PRIVATE,
-    )
+	/** The key of each setting as it changes. */
+	val changes: Flow<String?>
+		get() = prefs.changes
 
 	var defaultSortOrder: SortOrder?
-		get() = prefs.getEnumValue(KEY_SORT_ORDER, SortOrder::class.java)
+		get() = prefs.getEnumValue<SortOrder>(KEY_SORT_ORDER)
 		set(value) = prefs.edit { putEnumValue(KEY_SORT_ORDER, value) }
 
 	var isSlowdownEnabled: Boolean
@@ -40,12 +39,12 @@ class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig 
 	override fun <T> get(key: ConfigKey<T>): T {
 		return when (key) {
 			is ConfigKey.UserAgent -> prefs.getString(key.key, null)
-				.ifNullOrEmpty { if (key.defaultValue == UserAgents.KOTATSU) APP_USER_AGENT else key.defaultValue }
+				.ifNullOrEmpty { if (key.defaultValue == UserAgents.KOTATSU) appUserAgent else key.defaultValue }
 				.sanitizeHeaderValue()
 
 			is ConfigKey.Domain -> prefs.getString(key.key, key.defaultValue)
 				?.trim()
-				?.takeIf { DomainValidator.isValidDomain(it) }
+				?.takeIf { isValidDomain(it) }
 				?: key.defaultValue
 
 			is ConfigKey.ShowSuspiciousContent -> prefs.getBoolean(key.key, key.defaultValue)
@@ -68,22 +67,14 @@ class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig 
 		}
 	}
 
-	fun subscribe(listener: OnSharedPreferenceChangeListener) {
-		prefs.registerOnSharedPreferenceChangeListener(listener)
-	}
-
-	fun unsubscribe(listener: OnSharedPreferenceChangeListener) {
-		prefs.unregisterOnSharedPreferenceChangeListener(listener)
-	}
-
 	companion object {
-
-		// Some sites block clients that pose as a browser, so the app says what it is
-		private const val APP_USER_AGENT = "Engawa/${BuildConfig.VERSION_NAME} (Android)"
 
 		const val KEY_DOMAIN = "domain"
 		const val KEY_NO_CAPTCHA = "no_captcha"
 		const val KEY_SLOWDOWN = "slowdown"
 		const val KEY_SORT_ORDER = "sort_order"
+
+		/** What the store for a source is called. */
+		fun storeName(source: MangaSource): String = source.name.replace(File.separatorChar, '$')
 	}
 }

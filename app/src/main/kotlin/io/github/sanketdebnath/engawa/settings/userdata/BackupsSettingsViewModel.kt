@@ -15,6 +15,7 @@ import kotlinx.coroutines.runInterruptible
 import io.github.sanketdebnath.engawa.backups.domain.ExternalBackupStorage
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
+import io.github.sanketdebnath.engawa.core.prefs.periodicalBackupDirectory
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
 import java.util.Date
 import javax.inject.Inject

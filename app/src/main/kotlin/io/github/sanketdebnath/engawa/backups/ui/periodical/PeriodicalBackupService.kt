@@ -13,6 +13,7 @@ import io.github.sanketdebnath.engawa.backups.ui.BaseBackupRestoreService
 import io.github.sanketdebnath.engawa.core.ErrorReporterReceiver
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.periodicalBackupDirectory
 import io.github.sanketdebnath.engawa.core.ui.CoroutineIntentService
 import io.github.sanketdebnath.engawa.core.util.ext.checkNotificationPermission
 import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage

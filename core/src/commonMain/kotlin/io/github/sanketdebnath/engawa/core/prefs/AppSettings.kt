@@ -1,64 +1,26 @@
 package io.github.sanketdebnath.engawa.core.prefs
 
-import android.content.Context
-import android.content.SharedPreferences
-import android.content.pm.ActivityInfo
-import android.net.ConnectivityManager
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.annotation.FloatRange
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.collection.ArraySet
-import androidx.core.content.edit
-import androidx.core.os.LocaleListCompat
-import androidx.documentfile.provider.DocumentFile
-import androidx.preference.PreferenceManager
-import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.sanketdebnath.engawa.explore.data.SourcesSortOrder
+import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.ZoomMode
-import io.github.sanketdebnath.engawa.core.network.DoHProvider
-import io.github.sanketdebnath.engawa.core.util.ext.connectivityManager
-import io.github.sanketdebnath.engawa.core.util.ext.getEnumValue
-import io.github.sanketdebnath.engawa.core.util.ext.observeChanges
-import io.github.sanketdebnath.engawa.core.util.ext.putAll
-import io.github.sanketdebnath.engawa.core.util.ext.putEnumValue
-import io.github.sanketdebnath.engawa.core.util.ext.takeIfReadable
-import io.github.sanketdebnath.engawa.core.util.ext.toUriOrNull
-import io.github.sanketdebnath.engawa.explore.data.SourcesSortOrder
-import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
 import org.koitharu.kotatsu.parsers.model.SortOrder
-import org.koitharu.kotatsu.parsers.util.find
 import org.koitharu.kotatsu.parsers.util.mapNotNullToSet
 import org.koitharu.kotatsu.parsers.util.mapToSet
-import org.koitharu.kotatsu.parsers.util.nullIfEmpty
-import io.github.sanketdebnath.engawa.reader.domain.ReaderColorFilter
 import java.io.File
-import java.net.Proxy
 import java.util.EnumSet
-import java.util.concurrent.TimeUnit
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class AppSettings @Inject constructor(@ApplicationContext context: Context) {
-
-	private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-	private val connectivityManager = context.connectivityManager
-	private val mangaListBadgesDefault = ArraySet(context.resources.getStringArray(R.array.values_list_badges))
+class AppSettings(prefs: KeyValueStore) : ServicePreferences(prefs) {
 
 	var listMode: ListMode
 		get() = prefs.getEnumValue(KEY_LIST_MODE, ListMode.GRID)
 		set(value) = prefs.edit { putEnumValue(KEY_LIST_MODE, value) }
 
 	val theme: Int
-		get() = prefs.getString(KEY_THEME, null)?.toIntOrNull()
-			?: AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+		get() = prefs.getString(KEY_THEME, null)?.toIntOrNull() ?: THEME_OF_SYSTEM
 
 	val isAmoledTheme: Boolean
 		get() = prefs.getBoolean(KEY_THEME_AMOLED, false)
@@ -72,11 +34,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 				parseNavItems(raw)
 			}
 		}
-		set(value) {
-			prefs.edit {
-				putString(KEY_NAV_MAIN, value.joinToString(",") { it.name })
-			}
-		}
+		set(value) = prefs.edit { putString(KEY_NAV_MAIN, value.joinToString(",") { it.name }) }
 
 	val isNavLabelsVisible: Boolean
 		get() = prefs.getBoolean(KEY_NAV_LABELS, true)
@@ -128,110 +86,13 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_DISABLE_NSFW, false)
 		set(value) = prefs.edit { putBoolean(KEY_DISABLE_NSFW, value) }
 
-	var appLocales: LocaleListCompat
-		get() {
-			val raw = prefs.getString(KEY_APP_LOCALE, null)
-			return LocaleListCompat.forLanguageTags(raw)
-		}
-		set(value) {
-			prefs.edit {
-				putString(KEY_APP_LOCALE, value.toLanguageTags())
-			}
-		}
-
-	var isReaderDoubleOnLandscape: Boolean
-		get() = prefs.getBoolean(KEY_READER_DOUBLE_PAGES, false)
-		set(value) = prefs.edit { putBoolean(KEY_READER_DOUBLE_PAGES, value) }
-
-	var isReaderDoubleOnFoldable: Boolean
-		get() = prefs.getBoolean(KEY_READER_DOUBLE_FOLDABLE, false)
-		set(value) = prefs.edit { putBoolean(KEY_READER_DOUBLE_FOLDABLE, value) }
-
-	@get:FloatRange(0.0, 1.0)
-	var readerDoublePagesSensitivity: Float
-		get() = prefs.getFloat(KEY_READER_DOUBLE_PAGES_SENSITIVITY, 0.5f)
-		set(@FloatRange(0.0, 1.0) value) = prefs.edit { putFloat(KEY_READER_DOUBLE_PAGES_SENSITIVITY, value) }
-
-	val readerScreenOrientation: Int
-		get() = prefs.getString(KEY_READER_ORIENTATION, null)?.toIntOrNull()
-			?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-
-	val isReaderVolumeButtonsEnabled: Boolean
-		get() = prefs.getBoolean(KEY_READER_VOLUME_BUTTONS, false)
-
-	val isReaderZoomButtonsEnabled: Boolean
-		get() = prefs.getBoolean(KEY_READER_ZOOM_BUTTONS, false)
-
-	val isReaderControlAlwaysLTR: Boolean
-		get() = prefs.getBoolean(KEY_READER_CONTROL_LTR, false)
-
-	val isReaderNavigationInverted: Boolean
-		get() = prefs.getBoolean(KEY_READER_NAVIGATION_INVERTED, false)
-
-	val isReaderFullscreenEnabled: Boolean
-		get() = prefs.getBoolean(KEY_READER_FULLSCREEN, true)
-
-	val isReaderOptimizationEnabled: Boolean
-		get() = prefs.getBoolean(KEY_READER_OPTIMIZE, false)
-
-	val isNewReaderEngine: Boolean
-		get() = prefs.getBoolean(KEY_READER_NEW_ENGINE, true)
-
-	val readerControls: Set<ReaderControl>
-		get() = prefs.getStringSet(KEY_READER_CONTROLS, null)?.mapNotNullTo(EnumSet.noneOf(ReaderControl::class.java)) {
-			ReaderControl.entries.find(it)
-		} ?: ReaderControl.DEFAULT
-
-	val isOfflineCheckDisabled: Boolean
-		get() = prefs.getBoolean(KEY_OFFLINE_DISABLED, false)
+	/** Tags of the languages the user prefers, separated by commas. Null follows the system. */
+	val appLocaleTags: String?
+		get() = prefs.getString(KEY_APP_LOCALE, null)
 
 	var isAllFavouritesVisible: Boolean
 		get() = prefs.getBoolean(KEY_ALL_FAVOURITES_VISIBLE, true)
 		set(value) = prefs.edit { putBoolean(KEY_ALL_FAVOURITES_VISIBLE, value) }
-
-	val isTrackerEnabled: Boolean
-		get() = prefs.getBoolean(KEY_TRACKER_ENABLED, true)
-
-	val isTrackerWifiOnly: Boolean
-		get() = prefs.getBoolean(KEY_TRACKER_WIFI_ONLY, false)
-
-	val trackerFrequencyFactor: Float
-		get() = prefs.getString(KEY_TRACKER_FREQUENCY, null)?.toFloatOrNull() ?: 1f
-
-	val isTrackerNotificationsEnabled: Boolean
-		get() = prefs.getBoolean(KEY_TRACKER_NOTIFICATIONS, true)
-
-	val isTrackerNsfwDisabled: Boolean
-		get() = prefs.getBoolean(KEY_TRACKER_NO_NSFW, false)
-
-	val trackerDownloadStrategy: TrackerDownloadStrategy
-		get() = prefs.getEnumValue(KEY_TRACKER_DOWNLOAD, TrackerDownloadStrategy.DISABLED)
-
-	/** [Uri.EMPTY] is silence. */
-	var notificationSound: Uri
-		get() = when (val sound = prefs.getString(KEY_NOTIFICATIONS_SOUND, null)) {
-			null -> Settings.System.DEFAULT_NOTIFICATION_URI
-			else -> sound.toUriOrNull() ?: Uri.EMPTY
-		}
-		set(value) = prefs.edit { putString(KEY_NOTIFICATIONS_SOUND, value.toString()) }
-
-	val notificationVibrate: Boolean
-		get() = prefs.getBoolean(KEY_NOTIFICATIONS_VIBRATE, false)
-
-	val notificationLight: Boolean
-		get() = prefs.getBoolean(KEY_NOTIFICATIONS_LIGHT, true)
-
-	val readerAnimation: ReaderAnimation
-		get() = prefs.getEnumValue(KEY_READER_ANIMATION, ReaderAnimation.DEFAULT)
-
-	val readerBackground: ReaderBackground
-		get() = prefs.getEnumValue(KEY_READER_BACKGROUND, ReaderBackground.DEFAULT)
-
-	val defaultReaderMode: ReaderMode
-		get() = prefs.getEnumValue(KEY_READER_MODE, ReaderMode.STANDARD)
-
-	val isReaderModeDetectionEnabled: Boolean
-		get() = prefs.getBoolean(KEY_READER_MODE_DETECT, true)
 
 	var isHistoryGroupingEnabled: Boolean
 		get() = prefs.getBoolean(KEY_HISTORY_GROUPING, true)
@@ -256,9 +117,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_INCOGNITO_MODE, false)
 		set(value) = prefs.edit { putBoolean(KEY_INCOGNITO_MODE, value) }
 
-	val isReaderMultiTaskEnabled: Boolean
-		get() = prefs.getBoolean(KEY_READER_MULTITASK, false)
-
 	var isChaptersReverse: Boolean
 		get() = prefs.getBoolean(KEY_REVERSE_CHAPTERS, false)
 		set(value) = prefs.edit { putBoolean(KEY_REVERSE_CHAPTERS, value) }
@@ -266,12 +124,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	var isChaptersGridView: Boolean
 		get() = prefs.getBoolean(KEY_GRID_VIEW_CHAPTERS, false)
 		set(value) = prefs.edit { putBoolean(KEY_GRID_VIEW_CHAPTERS, value) }
-
-	val zoomMode: ZoomMode
-		get() = prefs.getEnumValue(KEY_ZOOM_MODE, ZoomMode.FIT_CENTER)
-
-	val trackSources: Set<String>
-		get() = prefs.getStringSet(KEY_TRACK_SOURCES, null) ?: setOf(TRACK_FAVOURITES)
 
 	var appPassword: String?
 		get() = prefs.getString(KEY_APP_PASSWORD, null)
@@ -293,9 +145,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	var isBiometricProtectionEnabled: Boolean
 		get() = prefs.getBoolean(KEY_PROTECT_APP_BIOMETRIC, true)
 		set(value) = prefs.edit { putBoolean(KEY_PROTECT_APP_BIOMETRIC, value) }
-
-	val isMirrorSwitchingEnabled: Boolean
-		get() = prefs.getBoolean(KEY_MIRROR_SWITCHING, false)
 
 	val isExitConfirmationEnabled: Boolean
 		get() = prefs.getBoolean(KEY_EXIT_CONFIRM, false)
@@ -325,16 +174,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getInt(KEY_DETAILS_LAST_TAB, 0)
 		set(value) = prefs.edit { putInt(KEY_DETAILS_LAST_TAB, value) }
 
-	val isContentPrefetchEnabled: Boolean
-		get() {
-			if (isBackgroundNetworkRestricted()) {
-				return false
-			}
-			val policy =
-				NetworkPolicy.from(prefs.getString(KEY_PREFETCH_CONTENT, null), NetworkPolicy.NEVER)
-			return policy.isNetworkAllowed(connectivityManager)
-		}
-
 	var sourcesSortOrder: SourcesSortOrder
 		get() = prefs.getEnumValue(KEY_SOURCES_ORDER, SourcesSortOrder.MANUAL)
 		set(value) = prefs.edit { putEnumValue(KEY_SOURCES_ORDER, value) }
@@ -351,139 +190,30 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_SOURCES_ENABLED_ALL, false)
 		set(value) = prefs.edit { putBoolean(KEY_SOURCES_ENABLED_ALL, value) }
 
-	val isPagesNumbersEnabled: Boolean
-		get() = prefs.getBoolean(KEY_PAGES_NUMBERS, false)
-
 	val screenshotsPolicy: ScreenshotsPolicy
 		get() = prefs.getEnumValue(KEY_SCREENSHOTS_POLICY, ScreenshotsPolicy.ALLOW)
 
-	val isAdBlockEnabled: Boolean
-		get() = prefs.getBoolean(KEY_ADBLOCK, false)
-
 	var userSpecifiedMangaDirectories: Set<File>
-		get() {
-			val set = prefs.getStringSet(KEY_LOCAL_MANGA_DIRS, emptySet()).orEmpty()
-			return set.mapNotNullToSet { File(it).takeIfReadable() }
+		get() = prefs.getStringSet(KEY_LOCAL_MANGA_DIRS, null).orEmpty().mapNotNullToSet { path ->
+			File(path).takeIf { runCatching { it.canRead() }.getOrDefault(false) }
 		}
-		set(value) {
-			val set = value.mapToSet { it.absolutePath }
-			prefs.edit { putStringSet(KEY_LOCAL_MANGA_DIRS, set) }
-		}
+		set(value) = prefs.edit { putStringSet(KEY_LOCAL_MANGA_DIRS, value.mapToSet { it.absolutePath }) }
 
 	var mangaStorageDir: File?
 		get() = prefs.getString(KEY_LOCAL_STORAGE, null)?.let {
 			File(it)
 		}?.takeIf { it.exists() && it in userSpecifiedMangaDirectories }
-		set(value) = prefs.edit {
-			if (value == null) {
-				remove(KEY_LOCAL_STORAGE)
-			} else {
+		set(value) {
+			if (value != null) {
 				val userDirs = userSpecifiedMangaDirectories
 				if (value !in userDirs) {
 					userSpecifiedMangaDirectories = userDirs + value
 				}
-				putString(KEY_LOCAL_STORAGE, value.path)
 			}
-		}
-
-	var allowDownloadOnMeteredNetwork: TriStateOption
-		get() = prefs.getEnumValue(KEY_DOWNLOADS_METERED_NETWORK, TriStateOption.ASK)
-		set(value) = prefs.edit { putEnumValue(KEY_DOWNLOADS_METERED_NETWORK, value) }
-
-	val preferredDownloadFormat: DownloadFormat
-		get() = prefs.getEnumValue(KEY_DOWNLOADS_FORMAT, DownloadFormat.AUTOMATIC)
-
-	var isSuggestionsEnabled: Boolean
-		get() = prefs.getBoolean(KEY_SUGGESTIONS, false)
-		set(value) = prefs.edit { putBoolean(KEY_SUGGESTIONS, value) }
-
-	val isSuggestionsWiFiOnly: Boolean
-		get() = prefs.getBoolean(KEY_SUGGESTIONS_WIFI_ONLY, false)
-
-	val isSuggestionsExcludeNsfw: Boolean
-		get() = prefs.getBoolean(KEY_SUGGESTIONS_EXCLUDE_NSFW, false)
-
-	val isSuggestionsIncludeDisabledSources: Boolean
-		get() = prefs.getBoolean(KEY_SUGGESTIONS_DISABLED_SOURCES, false)
-
-	val isSuggestionsNotificationAvailable: Boolean
-		get() = prefs.getBoolean(KEY_SUGGESTIONS_NOTIFICATIONS, false)
-
-	val suggestionsTagsBlacklist: Set<String>
-		get() {
-			val string = prefs.getString(KEY_SUGGESTIONS_EXCLUDE_TAGS, null)?.trimEnd(' ', ',')
-			if (string.isNullOrEmpty()) {
-				return emptySet()
-			}
-			return string.split(',').mapToSet { it.trim() }
-		}
-
-	val isReaderBarEnabled: Boolean
-		get() = prefs.getBoolean(KEY_READER_BAR, true)
-
-	val isReaderBarTransparent: Boolean
-		get() = prefs.getBoolean(KEY_READER_BAR_TRANSPARENT, true)
-
-	val isReaderChapterToastEnabled: Boolean
-		get() = prefs.getBoolean(KEY_READER_CHAPTER_TOAST, true)
-
-	val isReaderKeepScreenOn: Boolean
-		get() = prefs.getBoolean(KEY_READER_SCREEN_ON, true)
-
-	var readerColorFilter: ReaderColorFilter?
-		get() = runCatching {
-			ReaderColorFilter(
-				brightness = prefs.getFloat(KEY_CF_BRIGHTNESS, ReaderColorFilter.EMPTY.brightness),
-				contrast = prefs.getFloat(KEY_CF_CONTRAST, ReaderColorFilter.EMPTY.contrast),
-				isInverted = prefs.getBoolean(KEY_CF_INVERTED, ReaderColorFilter.EMPTY.isInverted),
-				isGrayscale = prefs.getBoolean(KEY_CF_GRAYSCALE, ReaderColorFilter.EMPTY.isGrayscale),
-				isBookBackground = prefs.getBoolean(KEY_CF_BOOK, ReaderColorFilter.EMPTY.isBookBackground),
-			).takeUnless { it.isEmpty }
-		}.getOrNull()
-		set(value) {
 			prefs.edit {
-				if (value != null) {
-					putFloat(KEY_CF_BRIGHTNESS, value.brightness)
-					putFloat(KEY_CF_CONTRAST, value.contrast)
-					putBoolean(KEY_CF_INVERTED, value.isInverted)
-					putBoolean(KEY_CF_GRAYSCALE, value.isGrayscale)
-					putBoolean(KEY_CF_BOOK, value.isBookBackground)
-				} else {
-					remove(KEY_CF_BRIGHTNESS)
-					remove(KEY_CF_CONTRAST)
-					remove(KEY_CF_INVERTED)
-					remove(KEY_CF_GRAYSCALE)
-					remove(KEY_CF_BOOK)
-				}
+				if (value == null) remove(KEY_LOCAL_STORAGE) else putString(KEY_LOCAL_STORAGE, value.path)
 			}
 		}
-
-	val imagesProxy: Int
-		get() {
-			val raw = prefs.getString(KEY_IMAGES_PROXY, null)?.toIntOrNull()
-			return raw ?: if (prefs.getBoolean(KEY_IMAGES_PROXY_OLD, false)) 0 else -1
-		}
-
-	val dnsOverHttps: DoHProvider
-		get() = prefs.getEnumValue(KEY_DOH, DoHProvider.NONE)
-
-	val proxyType: Proxy.Type
-		get() {
-			val raw = prefs.getString(KEY_PROXY_TYPE, null) ?: return Proxy.Type.DIRECT
-			return enumValues<Proxy.Type>().find { it.name == raw } ?: Proxy.Type.DIRECT
-		}
-
-	val proxyAddress: String?
-		get() = prefs.getString(KEY_PROXY_ADDRESS, null)
-
-	val proxyPort: Int
-		get() = prefs.getString(KEY_PROXY_PORT, null)?.toIntOrNull() ?: 0
-
-	val proxyLogin: String?
-		get() = prefs.getString(KEY_PROXY_LOGIN, null)?.nullIfEmpty()
-
-	val proxyPassword: String?
-		get() = prefs.getString(KEY_PROXY_PASSWORD, null)?.nullIfEmpty()
 
 	var localListOrder: SortOrder
 		get() = prefs.getEnumValue(KEY_LOCAL_LIST_ORDER, SortOrder.NEWEST)
@@ -500,114 +230,17 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isRelatedMangaEnabled: Boolean
 		get() = prefs.getBoolean(KEY_RELATED_MANGA, true)
 
-	val isWebtoonZoomEnabled: Boolean
-		get() = prefs.getBoolean(KEY_WEBTOON_ZOOM, true)
-
-	var isWebtoonGapsEnabled: Boolean
-		get() = prefs.getBoolean(KEY_WEBTOON_GAPS, false)
-		set(value) = prefs.edit { putBoolean(KEY_WEBTOON_GAPS, value) }
-
-	var isWebtoonPullGestureEnabled: Boolean
-		get() = prefs.getBoolean(KEY_WEBTOON_PULL_GESTURE, false)
-		set(value) = prefs.edit { putBoolean(KEY_WEBTOON_PULL_GESTURE, value) }
-
-	@get:FloatRange(from = 0.0, to = 0.5)
-	val defaultWebtoonZoomOut: Float
-		get() = prefs.getInt(KEY_WEBTOON_ZOOM_OUT, 0).coerceIn(0, 50) / 100f
-
-	@get:FloatRange(from = 0.0, to = 1.0)
-	var readerAutoscrollSpeed: Float
-		get() = prefs.getFloat(KEY_READER_AUTOSCROLL_SPEED, 0f)
-		set(@FloatRange(from = 0.0, to = 1.0) value) = prefs.edit {
-			putFloat(
-				KEY_READER_AUTOSCROLL_SPEED,
-				value,
-			)
-		}
-
-	var isReaderAutoscrollFabVisible: Boolean
-		get() = prefs.getBoolean(KEY_READER_AUTOSCROLL_FAB, true)
-		set(value) = prefs.edit { putBoolean(KEY_READER_AUTOSCROLL_FAB, value) }
-
-	val isPagesPreloadEnabled: Boolean
-		get() {
-			if (isBackgroundNetworkRestricted()) {
-				return false
-			}
-			val policy = NetworkPolicy.from(
-				prefs.getString(KEY_PAGES_PRELOAD, null),
-				NetworkPolicy.NON_METERED,
-			)
-			return policy.isNetworkAllowed(connectivityManager)
-		}
-
-	val is32BitColorsEnabled: Boolean
-		get() = prefs.getBoolean(KEY_32BIT_COLOR, false)
-
-	val isDiscordRpcEnabled: Boolean
-		get() = prefs.getBoolean(KEY_DISCORD_RPC, false)
-
-	val isDiscordRpcSkipNsfw: Boolean
-		get() = prefs.getBoolean(KEY_DISCORD_RPC_SKIP_NSFW, false)
-
-	var discordToken: String?
-		get() = prefs.getString(KEY_DISCORD_TOKEN, null)?.trim()?.nullIfEmpty()
-		set(value) = prefs.edit { putString(KEY_DISCORD_TOKEN, value?.nullIfEmpty()) }
-
-	val isPeriodicalBackupEnabled: Boolean
-		get() = prefs.getBoolean(KEY_BACKUP_PERIODICAL_ENABLED, false)
-
-	val periodicalBackupFrequency: Float
-		get() = prefs.getString(KEY_BACKUP_PERIODICAL_FREQUENCY, null)?.toFloatOrNull() ?: 7f
-
-	val periodicalBackupFrequencyMillis: Long
-		get() = (TimeUnit.DAYS.toMillis(1) * periodicalBackupFrequency).toLong()
-
-	val periodicalBackupMaxCount: Int
-		get() = if (prefs.getBoolean(KEY_BACKUP_PERIODICAL_TRIM, true)) {
-			prefs.getInt(KEY_BACKUP_PERIODICAL_COUNT, 10)
-		} else {
-			Int.MAX_VALUE
-		}
-
-	var periodicalBackupDirectory: Uri?
-		get() = prefs.getString(KEY_BACKUP_PERIODICAL_OUTPUT, null)?.toUriOrNull()
-		set(value) = prefs.edit { putString(KEY_BACKUP_PERIODICAL_OUTPUT, value?.toString()) }
-
-	val isBackupTelegramUploadEnabled: Boolean
-		get() = prefs.getBoolean(KEY_BACKUP_TG_ENABLED, false)
-
-	val backupTelegramChatId: String?
-		get() = prefs.getString(KEY_BACKUP_TG_CHAT, null)?.nullIfEmpty()
-
 	val isReadingTimeEstimationEnabled: Boolean
 		get() = prefs.getBoolean(KEY_READING_TIME, true)
-
-	val isPagesSavingAskEnabled: Boolean
-		get() = prefs.getBoolean(KEY_PAGES_SAVE_ASK, true)
 
 	var isStatsEnabled: Boolean
 		get() = prefs.getBoolean(KEY_STATS_ENABLED, false)
 		set(value) = prefs.edit { putBoolean(KEY_STATS_ENABLED, value) }
 
-	val isAutoLocalChaptersCleanupEnabled: Boolean
-		get() = prefs.getBoolean(KEY_CHAPTERS_CLEAR_AUTO, false)
-
-	fun isPagesCropEnabled(mode: ReaderMode): Boolean {
-		val rawValue = prefs.getStringSet(KEY_READER_CROP, emptySet())
-		if (rawValue.isNullOrEmpty()) {
-			return false
-		}
-		val needle = if (mode == ReaderMode.WEBTOON) READER_CROP_WEBTOON else READER_CROP_PAGED
-		return needle.toString() in rawValue
-	}
-
-	fun isTipEnabled(tip: String): Boolean {
-		return prefs.getStringSet(KEY_TIPS_CLOSED, emptySet())?.contains(tip) != true
-	}
+	fun isTipEnabled(tip: String): Boolean = tip !in prefs.getStringSet(KEY_TIPS_CLOSED, null).orEmpty()
 
 	fun closeTip(tip: String) {
-		val closedTips = prefs.getStringSet(KEY_TIPS_CLOSED, emptySet()).orEmpty()
+		val closedTips = prefs.getStringSet(KEY_TIPS_CLOSED, null).orEmpty()
 		if (tip in closedTips) {
 			return
 		}
@@ -618,35 +251,14 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		return isIncognitoModeEnabled || (isNsfw && incognitoModeForNsfw == TriStateOption.ENABLED)
 	}
 
-	fun getPagesSaveDir(context: Context): DocumentFile? =
-		prefs.getString(KEY_PAGES_SAVE_DIR, null)?.toUriOrNull()?.let {
-			DocumentFile.fromTreeUri(context, it)?.takeIf { it.canWrite() }
-		}
-
-	fun setPagesSaveDir(uri: Uri?) {
-		prefs.edit { putString(KEY_PAGES_SAVE_DIR, uri?.toString()) }
-	}
-
 	fun getMangaListBadges(): Int {
-		val raw = prefs.getStringSet(KEY_MANGA_LIST_BADGES, mangaListBadgesDefault).orEmpty()
-		var result = 0
-		for (item in raw) {
-			result = result or item.toInt()
-		}
-		return result
+		val raw = prefs.getStringSet(KEY_MANGA_LIST_BADGES, null) ?: DEFAULT_LIST_BADGES
+		return raw.fold(0) { flags, flag -> flags or flag.toInt() }
 	}
 
-	fun subscribe(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
-		prefs.registerOnSharedPreferenceChangeListener(listener)
-	}
+	fun observeChanges(): Flow<String?> = prefs.changes
 
-	fun unsubscribe(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
-		prefs.unregisterOnSharedPreferenceChangeListener(listener)
-	}
-
-	fun observeChanges() = prefs.observeChanges()
-
-	fun observe(vararg keys: String): Flow<String?> = prefs.observeChanges()
+	fun observe(vararg keys: String): Flow<String?> = prefs.changes
 		.filter { key -> key == null || key in keys }
 		.onStart { emit(null) }
 		.flowOn(Dispatchers.IO)
@@ -663,15 +275,26 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		}
 	}
 
-	private fun isBackgroundNetworkRestricted(): Boolean {
-		return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-			connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
-		} else {
-			false
+	private fun KeyValueStore.Editor.putAll(values: Map<String, *>) {
+		for ((key, value) in values) {
+			when (value) {
+				is Boolean -> putBoolean(key, value)
+				is String -> putString(key, value)
+				is Collection<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
+				// JSON writes 1.0 as 1, and a number of the wrong type cannot be read again
+				is Number -> when {
+					key in FLOAT_KEYS -> putFloat(key, value.toFloat())
+					value is Long -> putLong(key, value)
+					value is Int -> putInt(key, value)
+				}
+			}
 		}
 	}
 
 	companion object {
+
+		// The same number as in Android's AppCompatDelegate
+		const val THEME_OF_SYSTEM = -1
 
 		const val TRACK_HISTORY = "history"
 		const val TRACK_FAVOURITES = "favourites"
@@ -861,11 +484,14 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_INCOGNITO_MODE,
 		)
 
-		// old keys are for migration only
-		private const val KEY_IMAGES_PROXY_OLD = "images_proxy"
+		private val FLOAT_KEYS = setOf(
+			KEY_READER_DOUBLE_PAGES_SENSITIVITY,
+			KEY_READER_AUTOSCROLL_SPEED,
+			KEY_CF_BRIGHTNESS,
+			KEY_CF_CONTRAST,
+		)
 
-		// values
-		private const val READER_CROP_PAGED = 1
-		private const val READER_CROP_WEBTOON = 2
+		// Flags of MangaListMapper
+		private val DEFAULT_LIST_BADGES = setOf("4", "1")
 	}
 }
