@@ -10,6 +10,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.EngawaDialog
 import io.github.sanketdebnath.engawa.core.ui.compose.cancelText
 import io.github.sanketdebnath.engawa.core.util.fileSizeText
 import io.github.sanketdebnath.engawa.desktop.Page
+import io.github.sanketdebnath.engawa.desktop.Panel
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.copy_link
 import io.github.sanketdebnath.engawa.details.ui.DetailsState
@@ -52,7 +53,9 @@ fun detailsEntries(
 		MenuEntry(stringResource(Res.string.details_read_incognito), vectorResource(Res.drawable.ic_incognito)) {
 			details.readerAt(isIncognito = true)?.let(state::read)
 		}.takeIf { details.isReadEnabled && !details.history.isIncognitoMode },
-		MenuEntry(stringResource(Res.string.categories), Icons.Categories) { state.keeping = listOf(manga) },
+		MenuEntry(stringResource(Res.string.categories), Icons.Categories) {
+			state.panel = Panel.KeepIn(listOf(manga))
+		},
 		MenuEntry(stringResource(Res.string.details_more_like_this), vectorResource(Res.drawable.ic_suggestion)) {
 			state.openPage(Page.Related(manga))
 		},

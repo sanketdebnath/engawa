@@ -25,26 +25,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.keepWordsWhole
 import io.github.sanketdebnath.engawa.favourites.domain.model.Cover
+import io.github.sanketdebnath.engawa.ui.resources.create_category
+import io.github.sanketdebnath.engawa.ui.resources.empty
+import io.github.sanketdebnath.engawa.ui.resources.ic_add
+import io.github.sanketdebnath.engawa.ui.resources.manga_count
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 private const val COVER_RATIO = 80f / 115f
 private val CoverWidth = 80.dp
 private val TileHeight = 222.dp
 private val TileShape = RoundedCornerShape(34.dp)
 
-internal class TileMark(val icon: Int, val label: String)
+class TileMark(val icon: DrawableResource,val label: String)
 
 /**
  * @param corner the button in the top corner, for what can be done to this category
@@ -52,7 +57,7 @@ internal class TileMark(val icon: Int, val label: String)
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun CategoryTile(
+fun CategoryTile(
 	title: String,
 	mangaCount: Int,
 	covers: List<Cover>,
@@ -87,7 +92,10 @@ internal fun CategoryTile(
 					CoverFan(covers, CoverWidth, COVER_RATIO, sideDrop = 6.dp, cornerRadius = 13.dp)
 				}
 				Row(
-					modifier = Modifier.padding(start = 18.dp, end = 4.dp, bottom = 12.dp),
+					modifier = Modifier
+						.padding(start = 18.dp, end = 4.dp, bottom = 12.dp)
+						// As high as the handle, so that the names of all tiles stand on one line
+						.heightIn(min = 48.dp),
 					verticalAlignment = Alignment.CenterVertically,
 				) {
 					Column(Modifier.weight(1f)) {

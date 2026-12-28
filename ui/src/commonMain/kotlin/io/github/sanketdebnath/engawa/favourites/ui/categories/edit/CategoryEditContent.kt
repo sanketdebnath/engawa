@@ -5,17 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -27,8 +23,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,29 +35,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.FavouriteCategory
 import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
+import io.github.sanketdebnath.engawa.core.ui.compose.OnEvent
 import io.github.sanketdebnath.engawa.core.ui.compose.PrimaryButton
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.SegmentedRow
 import io.github.sanketdebnath.engawa.core.ui.compose.SwitchRow
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
+import io.github.sanketdebnath.engawa.core.ui.compose.errorText
 import io.github.sanketdebnath.engawa.favourites.domain.model.Cover
 import io.github.sanketdebnath.engawa.favourites.ui.categories.CoverFan
 import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
 import io.github.sanketdebnath.engawa.settings.sources.catalog.ConfirmDialog
-import io.github.sanketdebnath.engawa.settings.sources.catalog.SourceScreen
-import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.categories_delete_confirm
+import io.github.sanketdebnath.engawa.ui.resources.category_more_orders
+import io.github.sanketdebnath.engawa.ui.resources.category_order
 import io.github.sanketdebnath.engawa.ui.resources.category_order_new
+import io.github.sanketdebnath.engawa.ui.resources.check_for_new_chapters
+import io.github.sanketdebnath.engawa.ui.resources.delete
+import io.github.sanketdebnath.engawa.ui.resources.name
+import io.github.sanketdebnath.engawa.ui.resources.remove
+import io.github.sanketdebnath.engawa.ui.resources.remove_category
+import io.github.sanketdebnath.engawa.ui.resources.save
+import io.github.sanketdebnath.engawa.ui.resources.show_on_shelf
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 private const val MAX_NAME_LENGTH = 120
 private const val COVER_RATIO = 80f / 115f
@@ -71,19 +79,27 @@ private val MainOrders = listOf(
 	ListSortOrder.NEW_CHAPTERS,
 	ListSortOrder.PROGRESS,
 )
+private val AllOrders = ListSortOrder.FAVORITES.sortedBy { it.ordinal }
 
+/**
+ * Everything about one category below its title.
+ *
+ * @param onDone called when it is saved or deleted
+ * @param buttonsModifier keeps the buttons away from the edge and the keyboard
+ */
 @Composable
-internal fun CategoryEditScreen(
-	category: FavouriteCategory?,
-	covers: List<Cover>,
-	sortOrders: List<ListSortOrder>,
-	isTrackerAvailable: Boolean,
-	isLoading: Boolean,
-	error: String?,
-	onBack: () -> Unit,
-	onSave: (CategoryForm) -> Unit,
-	onDelete: () -> Unit,
+fun CategoryEditContent(
+	viewModel: FavouritesCategoryEditViewModel,
+	sidePadding: Dp,
+	onDone: () -> Unit,
+	modifier: Modifier = Modifier,
+	buttonsModifier: Modifier = Modifier,
 ) {
+	val category by viewModel.category.collectAsState()
+	val covers by viewModel.covers.collectAsState()
+	val isTrackerAvailable by viewModel.isTrackerEnabled.collectAsState()
+	val isLoading by viewModel.isLoading.collectAsState()
+	var error by remember { mutableStateOf<Throwable?>(null) }
 	var name by rememberSaveable { mutableStateOf<String?>(null) }
 	var sortOrder by rememberSaveable { mutableStateOf<ListSortOrder?>(null) }
 	var isTracked by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -91,16 +107,16 @@ internal fun CategoryEditScreen(
 	var isDeleteAsked by rememberSaveable { mutableStateOf(false) }
 	val form = categoryForm(category, name, sortOrder, isTracked, isOnShelf)
 	val focus = LocalFocusManager.current
+	LaunchedEffect(isLoading) { if (isLoading) error = null }
+	OnEvent(viewModel.onError) { error = it }
+	OnEvent(viewModel.onSaved) { onDone() }
 
-	SourceScreen(
-		title = category?.title ?: stringResource(R.string.create_category),
-		onBack = onBack,
-	) {
+	Column(modifier) {
 		Column(
 			modifier = Modifier
 				.weight(1f)
 				.verticalScroll(rememberScrollState())
-				.padding(horizontal = 20.dp, vertical = 8.dp),
+				.padding(PaddingValues(horizontal = sidePadding, vertical = 8.dp)),
 			verticalArrangement = Arrangement.spacedBy(20.dp),
 		) {
 			if (covers.isNotEmpty()) {
@@ -127,11 +143,7 @@ internal fun CategoryEditScreen(
 					),
 				)
 			}
-			OrderChoice(
-				orders = sortOrders,
-				selected = form.sortOrder,
-				onClick = { if (!isLoading) sortOrder = it },
-			)
+			OrderChoice(selected = form.sortOrder, onClick = { if (!isLoading) sortOrder = it })
 			Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
 				val count = if (isTrackerAvailable) 2 else 1
 				if (isTrackerAvailable) {
@@ -151,15 +163,16 @@ internal fun CategoryEditScreen(
 					isEnabled = !isLoading,
 				)
 			}
-			if (error != null) {
-				Text(error, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+			error?.let {
+				Text(
+					errorText(it),
+					style = MaterialTheme.typography.bodyLarge,
+					color = MaterialTheme.colorScheme.error,
+				)
 			}
 		}
-		// Includes the keyboard, so that it never covers the buttons
 		Row(
-			modifier = Modifier
-				.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-				.padding(horizontal = 20.dp, vertical = 12.dp),
+			modifier = buttonsModifier.padding(horizontal = sidePadding, vertical = 12.dp),
 			horizontalArrangement = Arrangement.spacedBy(6.dp),
 		) {
 			if (category != null) {
@@ -174,7 +187,7 @@ internal fun CategoryEditScreen(
 			}
 			PrimaryButton(
 				title = stringResource(R.string.save),
-				onClick = { onSave(form) },
+				onClick = { viewModel.save(form) },
 				modifier = Modifier.weight(1f),
 				isEnabled = !isLoading && form.isValid,
 			)
@@ -187,7 +200,7 @@ internal fun CategoryEditScreen(
 			action = stringResource(R.string.remove),
 			onConfirm = {
 				isDeleteAsked = false
-				onDelete()
+				viewModel.delete()
 			},
 			onDismiss = { isDeleteAsked = false },
 		)
@@ -212,9 +225,9 @@ private fun FanCard(covers: List<Cover>) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OrderChoice(orders: List<ListSortOrder>, selected: ListSortOrder, onClick: (ListSortOrder) -> Unit) {
+private fun OrderChoice(selected: ListSortOrder, onClick: (ListSortOrder) -> Unit) {
 	var isExpanded by rememberSaveable { mutableStateOf(false) }
-	val others = orders.filterNot { it in MainOrders }
+	val others = AllOrders.filterNot { it in MainOrders }
 	val isAllShown = isExpanded || selected in others
 	val isJoined = LocalDensity.current.fontScale <= JOINED_MAX_FONT_SCALE
 	Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -233,7 +246,7 @@ private fun OrderChoice(orders: List<ListSortOrder>, selected: ListSortOrder, on
 		) {
 			// At large font the joined row would cut names off, so its orders join the chips
 			val chips = when {
-				!isJoined -> orders
+				!isJoined -> AllOrders
 				isAllShown -> others
 				else -> emptyList()
 			}
@@ -256,7 +269,7 @@ private fun OrderChoice(orders: List<ListSortOrder>, selected: ListSortOrder, on
 }
 
 private fun shortNameOf(order: ListSortOrder): StringResource = if (order == ListSortOrder.NEW_CHAPTERS) {
-	Res.string.category_order_new
+	R.string.category_order_new
 } else {
 	order.titleRes
 }

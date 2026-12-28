@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import io.github.sanketdebnath.engawa.desktop.Library
+import io.github.sanketdebnath.engawa.desktop.Page
 import io.github.sanketdebnath.engawa.desktop.Section
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
@@ -47,9 +48,11 @@ import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.suggestions.ui.SuggestionsViewModel
 import io.github.sanketdebnath.engawa.tracker.ui.updates.UpdatesViewModel
 import io.github.sanketdebnath.engawa.ui.resources.all_favourites
+import io.github.sanketdebnath.engawa.ui.resources.deck_edit_categories
 import io.github.sanketdebnath.engawa.ui.resources.deck_load_failed
 import io.github.sanketdebnath.engawa.ui.resources.details_forget
 import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_turn_on
+import io.github.sanketdebnath.engawa.ui.resources.ic_edit
 import io.github.sanketdebnath.engawa.ui.resources.ic_history
 import io.github.sanketdebnath.engawa.ui.resources.ic_refresh
 import io.github.sanketdebnath.engawa.ui.resources.remove
@@ -269,9 +272,6 @@ private fun RowScope.FavouritesTitle(library: Library, state: WindowState) {
 		overflow = TextOverflow.Ellipsis,
 	)
 	Box(Modifier.weight(1f)) {
-		if (categories.isEmpty()) {
-			return@Box
-		}
 		RoundButton(Icons.ExpandMore, stringResource(Res.string.change_category), onClick = { isMenuOpen = true })
 		val all = LibraryMenuItem(
 			title = stringResource(SharedRes.string.all_favourites),
@@ -287,6 +287,8 @@ private fun RowScope.FavouritesTitle(library: Library, state: WindowState) {
 					count = sizes[category.id] ?: 0,
 					onClick = { state.showCategory(category.id) },
 				)
+			} + LibraryMenuItem(stringResource(SharedRes.string.deck_edit_categories), SharedRes.drawable.ic_edit) {
+				state.openPage(Page.Categories())
 			},
 			isOpen = isMenuOpen,
 			onDismiss = { isMenuOpen = false },

@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,29 +17,37 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.desktop.Library
+import io.github.sanketdebnath.engawa.desktop.Panel
+import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
 import io.github.sanketdebnath.engawa.desktop.resources.close
-import io.github.sanketdebnath.engawa.favourites.ui.categories.select.KeepInGrid
-import io.github.sanketdebnath.engawa.ui.resources.done
-import io.github.sanketdebnath.engawa.ui.resources.sheet_keep_title
 import org.jetbrains.compose.resources.stringResource
-import org.koitharu.kotatsu.parsers.model.Manga
-import io.github.sanketdebnath.engawa.ui.resources.Res as SharedRes
 
-/** The categories that [manga] are in. Lies over the screen and dims the rest of it. */
+/** Space between the edge of a panel and what is in it. */
+val PanelPadding = 24.dp
+
 @Composable
-fun BoxScope.KeepInPane(manga: List<Manga>, library: Library, onClose: () -> Unit) {
-	val model = screenViewModel(manga) { library.favoriteDialogViewModel(manga) }
-	val categories by model.categories.collectAsState()
+fun BoxScope.OpenPanel(library: Library, state: WindowState) {
+	val panel = state.panel ?: return
+	key(panel) {
+		when (panel) {
+			is Panel.KeepIn -> KeepInPanel(panel, library, state)
+			is Panel.Category -> CategoryPanel(panel, library, state)
+		}
+	}
+}
+
+/** Lies over the screen and dims the rest of it. The content brings its own side padding, as it may scroll. */
+@Composable
+fun BoxScope.SidePanel(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
 	CloseOnEscape(onClose)
 	Box(
 		Modifier
@@ -56,31 +64,21 @@ fun BoxScope.KeepInPane(manga: List<Manga>, library: Library, onClose: () -> Uni
 		shape = RoundedCornerShape(32.dp),
 		color = MaterialTheme.colorScheme.surfaceContainerLow,
 	) {
-		Column(
-			Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
-			verticalArrangement = Arrangement.spacedBy(12.dp),
-		) {
-			Row(verticalAlignment = Alignment.CenterVertically) {
+		Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+			Row(
+				Modifier.padding(start = PanelPadding, end = 12.dp),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
 				Text(
-					stringResource(SharedRes.string.sheet_keep_title),
+					title,
 					Modifier.weight(1f).semantics { heading() },
 					style = MaterialTheme.typography.headlineSmall,
+					maxLines = 2,
+					overflow = TextOverflow.Ellipsis,
 				)
 				RoundButton(Icons.Close, stringResource(Res.string.close), onClose)
 			}
-			Box(Modifier.weight(1f)) {
-				categories?.let { items ->
-					KeepInGrid(
-						manga = manga,
-						titles = manga.joinToString { it.title },
-						categories = items,
-						// Taking part of the selection out would be a surprise, so a partial choice completes first
-						onCategoryClick = { model.setChecked(it.category.id, it.state != ToggleableState.On) },
-						onCreateClick = null,
-					)
-				}
-			}
-			PrimaryButton(stringResource(SharedRes.string.done), onClose, Modifier.fillMaxWidth())
+			content()
 		}
 	}
 }

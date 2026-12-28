@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.core.ui.widgets.ChipsView
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.Page
+import io.github.sanketdebnath.engawa.desktop.Panel
 import io.github.sanketdebnath.engawa.desktop.ReaderState
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
@@ -219,7 +220,9 @@ fun DeckScreen(
 				onRetry = cards::retry,
 				onFavourite = { isFavourite ->
 					val manga = (back as? DeckBack.Ready)?.details?.toManga() ?: current.manga
-					scope.launch { library.setFavourite(manga, isFavourite) }
+					scope.launch {
+						if (!library.setFavourite(manga, isFavourite)) state.panel = Panel.KeepIn(listOf(manga))
+					}
 				},
 				onOpen = { state.openPage(Page.Details(current.manga)) },
 				onClose = { state.isPaneOpen = false }.takeUnless { hasPane },
@@ -247,7 +250,9 @@ private fun menuEntries(
 	MenuEntry(stringResource(SharedRes.string.deck_open_full), vectorResource(SharedRes.drawable.ic_open_in_full)) {
 		state.openPage(Page.Details(item.manga))
 	},
-	MenuEntry(stringResource(Res.string.categories), Icons.Categories) { state.keeping = listOf(item.manga) },
+	MenuEntry(stringResource(Res.string.categories), Icons.Categories) {
+		state.panel = Panel.KeepIn(listOf(item.manga))
+	},
 	if (hasGrid) {
 		MenuEntry(stringResource(SharedRes.string.deck_select), Icons.Select, stringResource(Res.string.key_space)) {
 			state.toggleSelected(item.id)

@@ -1,7 +1,6 @@
 package io.github.sanketdebnath.engawa.favourites.ui.categories
 
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -25,10 +24,8 @@ import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
 import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources.empty_favourite_categories
 import io.github.sanketdebnath.engawa.ui.resources.text_empty_holder_primary
-import javax.inject.Inject
 
-@HiltViewModel
-class FavouritesCategoriesViewModel @Inject constructor(
+open class FavouritesCategoriesViewModel(
 	private val repository: FavouritesRepository,
 	private val settings: AppSettings,
 ) : BaseViewModel() {

@@ -5,17 +5,21 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.SnackbarErrorObserver
 import io.github.sanketdebnath.engawa.core.model.FavouriteCategory
 import io.github.sanketdebnath.engawa.core.nav.router
+import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.ui.compose.ComposeActivity
 import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
+import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class FavouriteCategoriesActivity : ComposeActivity(), CategoriesListener {
 
-	private val viewModel by viewModels<FavouritesCategoriesViewModel>()
+	private val viewModel by viewModels<FavouritesCategoriesHiltViewModel>()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -48,3 +52,9 @@ class FavouriteCategoriesActivity : ComposeActivity(), CategoriesListener {
 
 	override fun onDelete(ids: Set<Long>) = viewModel.deleteCategories(ids)
 }
+
+@HiltViewModel
+class FavouritesCategoriesHiltViewModel @Inject constructor(
+	repository: FavouritesRepository,
+	settings: AppSettings,
+) : FavouritesCategoriesViewModel(repository, settings)

@@ -3,7 +3,7 @@ package io.github.sanketdebnath.engawa.favourites.ui.categories.edit
 import io.github.sanketdebnath.engawa.core.model.FavouriteCategory
 import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
 
-internal data class CategoryForm(
+data class CategoryForm(
 	val name: String,
 	val sortOrder: ListSortOrder,
 	val isTrackerEnabled: Boolean,
@@ -19,7 +19,7 @@ internal data class CategoryForm(
  *
  * @param category null for a new one, which is tracked and shown from the start
  */
-internal fun categoryForm(
+fun categoryForm(
 	category: FavouriteCategory?,
 	name: String?,
 	sortOrder: ListSortOrder?,

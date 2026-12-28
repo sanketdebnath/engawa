@@ -44,6 +44,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.Page
+import io.github.sanketdebnath.engawa.desktop.Panel
 import io.github.sanketdebnath.engawa.desktop.ReaderState
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.network.Sources
@@ -191,7 +192,7 @@ private fun CoverColumn(details: DetailsState, model: DetailsViewModel, state: W
 			title = stringResource(Res.string.details_favorite),
 			corners = Corners.row(0, 2, 26.dp, 10.dp),
 			modifier = Modifier.weight(1f),
-		) { state.keeping = listOf(manga) }
+		) { state.panel = Panel.KeepIn(listOf(manga)) }
 		Box(Modifier.weight(1f)) {
 			var isMenuOpen by remember { mutableStateOf(false) }
 			var isDeleting by remember { mutableStateOf(false) }

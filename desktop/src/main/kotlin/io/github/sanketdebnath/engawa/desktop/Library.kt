@@ -24,6 +24,8 @@ import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.FavoritesListQuickFilter
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.LocalFavoritesObserver
+import io.github.sanketdebnath.engawa.favourites.ui.categories.FavouritesCategoriesViewModel
+import io.github.sanketdebnath.engawa.favourites.ui.categories.edit.FavouritesCategoryEditViewModel
 import io.github.sanketdebnath.engawa.favourites.ui.categories.select.FavoriteDialogViewModel
 import io.github.sanketdebnath.engawa.favourites.ui.list.FavouritesListViewModel
 import io.github.sanketdebnath.engawa.history.data.HistoryLocalObserver
@@ -227,7 +229,12 @@ class Library(
 
 	fun favoriteDialogViewModel(manga: List<Manga>) = FavoriteDialogViewModel(manga, favourites, settings)
 
-	fun cardViewModel() = DeckCardViewModel(
+	fun categoriesViewModel() = FavouritesCategoriesViewModel(favourites, settings)
+
+	/** @param id null for a new category */
+	fun categoryEditViewModel(id: Long?) = FavouritesCategoryEditViewModel(id, favourites, settings)
+
+	fun cardViewModel() =DeckCardViewModel(
 		historyRepository = history,
 		mangaDataRepository = mangaData,
 		localMangaRepository = localManga,
@@ -295,14 +302,20 @@ class Library(
 
 	fun observeFavourite(mangaId: Long): Flow<Boolean> = favourites.observeCategoriesIds(mangaId).map { it.isNotEmpty() }
 
-	/** Puts a manga into the first category, or takes it out of all of them. */
-	suspend fun setFavourite(manga: Manga, isFavourite: Boolean) {
+	/**
+	 * Puts a manga into the first category, or takes it out of all of them.
+	 *
+	 * @return false when there is no category to put it in
+	 */
+	suspend fun setFavourite(manga: Manga, isFavourite: Boolean): Boolean {
 		if (isFavourite) {
+			val category = favourites.observeCategories().first().firstOrNull() ?: return false
 			store(manga)
-			favourites.addToCategory(favourites.observeCategories().first().first().id, listOf(manga))
+			favourites.addToCategory(category.id, listOf(manga))
 		} else {
 			favourites.removeFromFavourites(listOf(manga.id))
 		}
+		return true
 	}
 
 	suspend fun readerMode(manga: Manga): ReaderMode? = mangaData.getReaderMode(manga.id)

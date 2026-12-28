@@ -132,6 +132,7 @@ private fun Sections(library: Library, sources: Sources, models: ViewModelStore,
 					is Page.Statistics -> StatisticsScreen(library, state)
 					is Page.Details -> DetailsScreen(page, library, sources, state)
 					is Page.Related -> RelatedScreen(page, library, state)
+					is Page.Categories -> CategoriesScreen(page, library, state)
 				}
 			}
 
@@ -145,9 +146,7 @@ private fun Sections(library: Library, sources: Sources, models: ViewModelStore,
 			else -> key(section, state.category) { LibraryScreen(section, library, models, state) }
 		}
 		Rail(state)
-		if (state.keeping.isNotEmpty()) {
-			KeepInPane(state.keeping, library) { state.keeping = emptyList() }
-		}
+		OpenPanel(library, state)
 	}
 }
 

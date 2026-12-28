@@ -33,4 +33,20 @@ sealed class Page {
 
 		var chosen by mutableStateOf<Long?>(null)
 	}
+
+	/** The categories of the favourites, to change them. */
+	class Categories : Page()
+}
+
+/** What slides in at the right and dims the rest until it is closed. */
+sealed interface Panel {
+
+	/** The categories that [manga] are in. */
+	data class KeepIn(val manga: List<Manga>) : Panel
+
+	/**
+	 * @param id null for a new category
+	 * @param from comes back when this one closes
+	 */
+	data class Category(val id: Long?, val from: Panel? = null) : Panel
 }

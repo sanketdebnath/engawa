@@ -13,6 +13,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koitharu.kotatsu.parsers.model.SortOrder
@@ -67,11 +68,11 @@ class WindowContentTest : WindowTest() {
 		assertEquals(setOf(FERRY, FERRY + 1), state.selectedIds)
 		assertTrue(state.goBack())
 		assertTrue(state.selectedIds.isEmpty())
-		state.keeping = runBlocking { library.search(Section.HISTORY, "ferry") }.map { it.manga }
+		state.panel = Panel.KeepIn(runBlocking { library.search(Section.HISTORY, "ferry") }.map { it.manga })
 		draw("keep-in", state)
 		draw("keep-in-small", state, isDark = false, width = 900, height = 600)
 		draw("keep-in-closed", state) { assertTrue(state.goBack()) }
-		assertTrue(state.keeping.isEmpty())
+		assertNull(state.panel)
 	}
 
 	@Test

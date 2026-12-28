@@ -36,6 +36,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.DialogButton
 import io.github.sanketdebnath.engawa.core.ui.compose.EngawaDialog
 import io.github.sanketdebnath.engawa.core.ui.compose.cancelText
+import io.github.sanketdebnath.engawa.desktop.Panel
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
 import io.github.sanketdebnath.engawa.desktop.resources.close
@@ -133,7 +134,7 @@ fun SelectionPane(
 			val rows = buildList {
 				add(
 					PaneAction(stringResource(Res.string.keep_in_favourites), Icons.HeartOutline) {
-						state.keeping = manga
+						state.panel = Panel.KeepIn(manga)
 						state.stopSelecting()
 					},
 				)

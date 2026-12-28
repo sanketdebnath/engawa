@@ -10,7 +10,6 @@ import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.favourites.ui.list.NO_ID
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import org.koitharu.kotatsu.parsers.model.Manga
 
 /**
  * The sections that work so far. The others join when they are built.
@@ -45,8 +44,8 @@ class WindowState(private val settings: AppSettings? = null) {
 	var selectedIds by mutableStateOf(emptySet<Long>())
 		private set
 
-	/** The manga whose categories are being chosen. */
-	var keeping by mutableStateOf(emptyList<Manga>())
+	/** Lies over everything but the reader. */
+	var panel by mutableStateOf<Panel?>(null)
 
 	/** Closes the menus and dialogs that are open, the newest last. */
 	val overlays = mutableListOf<() -> Unit>()
@@ -93,6 +92,7 @@ class WindowState(private val settings: AppSettings? = null) {
 	var reader by mutableStateOf<ReaderState?>(null)
 
 	fun open(target: Section) {
+		panel = null
 		leaveScreen(isOther = target != section || source != null || isAddingSources || page != null)
 		while (pages.isNotEmpty()) closePage()
 		section = target
@@ -122,7 +122,14 @@ class WindowState(private val settings: AppSettings? = null) {
 		if (!isStatisticsOpen) openPage(Page.Statistics())
 	}
 
+	/** Shows a category in the favourites, from wherever it was chosen. */
+	fun openCategory(id: Long) {
+		open(Section.FAVOURITES)
+		showCategory(id)
+	}
+
 	fun openPage(target: Page) {
+		panel = null
 		if (target is Page.Details) {
 			// The search or the pane it was opened from is still there on the way back
 			isSearchFocused = false
@@ -177,7 +184,7 @@ class WindowState(private val settings: AppSettings? = null) {
 			searchRequests.tryEmit(Unit)
 		}
 
-		page is Page.Details -> false
+		page != null && page !is Page.Related -> false
 		// The other keys belong to the text
 		isSearchFocused || isCtrlPressed || isAddingSources -> false
 		key == Key.G && hasLayouts -> {
