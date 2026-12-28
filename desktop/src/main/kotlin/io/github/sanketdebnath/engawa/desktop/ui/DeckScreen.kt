@@ -45,6 +45,7 @@ import io.github.sanketdebnath.engawa.desktop.resources.show_grid
 import io.github.sanketdebnath.engawa.library.ui.ChipRow
 import io.github.sanketdebnath.engawa.library.ui.DeckBack
 import io.github.sanketdebnath.engawa.library.ui.DeckCardViewModel
+import io.github.sanketdebnath.engawa.library.ui.DeckProgress
 import io.github.sanketdebnath.engawa.list.ui.config.ListConfigViewModel
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
@@ -78,7 +79,8 @@ private const val WHEEL_LINE = 64f
  * @param actions what the menu and the selection offer besides reading
  * @param options null where the list cannot look any different
  * @param emptyContent stands in for the Deck while there are no manga
- * @param body takes the place of the Deck and the grid, except while something is searched
+ * @param body takes the place of the Deck and the grid
+ * @param pane takes the place of the usual details beside them
  * @param header gets the buttons that belong to its right end
  */
 @Composable
@@ -99,6 +101,7 @@ fun DeckScreen(
 	hasOptionsButton: Boolean = true,
 	emptyContent: @Composable () -> Unit,
 	body: (@Composable (current: MangaListModel) -> Unit)? = null,
+	pane: (@Composable (PaneContent) -> Unit)? = null,
 	header: @Composable (tools: @Composable () -> Unit) -> Unit,
 ) {
 	val current = items.find { it.id == chosen } ?: items.firstOrNull()
@@ -128,7 +131,7 @@ fun DeckScreen(
 		onChoose(item)
 		awaited = item.id
 	}
-	val hasGrid = body == null && state.isGrid || state.query.isNotBlank()
+	val hasGrid = body == null && state.showsGrid
 	val entriesOf: @Composable (MangaListModel) -> List<MenuEntry> = { item ->
 		menuEntries(item, actions, state, hasGrid) { chooseAndRead(item) }
 	}
@@ -147,7 +150,7 @@ fun DeckScreen(
 		Box(Modifier.fillMaxSize().padding(start = RailWidth, end = if (current == null) 0.dp else paneRoom)) {
 			when {
 				current == null -> emptyContent()
-				body != null && state.query.isBlank() -> body(current)
+				body != null -> body(current)
 				hasGrid -> CoverGrid(
 					rows = rows,
 					current = current,
@@ -192,7 +195,7 @@ fun DeckScreen(
 					options?.takeIf { hasOptionsButton }?.let { ListOptionsButton(it, state) }
 					DeckTools(
 						state,
-						hasLayoutButton = body == null,
+						hasLayoutButton = state.hasLayouts,
 						hasDetailsButton = !hasPane && current != null && !state.isPaneOpen,
 					)
 				}
@@ -211,6 +214,17 @@ fun DeckScreen(
 		}
 		if (selected.isNotEmpty()) {
 			SelectionPane(selected, actions, state, { state.isPaneOpen = false }.takeUnless { hasPane }, paneModifier)
+		} else if (current != null && pane != null) {
+			pane(
+				PaneContent(
+					back = back,
+					progress = progress?.takeIf { it.mangaId == current.id },
+					onRead = { read(null) },
+					onRetry = cards::retry,
+					onClose = { state.isPaneOpen = false }.takeUnless { hasPane },
+					modifier = paneModifier,
+				),
+			)
 		} else if (current != null) {
 			val isFavourite by remember(library, current.id) { library.observeFavourite(current.id) }.collectAsState(false)
 			DetailsPane(
@@ -232,6 +246,20 @@ fun DeckScreen(
 		}
 	}
 }
+
+/**
+ * What is known about the chosen manga, for a pane of another kind.
+ *
+ * @param onClose null where the pane always stands beside the list
+ */
+class PaneContent(
+	val back: DeckBack,
+	val progress: DeckProgress?,
+	val onRead: () -> Unit,
+	val onRetry: () -> Unit,
+	val onClose: (() -> Unit)?,
+	val modifier: Modifier,
+)
 
 /** @param hasGrid whether covers can be selected */
 @Composable

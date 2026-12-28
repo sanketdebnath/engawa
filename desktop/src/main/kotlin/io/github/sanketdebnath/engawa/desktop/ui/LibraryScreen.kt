@@ -29,7 +29,6 @@ import io.github.sanketdebnath.engawa.desktop.resources.Res
 import io.github.sanketdebnath.engawa.desktop.resources.back
 import io.github.sanketdebnath.engawa.desktop.resources.change_category
 import io.github.sanketdebnath.engawa.desktop.resources.files_stay
-import io.github.sanketdebnath.engawa.desktop.resources.nothing_found
 import io.github.sanketdebnath.engawa.desktop.resources.remove_favourite
 import io.github.sanketdebnath.engawa.desktop.resources.search_manga
 import io.github.sanketdebnath.engawa.desktop.resources.turn_on_suggestions
@@ -63,8 +62,12 @@ import io.github.sanketdebnath.engawa.ui.resources.ic_edit
 import io.github.sanketdebnath.engawa.ui.resources.ic_filter_menu
 import io.github.sanketdebnath.engawa.ui.resources.ic_history
 import io.github.sanketdebnath.engawa.ui.resources.ic_refresh
+import io.github.sanketdebnath.engawa.ui.resources.ic_search
 import io.github.sanketdebnath.engawa.ui.resources.remove
 import io.github.sanketdebnath.engawa.ui.resources.remove_from_history
+import io.github.sanketdebnath.engawa.ui.resources.search_all_sources
+import io.github.sanketdebnath.engawa.ui.resources.search_none_here
+import io.github.sanketdebnath.engawa.ui.resources.search_none_here_hint
 import io.github.sanketdebnath.engawa.ui.resources.suggestion_reason_one
 import io.github.sanketdebnath.engawa.ui.resources.suggestion_reason_two
 import io.github.sanketdebnath.engawa.ui.resources.suggestions_updating
@@ -134,7 +137,7 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 			val shown = loaded.content
 			val isFinding by library.isFindingSuggestions.collectAsState()
 			when {
-				query.isNotEmpty() -> if (found != null) Notice(stringResource(Res.string.nothing_found, query), text = null)
+				query.isNotEmpty() -> if (found != null) NoneHere(query, state)
 				list is SuggestionsViewModel && isFinding ->
 					Notice(stringResource(SharedRes.string.suggestions_updating), text = null)
 
@@ -157,7 +160,13 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 			state = state,
 			searchHint = stringResource(Res.string.search_manga).takeIf { hasManga },
 			tools = {
-				if (hasManga) {
+				if (query.isNotEmpty()) {
+					TonalButton(
+						stringResource(SharedRes.string.search_all_sources),
+						Icons.Search,
+						{ state.openPage(Page.Search(query)) },
+					)
+				} else if (hasManga) {
 					if (list is SuggestionsViewModel) UpdateButton(library, list)
 					tools()
 				}
@@ -187,6 +196,16 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 	}
 	Box(Modifier.fillMaxSize().padding(bottom = 24.dp), Alignment.BottomCenter) { Messages(list.onActionDone, list.onError) }
 }
+
+@Composable
+private fun NoneHere(query: String, state: WindowState) = SourceProblem(
+	card = { height -> EmptyCard(height, SharedRes.drawable.ic_search) },
+	title = stringResource(SharedRes.string.search_none_here, query),
+	text = stringResource(SharedRes.string.search_none_here_hint),
+	actions = listOf(
+		WayOut(stringResource(SharedRes.string.search_all_sources)) { state.openPage(Page.Search(query)) },
+	),
+)
 
 private fun Section.configSection(category: Long): ListConfigSection = when (this) {
 	Section.HISTORY -> ListConfigSection.History

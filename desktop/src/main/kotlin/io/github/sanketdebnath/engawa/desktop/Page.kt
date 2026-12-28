@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelStore
 import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
 import io.github.sanketdebnath.engawa.filter.ui.FilterCoordinator
+import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.settings.sources.catalog.CatalogSite
 import io.github.sanketdebnath.engawa.settings.sources.catalog.CatalogSource
 import io.github.sanketdebnath.engawa.settings.sources.catalog.SourcePreview
@@ -47,6 +48,30 @@ sealed class Page {
 
 		init {
 			query = filter.query.orEmpty()
+		}
+	}
+
+	/** Looks in the library and, once the reader asks for it, in every source. */
+	class Search(query: String = "", kind: SearchKind = SearchKind.SIMPLE) : Page() {
+
+		private var asked by mutableStateOf(query to kind)
+
+		/** What the results are for. Null while the reader is still typing. */
+		val question: Pair<String, SearchKind>?
+			get() = asked.takeIf { (text) -> text.isNotBlank() && text == this.query }
+		override val isList: Boolean
+			get() = question != null
+		var isDeck by mutableStateOf(false)
+		var chosen by mutableStateOf<Long?>(null)
+
+		init {
+			this.query = query
+		}
+
+		fun ask(text: String, kind: SearchKind) {
+			query = text
+			asked = text to kind
+			chosen = null
 		}
 	}
 

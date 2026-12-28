@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.desktop.Library
+import io.github.sanketdebnath.engawa.desktop.Page
 import io.github.sanketdebnath.engawa.desktop.Section
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
@@ -46,6 +47,7 @@ import io.github.sanketdebnath.engawa.remotelist.ui.RemoteListViewModel
 import io.github.sanketdebnath.engawa.ui.resources.offline_read_saved
 import io.github.sanketdebnath.engawa.ui.resources.offline_saved_count
 import io.github.sanketdebnath.engawa.ui.resources.offline_title
+import io.github.sanketdebnath.engawa.ui.resources.source_find_elsewhere
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -57,9 +59,13 @@ private val GrayFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSatu
 /** A button under a problem. The first one of a problem is the way out of it. */
 class WayOut(val title: String, val icon: ImageVector? = null, val onClick: () -> Unit)
 
-/** Why the source gave no manga, and what can be done about it. */
+/**
+ * Why the source gave no manga, and what can be done about it.
+ *
+ * @param query what was searched there, which other sources may have
+ */
 @Composable
-fun SilentSource(list: RemoteListViewModel, error: Throwable, library: Library, state: WindowState) {
+fun SilentSource(list: RemoteListViewModel, error: Throwable, query: String, library: Library, state: WindowState) {
 	val covers by list.covers.collectAsState()
 	val saved by produceState<Int?>(null, error) { value = library.savedWhileOffline() }
 	val source = list.source
@@ -84,6 +90,9 @@ fun SilentSource(list: RemoteListViewModel, error: Throwable, library: Library, 
 	val website = list.website?.let(::webAddress)?.let { address ->
 		WayOut(stringResource(Res.string.open_website), Icons.OpenExternal) { openWebsite(address) }
 	}
+	val elsewhere = query.takeIf { it.isNotEmpty() }?.let {
+		WayOut(stringResource(SharedRes.string.source_find_elsewhere), Icons.Search) { state.openPage(Page.Search(it)) }
+	}
 	SourceProblem(
 		card = { height ->
 			SourceCovers(source, covers, height, Modifier.graphicsLayer { colorFilter = GrayFilter })
@@ -93,7 +102,7 @@ fun SilentSource(list: RemoteListViewModel, error: Throwable, library: Library, 
 			source.displayTitle(),
 		),
 		text = failureText(error),
-		actions = if (needsBrowser) listOfNotNull(website, retry) else listOfNotNull(retry, website),
+		actions = if (needsBrowser) listOfNotNull(website, retry, elsewhere) else listOfNotNull(retry, website, elsewhere),
 	)
 }
 

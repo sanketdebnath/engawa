@@ -101,7 +101,7 @@ private fun Caption(
 
 /** Names the chapter where the reader waits for the start of a new one. */
 @Composable
-private fun readLabel(item: MangaListModel, progress: DeckProgress?): String {
+fun readLabel(item: MangaListModel, progress: DeckProgress?): String {
 	val next = progress?.chapter?.takeIf { item.counter > 0 && progress.page == 1 && !progress.isCompleted }
 	return if (next == null) {
 		stringResource(deckReadLabel(progress))

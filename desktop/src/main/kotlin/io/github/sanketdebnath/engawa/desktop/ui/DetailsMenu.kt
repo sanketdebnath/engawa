@@ -15,6 +15,7 @@ import io.github.sanketdebnath.engawa.desktop.Panel
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.details.ui.DetailsState
 import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
+import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources.categories
 import io.github.sanketdebnath.engawa.ui.resources.delete_frees_chapters
@@ -25,6 +26,7 @@ import io.github.sanketdebnath.engawa.ui.resources.details_forget
 import io.github.sanketdebnath.engawa.ui.resources.details_more_like_this
 import io.github.sanketdebnath.engawa.ui.resources.details_move_source
 import io.github.sanketdebnath.engawa.ui.resources.details_read_incognito
+import io.github.sanketdebnath.engawa.ui.resources.details_same_title
 import io.github.sanketdebnath.engawa.ui.resources.details_website
 import io.github.sanketdebnath.engawa.ui.resources.edit
 import io.github.sanketdebnath.engawa.ui.resources.ic_edit
@@ -65,6 +67,9 @@ fun detailsEntries(
 		},
 		MenuEntry(stringResource(Res.string.details_more_like_this), vectorResource(Res.drawable.ic_suggestion)) {
 			state.openPage(Page.Related(manga))
+		},
+		MenuEntry(stringResource(Res.string.details_same_title), Icons.Search) {
+			state.openPage(Page.Search(manga.title, SearchKind.TITLE))
 		},
 		MenuEntry(stringResource(Res.string.details_move_source), vectorResource(Res.drawable.ic_replace)) {
 			state.openPage(Page.Move(manga))

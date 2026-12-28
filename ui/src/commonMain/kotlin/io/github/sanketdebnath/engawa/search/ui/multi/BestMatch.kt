@@ -49,6 +49,7 @@ fun BestMatchCard(
 	isSelected: Boolean,
 	onClick: () -> Unit,
 	onLongClick: (() -> Unit)?,
+	trailing: @Composable () -> Unit = {},
 ) {
 	val lead = manga.lead
 	Surface(
@@ -115,6 +116,7 @@ fun BestMatchCard(
 					style = MaterialTheme.typography.bodyMedium,
 				)
 			}
+			trailing()
 		}
 	}
 }
@@ -125,15 +127,20 @@ fun sourceCount(manga: MergedManga): String =
 
 /** @param read the version the reader already follows, which the others are compared with */
 @Composable
-fun VersionRow(version: MangaVersion, read: MangaVersion?, corners: Corners, onClick: () -> Unit) {
-	val colors = MaterialTheme.colorScheme
+fun VersionRow(
+	version: MangaVersion,
+	read: MangaVersion?,
+	corners: Corners,
+	color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+	onClick: () -> Unit,
+) {
 	val source = version.item.source
 	ActionRow(
 		title = source.displayTitle(),
 		corners = corners,
 		onClick = onClick,
 		support = version.chapters?.let { pluralStringResource(R.plurals.chapters, it, it) },
-		color = if (version.isRead) colors.secondaryContainer else colors.surfaceContainerLow,
+		color = if (version.isRead) MaterialTheme.colorScheme.secondaryContainer else color,
 		leading = { SourceMark(source, 48.dp) },
 		trailing = {
 			val note = versionNote(version, read)

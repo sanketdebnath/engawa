@@ -35,12 +35,14 @@ import io.github.sanketdebnath.engawa.list.ui.config.ListConfigSection
 import io.github.sanketdebnath.engawa.list.ui.model.ErrorFooter
 import io.github.sanketdebnath.engawa.list.ui.model.TipModel
 import io.github.sanketdebnath.engawa.remotelist.ui.RemoteListViewModel
+import io.github.sanketdebnath.engawa.ui.resources.browse_search_everywhere
 import io.github.sanketdebnath.engawa.ui.resources.deck_refresh
 import io.github.sanketdebnath.engawa.ui.resources.filter
 import io.github.sanketdebnath.engawa.ui.resources.ic_dice
 import io.github.sanketdebnath.engawa.ui.resources.ic_grid
 import io.github.sanketdebnath.engawa.ui.resources.ic_open_external
 import io.github.sanketdebnath.engawa.ui.resources.ic_refresh
+import io.github.sanketdebnath.engawa.ui.resources.ic_search
 import io.github.sanketdebnath.engawa.ui.resources.list_options
 import io.github.sanketdebnath.engawa.ui.resources.reset_filter
 import io.github.sanketdebnath.engawa.ui.resources.source_random
@@ -107,7 +109,7 @@ private fun SourceHeader(
 			state = state,
 			style = MaterialTheme.typography.headlineMedium,
 			problem = if (hasStopped) stringResource(Res.string.more_failed) else null,
-			menu = sourceMenu(list) { isOptionsOpen = true },
+			menu = sourceMenu(page, list, state) { isOptionsOpen = true },
 		) {
 			if (isOptionsOpen) {
 				val options = page.models.viewModel("options") { library.listConfigViewModel(ListConfigSection.General) }
@@ -120,7 +122,17 @@ private fun SourceHeader(
 }
 
 @Composable
-private fun sourceMenu(list: RemoteListViewModel, onOptions: () -> Unit): List<LibraryMenuItem> = listOfNotNull(
+private fun sourceMenu(
+	page: Page.Source,
+	list: RemoteListViewModel,
+	state: WindowState,
+	onOptions: () -> Unit,
+): List<LibraryMenuItem> = listOfNotNull(
+	page.query.trim().takeIf { it.isNotEmpty() }?.let { query ->
+		LibraryMenuItem(stringResource(SharedRes.string.browse_search_everywhere), SharedRes.drawable.ic_search) {
+			state.openPage(Page.Search(query))
+		}
+	},
 	LibraryMenuItem(stringResource(SharedRes.string.source_random), SharedRes.drawable.ic_dice) { list.openRandom() },
 	LibraryMenuItem(stringResource(SharedRes.string.deck_refresh), SharedRes.drawable.ic_refresh) { list.onRefresh() },
 	list.website?.let(::webAddress)?.let {
@@ -159,7 +171,7 @@ private fun SourceNotice(
 ) {
 	val name = list.source.displayTitle()
 	when (content) {
-		is LibraryContent.Failed -> SilentSource(list, content.state.exception, library, state)
+		is LibraryContent.Failed -> SilentSource(list, content.state.exception, query, library, state)
 		is LibraryContent.Empty -> Notice(
 			title = if (query.isEmpty()) stringResource(Res.string.nothing_here, name) else stringResource(Res.string.nothing_found, query),
 			text = null,

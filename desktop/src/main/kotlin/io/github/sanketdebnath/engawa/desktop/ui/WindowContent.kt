@@ -140,6 +140,7 @@ private fun Sections(library: Library, sources: Sources, models: ViewModelStore,
 				when (page) {
 					is Page.Statistics -> StatisticsScreen(library, state)
 					is Page.Source -> SourceScreen(page, library, state)
+					is Page.Search -> SearchScreen(page, library, state)
 					is Page.Genres -> GenresScreen(page, library, state)
 					is Page.Catalogue -> CatalogueScreen(page, library, state)
 					is Page.LookInside -> LookInsideScreen(page, library, state)

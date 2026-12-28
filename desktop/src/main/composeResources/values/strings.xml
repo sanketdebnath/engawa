@@ -11,6 +11,9 @@
 	<string name="explore">Explore</string>
 
 	<string name="search_manga">Search manga</string>
+	<string name="search_everything">Search your manga and all sources</string>
+	<string name="search_kinds">What to search for</string>
+	<string name="read_it_from">Read it from</string>
 	<string name="search_shortcut">Ctrl F</string>
 	<string name="clear">Clear</string>
 	<string name="show_grid">Show all as a grid (G)</string>

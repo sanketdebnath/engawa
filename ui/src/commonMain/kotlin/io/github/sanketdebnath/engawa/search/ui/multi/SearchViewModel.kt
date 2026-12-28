@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -65,6 +64,9 @@ open class SearchViewModel(
 	private val hideEmpty = MutableStateFlow(false)
 	private val results = MutableStateFlow<List<SourceResult>>(emptyList())
 
+	/** Loading alone does not tell a search that has not begun from one that was over before anyone looked. */
+	private val hasFinished = MutableStateFlow(false)
+
 	val isPinnedOnly: StateFlow<Boolean> = pinnedOnly.asStateFlow()
 	val isEmptyHidden: StateFlow<Boolean> = hideEmpty.asStateFlow()
 
@@ -73,7 +75,7 @@ open class SearchViewModel(
 
 	val content: StateFlow<SearchResultsState> = combine(
 		results,
-		isLoading.dropWhile { !it },
+		combine(isLoading, hasFinished) { loading, finished -> loading || !finished },
 		includeDisabledSources,
 		hideEmpty,
 		pinnedOnly,
@@ -151,15 +153,20 @@ open class SearchViewModel(
 		val prevJob = searchJob
 		searchJob = launchLoadingJob(Dispatchers.Default) {
 			prevJob?.cancelAndJoin()
-			appendResult(searchHistory())
-			appendResult(searchFavorites())
-			appendResult(searchLocal())
-			val sources = if (pinnedOnly.value) {
-				sourcesRepository.getPinnedSources().toList()
-			} else {
-				sourcesRepository.getEnabledSources()
+			hasFinished.value = false
+			try {
+				appendResult(searchHistory())
+				appendResult(searchFavorites())
+				appendResult(searchLocal())
+				val sources = if (pinnedOnly.value) {
+					sourcesRepository.getPinnedSources().toList()
+				} else {
+					sourcesRepository.getEnabledSources()
+				}
+				searchSources(sources)
+			} finally {
+				hasFinished.value = true
 			}
-			searchSources(sources)
 		}
 	}
 
@@ -210,7 +217,7 @@ open class SearchViewModel(
 			if (source is ParserMangaSource && source.isBroken) {
 				null
 			} else {
-				failedResult(null,source, error)
+				failedResult(null, source, error)
 			}
 		},
 	)

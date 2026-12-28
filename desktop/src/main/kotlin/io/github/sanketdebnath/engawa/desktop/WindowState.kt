@@ -29,12 +29,15 @@ class WindowState(private val settings: AppSettings? = null) {
 	var section by mutableStateOf(Section.HISTORY)
 		private set
 
-	/** Whether the open screen is a grid. The sources have a layout of their own. */
+	/** Whether the open screen is a grid. The sources and the results of a search have a layout of their own. */
 	var isGrid: Boolean
-		get() = if (isExplore) isSourcesGrid else isLibraryGrid
+		get() = (page as? Page.Search)?.isDeck?.not() ?: if (isExplore) isSourcesGrid else isLibraryGrid
 		set(value) {
 			if (value == isGrid) return
-			if (isExplore) {
+			val search = page as? Page.Search
+			if (search != null) {
+				search.isDeck = !value
+			} else if (isExplore) {
 				isSourcesGrid = value
 				settings?.isSourcesGridMode = value
 			} else {
@@ -89,8 +92,12 @@ class WindowState(private val settings: AppSettings? = null) {
 	val searchRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
 	/** Whether the open screen can be a Deck or a grid. */
-	private val hasLayouts: Boolean
+	val hasLayouts: Boolean
 		get() = page?.isList ?: (section != Section.FEED && section != Section.BOOKMARKS)
+
+	/** What is found in a list is always shown as a grid. */
+	val showsGrid: Boolean
+		get() = isGrid && hasLayouts || query.isNotBlank() && page !is Page.Search
 	private val isExplore: Boolean
 		get() = page == null && section == Section.EXPLORE
 
@@ -186,7 +193,7 @@ class WindowState(private val settings: AppSettings? = null) {
 			true
 		}
 
-		isGrid && hasLayouts || query.isNotBlank() -> false
+		showsGrid -> false
 		key == Key.DirectionLeft -> steps.tryEmit(-1)
 		key == Key.DirectionRight -> steps.tryEmit(1)
 		else -> false
@@ -214,7 +221,8 @@ class WindowState(private val settings: AppSettings? = null) {
 			true
 		}
 
-		query.isNotEmpty() -> {
+		// The results are what the page is there for, so they outlast the pane over them
+		query.isNotEmpty() && !(isPaneOpen && page is Page.Search) -> {
 			query = ""
 			true
 		}

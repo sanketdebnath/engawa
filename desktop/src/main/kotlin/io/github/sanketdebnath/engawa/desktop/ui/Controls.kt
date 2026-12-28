@@ -18,6 +18,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -41,10 +43,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.desktop.resources.Res
 import io.github.sanketdebnath.engawa.desktop.resources.clear
+import io.github.sanketdebnath.engawa.desktop.resources.close
 import io.github.sanketdebnath.engawa.desktop.resources.search_shortcut
 import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
@@ -177,7 +181,11 @@ fun joinedShape(index: Int, count: Int, outer: Dp = 26.dp, inner: Dp = 10.dp): R
 	return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
 }
 
-/** @param requests asks for the keyboard, when the reader presses Ctrl+F */
+/**
+ * @param requests asks for the keyboard, when the reader presses Ctrl+F
+ * @param onSubmit does what the Enter key is for. Null where the search goes along with the typing
+ * @param onClose leaves the search with the button that clears it, once there is nothing left to clear
+ */
 @Composable
 fun SearchField(
 	query: String,
@@ -186,6 +194,8 @@ fun SearchField(
 	onQueryChange: (String) -> Unit,
 	onFocusChange: (Boolean) -> Unit,
 	modifier: Modifier = Modifier,
+	onSubmit: (() -> Unit)? = null,
+	onClose: (() -> Unit)? = null,
 ) {
 	val colors = MaterialTheme.colorScheme
 	val focus = remember { FocusRequester() }
@@ -202,6 +212,8 @@ fun SearchField(
 			}
 			.semantics { contentDescription = placeholder },
 		singleLine = true,
+		keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+		keyboardActions = KeyboardActions(onSearch = { onSubmit?.invoke() }),
 		textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
 		cursorBrush = SolidColor(colors.onSurface),
 	) { field ->
@@ -228,10 +240,12 @@ fun SearchField(
 				}
 				field()
 			}
-			if (query.isEmpty()) {
-				KeyHint(stringResource(Res.string.search_shortcut), Modifier.padding(end = 12.dp))
-			} else {
-				RoundButton(Icons.Close, stringResource(Res.string.clear), onClick = { onQueryChange("") })
+			when {
+				query.isNotEmpty() ->
+					RoundButton(Icons.Close, stringResource(Res.string.clear), onClick = { onQueryChange("") })
+
+				onClose != null -> RoundButton(Icons.Close, stringResource(Res.string.close), onClose)
+				else -> KeyHint(stringResource(Res.string.search_shortcut), Modifier.padding(end = 12.dp))
 			}
 		}
 	}

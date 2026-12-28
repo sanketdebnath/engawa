@@ -40,6 +40,7 @@ import io.github.sanketdebnath.engawa.ui.resources.ic_folder_file
 import io.github.sanketdebnath.engawa.ui.resources.ic_web
 import io.github.sanketdebnath.engawa.ui.resources.share
 import io.github.sanketdebnath.engawa.ui.resources.sheet_more_on
+import io.github.sanketdebnath.engawa.ui.resources.sheet_search_all_sources
 import io.github.sanketdebnath.engawa.ui.resources.sheet_share_app
 import io.github.sanketdebnath.engawa.ui.resources.sheet_share_files
 import io.github.sanketdebnath.engawa.ui.resources.sheet_share_website
@@ -120,6 +121,12 @@ fun BoxScope.MorePanel(
 					modifier = Modifier.fillMaxWidth(),
 				)
 			}
+			TonalButton(
+				stringResource(Res.string.sheet_search_all_sources),
+				icon = null,
+				onClick = { state.openPage(Page.Search(title, kind)) },
+				modifier = Modifier.fillMaxWidth(),
+			)
 		}
 	}
 }

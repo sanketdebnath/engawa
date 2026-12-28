@@ -58,6 +58,7 @@ import io.github.sanketdebnath.engawa.ui.resources.ic_add
 import io.github.sanketdebnath.engawa.ui.resources.ic_bookmark
 import io.github.sanketdebnath.engawa.ui.resources.ic_reorder_handle
 import io.github.sanketdebnath.engawa.ui.resources.ic_suggestion
+import io.github.sanketdebnath.engawa.ui.resources.search_all_sources
 import io.github.sanketdebnath.engawa.ui.resources.source_add_many
 import io.github.sanketdebnath.engawa.ui.resources.source_arrange
 import io.github.sanketdebnath.engawa.ui.resources.source_browse
@@ -103,7 +104,18 @@ fun ExploreScreen(library: Library, models: ViewModelStore, state: WindowState) 
 			DeckHeader(
 				state = state,
 				searchHint = null,
-				tools = { DeckTools(state, hasLayoutButton = true, hasDetailsButton = !hasPane && !state.isPaneOpen) },
+				tools = {
+					// Only the way to the search, which has a page of its own
+					SearchField(
+						query = "",
+						placeholder = stringResource(SharedRes.string.search_all_sources),
+						requests = state.searchRequests,
+						onQueryChange = {},
+						onFocusChange = { if (it) state.openPage(Page.Search()) },
+						modifier = Modifier.width(264.dp),
+					)
+					DeckTools(state, hasLayoutButton = true, hasDetailsButton = !hasPane && !state.isPaneOpen)
+				},
 			) {
 				Text(
 					stringResource(Res.string.explore),

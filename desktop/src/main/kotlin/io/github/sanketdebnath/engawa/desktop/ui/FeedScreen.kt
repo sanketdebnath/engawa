@@ -114,17 +114,21 @@ fun FeedScreen(library: Library, models: ViewModelStore, state: WindowState) {
 				message is EmptyState && manga.isEmpty() -> EmptyDeck(message, onAction = feed::update)
 			}
 		},
-		body = { current ->
-			FeedList(
-				feed = shown,
-				current = current,
-				onNearEnd = feed::requestMoreItems,
-				onCardClick = { choose(it.id) },
-				onRowClick = {
-					feed.onItemClick(it)
-					choose(it.manga.id)
-				},
-			)
+		body = if (query.isNotEmpty()) {
+			null
+		} else {
+			{ current ->
+				FeedList(
+					feed = shown,
+					current = current,
+					onNearEnd = feed::requestMoreItems,
+					onCardClick = { choose(it.id) },
+					onRowClick = {
+						feed.onItemClick(it)
+						choose(it.manga.id)
+					},
+				)
+			}
 		},
 	) { tools ->
 		DeckHeader(

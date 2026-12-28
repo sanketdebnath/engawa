@@ -75,23 +75,26 @@ fun CardOutline(height: Dp) = Box(
 )
 
 @Composable
-private fun EmptyCards(height: Dp, icon: DrawableResource?) {
+private fun EmptyCards(height: Dp, icon: DrawableResource?) = Box {
+	CardOutline(height)
+	EmptyCard(height, icon ?: Res.drawable.ic_search)
+}
+
+@Composable
+fun EmptyCard(height: Dp, icon: DrawableResource) {
 	val colors = MaterialTheme.colorScheme
-	Box {
-		CardOutline(height)
-		Box(
-			Modifier
-				.size(height * COVER_RATIO, height)
-				.background(colors.surface, CardShape)
-				.border(3.dp, colors.surfaceContainerHighest, CardShape),
-			contentAlignment = Alignment.Center,
-		) {
-			Icon(
-				painterResource(icon ?: Res.drawable.ic_search),
-				contentDescription = null,
-				modifier = Modifier.size(72.dp),
-				tint = colors.onSurfaceVariant,
-			)
-		}
+	Box(
+		Modifier
+			.size(height * COVER_RATIO, height)
+			.background(colors.surface, CardShape)
+			.border(3.dp, colors.surfaceContainerHighest, CardShape),
+		contentAlignment = Alignment.Center,
+	) {
+		Icon(
+			painterResource(icon),
+			contentDescription = null,
+			modifier = Modifier.size(72.dp),
+			tint = colors.onSurfaceVariant,
+		)
 	}
 }
