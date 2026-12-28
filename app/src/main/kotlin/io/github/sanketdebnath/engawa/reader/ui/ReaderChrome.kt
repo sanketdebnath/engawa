@@ -35,17 +35,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import androidx.core.graphics.Insets
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sanketdebnath.engawa.R
@@ -81,26 +76,6 @@ class ReaderChromeSources(
 	val orientationHelper: ScreenOrientationHelper,
 	val thumbnails: PageThumbnails,
 )
-
-/** Where the floating bars are, so that a tap on one does not also turn the page below it. */
-class FloatingBars {
-
-	private val bounds = HashMap<Any, Rect>()
-
-	fun isAt(rawX: Int, rawY: Int): Boolean {
-		val point = Offset(rawX.toFloat(), rawY.toFloat())
-		return bounds.values.any { point in it }
-	}
-
-	@Composable
-	fun Modifier.floatingBar(): Modifier {
-		val key = remember { Any() }
-		DisposableEffect(key) {
-			onDispose { bounds.remove(key) }
-		}
-		return onGloballyPositioned { bounds[key] = Rect(it.positionOnScreen(), it.size.toSize()) }
-	}
-}
 
 /**
  * Everything that floats over the page. While it is hidden nothing here is composed and no reader state is read,

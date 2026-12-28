@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PointF
 import android.view.MotionEvent
+import androidx.compose.ui.geometry.Offset
 import com.davemorrissey.labs.subscaleview.DefaultOnImageEventListener
 import com.davemorrissey.labs.subscaleview.OnImageEventListener
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
@@ -19,12 +20,33 @@ private const val DOWN_SAMPLING_DEFAULT = 4
  * Decodes a page in tiles, only as sharp and as much of it as is visible. It never handles touches: gestures belong to
  * the composables around it, which know whether the page moves or gets turned.
  */
-internal class PageImageView(context: Context) : SubsamplingScaleImageView(context) {
+internal class PageImageView(context: Context) : SubsamplingScaleImageView(context), PageSurface {
 
 	/** The view is reused for many pages, so the page of the moment listens here. */
 	var events: OnImageEventListener? = null
 
-	private val center = PointF()
+	private val centerPoint = PointF()
+
+	override val hasImage: Boolean
+		get() = isReady
+
+	override val imageWidth: Int
+		get() = sWidth
+
+	override val imageHeight: Int
+		get() = sHeight
+
+	override val viewWidth: Int
+		get() = width
+
+	override val viewHeight: Int
+		get() = height
+
+	override val imageScale: Float
+		get() = scale
+
+	override val imageCenter: Offset?
+		get() = getCenter()?.let { Offset(it.x, it.y) }
 
 	init {
 		isEagerLoadingEnabled = !context.isLowRamDevice()
@@ -64,16 +86,23 @@ internal class PageImageView(context: Context) : SubsamplingScaleImageView(conte
 		}
 	}
 
-	/** Fits the image to [viewWidth] and shows the part of it that starts [top] pixels down. */
-	fun showStrip(top: Int, viewWidth: Int, viewHeight: Int) {
+	override fun limitScale(min: Float, max: Float) {
+		maxScale = max
+		minimumScaleType = SCALE_TYPE_CUSTOM
+		minScale = min
+	}
+
+	override fun showAt(scale: Float, x: Float, y: Float) {
+		centerPoint.set(x, y)
+		setScaleAndCenter(scale, centerPoint)
+	}
+
+	override fun showStrip(top: Int, viewWidth: Int, viewHeight: Int) {
 		if (!isReady || sWidth <= 0) {
 			return
 		}
 		val fitScale = viewWidth / sWidth.toFloat()
-		minimumScaleType = SCALE_TYPE_CUSTOM
-		minScale = fitScale
-		maxScale = fitScale
-		center.set(sWidth / 2f, (viewHeight / 2f + top) / fitScale)
-		setScaleAndCenter(fitScale, center)
+		limitScale(fitScale, fitScale)
+		showAt(fitScale, sWidth / 2f, (viewHeight / 2f + top) / fitScale)
 	}
 }

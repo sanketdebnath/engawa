@@ -14,18 +14,28 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.getLocalizedTitle
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.PrimaryButton
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.library.ui.CoverBackdrop
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.ic_play
+import io.github.sanketdebnath.engawa.ui.resources.reader_about_minutes
+import io.github.sanketdebnath.engawa.ui.resources.reader_chapter_finished
+import io.github.sanketdebnath.engawa.ui.resources.reader_leave
+import io.github.sanketdebnath.engawa.ui.resources.reader_next_chapter
+import io.github.sanketdebnath.engawa.ui.resources.reader_no_next_chapter
+import io.github.sanketdebnath.engawa.ui.resources.reader_on_device
+import io.github.sanketdebnath.engawa.ui.resources.reader_pages
+import io.github.sanketdebnath.engawa.ui.resources.reader_read_chapter
+import io.github.sanketdebnath.engawa.ui.resources.reader_read_next
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 
@@ -42,7 +52,7 @@ data class ChapterEnd(
 	val manga: Manga? = null,
 )
 
-internal fun findChapterEnd(
+fun findChapterEnd(
 	chapters: Map<String?, List<MangaChapter>>,
 	finishedId: Long,
 	pagesOf: (Long) -> Int,
@@ -65,7 +75,6 @@ internal fun ChapterEndCard(
 	onLeave: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
-	val resources = LocalResources.current
 	Surface(modifier, color = MaterialTheme.colorScheme.surface) {
 		Box(contentAlignment = Alignment.Center) {
 			CoverBackdrop(info.manga, info.manga?.coverUrl, Modifier.matchParentSize())
@@ -78,19 +87,16 @@ internal fun ChapterEndCard(
 			) {
 				Text(
 					text = stringResource(
-						R.string.reader_chapter_finished,
-						info.finished.getLocalizedTitle(resources, info.finishedIndex),
+						Res.string.reader_chapter_finished,
+						info.finished.displayTitle(info.finishedIndex),
 					),
 					style = MaterialTheme.typography.bodyLarge,
 				)
 				Text(
 					text = if (info.next == null) {
-						stringResource(R.string.reader_no_next_chapter)
+						stringResource(Res.string.reader_no_next_chapter)
 					} else {
-						stringResource(
-							R.string.reader_next_chapter,
-							info.next.getLocalizedTitle(resources, info.finishedIndex + 1),
-						)
+						stringResource(Res.string.reader_next_chapter, info.next.displayTitle(info.finishedIndex + 1))
 					},
 					modifier = Modifier.semantics { heading() },
 					style = MaterialTheme.typography.headlineSmall.copy(fontSize = 34.sp, lineHeight = 38.sp),
@@ -111,15 +117,15 @@ internal fun ChapterEndCard(
 					if (info.next != null) {
 						PrimaryButton(
 							title = info.next.numberString()
-								?.let { stringResource(R.string.reader_read_chapter, it) }
-								?: stringResource(R.string.reader_read_next),
+								?.let { stringResource(Res.string.reader_read_chapter, it) }
+								?: stringResource(Res.string.reader_read_next),
 							onClick = onNext,
 							modifier = Modifier.fillMaxWidth(),
-							icon = R.drawable.ic_play,
+							icon = painterResource(Res.drawable.ic_play),
 						)
 					}
 					TonalButton(
-						title = stringResource(R.string.reader_leave),
+						title = stringResource(Res.string.reader_leave),
 						onClick = onLeave,
 						modifier = Modifier.fillMaxWidth(),
 					)
@@ -131,7 +137,7 @@ internal fun ChapterEndCard(
 
 @Composable
 private fun nextFacts(info: ChapterEnd): List<String> = listOfNotNull(
-	info.nextPages.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.reader_pages, it, it) },
-	info.nextMinutes.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.reader_about_minutes, it, it) },
-	if (info.isNextOnDevice) stringResource(R.string.reader_on_device) else null,
+	info.nextPages.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.reader_pages, it, it) },
+	info.nextMinutes.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.reader_about_minutes, it, it) },
+	if (info.isNextOnDevice) stringResource(Res.string.reader_on_device) else null,
 )

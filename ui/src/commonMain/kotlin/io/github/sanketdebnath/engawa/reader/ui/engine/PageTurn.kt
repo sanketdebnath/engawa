@@ -1,7 +1,5 @@
 package io.github.sanketdebnath.engawa.reader.ui.engine
 
-import android.os.Build
-import android.view.RoundedCorner
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerState
@@ -15,7 +13,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -73,8 +70,10 @@ internal fun Modifier.pageTurn(
 }
 
 @Composable
-internal fun BoxScope.PageNumber(number: Int, isAtStart: Boolean) {
-	val margin = 8.dp + with(LocalDensity.current) { bottomCornerRadius(isAtStart).toDp() }
+internal fun BoxScope.PageNumber(number: Int, isAtStart: Boolean, environment: PageEnvironment) {
+	val isLeft = isAtStart == (LocalLayoutDirection.current == LayoutDirection.Ltr)
+	// The number must not disappear behind a rounded corner of the screen
+	val margin = 8.dp + with(LocalDensity.current) { environment.bottomCornerRadius(isLeft).toDp() }
 	Text(
 		text = number.toString(),
 		modifier = Modifier
@@ -83,15 +82,4 @@ internal fun BoxScope.PageNumber(number: Int, isAtStart: Boolean) {
 		style = MaterialTheme.typography.bodyMedium,
 		color = MaterialTheme.colorScheme.onSurfaceVariant,
 	)
-}
-
-/** The number must not disappear behind a rounded corner of the screen. */
-@Composable
-private fun bottomCornerRadius(isAtStart: Boolean): Int {
-	if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-		return 0
-	}
-	val isLeft = isAtStart == (LocalLayoutDirection.current == LayoutDirection.Ltr)
-	val corner = if (isLeft) RoundedCorner.POSITION_BOTTOM_LEFT else RoundedCorner.POSITION_BOTTOM_RIGHT
-	return LocalView.current.rootWindowInsets?.getRoundedCorner(corner)?.radius ?: 0
 }

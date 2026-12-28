@@ -108,10 +108,15 @@ fun MangaSource.summary(): String? = when (val source = unwrap()) {
 	else -> null
 }
 
+/** @param index tells chapters without a title and a number apart */
 @Composable
-fun MangaChapter.displayTitle(): String {
+fun MangaChapter.displayTitle(index: Int = -1): String {
 	title?.takeIf { it.isNotBlank() }?.let { return it }
-	val number = numberString() ?: return stringResource(Res.string.unnamed_chapter)
+	val number = numberString()
+	if (number == null) {
+		val unnamed = stringResource(Res.string.unnamed_chapter)
+		return if (index > 0) stringResource(Res.string.chapters_time_pattern, unnamed, index.toString()) else unnamed
+	}
 	val volume = volumeString() ?: return stringResource(Res.string.chapter_number, number)
 	return stringResource(Res.string.chapter_volume_number, volume, number)
 }

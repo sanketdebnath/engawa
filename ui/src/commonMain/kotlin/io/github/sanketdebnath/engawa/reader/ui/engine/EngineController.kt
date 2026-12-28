@@ -1,7 +1,7 @@
 package io.github.sanketdebnath.engawa.reader.ui.engine
 
-import android.view.KeyEvent
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.key.Key
 import io.github.sanketdebnath.engawa.reader.ui.ReaderState
 
 /** The pages on screen, as the reader around them drives them. Positions count all loaded pages in story order. */
@@ -22,7 +22,7 @@ interface EngineController {
 
 	fun zoomOut()
 
-	fun onKeyDown(event: KeyEvent): Boolean
+	fun onKeyDown(key: Key): Boolean
 }
 
 interface EngineHost {
@@ -46,9 +46,9 @@ interface EngineHost {
 
 internal enum class ZoomKey { IN, OUT, RESET }
 
-internal fun KeyEvent.zoomKey(): ZoomKey? = when (keyCode) {
-	KeyEvent.KEYCODE_ZOOM_IN, KeyEvent.KEYCODE_NUMPAD_ADD, KeyEvent.KEYCODE_PLUS -> ZoomKey.IN
-	KeyEvent.KEYCODE_ZOOM_OUT, KeyEvent.KEYCODE_NUMPAD_SUBTRACT, KeyEvent.KEYCODE_MINUS -> ZoomKey.OUT
-	KeyEvent.KEYCODE_ESCAPE -> ZoomKey.RESET
+internal fun Key.zoomKey(): ZoomKey? = when (this) {
+	Key.ZoomIn, Key.NumPadAdd, Key.Plus -> ZoomKey.IN
+	Key.ZoomOut, Key.NumPadSubtract, Key.Minus -> ZoomKey.OUT
+	Key.Escape -> ZoomKey.RESET
 	else -> null
 }

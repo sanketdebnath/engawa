@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.reader.ui.engine
 
-import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
@@ -26,24 +25,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.prefs.ReaderAnimation
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
 import io.github.sanketdebnath.engawa.reader.ui.ReaderState
 import io.github.sanketdebnath.engawa.reader.ui.config.ReaderSettings
 import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderPage
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.reader_page_number
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
 
 private const val PAGES_AROUND = 2
@@ -51,7 +51,7 @@ private const val SMOOTH_SCROLL_LIMIT = 3
 private const val PAGE_ZOOM_STEP = 1.2f
 
 /** How pages are arranged and turned. */
-internal data class PagedLayout(
+data class PagedLayout(
 	val mode: ReaderMode,
 	val isDouble: Boolean,
 	val animation: ReaderAnimation,
@@ -61,7 +61,7 @@ internal data class PagedLayout(
 
 /** Pages that are turned one screen at a time. */
 @Composable
-internal fun PagedReader(
+fun PagedReader(
 	pages: List<ReaderPage>,
 	initialPosition: Int,
 	layout: PagedLayout,
@@ -193,15 +193,15 @@ private fun PagedPage(
 		zoomStates[page.key] = zoom
 		onDispose { zoomStates.remove(page.key, zoom) }
 	}
-	val place = { view: PageImageView ->
-		zoom.view = view
-		if (view.sWidth > 0 && view.sHeight > 0 && view.width > 0) {
+	val place = { surface: PageSurface ->
+		zoom.surface = surface
+		if (surface.imageWidth > 0 && surface.imageHeight > 0 && surface.viewWidth > 0) {
 			zoom.place(
 				placePage(
-					viewWidth = view.width,
-					viewHeight = view.height,
-					imageWidth = view.sWidth,
-					imageHeight = view.sHeight,
+					viewWidth = surface.viewWidth,
+					viewHeight = surface.viewHeight,
+					imageWidth = surface.imageWidth,
+					imageHeight = surface.imageHeight,
 					zoomMode = settings.zoomMode,
 					startsRight = layout.mode == ReaderMode.REVERSED,
 					isHalf = layout.isDouble,
@@ -210,10 +210,9 @@ private fun PagedPage(
 		}
 	}
 	LaunchedEffect(settings.zoomMode) {
-		handle.view?.let(place)
+		handle.surface?.let(place)
 	}
-	val state by handle.model.state.collectAsStateWithLifecycle()
-	val description = stringResource(R.string.reader_page_number, page.index + 1)
+	val description = stringResource(Res.string.reader_page_number, page.index + 1)
 	Box(
 		modifier
 			.zoomGestures(remember(zoom, density) { zoom.asTarget(density) }, PointerEventPass.Main)
@@ -224,8 +223,7 @@ private fun PagedPage(
 			isNumberAtStart == (LocalLayoutDirection.current == LayoutDirection.Ltr) -> 1
 			else -> -1
 		}
-		PageImage(
-			handle = handle,
+		handle.Image(
 			settings = settings,
 			isForeground = isCurrent,
 			modifier = Modifier
@@ -234,9 +232,9 @@ private fun PagedPage(
 			onReady = place,
 		)
 		if (settings.isPagesNumbersEnabled) {
-			PageNumber(page.index + 1, isNumberAtStart)
+			PageNumber(page.index + 1, isNumberAtStart, environment)
 		}
-		PageStatus(handle, environment, state, Modifier.align(Alignment.Center))
+		PageStatus(handle, environment,Modifier.align(Alignment.Center))
 	}
 }
 
@@ -286,7 +284,7 @@ private class PagedController(
 
 	override fun zoomOut() = zoomBy(1f / PAGE_ZOOM_STEP)
 
-	override fun onKeyDown(event: KeyEvent): Boolean = when (event.zoomKey()) {
+	override fun onKeyDown(key: Key): Boolean = when (key.zoomKey()) {
 		ZoomKey.IN -> zoomIn()
 		ZoomKey.OUT -> zoomOut()
 		ZoomKey.RESET -> forCurrentPages { it.resetZoom() }

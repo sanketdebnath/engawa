@@ -20,10 +20,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.pull_bottom_no_next
+import io.github.sanketdebnath.engawa.ui.resources.pull_to_next_chapter
+import io.github.sanketdebnath.engawa.ui.resources.pull_to_prev_chapter
+import io.github.sanketdebnath.engawa.ui.resources.pull_top_no_prev
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -31,7 +35,7 @@ private const val PULL_THRESHOLD = 0.3f
 
 /** Pulling past the end of a chapter opens the one next to it. */
 @Stable
-internal class StripPullState(
+class StripPullState(
 	private val viewportHeight: () -> Int,
 	private val onPulled: (delta: Int) -> Unit,
 ) : NestedScrollConnection {
@@ -79,7 +83,7 @@ internal class StripPullState(
 }
 
 @Composable
-internal fun StripPullHints(pull: StripPullState, hasPrevious: Boolean, hasNext: Boolean) {
+fun StripPullHints(pull: StripPullState, hasPrevious: Boolean, hasNext: Boolean) {
 	Box(
 		Modifier
 			.fillMaxSize()
@@ -87,12 +91,12 @@ internal fun StripPullHints(pull: StripPullState, hasPrevious: Boolean, hasNext:
 			.padding(16.dp),
 	) {
 		PullHint(
-			text = stringResource(if (hasPrevious) R.string.pull_to_prev_chapter else R.string.pull_top_no_prev),
+			text = stringResource(if (hasPrevious) Res.string.pull_to_prev_chapter else Res.string.pull_top_no_prev),
 			alignment = Alignment.TopCenter,
 			progress = { pull.progress },
 		)
 		PullHint(
-			text = stringResource(if (hasNext) R.string.pull_to_next_chapter else R.string.pull_bottom_no_next),
+			text = stringResource(if (hasNext) Res.string.pull_to_next_chapter else Res.string.pull_bottom_no_next),
 			alignment = Alignment.BottomCenter,
 			progress = { -pull.progress },
 		)

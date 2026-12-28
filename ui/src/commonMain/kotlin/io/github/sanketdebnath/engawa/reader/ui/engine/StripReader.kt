@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.reader.ui.engine
 
-import android.view.KeyEvent
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -26,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -33,29 +33,29 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.reader.ui.ReaderState
 import io.github.sanketdebnath.engawa.reader.ui.config.ReaderSettings
 import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderPage
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.reader_page_number
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
+private val PAGE_GAP = 24.dp
 private const val PAGE_STEP = 0.9f
 private const val STEP_DURATION = 300
 private const val STRIP_ZOOM_STEP = 1.1f
 
 /** Pages below each other in one long strip. */
 @Composable
-internal fun StripReader(
+fun StripReader(
 	pages: List<ReaderPage>,
 	initialPosition: Int,
 	initialScroll: Int,
@@ -86,7 +86,6 @@ internal fun StripReader(
 			if (range != null) host.onPagesVisible(range.first, range.last)
 		}
 	}
-	val gap = dimensionResource(R.dimen.webtoon_pages_gap)
 	val overscroll: OverscrollEffect? = if (pull == null) rememberOverscrollEffect() else null
 	Box(
 		Modifier
@@ -107,7 +106,7 @@ internal fun StripReader(
 				.onPlaced { strip.window = it },
 			state = list,
 			contentPadding = PaddingValues(vertical = with(density) { margin.toDp() }),
-			verticalArrangement = Arrangement.spacedBy(if (options.hasGaps) gap else 0.dp),
+			verticalArrangement = Arrangement.spacedBy(if (options.hasGaps) PAGE_GAP else 0.dp),
 			overscrollEffect = overscroll,
 		) {
 			itemsIndexed(pages, key = { _, page -> page.key }) { index, page ->
@@ -118,7 +117,7 @@ internal fun StripReader(
 }
 
 /** What can be set for the strip. */
-internal data class StripOptions(val isZoomEnabled: Boolean, val initialScale: Float, val hasGaps: Boolean)
+data class StripOptions(val isZoomEnabled: Boolean, val initialScale: Float, val hasGaps: Boolean)
 
 private fun Modifier.stripLayout(zoom: StripZoomState, margin: Int) = layout { measurable, constraints ->
 	val scale = zoom.scale
@@ -145,13 +144,11 @@ private fun StripPage(
 	environment: PageEnvironment,
 ) {
 	val handle = rememberPageHandle(page, environment, isStrip = true)
-	val state by handle.model.state.collectAsStateWithLifecycle()
-	val description = stringResource(R.string.reader_page_number, page.index + 1)
+	val description = stringResource(Res.string.reader_page_number, page.index + 1)
 	val size = strip.sizes[page.key]
 	var isInWindow by remember { mutableStateOf(false) }
 	Box(Modifier.semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-		PageImage(
-			handle = handle,
+		handle.Image(
 			settings = settings,
 			isForeground = isInWindow,
 			// The view is never higher than the screen. It moves along inside of a long page and shows the part that is
@@ -164,13 +161,13 @@ private fun StripPage(
 				layout(width, height) {
 					val top = coordinates?.let { own -> strip.window?.takeIf { it.isAttached }?.localPositionOf(own)?.y }
 					val hidden = (margin - (top ?: margin.toFloat())).roundToInt().coerceIn(0, height - viewHeight)
-					handle.view?.showStrip(hidden, width, viewHeight)
+					handle.surface?.showStrip(hidden, width, viewHeight)
 					placeable.place(0, hidden)
 				}
 			},
-			onReady = { view -> strip.onPageSized(index, page.key, IntSize(view.sWidth, view.sHeight)) },
+			onReady = { strip.onPageSized(index, page.key, IntSize(it.imageWidth, it.imageHeight)) },
 		)
-		PageStatus(handle, environment, state)
+		PageStatus(handle, environment)
 	}
 	LaunchedEffect(strip, index) {
 		snapshotFlow { strip.visibleRange()?.contains(index) == true }.collect { isInWindow = it }
@@ -202,8 +199,8 @@ private class StripController(
 
 	override fun zoomOut() = zoomTo(strip.zoom.scale / STRIP_ZOOM_STEP)
 
-	override fun onKeyDown(event: KeyEvent): Boolean {
-		when (event.zoomKey()) {
+	override fun onKeyDown(key: Key): Boolean {
+		when (key.zoomKey()) {
 			ZoomKey.IN -> zoomIn()
 			ZoomKey.OUT -> zoomOut()
 			ZoomKey.RESET -> zoomTo(1f)

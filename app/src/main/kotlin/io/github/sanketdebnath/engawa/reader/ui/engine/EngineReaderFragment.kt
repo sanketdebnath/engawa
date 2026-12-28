@@ -18,6 +18,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -96,7 +97,7 @@ class EngineReaderFragment : BaseFragment<ComposeBinding>(), PageReader, EngineH
 
 	override fun onViewBindingCreated(binding: ComposeBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		val environment = PageEnvironment(
+		val environment = AndroidPageEnvironment(
 			loader = pageLoader,
 			networkState = networkState,
 			exceptionResolver = exceptionResolver,
@@ -176,7 +177,7 @@ class EngineReaderFragment : BaseFragment<ComposeBinding>(), PageReader, EngineH
 
 	override fun hasControlAt(rawX: Int, rawY: Int): Boolean = controls.isAt(rawX, rawY)
 
-	override fun onKeyDown(event: KeyEvent): Boolean = controller?.onKeyDown(event) == true
+	override fun onKeyDown(event: KeyEvent): Boolean = controller?.onKeyDown(Key(event.keyCode)) == true
 
 	override fun onZoomIn() {
 		controller?.zoomIn()

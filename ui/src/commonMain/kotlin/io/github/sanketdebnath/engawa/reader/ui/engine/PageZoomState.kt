@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.reader.ui.engine
 
-import android.graphics.PointF
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.animation.core.VectorConverter
@@ -14,7 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
-import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
+import kotlin.math.abs
 
 private const val ZOOM_DURATION = 220
 private const val ZOOMED_THRESHOLD = 1.05f
@@ -23,7 +22,7 @@ private const val DOUBLE_TAP_ZOOM = 2f
 /** Moves and zooms the image of one page. */
 internal class PageZoomState {
 
-	var view: PageImageView? = null
+	var surface: PageSurface? = null
 
 	/** Empty space on each side of the image. Two pages use it to meet in the middle. */
 	var sideGap by mutableFloatStateOf(0f)
@@ -31,28 +30,25 @@ internal class PageZoomState {
 
 	private var minScale = 1f
 	private var maxScale = 1f
-	private val center = PointF()
 
-	private val isReady: Boolean
-		get() = view?.isReady == true
+	private val readySurface: PageSurface?
+		get() = surface?.takeIf { it.hasImage }
 
 	fun place(placement: PagePlacement) {
-		val target = view?.takeIf { it.isReady } ?: return
+		val target = readySurface ?: return
 		minScale = placement.minScale
 		maxScale = maxOf(placement.minScale, placement.maxScale)
-		target.maxScale = maxScale
-		target.minimumScaleType = SubsamplingScaleImageView.SCALE_TYPE_CUSTOM
-		target.minScale = minScale
+		target.limitScale(minScale, maxScale)
 		show(target, placement.scale, placement.centerX, placement.centerY)
 	}
 
 	fun canPan(delta: Offset): Boolean {
-		val target = view?.takeIf { it.isReady } ?: return false
-		val current = target.getCenter() ?: return false
-		return if (kotlin.math.abs(delta.x) > kotlin.math.abs(delta.y)) {
-			PageAxis(target.sWidth.toFloat(), target.width / target.scale, current.x).canMove(delta.x)
+		val target = readySurface ?: return false
+		val current = target.imageCenter ?: return false
+		return if (abs(delta.x) > abs(delta.y)) {
+			PageAxis(target.imageWidth.toFloat(), target.viewWidth / target.imageScale, current.x).canMove(delta.x)
 		} else {
-			PageAxis(target.sHeight.toFloat(), target.height / target.scale, current.y).canMove(delta.y)
+			PageAxis(target.imageHeight.toFloat(), target.viewHeight / target.imageScale, current.y).canMove(delta.y)
 		}
 	}
 
@@ -60,9 +56,9 @@ internal class PageZoomState {
 
 	/** @param focus the point that stays under the fingers, measured from the middle of the page */
 	fun transform(factor: Float, focus: Offset, pan: Offset) {
-		val target = view?.takeIf { it.isReady } ?: return
-		val current = target.getCenter() ?: return
-		val oldScale = target.scale
+		val target = readySurface ?: return
+		val current = target.imageCenter ?: return
+		val oldScale = target.imageScale
 		val newScale = (oldScale * factor).coerceIn(minScale, maxScale)
 		show(
 			target = target,
@@ -73,24 +69,24 @@ internal class PageZoomState {
 	}
 
 	suspend fun animateZoomBy(factor: Float, focus: Offset = Offset.Zero) {
-		val start = view?.takeIf { it.isReady }?.scale ?: return
+		val start = readySurface?.imageScale ?: return
 		animateZoom(start, (start * factor).coerceIn(minScale, maxScale), focus)
 	}
 
 	suspend fun toggleZoom(focus: Offset) {
-		val start = view?.takeIf { it.isReady }?.scale ?: return
+		val start = readySurface?.imageScale ?: return
 		val target = if (start > minScale * ZOOMED_THRESHOLD) minScale else (minScale * DOUBLE_TAP_ZOOM)
 		// Coming from a tap, the tapped spot moves to the middle
 		animateZoom(start, target.coerceIn(minScale, maxScale), focus)
 	}
 
 	suspend fun resetZoom() {
-		val start = view?.takeIf { it.isReady }?.scale ?: return
+		val start = readySurface?.imageScale ?: return
 		animateZoom(start, minScale, Offset.Zero)
 	}
 
 	suspend fun fling(velocity: Velocity, density: Density) {
-		if (!isReady) {
+		if (readySurface == null) {
 			return
 		}
 		var last = Offset.Zero
@@ -115,12 +111,12 @@ internal class PageZoomState {
 		}
 	}
 
-	private fun show(target: PageImageView, scale: Float, x: Float, y: Float) {
-		center.set(
-			PageAxis(target.sWidth.toFloat(), target.width / scale, x).clamp(x),
-			PageAxis(target.sHeight.toFloat(), target.height / scale, y).clamp(y),
+	private fun show(target: PageSurface, scale: Float, x: Float, y: Float) {
+		target.showAt(
+			scale = scale,
+			x = PageAxis(target.imageWidth.toFloat(), target.viewWidth / scale, x).clamp(x),
+			y = PageAxis(target.imageHeight.toFloat(), target.viewHeight / scale, y).clamp(y),
 		)
-		target.setScaleAndCenter(scale, center)
-		sideGap = ((target.width - target.sWidth * scale) / 2f).coerceAtLeast(0f)
+		sideGap = ((target.viewWidth - target.imageWidth * scale) / 2f).coerceAtLeast(0f)
 	}
 }
