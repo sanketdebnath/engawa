@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
+import io.github.sanketdebnath.engawa.core.ui.compose.stayAtTop
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.Page
 import io.github.sanketdebnath.engawa.desktop.WindowState
@@ -130,6 +132,7 @@ private fun Overview(
 	state: WindowState,
 ) = LazyVerticalGrid(
 	columns = GridCells.Adaptive(330.dp),
+	state = rememberLazyGridState().apply { stayAtTop() },
 	modifier = Modifier.fillMaxSize().padding(top = TitleBarHeight + 72.dp),
 	contentPadding = PaddingValues(start = 28.dp, top = 12.dp, end = 28.dp, bottom = 28.dp),
 	horizontalArrangement = Arrangement.spacedBy(12.dp),

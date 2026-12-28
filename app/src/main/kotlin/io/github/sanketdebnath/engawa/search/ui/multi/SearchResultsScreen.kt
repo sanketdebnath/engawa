@@ -41,6 +41,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.FastScroller
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.core.ui.compose.glassSource
+import io.github.sanketdebnath.engawa.core.ui.compose.stayAtTop
 import io.github.sanketdebnath.engawa.library.ui.EmptyDeck
 import io.github.sanketdebnath.engawa.library.ui.LibraryAction
 import io.github.sanketdebnath.engawa.library.ui.LibraryHeader
@@ -120,6 +121,7 @@ fun SearchResultsScreen(
 			} else {
 				val placeNames = state.groups.associate { it.itemKey as Any? to it.result.displayTitle() }
 				val listState = rememberLazyListState()
+				listState.stayAtTop()
 				val listPadding = PaddingValues(
 					start = 16.dp,
 					end = 16.dp,
