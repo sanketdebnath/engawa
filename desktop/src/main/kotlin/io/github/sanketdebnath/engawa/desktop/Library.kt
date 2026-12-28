@@ -40,7 +40,6 @@ import io.github.sanketdebnath.engawa.history.domain.HistoryListQuickFilter
 import io.github.sanketdebnath.engawa.history.domain.MarkAsReadUseCase
 import io.github.sanketdebnath.engawa.history.ui.HistoryListViewModel
 import io.github.sanketdebnath.engawa.library.ui.DeckCardViewModel
-import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
 import io.github.sanketdebnath.engawa.list.domain.MangaListMapper
 import io.github.sanketdebnath.engawa.list.ui.config.ListConfigSection
 import io.github.sanketdebnath.engawa.list.ui.config.ListConfigViewModel
@@ -75,7 +74,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -146,6 +144,7 @@ class Library(
 		history = history,
 		mangaData = mangaData,
 		listMapper = listMapper,
+		suggestions = suggestions,
 		localManga = localManga,
 		localChanges = localChanges,
 		searchHistory = StoredSearches(FileStore(File(folder, "searches.json"))),
@@ -175,15 +174,6 @@ class Library(
 
 	val sources: List<ParserMangaSource> =
 		sourcesRepository.allMangaSources.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-
-	val addedSources: Flow<Set<String>> = sourcesRepository.observeAll()
-		.map { sources -> sources.mapNotNullTo(HashSet()) { (source, isAdded) -> source.name.takeIf { isAdded } } }
-
-	/** Everything read or kept, by the name of the source it comes from. */
-	val mangaBySource: Flow<Map<String, List<Manga>>> = combine(
-		history.observeAll(),
-		favourites.observeAll(ListSortOrder.NEWEST, filterOptions = emptySet(), limit = Int.MAX_VALUE),
-	) { read, kept -> (read + kept).distinctBy { it.id }.groupBy { it.source.name } }
 
 	val categories: Flow<List<FavouriteCategory>> = favourites.observeCategoriesForLibrary()
 	val categorySizes: Flow<Map<Long, Int>> = favourites.observeCategorySizes()

@@ -1,15 +1,21 @@
 package io.github.sanketdebnath.engawa.desktop
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelStore
 import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
 import io.github.sanketdebnath.engawa.filter.ui.FilterCoordinator
+import io.github.sanketdebnath.engawa.settings.sources.catalog.CatalogSite
+import io.github.sanketdebnath.engawa.settings.sources.catalog.CatalogSource
+import io.github.sanketdebnath.engawa.settings.sources.catalog.SourcePreview
+import io.github.sanketdebnath.engawa.settings.sources.catalog.SourcesCatalogViewModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 
 enum class DetailsTab {
 	CHAPTERS, PAGES, BOOKMARKS, RELATED
@@ -49,6 +55,22 @@ sealed class Page {
 
 	/** The sources that can be added. */
 	class Catalogue : Page()
+
+	/** What [site] shows before it is added. The [catalogue] knows what is added by now. */
+	class LookInside(
+		val catalogue: SourcesCatalogViewModel,
+		val site: CatalogSite,
+		version: CatalogSource,
+	) : Page() {
+
+		var source by mutableStateOf(version.source)
+
+		/** What the versions looked at so far have answered. */
+		val previews = mutableStateMapOf<ParserMangaSource, SourcePreview>()
+	}
+
+	/** The order of the added sources. */
+	class Arrange : Page()
 
 	/** Everything about one manga. */
 	class Details(val manga: Manga) : Page() {
@@ -109,4 +131,7 @@ sealed interface Panel {
 
 	/** What a source or the files on this computer are narrowed down to. */
 	data class Filter(val filter: FilterCoordinator) : Panel
+
+	/** The language and the kinds that the catalogue shows. */
+	data class CatalogueFilter(val catalogue: SourcesCatalogViewModel) : Panel
 }

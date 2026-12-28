@@ -28,8 +28,14 @@ import io.github.sanketdebnath.engawa.ui.resources.source_enabled
 import org.koitharu.kotatsu.parsers.model.ContentType
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
-import org.koitharu.kotatsu.parsers.util.mapToSet
 import java.util.Locale
+
+/** The language of the system, or null when no source is in it. */
+fun MangaSourcesRepository.systemLocale(): String? {
+	// Locale.language still gives the old codes for Hebrew and Indonesian on some versions
+	val language = Locale.getDefault().toLanguageTag().substringBefore('-')
+	return language.takeIf { allMangaSources.any { source -> source.locale == it } }
+}
 
 open class SourcesCatalogViewModel(
 	private val repository: MangaSourcesRepository,
@@ -39,12 +45,10 @@ open class SourcesCatalogViewModel(
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 
 	private val searchQuery = MutableStateFlow("")
-	private val locales = repository.allMangaSources.mapToSet { it.locale }
 	val appliedFilter = MutableStateFlow(
 		SourcesCatalogFilter(
 			types = emptySet(),
-			// Locale.language still gives the old codes for Hebrew and Indonesian on some versions
-			locale = Locale.getDefault().toLanguageTag().substringBefore('-').takeIf { it in locales },
+			locale = repository.systemLocale(),
 			isNewOnly = false,
 			isBrokenShown = false,
 		),

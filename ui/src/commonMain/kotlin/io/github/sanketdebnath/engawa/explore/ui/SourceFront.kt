@@ -108,7 +108,7 @@ fun SourceFront(item: SourceDeckItem, coverWidth: Dp, modifier: Modifier = Modif
 
 @Composable
 private fun SourceDeckItem.state(): String = when (this) {
-	is SourceDeckItem.Add -> stringResource(Res.string.source_available, availableCount)
+	is SourceDeckItem.Add -> stringResource(Res.string.source_available, "%,d".format(availableCount))
 	is SourceDeckItem.Source -> when {
 		card.isBroken -> stringResource(Res.string.source_not_working)
 		card.needsCheck -> stringResource(Res.string.source_needs_check)

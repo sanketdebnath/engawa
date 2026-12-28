@@ -141,7 +141,9 @@ private fun Sections(library: Library, sources: Sources, models: ViewModelStore,
 					is Page.Statistics -> StatisticsScreen(library, state)
 					is Page.Source -> SourceScreen(page, library, state)
 					is Page.Genres -> GenresScreen(page, library, state)
-					is Page.Catalogue -> SourcesScreen(library, state)
+					is Page.Catalogue -> CatalogueScreen(page, library, state)
+					is Page.LookInside -> LookInsideScreen(page, library, state)
+					is Page.Arrange -> ArrangeScreen(page, library, state)
 					is Page.Details -> DetailsScreen(page, library, sources, state)
 					is Page.Related -> RelatedScreen(page, library, state)
 					is Page.Categories -> CategoriesScreen(page, library, state)
@@ -151,7 +153,7 @@ private fun Sections(library: Library, sources: Sources, models: ViewModelStore,
 				}
 			}
 
-			section == Section.EXPLORE -> ExploreScreen(library, sources, state)
+			section == Section.EXPLORE -> ExploreScreen(library, models, state)
 			section == Section.FEED -> FeedScreen(library, models, state)
 			section == Section.BOOKMARKS -> BookmarksScreen(library, sources, models, state)
 			else -> key(section, state.category) { LibraryScreen(section, library, models, state) }

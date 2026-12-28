@@ -211,6 +211,8 @@ class SampleSources(var failure: IOException? = null, private val failingPage: I
 
 	override fun storeOf(source: MangaSource): KeyValueStore = store
 
+	override suspend fun clearCookies(source: MangaSource) = Unit
+
 	override suspend fun details(manga: Manga, isFresh: Boolean): Manga {
 		val sample = Samples.first { it.title == manga.title }
 		return manga.copy(

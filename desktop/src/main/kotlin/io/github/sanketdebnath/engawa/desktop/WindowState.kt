@@ -23,16 +23,24 @@ enum class Section(val parent: Section? = null) {
  */
 class WindowState(private val settings: AppSettings? = null) {
 
-	private var layout by mutableStateOf(settings?.isLibraryGrid == true)
+	private var isLibraryGrid by mutableStateOf(settings?.isLibraryGrid == true)
+	private var isSourcesGrid by mutableStateOf(settings?.isSourcesGridMode == true)
 
 	var section by mutableStateOf(Section.HISTORY)
 		private set
+
+	/** Whether the open screen is a grid. The sources have a layout of their own. */
 	var isGrid: Boolean
-		get() = layout
+		get() = if (isExplore) isSourcesGrid else isLibraryGrid
 		set(value) {
-			if (value == layout) return
-			layout = value
-			settings?.isLibraryGrid = value
+			if (value == isGrid) return
+			if (isExplore) {
+				isSourcesGrid = value
+				settings?.isSourcesGridMode = value
+			} else {
+				isLibraryGrid = value
+				settings?.isLibraryGrid = value
+			}
 			stopSelecting()
 		}
 
@@ -82,7 +90,9 @@ class WindowState(private val settings: AppSettings? = null) {
 
 	/** Whether the open screen can be a Deck or a grid. */
 	private val hasLayouts: Boolean
-		get() = page?.isList ?: (section != Section.EXPLORE && section != Section.FEED && section != Section.BOOKMARKS)
+		get() = page?.isList ?: (section != Section.FEED && section != Section.BOOKMARKS)
+	private val isExplore: Boolean
+		get() = page == null && section == Section.EXPLORE
 
 	/** Takes the place of everything else while it is there. */
 	var reader by mutableStateOf<ReaderState?>(null)

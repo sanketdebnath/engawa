@@ -87,8 +87,8 @@ interface SourceActions {
 }
 
 @Composable
-fun PinButton(card: SourceCard, actions: SourceActions) {
-	IconButton(onClick = { actions.onPinClick(card) }, modifier = Modifier.size(48.dp)) {
+fun PinButton(card: SourceCard, onClick: () -> Unit) {
+	IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
 		val isPinned = card.source.isPinned
 		Icon(
 			painter = painterResource(if (isPinned) Res.drawable.ic_unpin else Res.drawable.ic_pin),
@@ -105,24 +105,30 @@ fun SourceFacts(
 	modifier: Modifier = Modifier,
 ) {
 	Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-		Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-			Fact(stringResource(Res.string.language), card.source.languageName())
-			Fact(stringResource(Res.string.source_your_manga), libraryText(card))
-			Fact(stringResource(Res.string.source_last_used), lastUsedText(card))
-			Fact(
-				stringResource(Res.string.sign_in),
-				when {
-					account == null -> stringResource(Res.string.loading_)
-					!account.canSignIn -> stringResource(Res.string.source_sign_in_not_needed)
-					account.username != null -> account.username
-					else -> stringResource(Res.string.source_sign_in_optional)
-				},
-			)
-		}
+		SourceFactList(
+			card = card,
+			signIn = when {
+				account == null -> stringResource(Res.string.loading_)
+				!account.canSignIn -> stringResource(Res.string.source_sign_in_not_needed)
+				account.username != null -> account.username
+				else -> stringResource(Res.string.source_sign_in_optional)
+			},
+		)
 		Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
 			AboutAction(Res.drawable.ic_dice, stringResource(Res.string.source_random), 0) { actions.onRandomClick(card) }
 			AboutAction(Res.drawable.ic_web, stringResource(Res.string.source_website), 1) { actions.onWebsiteClick(card) }
 		}
+	}
+}
+
+/** @param signIn null where nobody can sign in yet */
+@Composable
+fun SourceFactList(card: SourceCard, signIn: String?) {
+	Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+		Fact(stringResource(Res.string.language), card.source.languageName())
+		Fact(stringResource(Res.string.source_your_manga), libraryText(card))
+		Fact(stringResource(Res.string.source_last_used), lastUsedText(card))
+		signIn?.let { Fact(stringResource(Res.string.sign_in), it) }
 	}
 }
 

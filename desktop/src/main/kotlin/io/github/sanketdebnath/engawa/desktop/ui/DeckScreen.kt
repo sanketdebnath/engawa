@@ -329,7 +329,7 @@ fun DeckHeader(
 }
 
 @Composable
-private fun DeckTools(state: WindowState, hasLayoutButton: Boolean, hasDetailsButton: Boolean) {
+fun DeckTools(state: WindowState, hasLayoutButton: Boolean, hasDetailsButton: Boolean) {
 	if (hasLayoutButton) {
 		RoundButton(
 			icon = if (state.isGrid) Icons.Carousel else Icons.Grid,

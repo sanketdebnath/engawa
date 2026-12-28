@@ -63,6 +63,7 @@ fun BoxScope.OpenPanel(library: Library, state: WindowState) {
 			)
 
 			is Panel.Filter -> FilterPanel(panel.filter, library, state)
+			is Panel.CatalogueFilter -> CatalogueFilterPanel(panel.catalogue, state)
 			is Panel.MangaStats -> MangaStatsPanel(panel.manga, library, state)
 		}
 	}

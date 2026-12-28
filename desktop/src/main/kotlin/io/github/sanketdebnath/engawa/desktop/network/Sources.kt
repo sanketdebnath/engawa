@@ -17,6 +17,7 @@ import io.github.sanketdebnath.engawa.core.network.proxy.ProxyProvider
 import io.github.sanketdebnath.engawa.core.parser.CachingMangaRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.parser.MirrorSwitcher
+import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.FileStore
 import io.github.sanketdebnath.engawa.core.prefs.KeyValueStore
@@ -26,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 import okhttp3.Cache
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okio.IOException
 import okio.Path.Companion.toOkioPath
@@ -56,6 +58,9 @@ interface Sources {
 	suspend fun pages(chapter: MangaChapter): List<MangaPage>
 
 	suspend fun pageUrl(page: MangaPage): String
+
+	/** Makes the website of [source] forget the reader. */
+	suspend fun clearCookies(source: MangaSource)
 }
 
 /** Turns every failure of a parser into one that the window can show. */
@@ -64,9 +69,10 @@ class WebSources(folder: File, settings: AppSettings) : Sources {
 	/** May be emptied at any time. */
 	private val cacheFolder = File(folder, "cache")
 
+	private val cookies = PreferencesCookieJar(FileStore(File(folder, "cookies.json")))
 	private val client: OkHttpClient = baseHttpClient(
 		cache = Cache(File(cacheFolder, "http"), HTTP_CACHE_SIZE),
-		cookieJar = PreferencesCookieJar(FileStore(File(folder, "cookies.json"))),
+		cookieJar = cookies,
 		settings = settings,
 		proxyProvider = ProxyProvider(settings),
 	).build().forManga(CommonHeadersInterceptor(::repositories, ::context))
@@ -107,6 +113,12 @@ class WebSources(folder: File, settings: AppSettings) : Sources {
 	override suspend fun pages(chapter: MangaChapter): List<MangaPage> = onSource(chapter.source) { getPages(chapter) }
 
 	override suspend fun pageUrl(page: MangaPage): String = onSource(page.source) { getPageUrl(page) }
+
+	override suspend fun clearCookies(source: MangaSource) = withContext(Dispatchers.IO) {
+		(repositories.create(source) as? ParserMangaRepository)?.let {
+			cookies.removeCookies(HttpUrl.Builder().scheme("https").host(it.domain).build(), null)
+		} ?: Unit
+	}
 
 	private suspend fun <T> onSource(source: MangaSource, block: suspend MangaRepository.() -> T): T {
 		if (source !is ParserMangaSource) {

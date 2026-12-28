@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckThumbnailHeight
@@ -130,12 +131,15 @@ fun SourceTile(
 	isSelected: Boolean,
 	onClick: () -> Unit,
 	onLongClick: (() -> Unit)?,
+	modifier: Modifier = Modifier,
+	height: Dp = 204.dp,
+	coverWidth: Dp = 74.dp,
 ) {
 	val shape = RoundedCornerShape(if (isSelected) 44.dp else 32.dp)
 	val selectionColor = MaterialTheme.colorScheme.onSurface
 	Surface(
-		modifier = Modifier
-			.height(204.dp)
+		modifier = modifier
+			.height(height)
 			.clip(shape)
 			.combinedClickable(
 				role = Role.Button,
@@ -164,7 +168,7 @@ fun SourceTile(
 					FannedCovers(
 						source = item.card.source,
 						covers = item.card.covers,
-						coverWidth = 74.dp,
+						coverWidth = coverWidth,
 						modifier = Modifier
 							.grayedIf(item.card.isBroken)
 							.fillMaxWidth()
@@ -214,7 +218,9 @@ fun SourceTile(
 				)
 				Text(
 					text = when (item) {
-						is SourceDeckItem.Add -> stringResource(Res.string.source_available_short, item.availableCount)
+						is SourceDeckItem.Add ->
+							stringResource(Res.string.source_available_short, "%,d".format(item.availableCount))
+
 						is SourceDeckItem.Source -> when {
 							item.card.isBroken -> stringResource(Res.string.source_not_working_short)
 							item.card.needsCheck -> stringResource(Res.string.source_needs_check)

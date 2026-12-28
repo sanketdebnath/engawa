@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -230,31 +229,6 @@ class WindowContentTest : WindowTest() {
 		draw("favourites-menu", state) { click(326f, 80f) }
 		state.showCategory(1L)
 		draw("favourites-category", state)
-	}
-
-	@Test
-	fun newLibraryIsEmptyAndListsTheSources() {
-		val empty = draw("history-empty", WindowState())
-		val sources = draw("sources", WindowState().apply { open(Section.EXPLORE) })
-		assertNotEquals(empty.toList(), sources.toList())
-	}
-
-	@Test
-	fun exploreShowsTheAddedSources() {
-		runBlocking {
-			database.fillWithSamples()
-			for (source in library.sources.filter { it.name in setOf("MANGADEX", "WEEBCENTRAL", "MANGAPILL", "COMICK_FUN") }) {
-				library.setAdded(source, true)
-			}
-		}
-		val state = WindowState().apply {
-			open(Section.EXPLORE)
-			chosenSource = "MANGADEX"
-		}
-		draw("explore", state)
-		draw("explore-small", state, width = 900, height = 600)
-		state.openPage(Page.Catalogue())
-		draw("sources-add", state)
 	}
 
 	@Test

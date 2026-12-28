@@ -64,7 +64,7 @@ internal fun SourcePane(
 						maxLines = 3,
 						overflow = TextOverflow.Ellipsis,
 					)
-					PinButton(item.card, listener)
+					PinButton(item.card) { listener.onPinClick(item.card) }
 				}
 				SourceFacts(item.card, account, listener)
 				Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

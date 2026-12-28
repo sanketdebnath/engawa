@@ -41,7 +41,7 @@ fun SourceCardBack(card: SourceCard, account: SourceAccount?, listener: SourceCa
 		) {
 			CardTab(stringResource(R.string.about), 0, !isOptions, Modifier.weight(1f)) { isOptions = false }
 			CardTab(stringResource(R.string.options), 1, isOptions, Modifier.weight(1f)) { isOptions = true }
-			PinButton(card, listener)
+			PinButton(card) { listener.onPinClick(card) }
 		}
 		val scroll = Modifier
 			.fillMaxSize()
