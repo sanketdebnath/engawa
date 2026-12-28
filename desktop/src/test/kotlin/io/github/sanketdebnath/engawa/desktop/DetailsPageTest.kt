@@ -3,6 +3,8 @@ package io.github.sanketdebnath.engawa.desktop
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton
 import io.github.sanketdebnath.engawa.core.model.appUrl
+import io.github.sanketdebnath.engawa.desktop.ui.viewModel
+import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,6 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 import java.net.URI
 import java.net.URLDecoder
 
@@ -125,6 +128,41 @@ class DetailsPageTest : WindowTest() {
 		state.panel = Panel.MangaStats(page.manga)
 		draw("details-statistics", state)
 		assertTrue(state.page === page)
+	}
+
+	@Test
+	fun coverFillsTheWindow() {
+		val page = openFerry()
+		draw("details-cover-opened", state) { click(300f, 300f) }
+		assertTrue(state.page is Page.Cover)
+		draw("cover", state)
+		assertTrue(state.goBack())
+		assertEquals(page, state.page)
+	}
+
+	@Test
+	fun mangaGetsANameAndAPageAsItsCover() {
+		val page = openFerry()
+		draw("details-loaded", state)
+		val details = page.models.viewModel<DetailsViewModel>("details") { error("The page has not made it") }
+		val original = checkNotNull(details.mangaDetails.value).withoutOverride()
+		val edit = Page.Edit(details, original).also(state::openPage)
+		draw("edit", state)
+		draw("edit-light-small", state, isDark = false, width = 900, height = 600)
+		draw("edit-pick", state) { click(890f, 212f) }
+		assertTrue(state.page is Page.PickPage)
+		draw("pick-page", state)
+		draw("pick-page-chosen", state) { click(440f, 400f) }
+		assertEquals(edit, state.page)
+		edit.name = "The night boat"
+		draw("edit-changed", state)
+		draw("edit-saved", state) { click(692f, 570f) }
+		assertEquals(page, state.page)
+		draw("details-edited", state)
+		val changed = checkNotNull(details.mangaDetails.value)
+		assertEquals("The night boat", changed.toManga().title)
+		assertEquals(original.title, changed.withoutOverride().title)
+		assertEquals(File(folder.root, "covers"), File(changed.coverUrl!!).parentFile)
 	}
 
 	@Test

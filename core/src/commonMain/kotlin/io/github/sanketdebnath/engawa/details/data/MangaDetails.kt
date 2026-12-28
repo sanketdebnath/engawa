@@ -71,6 +71,9 @@ data class MangaDetails(
 
     fun toManga() = mergedManga
 
+    /** As its source names it, without the changes that the reader made. */
+    fun withoutOverride(): Manga = copy(override = null).toManga()
+
     fun getLocale(): Locale? {
         findAppropriateLocale(chapters.keys.singleOrNull())?.let {
             return it

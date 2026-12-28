@@ -95,6 +95,7 @@ fun windowTitle(state: WindowState): String {
 	return when {
 		reader != null -> stringResource(Res.string.reader_title, reader.manga.title, chapterName(reader.chapter))
 		page is Page.Details -> page.manga.title
+		page is Page.Cover -> page.manga.title
 		else -> stringResource(Res.string.app_name)
 	}
 }
@@ -133,6 +134,9 @@ private fun Sections(library: Library, sources: Sources, models: ViewModelStore,
 					is Page.Details -> DetailsScreen(page, library, sources, state)
 					is Page.Related -> RelatedScreen(page, library, state)
 					is Page.Categories -> CategoriesScreen(page, library, state)
+					is Page.Edit -> EditScreen(page, library, state)
+					is Page.PickPage -> PickPageScreen(page, library, sources, state)
+					is Page.Cover -> CoverScreen(page, state)
 				}
 			}
 
@@ -145,7 +149,7 @@ private fun Sections(library: Library, sources: Sources, models: ViewModelStore,
 			section == Section.BOOKMARKS -> BookmarksScreen(library, sources, models, state)
 			else -> key(section, state.category) { LibraryScreen(section, library, models, state) }
 		}
-		Rail(state)
+		if (page !is Page.Cover) Rail(state)
 		OpenPanel(library, sources, state)
 	}
 }

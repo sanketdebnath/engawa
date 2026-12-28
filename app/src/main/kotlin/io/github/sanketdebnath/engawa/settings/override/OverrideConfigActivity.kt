@@ -27,7 +27,7 @@ import io.github.sanketdebnath.engawa.picker.ui.PageImagePickContract
 @AndroidEntryPoint
 class OverrideConfigActivity : ComposeActivity(), ActivityResultCallback<Uri?>, OverrideListener {
 
-	private val viewModel: OverrideConfigViewModel by viewModels()
+	private val viewModel: OverrideConfigViewModel by viewModels<OverrideConfigHiltViewModel>()
 
 	private val pickCoverFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument(), this)
 	private val pickPageLauncher = registerForActivityResult(PageImagePickContract(), this)

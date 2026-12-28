@@ -35,6 +35,12 @@
 	<string name="copy_links">Copy links</string>
 	<string name="files_stay">Files on this device stay</string>
 
+	<string name="cover">Cover</string>
+	<string name="copy_picture">Copy the picture</string>
+	<string name="picture_copied">Picture copied</string>
+	<string name="picture_saved">Picture saved</string>
+	<string name="picture_failed">This picture could not be used. Try again or choose another one.</string>
+
 	<string name="change_category">Show a category</string>
 	<string name="position_page">Page %1$d</string>
 	<string name="read_from_here">Read from here</string>

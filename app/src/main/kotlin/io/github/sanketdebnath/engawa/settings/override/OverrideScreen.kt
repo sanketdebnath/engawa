@@ -4,12 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,70 +20,32 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.titleRes
-import io.github.sanketdebnath.engawa.core.ui.compose.ActionTile
-import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.GlassSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.PrimaryButton
-import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
-import io.github.sanketdebnath.engawa.core.ui.compose.SegmentedRow
 import io.github.sanketdebnath.engawa.core.ui.compose.glassSource
 import io.github.sanketdebnath.engawa.core.ui.model.MangaOverride
 import io.github.sanketdebnath.engawa.library.ui.Cover
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
-import io.github.sanketdebnath.engawa.ui.resources.Res
-import io.github.sanketdebnath.engawa.ui.resources.sheet_edit_rating_short
-import io.github.sanketdebnath.engawa.ui.resources.sheet_edit_rating_source
-import org.jetbrains.compose.resources.stringResource
-import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
-
-private const val MAX_NAME_LENGTH = 120
-private const val JOINED_MAX_FONT_SCALE = 1.3f
-
-interface OverrideListener {
-
-	fun onBack()
-
-	fun onPickFile()
-
-	fun onPickPage()
-
-	fun onResetCover()
-
-	/** @param rating null follows the source */
-	fun onRatingChange(rating: ContentRating?)
-
-	fun onSave(name: String)
-}
 
 /** @param data null until the changes made before are loaded */
 @Composable
@@ -146,22 +105,7 @@ fun OverrideScreen(
 				} else {
 					// The cover stands beside the fields instead of above them
 					EditFrame(isWide, cover = { CoverPicture(data.first, data.second, name) }) {
-						CoverChoices(data.second, listener)
-						NameField(name, data.first.title, !isLoading, onNameChange)
-						RatingPart(data.second.contentRating, listener)
-						Text(
-							text = stringResource(R.string.sheet_edit_hint),
-							style = MaterialTheme.typography.bodyLarge,
-							color = MaterialTheme.colorScheme.onSurfaceVariant,
-						)
-						if (errorMessage != null) {
-							Text(
-								text = errorMessage,
-								modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-								style = MaterialTheme.typography.bodyLarge,
-								color = MaterialTheme.colorScheme.error,
-							)
-						}
+						OverrideFields(data.first, data.second, name, isLoading, errorMessage, onNameChange, listener)
 						if (isWide) {
 							saveButton(Modifier.fillMaxWidth())
 						}
@@ -229,97 +173,5 @@ private fun CoverPicture(manga: Manga, override: MangaOverride, name: String) {
 			style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 28.sp),
 			textAlign = TextAlign.Center,
 		)
-	}
-}
-
-@Composable
-private fun CoverChoices(override: MangaOverride, listener: OverrideListener) {
-	Row(
-		modifier = Modifier.height(IntrinsicSize.Max),
-		horizontalArrangement = Arrangement.spacedBy(6.dp),
-	) {
-		val tile = Modifier
-			.weight(1f)
-			.fillMaxHeight()
-		ActionTile(stringResource(R.string.sheet_edit_from_file), R.drawable.ic_images, listener::onPickFile, tile)
-		ActionTile(
-			title = stringResource(R.string.sheet_edit_from_page),
-			icon = R.drawable.ic_book_page,
-			onClick = listener::onPickPage,
-			modifier = tile,
-		)
-		if (!override.coverUrl.isNullOrEmpty()) {
-			ActionTile(
-				title = stringResource(R.string.sheet_edit_original_cover),
-				icon = R.drawable.ic_revert,
-				onClick = listener::onResetCover,
-				modifier = tile,
-			)
-		}
-	}
-}
-
-@Composable
-private fun NameField(name: String, originalName: String, isEnabled: Boolean, onNameChange: (String) -> Unit) {
-	val colors = MaterialTheme.colorScheme
-	Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-		Text(stringResource(R.string.name), style = MaterialTheme.typography.labelLarge)
-		TextField(
-			value = name,
-			onValueChange = { onNameChange(it.take(MAX_NAME_LENGTH)) },
-			modifier = Modifier.fillMaxWidth(),
-			enabled = isEnabled,
-			placeholder = { Text(originalName) },
-			trailingIcon = if (name.isNotEmpty()) {
-				{ HeaderButton(R.drawable.ic_revert, stringResource(R.string.reset)) { onNameChange("") } }
-			} else {
-				null
-			},
-			keyboardOptions = KeyboardOptions(
-				capitalization = KeyboardCapitalization.Sentences,
-				imeAction = ImeAction.Done,
-			),
-			singleLine = true,
-			shape = RoundedCornerShape(18.dp),
-			colors = TextFieldDefaults.colors(
-				focusedContainerColor = colors.surfaceContainerHigh,
-				unfocusedContainerColor = colors.surfaceContainerHigh,
-				disabledContainerColor = colors.surfaceContainerHigh,
-				focusedIndicatorColor = Color.Transparent,
-				unfocusedIndicatorColor = Color.Transparent,
-				disabledIndicatorColor = Color.Transparent,
-				cursorColor = colors.onSurface,
-			),
-		)
-	}
-}
-
-@Composable
-private fun RatingPart(rating: ContentRating?, listener: OverrideListener) {
-	// Null follows the source
-	val choices: List<ContentRating?> = listOf(null) + ContentRating.entries
-	Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-		SectionTitle(stringResource(R.string.content_rating))
-		if (LocalDensity.current.fontScale <= JOINED_MAX_FONT_SCALE) {
-			SegmentedRow(
-				items = choices,
-				isSelected = { it == rating },
-				nameOf = { stringResource(it?.titleRes ?: Res.string.sheet_edit_rating_short) },
-				onClick = listener::onRatingChange,
-			)
-		} else {
-			FlowRow(
-				horizontalArrangement = Arrangement.spacedBy(6.dp),
-				verticalArrangement = Arrangement.spacedBy(6.dp),
-			) {
-				for (item in choices) {
-					ChoiceChip(
-						title = stringResource(item?.titleRes ?: Res.string.sheet_edit_rating_source),
-						isSelected = item == rating,
-						onClick = { listener.onRatingChange(item) },
-					)
-				}
-			}
-		}
 	}
 }

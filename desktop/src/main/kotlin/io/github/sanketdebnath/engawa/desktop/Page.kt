@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelStore
+import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
@@ -38,6 +39,19 @@ sealed class Page {
 
 	/** The categories of the favourites, to change them. */
 	class Categories : Page()
+
+	/** What the reader changes about the manga of [details]. */
+	class Edit(val details: DetailsViewModel, val manga: Manga) : Page() {
+
+		/** Null until the reader types. An empty name stands for the original one. */
+		var name by mutableStateOf<String?>(null)
+	}
+
+	/** @param onPick gets the address of the chosen page */
+	class PickPage(val details: DetailsViewModel, val onPick: (String) -> Unit) : Page()
+
+	/** The cover at [url] in the whole window. */
+	class Cover(val manga: Manga, val url: String) : Page()
 }
 
 /** What slides in at the right and dims the rest until it is closed. */

@@ -1,5 +1,6 @@
 package io.github.sanketdebnath.engawa.desktop
 
+import coil3.ImageLoader
 import io.github.sanketdebnath.engawa.bookmarks.domain.BookmarksRepository
 import io.github.sanketdebnath.engawa.bookmarks.ui.AllBookmarksViewModel
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
@@ -10,6 +11,7 @@ import io.github.sanketdebnath.engawa.core.prefs.FileStore
 import io.github.sanketdebnath.engawa.core.prefs.ListMode
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
 import io.github.sanketdebnath.engawa.desktop.network.Sources
+import io.github.sanketdebnath.engawa.desktop.network.storeCover
 import io.github.sanketdebnath.engawa.desktop.ui.plainText
 import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
 import io.github.sanketdebnath.engawa.details.domain.DetailsLoader
@@ -49,6 +51,7 @@ import io.github.sanketdebnath.engawa.local.domain.MangaLock
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import io.github.sanketdebnath.engawa.reader.domain.ChaptersLoader
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
+import io.github.sanketdebnath.engawa.settings.override.OverrideConfigViewModel
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.stats.domain.StatsCollector
 import io.github.sanketdebnath.engawa.stats.ui.StatsViewModel
@@ -96,6 +99,7 @@ class Library(
 	folder: File,
 ) {
 
+	private val covers = File(folder, "covers")
 	private val stats = StatsRepository(database)
 	private val mangaData = MangaDataRepository(database)
 	private val localChanges = MutableSharedFlow<LocalManga?>()
@@ -243,7 +247,11 @@ class Library(
 
 	fun mangaStatsViewModel(manga: Manga) = MangaStatsViewModel(manga, stats, history, settings)
 
-	fun cardViewModel() =DeckCardViewModel(
+	/** @param images loads the picture that is chosen as the cover */
+	fun overrideViewModel(manga: Manga, images: ImageLoader) =
+		OverrideConfigViewModel(manga, mangaData) { images.storeCover(it, manga.source, covers) }
+
+	fun cardViewModel() = DeckCardViewModel(
 		historyRepository = history,
 		mangaDataRepository = mangaData,
 		localMangaRepository = localManga,

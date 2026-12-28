@@ -170,12 +170,16 @@ fun DetailsState.readerAt(chapterId: Long? = null, page: Int? = null, isIncognit
 private fun CoverColumn(details: DetailsState, model: DetailsViewModel, state: WindowState, isWide: Boolean) {
 	val manga = details.details.toManga()
 	val label = stringResource(Res.string.details_cover_of, manga.title)
+	val coverUrl = details.details.coverUrl
 	Cover(
-		manga.copy(coverUrl = details.details.coverUrl),
+		manga.copy(coverUrl = coverUrl),
 		Modifier
 			.fillMaxWidth()
 			.aspectRatio(COVER_RATIO)
 			.clip(RoundedCornerShape(40.dp))
+			.clickable(enabled = coverUrl != null, role = Role.Image) {
+				coverUrl?.let { state.openPage(Page.Cover(manga, it)) }
+			}
 			.semantics { contentDescription = label },
 	)
 	PrimaryButton(

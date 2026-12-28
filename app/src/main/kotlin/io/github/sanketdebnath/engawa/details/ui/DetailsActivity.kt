@@ -263,7 +263,10 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 			DetailsAction.SEARCH -> router.openSearch(manga.title)
 			DetailsAction.MOVE -> router.openAlternatives(manga)
 			DetailsAction.STATISTICS -> router.showStatisticSheet(manga)
-			DetailsAction.EDIT -> editLauncher.launch(AppRouter.overrideEditIntent(this, manga))
+			DetailsAction.EDIT -> {
+				val original = viewModel.mangaDetails.value?.withoutOverride() ?: return
+				editLauncher.launch(AppRouter.overrideEditIntent(this, original))
+			}
 			DetailsAction.FILES -> router.showLocalInfoDialog(manga)
 			DetailsAction.WEBSITE -> router.openBrowser(manga)
 			DetailsAction.ONLINE -> router.openDetails(viewModel.remoteManga.value ?: return)

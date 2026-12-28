@@ -24,6 +24,8 @@ import io.github.sanketdebnath.engawa.ui.resources.details_forget
 import io.github.sanketdebnath.engawa.ui.resources.details_more_like_this
 import io.github.sanketdebnath.engawa.ui.resources.details_read_incognito
 import io.github.sanketdebnath.engawa.ui.resources.details_website
+import io.github.sanketdebnath.engawa.ui.resources.edit
+import io.github.sanketdebnath.engawa.ui.resources.ic_edit
 import io.github.sanketdebnath.engawa.ui.resources.ic_folder_file
 import io.github.sanketdebnath.engawa.ui.resources.ic_history
 import io.github.sanketdebnath.engawa.ui.resources.ic_incognito
@@ -64,6 +66,9 @@ fun detailsEntries(
 		MenuEntry(stringResource(Res.string.statistics), vectorResource(Res.drawable.ic_timelapse)) {
 			state.panel = Panel.MangaStats(manga)
 		}.takeIf { hasStats },
+		MenuEntry(stringResource(Res.string.edit), vectorResource(Res.drawable.ic_edit)) {
+			state.openPage(Page.Edit(model, details.details.withoutOverride()))
+		},
 		remote?.let {
 			MenuEntry(stringResource(Res.string.online_variant), vectorResource(Res.drawable.ic_language)) {
 				state.openPage(Page.Details(it))
