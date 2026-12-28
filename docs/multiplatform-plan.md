@@ -119,9 +119,11 @@ exist today. Desktop follows its approved boards.
 - The copies in `:app` and `:desktop` that the shared code replaces are deleted.
 - One commit series is pushed, and `ui-inventory.md` is up to date.
 
-**State on 2026-12-28.** Phases 0 to 2 are done. Phase 3 is built: History, Favourites, Feed, Updated, Suggestions and
+**State on 2026-12-28.** Phases 0 to 2 are done. Phase 3 is done: History, Favourites, Feed, Updated, Suggestions and
 Bookmarks use the same view models on Android and Windows, and Windows has a selection, a menu, list options and "Keep it
-in". On device moves with phase 5, because its list shares the filter with the lists of the sources.
+in". On device moves with phase 5, because its list shares the filter with the lists of the sources. Tests, lint, the 19 device tests and the signed release
+build passed. The packaged Windows app was opened on a sample library, but the new parts were only clicked in drawn
+windows, not with a real mouse.
 
 How phase 2 shares code, for the phases after it:
 
