@@ -70,6 +70,7 @@ fun TagsCatalogScreen(
 	// Large letters need wider tiles, or long genre names break inside a word
 	val columnWidth = (if (isFullWindow) 210.dp else 150.dp) * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)
 	val isHintBesideSearch = isFullWindow && canExclude
+	val error = catalog.error
 	Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
 		Column(
 			Modifier
@@ -134,8 +135,8 @@ fun TagsCatalogScreen(
 							LoadingMark(Modifier.padding(32.dp))
 						}
 
-						catalog.error != null -> item(key = "error", span = { GridItemSpan(maxLineSpan) }) {
-							Message(catalog.error.getDisplayMessage(LocalResources.current))
+						error != null -> item(key = "error", span = { GridItemSpan(maxLineSpan) }) {
+							Message(error.getDisplayMessage(LocalResources.current))
 						}
 
 						catalog.tags.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {

@@ -66,6 +66,7 @@ import io.github.sanketdebnath.engawa.favourites.ui.categories.FavouriteCategori
 import io.github.sanketdebnath.engawa.favourites.ui.categories.edit.FavouritesCategoryEditActivity
 import io.github.sanketdebnath.engawa.favourites.ui.categories.select.FavoriteDialog
 import io.github.sanketdebnath.engawa.filter.ui.FilterCoordinator
+import io.github.sanketdebnath.engawa.filter.ui.findFilter
 import io.github.sanketdebnath.engawa.filter.ui.sheet.FilterSheetFragment
 import io.github.sanketdebnath.engawa.filter.ui.tags.TagsCatalogSheet
 import io.github.sanketdebnath.engawa.history.ui.HistoryActivity
@@ -527,7 +528,7 @@ class AppRouter private constructor(
     /** Public utils **/
 
     fun isFilterSupported(): Boolean = when {
-        fragment != null -> FilterCoordinator.find(fragment) != null
+        fragment != null -> fragment.findFilter() != null
         activity != null -> activity is FilterCoordinator.Owner
         else -> false
     }

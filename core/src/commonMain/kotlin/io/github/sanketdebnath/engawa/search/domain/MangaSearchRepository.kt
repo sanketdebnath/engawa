@@ -1,14 +1,5 @@
 package io.github.sanketdebnath.engawa.search.domain
 
-import android.app.SearchManager
-import android.content.Context
-import android.provider.SearchRecentSuggestions
-import dagger.Reusable
-import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.db.entity.toEntity
 import io.github.sanketdebnath.engawa.core.db.entity.toManga
@@ -22,16 +13,12 @@ import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.levenshteinDistance
 import org.koitharu.kotatsu.parsers.util.mapToSet
-import io.github.sanketdebnath.engawa.search.ui.MangaSuggestionsProvider
-import javax.inject.Inject
 
-@Reusable
-class MangaSearchRepository @Inject constructor(
+class MangaSearchRepository(
 	private val db: MangaDatabase,
 	private val sourcesRepository: MangaSourcesRepository,
-	@ApplicationContext private val context: Context,
-	private val recentSuggestions: SearchRecentSuggestions,
 	private val settings: AppSettings,
+	val history: SearchHistory,
 ) {
 
 	suspend fun getMangaSuggestion(query: String, limit: Int, source: MangaSource?): List<Manga> = when {
@@ -44,32 +31,6 @@ class MangaSearchRepository @Inject constructor(
 		it.toManga()
 	}.sortedBy { x ->
 		x.title.levenshteinDistance(query)
-	}
-
-	suspend fun getQuerySuggestion(
-		query: String,
-		limit: Int,
-	): List<String> = withContext(Dispatchers.IO) {
-		context.contentResolver.query(
-			MangaSuggestionsProvider.QUERY_URI,
-			arrayOf(SearchManager.SUGGEST_COLUMN_QUERY),
-			"${SearchManager.SUGGEST_COLUMN_QUERY} LIKE ?",
-			arrayOf("%$query%"),
-			"date DESC",
-		)?.use { cursor ->
-			val count = minOf(cursor.count, limit)
-			if (count == 0) {
-				return@withContext emptyList()
-			}
-			val result = ArrayList<String>(count)
-			if (cursor.moveToFirst()) {
-				val index = cursor.getColumnIndexOrThrow(SearchManager.SUGGEST_COLUMN_QUERY)
-				do {
-					result += cursor.getString(index)
-				} while (currentCoroutineContext().isActive && cursor.moveToNext())
-			}
-			result
-		}.orEmpty()
 	}
 
 	suspend fun getQueryHintSuggestion(
@@ -144,33 +105,7 @@ class MangaSearchRepository @Inject constructor(
 		}
 	}
 
-	fun saveSearchQuery(query: String) {
-		recentSuggestions.saveRecentQuery(query, null)
+	suspend fun getAuthors(source: MangaSource, limit: Int): List<String> {
+		return db.getMangaDao().findAuthorsBySource(source.name, limit)
 	}
-
-	suspend fun clearSearchHistory(): Unit = withContext(Dispatchers.IO) {
-		recentSuggestions.clearHistory()
-	}
-
-	suspend fun deleteSearchQuery(query: String) = withContext(Dispatchers.IO) {
-		context.contentResolver.delete(
-			MangaSuggestionsProvider.URI,
-			"display1 = ?",
-			arrayOf(query),
-		)
-	}
-
-	suspend fun getSearchHistoryCount(): Int = withContext(Dispatchers.IO) {
-		context.contentResolver.query(
-			MangaSuggestionsProvider.QUERY_URI,
-			arrayOf(SearchManager.SUGGEST_COLUMN_QUERY),
-			null,
-			arrayOfNulls(1),
-			null,
-		)?.use { cursor -> cursor.count } ?: 0
-	}
-
-    suspend fun getAuthors(source: MangaSource, limit: Int): List<String> {
-        return db.getMangaDao().findAuthorsBySource(source.name, limit)
-    }
 }

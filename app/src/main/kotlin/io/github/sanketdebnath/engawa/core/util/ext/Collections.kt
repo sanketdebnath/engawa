@@ -46,8 +46,6 @@ inline fun <reified E : Enum<E>> Collection<E>.toEnumSet(): EnumSet<E> = if (isE
 	EnumSet.copyOf(this)
 }
 
-fun <E : Enum<E>> Collection<E>.sortedByOrdinal() = sortedBy { it.ordinal }
-
 fun LongSet.toLongArray(): LongArray {
 	val result = LongArray(size)
 	var i = 0

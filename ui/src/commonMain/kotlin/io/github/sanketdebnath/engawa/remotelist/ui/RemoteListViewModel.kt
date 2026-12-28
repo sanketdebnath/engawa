@@ -1,8 +1,6 @@
 package io.github.sanketdebnath.engawa.remotelist.ui
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -21,7 +19,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.core.model.MangaSource
 import io.github.sanketdebnath.engawa.core.model.distinctById
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
@@ -46,10 +43,10 @@ import io.github.sanketdebnath.engawa.list.ui.model.LoadingState
 import io.github.sanketdebnath.engawa.list.ui.model.TipModel
 import io.github.sanketdebnath.engawa.list.ui.model.toErrorFooter
 import io.github.sanketdebnath.engawa.list.ui.model.toErrorState
-import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
+import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.parsers.util.sizeOrZero
@@ -65,28 +62,23 @@ import io.github.sanketdebnath.engawa.ui.resources.source_enabled
 import io.github.sanketdebnath.engawa.ui.resources.source_not_added
 import io.github.sanketdebnath.engawa.ui.resources.source_not_added_hint
 import io.github.sanketdebnath.engawa.ui.resources.source_website
-import javax.inject.Inject
 
 private const val FILTER_MIN_INTERVAL = 250L
 
-@HiltViewModel
-open class RemoteListViewModel @Inject constructor(
-	savedStateHandle: SavedStateHandle,
-	mangaRepositoryFactory: MangaRepository.Factory,
+open class RemoteListViewModel(
+	protected val repository: MangaRepository,
 	final override val filterCoordinator: FilterCoordinator,
 	settings: AppSettings,
 	protected val mangaListMapper: MangaListMapper,
 	private val exploreRepository: ExploreRepository,
 	private val sourcesRepository: MangaSourcesRepository,
 	mangaDataRepository: MangaDataRepository,
-	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>
+	localStorageChanges: SharedFlow<LocalManga?>,
 ) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges), FilterCoordinator.Owner {
 
-	val source = MangaSource(savedStateHandle[RemoteListFragment.ARG_SOURCE])
+	val source: MangaSource = repository.source
 	val onOpenManga = MutableEventFlow<Manga>()
 	val onSourceBroken = MutableEventFlow<Unit>()
-
-	protected val repository = mangaRepositoryFactory.create(source)
 
 	/** Null for sources that have no website of their own. */
 	val website: String?

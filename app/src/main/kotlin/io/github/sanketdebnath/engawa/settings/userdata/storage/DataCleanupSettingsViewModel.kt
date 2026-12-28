@@ -64,7 +64,7 @@ class DataCleanupSettingsViewModel @Inject constructor(
             cacheSizes[it] = MutableStateFlow(-1L)
         }
         launchJob(Dispatchers.Default) {
-            searchHistoryCount.value = searchRepository.getSearchHistoryCount()
+            searchHistoryCount.value = searchRepository.history.count()
         }
         launchJob(Dispatchers.Default) {
             feedItemsCount.value = trackingRepository.getLogsCount()
@@ -113,8 +113,8 @@ class DataCleanupSettingsViewModel @Inject constructor(
 
     fun clearSearchHistory() {
         launchJob(Dispatchers.Default) {
-            searchRepository.clearSearchHistory()
-            searchHistoryCount.value = searchRepository.getSearchHistoryCount()
+            searchRepository.history.clear()
+            searchHistoryCount.value = searchRepository.history.count()
             onActionDone.call(ReversibleAction(Res.string.search_history_cleared, null))
         }
     }

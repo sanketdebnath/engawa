@@ -18,6 +18,7 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.util.ext.connectivityManager
 import io.github.sanketdebnath.engawa.core.util.ext.getThemeDrawable
 import io.github.sanketdebnath.engawa.core.util.ext.toUriOrNull
+import io.github.sanketdebnath.engawa.filter.data.SavedFiltersRepository
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import com.google.android.material.R as materialR
 
@@ -26,10 +27,12 @@ private const val APP_USER_AGENT = "Engawa/${BuildConfig.VERSION_NAME} (Android)
 fun AppSettings(context: Context) =
 	AppSettings(PreferencesStore(PreferenceManager.getDefaultSharedPreferences(context)))
 
-fun SourceSettings(context: Context, source: MangaSource) = SourceSettings(
-	PreferencesStore(context.getSharedPreferences(SourceSettings.storeName(source), Context.MODE_PRIVATE)),
-	APP_USER_AGENT,
-)
+fun SourceSettings(context: Context, source: MangaSource) = SourceSettings(sourceStore(context, source), APP_USER_AGENT)
+
+private fun sourceStore(context: Context, source: MangaSource) =
+	PreferencesStore(context.getSharedPreferences(SourceSettings.storeName(source), Context.MODE_PRIVATE))
+
+fun SavedFiltersRepository(context: Context) = SavedFiltersRepository { source -> sourceStore(context, source) }
 
 val AppSettings.appLocales: LocaleListCompat
 	get() = LocaleListCompat.forLanguageTags(appLocaleTags)

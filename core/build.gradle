@@ -6,6 +6,7 @@ plugins {
 	id 'com.android.lint'
 	id 'com.google.devtools.ksp'
 	id 'androidx.room'
+	id 'org.jetbrains.kotlin.plugin.serialization'
 }
 
 kotlin {
@@ -29,6 +30,7 @@ kotlin {
 			'kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi',
 			'kotlinx.coroutines.InternalForInheritanceCoroutinesApi',
 			'kotlin.contracts.ExperimentalContracts',
+			'kotlinx.serialization.ExperimentalSerializationApi',
 			'org.koitharu.kotatsu.parsers.InternalParsersApi',
 		)
 		freeCompilerArgs.add('-Xjspecify-annotations=strict')
@@ -50,6 +52,7 @@ kotlin {
 			api libs.androidx.room.runtime
 			implementation libs.androidx.annotation
 			implementation libs.androidx.collection
+			implementation libs.kotlinx.serialization.json
 		}
 		jvmMain.dependencies {
 			implementation libs.json

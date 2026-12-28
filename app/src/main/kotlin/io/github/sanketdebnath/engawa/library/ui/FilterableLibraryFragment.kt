@@ -35,6 +35,7 @@ import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.model.YEAR_UNKNOWN
 import io.github.sanketdebnath.engawa.remotelist.ui.RemoteListViewModel
 import io.github.sanketdebnath.engawa.remotelist.ui.globalSearch
+import io.github.sanketdebnath.engawa.search.domain.MangaSearchRepository
 import io.github.sanketdebnath.engawa.search.ui.MangaListActivity
 import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources.filter_search_warning
@@ -51,7 +52,7 @@ private const val STATE_SEARCH = "is_search_open"
 abstract class FilterableLibraryFragment : LibraryFragment(), FilterCoordinator.Owner {
 
 	@Inject
-	lateinit var filterHeaderProducer: FilterHeaderProducer
+	lateinit var searchRepository: MangaSearchRepository
 
 	private var isSearchOpen by mutableStateOf(false)
 
@@ -113,7 +114,7 @@ abstract class FilterableLibraryFragment : LibraryFragment(), FilterCoordinator.
 			return null
 		}
 		val chips by remember {
-			filterHeaderProducer.observeHeader(filterCoordinator)
+			FilterHeaderProducer(searchRepository).observeHeader(filterCoordinator)
 				.map { it.chips.toList() }
 				.flowOn(Dispatchers.Default)
 		}.collectAsStateWithLifecycle(emptyList())

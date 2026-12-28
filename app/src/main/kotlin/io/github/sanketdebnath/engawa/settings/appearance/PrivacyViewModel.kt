@@ -18,7 +18,7 @@ class PrivacyViewModel @Inject constructor(
 ) : ViewModel() {
 
 	/** Null until it is counted. It is counted again whenever the page comes back. */
-	val searchCount: StateFlow<Int?> = flow<Int?> { emit(searchRepository.getSearchHistoryCount()) }
+	val searchCount: StateFlow<Int?> = flow<Int?> { emit(searchRepository.history.count()) }
 		.catch { it.printStackTraceDebug() }
 		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 }

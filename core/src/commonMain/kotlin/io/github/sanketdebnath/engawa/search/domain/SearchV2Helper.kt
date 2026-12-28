@@ -1,8 +1,5 @@
 package io.github.sanketdebnath.engawa.search.domain
 
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
 import io.github.sanketdebnath.engawa.core.model.isNsfw
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
@@ -19,18 +16,19 @@ import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 
 private const val MATCH_THRESHOLD_DEFAULT = 0.2f
 
-class SearchV2Helper @AssistedInject constructor(
-	@Assisted private val source: MangaSource,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+/** Searches one source and puts the closest matches first. */
+class SearchV2Helper(
+	private val openSource: (MangaSource) -> MangaRepository,
 	private val dataRepository: MangaDataRepository,
 	private val settings: AppSettings,
 ) {
 
-	suspend operator fun invoke(query: String, kind: SearchKind): SearchResults? {
+	/** @return null when nothing was found, or the source cannot search for [kind] */
+	suspend operator fun invoke(source: MangaSource, query: String, kind: SearchKind): SearchResults? {
 		if (settings.isNsfwContentDisabled && source.isNsfw()) {
 			return null
 		}
-		val repository = mangaRepositoryFactory.create(source)
+		val repository = openSource(source)
 		val listFilter = repository.getFilter(query, kind) ?: return null
 		val sortOrder = repository.getSortOrder(kind)
 		val list = repository.getList(0, sortOrder, listFilter)
@@ -131,11 +129,5 @@ class SearchV2Helper @AssistedInject constructor(
 
 	private fun matchesTitles(a: String?, b: String?, threshold: Float): Boolean {
 		return !a.isNullOrEmpty() && !b.isNullOrEmpty() && a.almostEquals(b, threshold)
-	}
-
-	@AssistedFactory
-	interface Factory {
-
-		fun create(source: MangaSource): SearchV2Helper
 	}
 }

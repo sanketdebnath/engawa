@@ -3,7 +3,6 @@ package io.github.sanketdebnath.engawa.core
 import android.app.Application
 import android.content.Context
 import android.os.Build
-import android.provider.SearchRecentSuggestions
 import android.text.Html
 import androidx.collection.arraySetOf
 import androidx.core.content.ContextCompat
@@ -65,7 +64,6 @@ import io.github.sanketdebnath.engawa.main.ui.protect.AppProtectHelper
 import io.github.sanketdebnath.engawa.main.ui.protect.ScreenshotPolicyHelper
 import org.koitharu.kotatsu.parsers.MangaLoaderContext
 import org.koitharu.kotatsu.parsers.model.MangaPage
-import io.github.sanketdebnath.engawa.search.ui.MangaSuggestionsProvider
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.sync.domain.SyncController
 import io.github.sanketdebnath.engawa.widget.WidgetUpdater
@@ -165,11 +163,6 @@ interface AppModule {
 					add(MangaSourceHeaderInterceptor())
 				}.build()
 		}
-
-		@Provides
-		fun provideSearchSuggestions(
-			@ApplicationContext context: Context,
-		): SearchRecentSuggestions = MangaSuggestionsProvider.createSuggestions(context)
 
 		@Provides
 		@ElementsIntoSet

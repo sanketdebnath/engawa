@@ -14,8 +14,8 @@ import dagger.hilt.android.lifecycle.withCreationCallback
 import io.github.sanketdebnath.engawa.core.model.isNsfw
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.ui.compose.ComposeSheet
-import io.github.sanketdebnath.engawa.filter.ui.FilterCoordinator
 import io.github.sanketdebnath.engawa.filter.ui.chooseNext
+import io.github.sanketdebnath.engawa.filter.ui.requireFilter
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -24,10 +24,10 @@ class TagsCatalogSheet : ComposeSheet() {
 	@Inject
 	lateinit var settings: AppSettings
 
-	private val viewModel by viewModels<TagsCatalogViewModel>(
+	private val viewModel by viewModels<TagsCatalogHiltViewModel>(
 		extrasProducer = {
-			defaultViewModelCreationExtras.withCreationCallback<TagsCatalogViewModel.Factory> { factory ->
-				factory.create(filter = FilterCoordinator.require(this))
+			defaultViewModelCreationExtras.withCreationCallback<TagsCatalogHiltViewModel.Factory> { factory ->
+				factory.create(filter = requireFilter())
 			}
 		},
 	)

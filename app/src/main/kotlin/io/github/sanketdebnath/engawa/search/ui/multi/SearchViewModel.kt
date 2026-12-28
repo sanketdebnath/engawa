@@ -54,7 +54,7 @@ private const val MAX_PARALLELISM = 4
 class SearchViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
 	private val mangaListMapper: MangaListMapper,
-	private val searchHelperFactory: SearchV2Helper.Factory,
+	private val searchHelper: SearchV2Helper,
 	private val sourcesRepository: MangaSourcesRepository,
 	private val historyRepository: HistoryRepository,
 	private val favouritesRepository: FavouritesRepository,
@@ -193,8 +193,7 @@ class SearchViewModel @Inject constructor(
 	}
 
 	private suspend fun searchSource(source: MangaSource): SourceResult? = runCatchingCancellable {
-		val searchHelper = searchHelperFactory.create(source)
-		searchHelper(query, kind)
+		searchHelper(source, query, kind)
 	}.fold(
 		onSuccess = { result ->
 			if (result == null || result.manga.isEmpty()) {
@@ -254,7 +253,7 @@ class SearchViewModel @Inject constructor(
 	)
 
 	private suspend fun searchLocal(): SourceResult? = runCatchingCancellable {
-		searchHelperFactory.create(LocalMangaSource).invoke(query, kind)
+		searchHelper(LocalMangaSource, query, kind)
 	}.fold(
 		onSuccess = { result ->
 			if (result != null && result.manga.isNotEmpty()) {

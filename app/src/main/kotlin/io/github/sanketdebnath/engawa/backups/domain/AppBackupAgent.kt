@@ -13,7 +13,7 @@ import io.github.sanketdebnath.engawa.backups.data.BackupRepository
 import io.github.sanketdebnath.engawa.core.RepositoriesModule
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
-import io.github.sanketdebnath.engawa.filter.data.SavedFiltersRepository
+import io.github.sanketdebnath.engawa.core.prefs.SavedFiltersRepository
 import io.github.sanketdebnath.engawa.reader.data.TapGridSettings
 import java.io.File
 import java.io.FileDescriptor
@@ -49,9 +49,7 @@ class AppBackupAgent : BackupAgent() {
 					db = MangaDatabase(context = applicationContext),
 					settings = AppSettings(applicationContext),
 				),
-				savedFiltersRepository = SavedFiltersRepository(
-					context = applicationContext,
-				),
+				savedFiltersRepository = SavedFiltersRepository(applicationContext),
 			),
 		)
 		try {
@@ -82,9 +80,7 @@ class AppBackupAgent : BackupAgent() {
 						db = MangaDatabase(context = applicationContext),
 						settings = AppSettings(applicationContext),
 					),
-					savedFiltersRepository = SavedFiltersRepository(
-						context = applicationContext,
-					),
+					savedFiltersRepository = SavedFiltersRepository(applicationContext),
 				),
 			)
 			destination.delete()

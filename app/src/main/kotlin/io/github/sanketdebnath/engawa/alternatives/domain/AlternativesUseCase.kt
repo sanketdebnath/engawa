@@ -22,7 +22,7 @@ private const val MAX_PARALLELISM = 4
 
 class AlternativesUseCase @Inject constructor(
 	private val sourcesRepository: MangaSourcesRepository,
-	private val searchHelperFactory: SearchV2Helper.Factory,
+	private val searchHelper: SearchV2Helper,
 	private val mangaRepositoryFactory: MangaRepository.Factory,
 ) {
 
@@ -40,10 +40,9 @@ class AlternativesUseCase @Inject constructor(
 		return channelFlow {
 			for (source in sources) {
 				launch {
-					val searchHelper = searchHelperFactory.create(source)
 					val list = runCatchingCancellable {
 						semaphore.withPermit {
-							searchHelper(manga.title, SearchKind.TITLE)?.manga
+							searchHelper(source, manga.title, SearchKind.TITLE)?.manga
 						}
 					}.getOrNull()
 					onSourceSearched(sources.size)

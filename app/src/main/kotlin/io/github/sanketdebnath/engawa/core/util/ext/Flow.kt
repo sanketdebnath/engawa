@@ -4,7 +4,6 @@ import android.os.SystemClock
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
@@ -14,9 +13,6 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.transformWhile
-import kotlinx.coroutines.flow.update
-import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
-import org.koitharu.kotatsu.parsers.util.suspendlazy.SuspendLazy
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -69,16 +65,10 @@ fun <T> Flow<T>.withTicker(interval: Long, timeUnit: TimeUnit) = channelFlow<T> 
 		.collect()
 }
 
-fun <T> SuspendLazy<T>.asFlow() = flow { emit(runCatchingCancellable { get() }) }
-
 suspend fun <T> SendChannel<T>.sendNotNull(item: T?) {
 	if (item != null) {
 		send(item)
 	}
-}
-
-fun <T> MutableStateFlow<List<T>>.append(item: T) {
-	update { list -> list + item }
 }
 
 fun <T> Flow<T>.concat(other: Flow<T>) = flow {

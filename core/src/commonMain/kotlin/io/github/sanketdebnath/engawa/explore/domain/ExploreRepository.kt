@@ -3,7 +3,6 @@ package io.github.sanketdebnath.engawa.explore.domain
 import io.github.sanketdebnath.engawa.core.model.isNsfw
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
-import io.github.sanketdebnath.engawa.core.util.ext.asArrayList
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
@@ -13,13 +12,12 @@ import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.almostEquals
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import io.github.sanketdebnath.engawa.suggestions.domain.TagsBlacklist
-import javax.inject.Inject
 
-class ExploreRepository @Inject constructor(
+class ExploreRepository(
 	private val settings: AppSettings,
 	private val sourcesRepository: MangaSourcesRepository,
 	private val historyRepository: HistoryRepository,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val openSource: (MangaSource) -> MangaRepository,
 ) {
 
 	suspend fun findRandomManga(tagsLimit: Int): Manga {
@@ -33,7 +31,7 @@ class ExploreRepository @Inject constructor(
 			val list = getList(sources.random(), tags, tagsBlacklist)
 			val manga = list.randomOrNull() ?: continue
 			val details = runCatchingCancellable {
-				mangaRepositoryFactory.create(manga.source).getDetails(manga)
+				openSource(manga.source).getDetails(manga)
 			}.getOrNull() ?: continue
 			if ((settings.isSuggestionsExcludeNsfw && details.isNsfw()) || details in tagsBlacklist) {
 				continue
@@ -53,7 +51,7 @@ class ExploreRepository @Inject constructor(
 			val list = getList(source, tags, tagsBlacklist)
 			val manga = list.randomOrNull() ?: continue
 			val details = runCatchingCancellable {
-				mangaRepositoryFactory.create(manga.source).getDetails(manga)
+				openSource(manga.source).getDetails(manga)
 			}.getOrNull() ?: continue
 			if ((skipNsfw && details.isNsfw()) || details in tagsBlacklist) {
 				continue
@@ -68,7 +66,7 @@ class ExploreRepository @Inject constructor(
 		tags: List<String>,
 		blacklist: TagsBlacklist,
 	): List<Manga> = runCatchingCancellable {
-		val repository = mangaRepositoryFactory.create(source)
+		val repository = openSource(source)
 		val order = repository.sortOrders.random()
 		val availableTags = repository.getFilterOptions().availableTags
 		val tag = tags.firstNotNullOfOrNull { title ->
@@ -78,7 +76,7 @@ class ExploreRepository @Inject constructor(
 			offset = 0,
 			order = order,
 			filter = MangaListFilter(tags = setOfNotNull(tag)),
-		).asArrayList()
+		).toMutableList()
 		if (settings.isSuggestionsExcludeNsfw) {
 			list.removeAll { it.isNsfw() }
 		}

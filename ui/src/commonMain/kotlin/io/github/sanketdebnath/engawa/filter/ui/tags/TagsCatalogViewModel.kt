@@ -1,10 +1,6 @@
 package io.github.sanketdebnath.engawa.filter.ui.tags
 
 import androidx.lifecycle.viewModelScope
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,9 +24,8 @@ data class TagsCatalog(
 	val error: Throwable? = null,
 )
 
-@HiltViewModel(assistedFactory = TagsCatalogViewModel.Factory::class)
-class TagsCatalogViewModel @AssistedInject constructor(
-	@Assisted val filter: FilterCoordinator,
+open class TagsCatalogViewModel(
+	val filter: FilterCoordinator,
 	private val mangaDataRepository: MangaDataRepository,
 	historyRepository: HistoryRepository,
 ) : BaseViewModel() {
@@ -66,16 +61,10 @@ class TagsCatalogViewModel @AssistedInject constructor(
 		SharingStarted.Eagerly,
 		TagsCatalog(emptyList(), isLoading = true),
 	)
-
-	@AssistedFactory
-	interface Factory {
-
-		fun create(filter: FilterCoordinator): TagsCatalogViewModel
-	}
 }
 
 /** Sources and the database can both know a genre. The one from the source wins, because it is what filters. */
-internal fun mergeTags(
+fun mergeTags(
 	available: Collection<MangaTag>,
 	cached: Collection<MangaTag>,
 	comparator: Comparator<MangaTag>,

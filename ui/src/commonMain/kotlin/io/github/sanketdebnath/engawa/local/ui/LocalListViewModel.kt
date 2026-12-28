@@ -1,12 +1,9 @@
 package io.github.sanketdebnath.engawa.local.ui
 
-import androidx.lifecycle.SavedStateHandle
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.filter
 import io.github.sanketdebnath.engawa.core.model.toChipModel
-import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
@@ -14,8 +11,6 @@ import io.github.sanketdebnath.engawa.core.prefs.ListMode
 import io.github.sanketdebnath.engawa.core.ui.widgets.ChipsView
 import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow
 import io.github.sanketdebnath.engawa.core.util.ext.call
-import io.github.sanketdebnath.engawa.core.util.ext.toFileOrNull
-import io.github.sanketdebnath.engawa.core.util.ext.toUriOrNull
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.explore.domain.ExploreRepository
 import io.github.sanketdebnath.engawa.filter.ui.FilterCoordinator
@@ -27,8 +22,6 @@ import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.list.ui.model.QuickFilter
 import io.github.sanketdebnath.engawa.list.ui.model.TipModel
-import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
-import io.github.sanketdebnath.engawa.local.data.LocalStorageManager
 import io.github.sanketdebnath.engawa.local.domain.DeleteLocalMangaUseCase
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -42,24 +35,26 @@ import io.github.sanketdebnath.engawa.ui.resources.fix
 import io.github.sanketdebnath.engawa.ui.resources.ic_storage
 import io.github.sanketdebnath.engawa.ui.resources.missing_storage_permission
 import io.github.sanketdebnath.engawa.ui.resources.settings
-import javax.inject.Inject
 
-@HiltViewModel
-class LocalListViewModel @Inject constructor(
-	savedStateHandle: SavedStateHandle,
-	mangaRepositoryFactory: MangaRepository.Factory,
+/**
+ * What is saved on this device.
+ *
+ * @param isPermissionMissing if one of the manga cannot be read until the reader allows it
+ */
+open class LocalListViewModel(
+	repository: MangaRepository,
 	filterCoordinator: FilterCoordinator,
 	private val settings: AppSettings,
 	mangaListMapper: MangaListMapper,
 	private val deleteLocalMangaUseCase: DeleteLocalMangaUseCase,
 	exploreRepository: ExploreRepository,
-	@param:LocalStorageChanges private val localStorageChanges: SharedFlow<LocalManga?>,
-	private val localStorageManager: LocalStorageManager,
+	private val localStorageChanges: SharedFlow<LocalManga?>,
 	sourcesRepository: MangaSourcesRepository,
 	mangaDataRepository: MangaDataRepository,
+	private val showInlineFilter: Boolean = false,
+	private val isPermissionMissing: suspend (List<Manga>) -> Boolean = { false },
 ) : RemoteListViewModel(
-	savedStateHandle = savedStateHandle,
-	mangaRepositoryFactory = mangaRepositoryFactory,
+	repository = repository,
 	filterCoordinator = filterCoordinator,
 	settings = settings,
 	mangaListMapper = mangaListMapper,
@@ -70,7 +65,6 @@ class LocalListViewModel @Inject constructor(
 ), QuickFilterListener {
 
 	val onMangaRemoved = MutableEventFlow<Unit>()
-	private val showInlineFilter: Boolean = savedStateHandle[AppRouter.KEY_IS_BOTTOMTAB] ?: false
 
 	init {
 		launchJob(Dispatchers.Default) {
@@ -93,25 +87,16 @@ class LocalListViewModel @Inject constructor(
 				list.add(0, it)
 			}
 		}
-		if (!localStorageManager.hasExternalStoragePermission(isReadOnly = true)) {
-			for (item in list) {
-				if (item !is MangaListModel) {
-					continue
-				}
-				val file = item.manga.url.toUriOrNull()?.toFileOrNull() ?: continue
-				if (localStorageManager.isOnExternalStorage(file)) {
-					val tip = TipModel(
-						key = "permission",
-						title = Res.string.external_storage,
-						text = Res.string.missing_storage_permission,
-						icon = Res.drawable.ic_storage,
-						primaryButtonText = Res.string.fix,
-						secondaryButtonText = Res.string.settings,
-					)
-					list.add(0, tip)
-					return
-				}
-			}
+		if (isPermissionMissing(list.filterIsInstance<MangaListModel>().map { it.manga })) {
+			val tip = TipModel(
+				key = "permission",
+				title = Res.string.external_storage,
+				text = Res.string.missing_storage_permission,
+				icon = Res.drawable.ic_storage,
+				primaryButtonText = Res.string.fix,
+				secondaryButtonText = Res.string.settings,
+			)
+			list.add(0, tip)
 		}
 	}
 

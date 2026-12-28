@@ -21,7 +21,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.ComposeBinding
 import io.github.sanketdebnath.engawa.core.ui.compose.EngawaTheme
 import io.github.sanketdebnath.engawa.core.ui.widgets.ChipsView
 import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
-import io.github.sanketdebnath.engawa.filter.ui.FilterCoordinator
+import io.github.sanketdebnath.engawa.filter.ui.findFilter
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.ifNullOrEmpty
 import io.github.sanketdebnath.engawa.search.ui.MangaListActivity
@@ -81,7 +81,7 @@ class PreviewFragment : BaseFragment<ComposeBinding>(), PreviewListener {
 
 	override fun onTagClick(tag: ChipsView.ChipModel) {
 		val mangaTag = tag.data as? MangaTag ?: return
-		val filter = FilterCoordinator.find(this)
+		val filter = findFilter()
 		if (filter == null) {
 			router.openList(mangaTag)
 		} else {

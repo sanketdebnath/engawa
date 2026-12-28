@@ -34,7 +34,7 @@ import io.github.sanketdebnath.engawa.history.ui.confirmClearHistory
 import io.github.sanketdebnath.engawa.list.ui.config.ListConfigSection
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
-import io.github.sanketdebnath.engawa.local.ui.LocalListViewModel
+import io.github.sanketdebnath.engawa.local.ui.LocalListHiltViewModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.remotelist.ui.RemoteListFragment
 import io.github.sanketdebnath.engawa.settings.storage.RequestStorageManagerPermissionContract
@@ -179,7 +179,7 @@ class LocalDeckFragment : FilterableLibraryFragment() {
 		}
 	}
 
-	override val viewModel by viewModels<LocalListViewModel>()
+	override val viewModel by viewModels<LocalListHiltViewModel>()
 	override val isRefreshable = true
 	override val actions = listOf(LibraryAction.SHARE, LibraryAction.REMOVE, LibraryAction.EDIT)
 	override val listConfigSection = ListConfigSection.General

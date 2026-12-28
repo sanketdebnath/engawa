@@ -15,11 +15,8 @@ import org.koitharu.kotatsu.parsers.util.toTitleCase
 import io.github.sanketdebnath.engawa.search.domain.MangaSearchRepository
 import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources.genres
-import javax.inject.Inject
 
-class FilterHeaderProducer @Inject constructor(
-    private val searchRepository: MangaSearchRepository,
-) {
+class FilterHeaderProducer(private val searchRepository: MangaSearchRepository) {
 
     fun observeHeader(filterCoordinator: FilterCoordinator): Flow<FilterHeaderModel> {
         return combine(

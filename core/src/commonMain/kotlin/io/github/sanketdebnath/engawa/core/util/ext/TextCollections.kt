@@ -6,6 +6,8 @@ fun Collection<CharSequence?>.contains(element: CharSequence?, ignoreCase: Boole
 	(x == null && element == null) || (x != null && element != null && x.contains(element, ignoreCase))
 }
 
+fun <E : Enum<E>> Collection<E>.sortedByOrdinal() = sortedBy { it.ordinal }
+
 /** Sorting fails if [comparator] contradicts itself, and then the old order is better than no list. */
 fun <T> Iterable<T>.sortedWithSafe(comparator: Comparator<in T>): List<T> = try {
 	sortedWith(comparator)

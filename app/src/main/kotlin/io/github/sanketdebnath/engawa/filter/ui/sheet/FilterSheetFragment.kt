@@ -32,7 +32,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.PrimaryButton
 import io.github.sanketdebnath.engawa.core.ui.compose.SheetScaffold
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.favourites.domain.model.Cover
-import io.github.sanketdebnath.engawa.filter.ui.FilterCoordinator
+import io.github.sanketdebnath.engawa.filter.ui.requireFilter
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
 import javax.inject.Inject
 
@@ -46,7 +46,7 @@ class FilterSheetFragment : ComposeSheet() {
 	@Composable
 	override fun Content() {
 		val genreCovers by produceState(emptyMap<String, List<Cover>>()) { value = historyRepository.getGenreCovers() }
-		val filter = remember { FilterCoordinator.require(this) }
+		val filter = remember { requireFilter() }
 		val dialogs = remember { SavedFilterDialogs(requireContext(), filter) }
 		val snapshot by remember { filter.observe() }.collectAsStateWithLifecycle(filter.snapshot())
 		val savedFilters by filter.savedFilters.collectAsStateWithLifecycle()

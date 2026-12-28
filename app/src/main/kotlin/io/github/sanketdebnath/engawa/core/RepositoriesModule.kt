@@ -19,11 +19,13 @@ import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.parser.external.observeExternalSources
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.PreferencesStore
+import io.github.sanketdebnath.engawa.core.prefs.SavedFiltersRepository
 import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
 import io.github.sanketdebnath.engawa.details.domain.ProgressUpdateUseCase
 import io.github.sanketdebnath.engawa.details.domain.ReadingTimeUseCase
 import io.github.sanketdebnath.engawa.details.domain.RelatedMangaUseCase
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
+import io.github.sanketdebnath.engawa.explore.domain.ExploreRepository
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.LocalFavoritesObserver
 import io.github.sanketdebnath.engawa.history.data.HistoryLocalObserver
@@ -40,6 +42,9 @@ import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import io.github.sanketdebnath.engawa.reader.domain.ChaptersLoader
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.Scrobbler
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.tryScrobble
+import io.github.sanketdebnath.engawa.search.data.RecentSearches
+import io.github.sanketdebnath.engawa.search.domain.MangaSearchRepository
+import io.github.sanketdebnath.engawa.search.domain.SearchV2Helper
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionRepository
 import io.github.sanketdebnath.engawa.tracker.domain.CheckNewChaptersUseCase
@@ -231,6 +236,34 @@ object RepositoriesModule {
 
 	@Provides
 	fun provideChaptersLoader(factory: MangaRepository.Factory) = ChaptersLoader(factory::create)
+
+	@Provides
+	@Reusable
+	fun provideSavedFiltersRepository(@ApplicationContext context: Context) = SavedFiltersRepository(context)
+
+	@Provides
+	@Reusable
+	fun provideMangaSearchRepository(
+		@ApplicationContext context: Context,
+		db: MangaDatabase,
+		sourcesRepository: MangaSourcesRepository,
+		settings: AppSettings,
+	) = MangaSearchRepository(db, sourcesRepository, settings, RecentSearches(context))
+
+	@Provides
+	fun provideSearchHelper(
+		factory: MangaRepository.Factory,
+		dataRepository: MangaDataRepository,
+		settings: AppSettings,
+	) = SearchV2Helper(factory::create, dataRepository, settings)
+
+	@Provides
+	fun provideExploreRepository(
+		settings: AppSettings,
+		sourcesRepository: MangaSourcesRepository,
+		historyRepository: HistoryRepository,
+		factory: MangaRepository.Factory,
+	) = ExploreRepository(settings, sourcesRepository, historyRepository, factory::create)
 
 	/** For the backup agent too, which runs without the dependency graph. */
 	fun createMangaSourcesRepository(context: Context, db: MangaDatabase, settings: AppSettings) =

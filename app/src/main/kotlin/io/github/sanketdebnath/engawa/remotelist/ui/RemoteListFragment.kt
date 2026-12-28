@@ -44,8 +44,8 @@ import org.jetbrains.compose.resources.stringResource
 @AndroidEntryPoint
 class RemoteListFragment : FilterableLibraryFragment() {
 
-	override val viewModel by viewModels<RemoteListViewModel>()
-	private val offlineViewModel by viewModels<OfflineViewModel>()
+	override val viewModel by viewModels<RemoteListHiltViewModel>()
+	private val offlineViewModel by viewModels<OfflineHiltViewModel>()
 	override val isRefreshable = true
 	override val marksFavourites = true
 	override val hasDetailsPane = true

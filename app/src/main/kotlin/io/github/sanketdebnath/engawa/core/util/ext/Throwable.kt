@@ -8,7 +8,6 @@ import coil3.network.HttpException
 import com.davemorrissey.labs.subscaleview.decoder.ImageDecodeException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
-import okhttp3.Response
 import okhttp3.internal.http2.StreamResetException
 import okio.FileNotFoundException
 import okio.IOException
@@ -143,22 +142,6 @@ private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = w
 
     else -> mapDisplayMessage(message, resources) ?: message
 }.takeUnless { it.isNullOrBlank() }
-
-fun Throwable.getCauseUrl(): String? = when (this) {
-    is ParseException -> url
-    is NotFoundException -> url
-    is TooManyRequestExceptions -> url
-    is WrapperIOException -> cause.getCauseUrl()
-    is NoDataReceivedException -> url
-    is CloudFlareBlockedException -> url
-    is CloudFlareProtectedException -> url
-    is InteractiveActionRequiredException -> url
-    is HttpStatusException -> url
-    is UnsupportedSourceException -> manga?.publicUrl?.takeIf { it.isHttpUrl() }
-    is EmptyMangaException -> manga.publicUrl.takeIf { it.isHttpUrl() }
-    is HttpException -> (response.delegate as? Response)?.request?.url?.toString()
-    else -> null
-}
 
 private fun getHttpDisplayMessage(statusCode: Int, resources: Resources): String? = when (statusCode) {
     HttpURLConnection.HTTP_NOT_FOUND -> resources.getString(R.string.not_found_404)

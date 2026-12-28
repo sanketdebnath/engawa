@@ -104,14 +104,14 @@ class SearchSuggestionViewModel @Inject constructor(
 
 	fun saveQuery(query: String) {
 		if (!settings.isIncognitoModeEnabled) {
-			repository.saveSearchQuery(query)
+			repository.history.save(query)
 			invalidationTrigger.value++
 		}
 	}
 
 	fun clearSearchHistory() {
 		launchJob(Dispatchers.Default) {
-			repository.clearSearchHistory()
+			repository.history.clear()
 			invalidationTrigger.value++
 		}
 	}
@@ -124,7 +124,7 @@ class SearchSuggestionViewModel @Inject constructor(
 
 	fun deleteQuery(query: String) {
 		launchJob(Dispatchers.Default) {
-			repository.deleteSearchQuery(query)
+			repository.history.delete(query)
 			invalidationTrigger.value++
 		}
 	}
@@ -242,7 +242,7 @@ class SearchSuggestionViewModel @Inject constructor(
 	}
 
 	private suspend fun getRecentQueries(searchQuery: String): List<SearchSuggestionItem> = runCatchingCancellable {
-		repository.getQuerySuggestion(searchQuery, MAX_QUERY_ITEMS)
+		repository.history.find(searchQuery, MAX_QUERY_ITEMS)
 			.map { SearchSuggestionItem.RecentQuery(it) }
 	}.getOrElse { e ->
 		e.printStackTraceDebug()
