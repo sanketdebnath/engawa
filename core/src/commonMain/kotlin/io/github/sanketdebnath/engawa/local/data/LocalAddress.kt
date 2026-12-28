@@ -85,5 +85,12 @@ internal data class LocalAddress(
 /** Windows separates folders with backslashes, archives and addresses never do. */
 internal fun String.withForwardSlashes() = if (File.separatorChar == '\\') replace('\\', '/') else this
 
+class ArchiveEntry(val archive: File, val path: String)
+
+/** What an [address] refers to if that lies in an archive. */
+fun archiveEntryOf(address: String): ArchiveEntry? = LocalAddress.parse(address).takeIf { it.isZip }?.let {
+	ArchiveEntry(it.file, it.fragment ?: return null)
+}
+
 /** The file or folder an address of a local manga refers to. */
 fun localFileOf(address: String): File = LocalAddress.parse(address).file

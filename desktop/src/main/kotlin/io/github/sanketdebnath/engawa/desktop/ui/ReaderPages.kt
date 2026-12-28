@@ -53,6 +53,7 @@ import io.github.sanketdebnath.engawa.desktop.ReaderState
 import io.github.sanketdebnath.engawa.desktop.network.Sources
 import io.github.sanketdebnath.engawa.desktop.network.imageRequest
 import io.github.sanketdebnath.engawa.desktop.resources.Res
+import io.github.sanketdebnath.engawa.desktop.resources.error_details
 import io.github.sanketdebnath.engawa.desktop.resources.page_failed
 import io.github.sanketdebnath.engawa.desktop.resources.page_label
 import io.github.sanketdebnath.engawa.desktop.resources.page_loading
@@ -256,9 +257,19 @@ fun PageProblem(title: String, error: Throwable, onRetry: () -> Unit) = Column(
 		color = MaterialTheme.colorScheme.onSurfaceVariant,
 		style = MaterialTheme.typography.bodyLarge,
 	)
-	PrimaryButton(
-		stringResource(Res.string.try_again),
-		onRetry,
-		Modifier.padding(top = 12.dp).width(256.dp).height(56.dp),
-	)
+	var hasDetails by remember { mutableStateOf(false) }
+	Row(
+		Modifier.padding(top = 12.dp),
+		horizontalArrangement = Arrangement.spacedBy(4.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		PrimaryButton(stringResource(Res.string.try_again), onRetry, Modifier.weight(1f).height(56.dp))
+		TonalButton(
+			stringResource(Res.string.error_details),
+			icon = null,
+			onClick = { hasDetails = true },
+			modifier = Modifier.height(56.dp),
+		)
+	}
+	if (hasDetails) ErrorDetails(title, error) { hasDetails = false }
 }

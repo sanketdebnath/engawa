@@ -44,6 +44,7 @@ fun BoxScope.OpenPanel(library: Library, state: WindowState) {
 			is Panel.KeepIn -> KeepInPanel(panel, library, state)
 			is Panel.Category -> CategoryPanel(panel, library, state)
 			is Panel.Share -> SharePanel(panel.manga, library, state)
+			Panel.Import -> ImportPanel(library.importer, state)
 			is Panel.Author -> MorePanel(
 				title = panel.name,
 				kind = SearchKind.AUTHOR,

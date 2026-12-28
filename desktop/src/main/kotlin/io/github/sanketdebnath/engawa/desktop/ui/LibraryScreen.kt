@@ -49,6 +49,7 @@ import io.github.sanketdebnath.engawa.local.ui.LocalListViewModel
 import io.github.sanketdebnath.engawa.settings.sources.catalog.ConfirmDialog
 import io.github.sanketdebnath.engawa.suggestions.ui.SuggestionsViewModel
 import io.github.sanketdebnath.engawa.tracker.ui.updates.UpdatesViewModel
+import io.github.sanketdebnath.engawa.ui.resources._import
 import io.github.sanketdebnath.engawa.ui.resources.all_favourites
 import io.github.sanketdebnath.engawa.ui.resources.deck_edit_categories
 import io.github.sanketdebnath.engawa.ui.resources.deck_load_failed
@@ -58,6 +59,7 @@ import io.github.sanketdebnath.engawa.ui.resources.delete_manga
 import io.github.sanketdebnath.engawa.ui.resources.details_forget
 import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_turn_on
 import io.github.sanketdebnath.engawa.ui.resources.filter
+import io.github.sanketdebnath.engawa.ui.resources.ic_add
 import io.github.sanketdebnath.engawa.ui.resources.ic_edit
 import io.github.sanketdebnath.engawa.ui.resources.ic_filter_menu
 import io.github.sanketdebnath.engawa.ui.resources.ic_history
@@ -149,6 +151,7 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 						loaded.hasActiveFilter -> filter?.clearFilter()
 						list is UpdatesViewModel -> list.checkNow()
 						list is SuggestionsViewModel -> list.updateSuggestions()
+						list is LocalListViewModel -> state.panel = Panel.Import
 						else -> state.open(Section.EXPLORE)
 					}
 				}
@@ -183,6 +186,9 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 					menu = listOf(
 						LibraryMenuItem(stringResource(SharedRes.string.filter), SharedRes.drawable.ic_filter_menu) {
 							state.panel = Panel.Filter(list.filterCoordinator)
+						},
+						LibraryMenuItem(stringResource(SharedRes.string._import), SharedRes.drawable.ic_add) {
+							state.panel = Panel.Import
 						},
 						LibraryMenuItem(stringResource(SharedRes.string.deck_refresh), SharedRes.drawable.ic_refresh) {
 							list.onRefresh()

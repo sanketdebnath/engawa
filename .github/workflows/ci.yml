@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # The second one is where the shared interface is built, until it is merged
+    branches: [main, shared-ui]
   pull_request:
     branches: [main]
 
@@ -41,7 +42,7 @@ jobs:
   windows:
     name: Shared core and desktop on Windows
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -51,4 +52,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and unit tests
         shell: bash
-        run: ./gradlew :core:jvmTest :ui:jvmTest :desktop:build
+        run: ./gradlew :core:jvmTest :ui:jvmTest :desktop:build --continue
+      # The tests draw every screen, to lay beside the boards
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-screens
+          path: |
+            desktop/build/screens/*.png
+            desktop/build/reports/tests/**
+          retention-days: 7

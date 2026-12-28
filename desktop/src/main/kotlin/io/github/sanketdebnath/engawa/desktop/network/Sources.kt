@@ -93,6 +93,7 @@ class WebSources(folder: File, settings: AppSettings) : Sources {
 		.components {
 			add(OkHttpNetworkFetcherFactory(callFactory = { client }))
 			add(MangaSourceHeaderInterceptor())
+			add(ArchiveImages.Factory)
 		}
 		.diskCache {
 			DiskCache.Builder()

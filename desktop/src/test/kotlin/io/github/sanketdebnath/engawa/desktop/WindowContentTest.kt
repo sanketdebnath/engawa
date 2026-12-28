@@ -291,6 +291,8 @@ class WindowContentTest : WindowTest() {
 		readFerry(state, page = 13)
 		draw("reader-page-error", state, sources = SampleSources(failingPage = 14))
 		readFerry(state, page = 13)
+		draw("reader-error-details", state, sources = SampleSources(failingPage = 14)) { click(1184f, 530f) }
+		readFerry(state, page = 13)
 		draw("reader-chapter-error", state, sources = SampleSources(SocketTimeoutException()))
 		readFerry(state, page = 31).chooseMode(ReaderMode.STANDARD)
 		draw("reader-end", state) { state.onKey(Key.PageDown, isCtrlPressed = false) }

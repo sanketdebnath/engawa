@@ -120,6 +120,7 @@ class Library(
 
 	/** Work that goes on when its screen is closed. */
 	private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+	val importer = FileImporter(background, File(folder, "manga"), localChanges)
 	private val chapterCheck = BackgroundTask(background) { checkAll(GetTracksUseCase(tracking), checkNewChapters) }
 	private val sourcesRepository =
 		MangaSourcesRepository(database, settings, APP_VERSION, FileStore(File(folder, "source_covers.json")))

@@ -148,6 +148,9 @@ sealed interface Panel {
 
 	data class Share(val manga: Manga) : Panel
 
+	/** Brings in files and folders of the reader. */
+	data object Import : Panel
+
 	/** More manga by [name]. */
 	data class Author(val name: String, val source: MangaSource) : Panel
 

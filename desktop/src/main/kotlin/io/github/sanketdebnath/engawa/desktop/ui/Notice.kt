@@ -22,8 +22,11 @@ import io.github.sanketdebnath.engawa.desktop.resources.failed_offline
 import io.github.sanketdebnath.engawa.desktop.resources.failed_slow
 import io.github.sanketdebnath.engawa.desktop.resources.failed_status
 import io.github.sanketdebnath.engawa.desktop.resources.failed_unexpected
+import io.github.sanketdebnath.engawa.core.exceptions.UnsupportedFileException
+import io.github.sanketdebnath.engawa.ui.resources.text_file_not_supported
 import org.jetbrains.compose.resources.stringResource
 import org.jsoup.HttpStatusException
+import io.github.sanketdebnath.engawa.ui.resources.Res as SharedRes
 import java.io.InterruptedIOException
 import java.net.SocketException
 import java.net.UnknownHostException
@@ -63,6 +66,7 @@ fun failureText(error: Throwable): String {
 			stringResource(Res.string.failed_offline)
 
 		cause is HttpStatusException -> stringResource(Res.string.failed_status, cause.statusCode)
+		cause is UnsupportedFileException -> stringResource(SharedRes.string.text_file_not_supported)
 		else -> stringResource(Res.string.failed_unexpected)
 	}
 }
