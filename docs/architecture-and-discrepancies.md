@@ -31,7 +31,7 @@ its own fork.
 |---|---|---|
 | `:app`, the Android app (869 Kotlin files) | This repository | Engawa |
 | `:core`, the database and logic without Android code (121 shared Kotlin files) | This repository, also builds for desktop | Engawa |
-| Website parsers, `engawa-parsers` 2026.12.22, the same commit as `kotatsu-parsers-redo` `e3c7c00ce8` | `sanketdebnath` | Engawa. Repairs come from Kotatsu-Redo, which is active |
+| Website parsers, `engawa-parsers` 2026.12.28, which is `kotatsu-parsers-redo` `e3c7c00ce8` and one repair of MangaBat | `sanketdebnath` | Engawa. Repairs come from Kotatsu-Redo, which is active |
 | Page view, `subsampling-scale-image-view` at `376930523c` | KotatsuApp | Nobody, archived |
 | Discord status, `KizzyRPC` at `ad8f2e32eb` | `dead8309` | One person, last change June 2025 |
 | Disk cache, `disk-lru-cache` 1.8 | `solkin` | One person |
@@ -62,7 +62,6 @@ The code package, themes, translations, database file and Engawa's own links no 
 - The sign-in addresses of AniList, MyAnimeList and Shikimori, and the Shikimori user agent. They have to match the
   registrations in entry 4.
 - The licence and credit lines, which have to stay.
-- Store screenshots, which show the old app.
 
 The full list is in [kotatsu-name-inventory.md](kotatsu-name-inventory.md).
 
@@ -77,7 +76,7 @@ The full list is in [kotatsu-name-inventory.md](kotatsu-name-inventory.md).
 | 5 | 1.0.0 can be downloaded | No version has been published |
 | 6 | Only Compose screens | Every screen is drawn in Compose, but activities, fragments and 28 layout files of the old view system still hold them. Desktop cannot use those |
 | 7 | One page engine | Both are included. The old one stays until the new one is confirmed on a real phone |
-| 8 | All sources work | About six need a browser feature that Engawa does not have, and WeebDex failed when it was tried |
+| 8 | All sources work | About six need a browser feature that Engawa does not have, and WeebDex failed when it was tried. Lunar Manga opens no chapters: the site moved to `lunarx.cz` and its reader page no longer holds the data the parser looks for (2026-12-28). The maintained repository has no repair yet |
 
 ## 6. Decisions for the owner
 
