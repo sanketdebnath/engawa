@@ -53,7 +53,7 @@ enum class DetailsAction(@StringRes val title: Int, @DrawableRes val icon: Int) 
 @AndroidEntryPoint
 class DetailsMenuSheet : ComposeSheet() {
 
-	private val viewModel by activityViewModels<DetailsViewModel>()
+	private val viewModel by activityViewModels<DetailsHiltViewModel>()
 
 	@Composable
 	override fun Content() {

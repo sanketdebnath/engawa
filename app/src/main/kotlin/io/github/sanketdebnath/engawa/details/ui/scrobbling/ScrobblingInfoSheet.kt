@@ -28,7 +28,7 @@ import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
 import io.github.sanketdebnath.engawa.core.util.ext.isHttpUrl
 import io.github.sanketdebnath.engawa.core.util.ext.observe
 import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
-import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
+import io.github.sanketdebnath.engawa.details.ui.DetailsHiltViewModel
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.titleResId
 
@@ -36,7 +36,7 @@ import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.titleResId
 @AndroidEntryPoint
 class ScrobblingInfoSheet : ComposeSheet() {
 
-	private val viewModel by activityViewModels<DetailsViewModel>()
+	private val viewModel by activityViewModels<DetailsHiltViewModel>()
 	private val chapterViewModel by activityViewModels<TrackingChapterViewModel>()
 	private var scrobblerIndex: Int = -1
 

@@ -1,8 +1,6 @@
 package io.github.sanketdebnath.engawa.details.ui.pager.pages
 
-import android.net.Uri
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -12,21 +10,14 @@ import kotlinx.coroutines.plus
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.observeAsStateFlow
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
-import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow
-import io.github.sanketdebnath.engawa.core.util.ext.call
 import io.github.sanketdebnath.engawa.core.util.ext.firstNotNull
-import io.github.sanketdebnath.engawa.core.util.ext.requireValue
 import io.github.sanketdebnath.engawa.details.data.MangaDetails
 import io.github.sanketdebnath.engawa.list.ui.model.ListHeader
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import io.github.sanketdebnath.engawa.reader.domain.ChaptersLoader
-import io.github.sanketdebnath.engawa.reader.ui.PageSaveHelper
 import io.github.sanketdebnath.engawa.reader.ui.ReaderState
-import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderPage
-import javax.inject.Inject
 
-@HiltViewModel
-class PagesViewModel @Inject constructor(
+open class PagesViewModel(
 	private val chaptersLoader: ChaptersLoader,
 	settings: AppSettings,
 ) : BaseViewModel() {
@@ -35,11 +26,10 @@ class PagesViewModel @Inject constructor(
 	private var loadingPrevJob: Job? = null
 	private var loadingNextJob: Job? = null
 
-	private val state = MutableStateFlow<State?>(null)
+	protected val state = MutableStateFlow<State?>(null)
 	val thumbnails = MutableStateFlow<List<ListModel>>(emptyList())
 	val isLoadingUp = MutableStateFlow(false)
 	val isLoadingDown = MutableStateFlow(false)
-	val onPageSaved = MutableEventFlow<Collection<Uri>>()
 
 	/** Kept here because a tab forgets it when left, and a failed load would then spin forever. */
 	val isInitFinished = MutableStateFlow(false)
@@ -86,25 +76,6 @@ class PagesViewModel @Inject constructor(
 			return
 		}
 		loadingNextJob = loadPrevNextChapter(isNext = true)
-	}
-
-	fun savePages(
-		pageSaveHelper: PageSaveHelper,
-		pages: Set<ReaderPage>,
-	) {
-		launchLoadingJob(Dispatchers.Default) {
-			val manga = state.requireValue().details.toManga()
-			val tasks = pages.map {
-				PageSaveHelper.Task(
-					manga = manga,
-					chapterId = it.chapterId,
-					pageNumber = it.index + 1,
-					page = it.toMangaPage(),
-				)
-			}
-			val dest = pageSaveHelper.save(tasks)
-			onPageSaved.call(dest)
-		}
 	}
 
 	private suspend fun doInit(state: State) {

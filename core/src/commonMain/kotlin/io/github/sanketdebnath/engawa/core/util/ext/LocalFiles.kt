@@ -26,7 +26,12 @@ fun File.isWriteable() = runCatching {
 	canWrite()
 }.getOrDefault(false)
 
-suspend fun File.deleteAwait() = runInterruptible(Dispatchers.IO) {
+/** Of everything inside, if this is a folder. */
+suspend fun File.computeSize(): Long = runInterruptible(Dispatchers.IO) {
+	walk().filter { it.isFile }.sumOf { it.length() }
+}
+
+suspend fun File.deleteAwait()= runInterruptible(Dispatchers.IO) {
 	delete() || deleteRecursively()
 }
 

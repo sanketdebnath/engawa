@@ -1,10 +1,9 @@
 package io.github.sanketdebnath.engawa.details.ui
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +19,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import io.github.sanketdebnath.engawa.bookmarks.domain.BookmarksRepository
 import io.github.sanketdebnath.engawa.core.model.getPreferredBranch
-import io.github.sanketdebnath.engawa.core.nav.MangaIntent
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.ListMode
 import io.github.sanketdebnath.engawa.core.prefs.TriStateOption
@@ -32,46 +30,43 @@ import io.github.sanketdebnath.engawa.core.util.ext.onEachWhile
 import io.github.sanketdebnath.engawa.details.data.MangaDetails
 import io.github.sanketdebnath.engawa.details.domain.BranchComparator
 import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
-import io.github.sanketdebnath.engawa.details.domain.DetailsLoadUseCase
 import io.github.sanketdebnath.engawa.details.domain.ProgressUpdateUseCase
 import io.github.sanketdebnath.engawa.details.domain.ReadingTimeUseCase
 import io.github.sanketdebnath.engawa.details.domain.RelatedMangaUseCase
 import io.github.sanketdebnath.engawa.details.ui.model.HistoryInfo
 import io.github.sanketdebnath.engawa.details.ui.model.MangaBranch
 import io.github.sanketdebnath.engawa.details.ui.pager.ChaptersPagesViewModel
-import io.github.sanketdebnath.engawa.download.ui.worker.DownloadWorker
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
 import io.github.sanketdebnath.engawa.list.domain.MangaListMapper
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
-import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
 import io.github.sanketdebnath.engawa.local.domain.DeleteLocalMangaUseCase
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.findById
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import io.github.sanketdebnath.engawa.reader.ui.ReaderState
-import io.github.sanketdebnath.engawa.scrobbling.common.domain.Scrobbler
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingInfo
-import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingStatus
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources.removed_from_history
-import javax.inject.Inject
 
-@HiltViewModel
-class DetailsViewModel @Inject constructor(
+/**
+ * @param seed what is known about the manga already, which can be nothing if a link opened it
+ * @param loadDetails asks the source again with `force`, whatever it answered before
+ */
+open class DetailsViewModel(
+	seed: Manga?,
+	val mangaId: Long,
+	private val loadDetails: (force: Boolean) -> Flow<MangaDetails>,
 	private val historyRepository: HistoryRepository,
 	bookmarksRepository: BookmarksRepository,
 	settings: AppSettings,
-	private val scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
-	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
-	downloadScheduler: DownloadWorker.Scheduler,
+	localStorageChanges: SharedFlow<LocalManga?>,
+	startDownload: suspend (Manga, chapterIds: Set<Long>?, allowMeteredNetwork: Boolean) -> Unit,
 	interactor: DetailsInteractor,
-	savedStateHandle: SavedStateHandle,
 	deleteLocalMangaUseCase: DeleteLocalMangaUseCase,
 	private val relatedMangaUseCase: RelatedMangaUseCase,
 	private val mangaListMapper: MangaListMapper,
-	private val detailsLoadUseCase: DetailsLoadUseCase,
 	private val progressUpdateUseCase: ProgressUpdateUseCase,
 	private val readingTimeUseCase: ReadingTimeUseCase,
 	statsRepository: StatsRepository,
@@ -80,17 +75,15 @@ class DetailsViewModel @Inject constructor(
 	interactor = interactor,
 	bookmarksRepository = bookmarksRepository,
 	historyRepository = historyRepository,
-	downloadScheduler = downloadScheduler,
+	startDownload = startDownload,
 	deleteLocalMangaUseCase = deleteLocalMangaUseCase,
 	localStorageChanges = localStorageChanges,
 ) {
 
-	private val intent = MangaIntent(savedStateHandle)
 	private var loadingJob: Job
-	val mangaId = intent.mangaId
 
 	init {
-		mangaDetails.value = intent.manga?.let { MangaDetails(it) }
+		mangaDetails.value = seed?.let { MangaDetails(it) }
 	}
 
 	val history = historyRepository.observeOne(mangaId)
@@ -141,8 +134,9 @@ class DetailsViewModel @Inject constructor(
 			}
 		}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5000), 0L)
 
-	val isScrobblingAvailable: Boolean
-		get() = scrobblers.any { it.isEnabled }
+	/** Whether an account of a tracker is connected. */
+	open val isScrobblingAvailable: Boolean
+		get() = false
 
 	val scrobblingInfo: StateFlow<List<ScrobblingInfo>> = interactor.observeScrobblingInfo(mangaId)
 		.withErrorHandling()
@@ -206,27 +200,6 @@ class DetailsViewModel @Inject constructor(
 		loadingJob = doLoad(force = true)
 	}
 
-	fun updateScrobbling(index: Int, rating: Float, status: ScrobblingStatus?) {
-		val scrobbler = getScrobbler(index) ?: return
-		launchJob(Dispatchers.Default) {
-			scrobbler.updateScrobblingInfo(
-				mangaId = mangaId,
-				rating = rating,
-				status = status,
-				comment = null,
-			)
-		}
-	}
-
-	fun unregisterScrobbling(index: Int) {
-		val scrobbler = getScrobbler(index) ?: return
-		launchJob(Dispatchers.Default) {
-			scrobbler.unregisterScrobbling(
-				mangaId = mangaId,
-			)
-		}
-	}
-
 	fun removeFromHistory() {
 		launchJob(Dispatchers.Default) {
 			val handle = historyRepository.delete(setOf(mangaId))
@@ -235,7 +208,7 @@ class DetailsViewModel @Inject constructor(
 	}
 
 	private fun doLoad(force: Boolean) = launchLoadingJob(Dispatchers.Default) {
-		detailsLoadUseCase.invoke(intent, force)
+		loadDetails(force)
 			.onEachWhile {
 				if (it.allChapters.isNotEmpty()) {
 					val manga = it.toManga()
@@ -249,18 +222,5 @@ class DetailsViewModel @Inject constructor(
 			}.collect {
 				mangaDetails.value = it
 			}
-	}
-
-	private fun getScrobbler(index: Int): Scrobbler? {
-		val info = scrobblingInfo.value.getOrNull(index)
-		val scrobbler = if (info != null) {
-			scrobblers.find { it.scrobblerService == info.scrobbler && it.isEnabled }
-		} else {
-			null
-		}
-		if (scrobbler == null) {
-			errorEvent.call(IllegalStateException("Scrobbler [$index] is not available"))
-		}
-		return scrobbler
 	}
 }

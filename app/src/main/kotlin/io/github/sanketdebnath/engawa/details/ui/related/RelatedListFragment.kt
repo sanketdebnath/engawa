@@ -15,7 +15,7 @@ import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 @AndroidEntryPoint
 class RelatedListFragment : LibraryFragment() {
 
-	override val viewModel by viewModels<RelatedListViewModel>()
+	override val viewModel by viewModels<RelatedListHiltViewModel>()
 	override val actions = listOf(LibraryAction.FAVOURITE, LibraryAction.DOWNLOAD, LibraryAction.SHARE)
 	override val listConfigSection = ListConfigSection.General
 	override val isExploreOffered = false

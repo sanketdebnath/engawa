@@ -1,16 +1,15 @@
 package io.github.sanketdebnath.engawa.reader.ui
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
 import io.github.sanketdebnath.engawa.core.model.MangaHistory
 import org.koitharu.kotatsu.parsers.model.Manga
+import java.io.Serializable
 
-@Parcelize
+/** Serializable because Android hands it from one screen to the next. */
 data class ReaderState(
 	val chapterId: Long,
 	val page: Int,
 	val scroll: Int,
-) : Parcelable {
+) : Serializable {
 
 	constructor(history: MangaHistory) : this(
 		chapterId = history.chapterId,

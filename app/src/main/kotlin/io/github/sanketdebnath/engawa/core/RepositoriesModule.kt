@@ -21,6 +21,8 @@ import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.PreferencesStore
 import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
 import io.github.sanketdebnath.engawa.details.domain.ProgressUpdateUseCase
+import io.github.sanketdebnath.engawa.details.domain.ReadingTimeUseCase
+import io.github.sanketdebnath.engawa.details.domain.RelatedMangaUseCase
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.LocalFavoritesObserver
@@ -32,10 +34,13 @@ import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
 import io.github.sanketdebnath.engawa.local.data.LocalStorageChanges
 import io.github.sanketdebnath.engawa.local.data.LocalStorageManager
 import io.github.sanketdebnath.engawa.local.data.index.LocalMangaIndex
+import io.github.sanketdebnath.engawa.local.domain.DeleteLocalMangaUseCase
 import io.github.sanketdebnath.engawa.local.domain.MangaLock
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
+import io.github.sanketdebnath.engawa.reader.domain.ChaptersLoader
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.Scrobbler
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.tryScrobble
+import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionRepository
 import io.github.sanketdebnath.engawa.tracker.domain.CheckNewChaptersUseCase
 import io.github.sanketdebnath.engawa.tracker.domain.GetTracksUseCase
@@ -212,6 +217,20 @@ object RepositoriesModule {
 			combine(scrobblers.map { it.observeScrobblingInfo(mangaId) }) { it.filterNotNull() }
 		},
 	)
+
+	@Provides
+	fun provideDeleteLocalMangaUseCase(localRepository: LocalMangaRepository, historyRepository: HistoryRepository) =
+		DeleteLocalMangaUseCase(localRepository, historyRepository)
+
+	@Provides
+	fun provideReadingTimeUseCase(settings: AppSettings, statsRepository: StatsRepository) =
+		ReadingTimeUseCase(settings, statsRepository)
+
+	@Provides
+	fun provideRelatedMangaUseCase(factory: MangaRepository.Factory) = RelatedMangaUseCase(factory::create)
+
+	@Provides
+	fun provideChaptersLoader(factory: MangaRepository.Factory) = ChaptersLoader(factory::create)
 
 	/** For the backup agent too, which runs without the dependency graph. */
 	fun createMangaSourcesRepository(context: Context, db: MangaDatabase, settings: AppSettings) =

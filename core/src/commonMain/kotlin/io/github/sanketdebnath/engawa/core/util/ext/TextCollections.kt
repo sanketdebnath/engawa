@@ -6,6 +6,17 @@ fun Collection<CharSequence?>.contains(element: CharSequence?, ignoreCase: Boole
 	(x == null && element == null) || (x != null && element != null && x.contains(element, ignoreCase))
 }
 
+/** Sorting fails if [comparator] contradicts itself, and then the old order is better than no list. */
+fun <T> Iterable<T>.sortedWithSafe(comparator: Comparator<in T>): List<T> = try {
+	sortedWith(comparator)
+} catch (e: IllegalArgumentException) {
+	if (isDebugLogEnabled) {
+		throw e
+	} else {
+		toList()
+	}
+}
+
 fun Collection<CharSequence?>.indexOfContains(element: CharSequence?, ignoreCase: Boolean): Int = indexOfFirst { x ->
 	(x == null && element == null) || (x != null && element != null && x.contains(element, ignoreCase))
 }

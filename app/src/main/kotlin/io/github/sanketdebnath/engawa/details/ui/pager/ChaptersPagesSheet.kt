@@ -49,13 +49,13 @@ import io.github.sanketdebnath.engawa.core.util.ext.viewLifecycleScope
 import io.github.sanketdebnath.engawa.details.ui.askToDeleteChapters
 import io.github.sanketdebnath.engawa.details.ui.dialog.SheetSearchField
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
-import io.github.sanketdebnath.engawa.details.ui.pager.bookmarks.BookmarksViewModel
+import io.github.sanketdebnath.engawa.details.ui.pager.bookmarks.BookmarksHiltViewModel
 import io.github.sanketdebnath.engawa.details.ui.pager.chapters.ChaptersTab
 import io.github.sanketdebnath.engawa.details.ui.pager.chapters.actionsFor
 import io.github.sanketdebnath.engawa.details.ui.pager.chapters.selectRange
 import io.github.sanketdebnath.engawa.details.ui.pager.chapters.toChapterSheetRows
+import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesHiltViewModel
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesSavedObserver
-import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesViewModel
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.ThumbGrid
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.ThumbRow
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.pageId
@@ -95,9 +95,9 @@ class ChaptersPagesSheet : ComposeSheet() {
 	@Inject
 	lateinit var getFreedSpace: GetFreedSpaceUseCase
 
-	private val viewModel by ChaptersPagesViewModel.ActivityVMLazy(this)
-	private val pagesViewModel by viewModels<PagesViewModel>()
-	private val bookmarksViewModel by viewModels<BookmarksViewModel>()
+	private val viewModel by ActivityVMLazy(this)
+	private val pagesViewModel by viewModels<PagesHiltViewModel>()
+	private val bookmarksViewModel by viewModels<BookmarksHiltViewModel>()
 	private lateinit var pageSaveHelper: PageSaveHelper
 	private var arePagesRequested = false
 	private var deleteQuestion: Job? = null

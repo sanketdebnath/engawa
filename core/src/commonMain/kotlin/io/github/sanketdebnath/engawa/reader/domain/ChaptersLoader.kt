@@ -1,23 +1,20 @@
 package io.github.sanketdebnath.engawa.reader.domain
 
-import android.util.LongSparseArray
 import androidx.annotation.CheckResult
-import dagger.hilt.android.scopes.ViewModelScoped
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import androidx.collection.LongSparseArray
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.details.data.MangaDetails
+import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderPage
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.MangaPage
-import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderPage
-import javax.inject.Inject
+import org.koitharu.kotatsu.parsers.model.MangaSource
 
 private const val PAGES_TRIM_THRESHOLD = 120
 
-@ViewModelScoped
-class ChaptersLoader @Inject constructor(
-	private val mangaRepositoryFactory: MangaRepository.Factory,
-) {
+/** Remembers which chapters are open, so every screen needs its own. */
+class ChaptersLoader(private val openSource: (MangaSource) -> MangaRepository) {
 
 	private val chapters = LongSparseArray<MangaChapter>()
 	private val chapterPages = ChapterPages()
@@ -92,8 +89,7 @@ class ChaptersLoader @Inject constructor(
 
 	private suspend fun loadChapter(chapterId: Long): List<ReaderPage> {
 		val chapter = checkNotNull(chapters[chapterId]) { "Requested chapter not found" }
-		val repo = mangaRepositoryFactory.create(chapter.source)
-		return repo.getPages(chapter).mapIndexed { index, page ->
+		return openSource(chapter.source).getPages(chapter).mapIndexed { index, page ->
 			ReaderPage(page, index, chapterId)
 		}
 	}

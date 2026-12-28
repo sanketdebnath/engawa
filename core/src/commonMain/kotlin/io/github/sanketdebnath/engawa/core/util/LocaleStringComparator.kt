@@ -1,27 +1,13 @@
 package io.github.sanketdebnath.engawa.core.util
 
-import androidx.core.os.LocaleListCompat
+import io.github.sanketdebnath.engawa.core.model.preferredLocales
 import io.github.sanketdebnath.engawa.core.util.ext.indexOfContains
-import io.github.sanketdebnath.engawa.core.util.ext.iterator
 
+/** Puts what is named after a language of the user first. */
 class LocaleStringComparator : Comparator<String?> {
 
-	private val deviceLocales: List<String?>
-
-	init {
-		val localeList = LocaleListCompat.getAdjustedDefault()
-		deviceLocales = buildList(localeList.size() + 1) {
-			add(null)
-			val set = HashSet<String?>(localeList.size() + 1)
-			set.add(null)
-			for (locale in localeList) {
-				val lang = locale.getDisplayLanguage(locale)
-				if (set.add(lang)) {
-					add(lang)
-				}
-			}
-		}
-	}
+	private val deviceLocales: List<String?> =
+		(listOf(null) + preferredLocales().map { it.getDisplayLanguage(it) }).distinct()
 
 	override fun compare(a: String?, b: String?): Int {
 		val indexA = deviceLocales.indexOfContains(a, true)

@@ -3,7 +3,6 @@ package io.github.sanketdebnath.engawa.core.util.ext
 import androidx.collection.ArrayMap
 import androidx.collection.ArraySet
 import androidx.collection.LongSet
-import io.github.sanketdebnath.engawa.BuildConfig
 import java.util.EnumSet
 
 fun <T> Collection<T>.asArrayList(): ArrayList<T> = if (this is ArrayList<*>) {
@@ -48,16 +47,6 @@ inline fun <reified E : Enum<E>> Collection<E>.toEnumSet(): EnumSet<E> = if (isE
 }
 
 fun <E : Enum<E>> Collection<E>.sortedByOrdinal() = sortedBy { it.ordinal }
-
-fun <T> Iterable<T>.sortedWithSafe(comparator: Comparator<in T>): List<T> = try {
-	sortedWith(comparator)
-} catch (e: IllegalArgumentException) {
-	if (BuildConfig.DEBUG) {
-		throw e
-	} else {
-		toList()
-	}
-}
 
 fun LongSet.toLongArray(): LongArray {
 	val result = LongArray(size)

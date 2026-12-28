@@ -4,13 +4,12 @@ import io.github.sanketdebnath.engawa.core.model.MangaHistory
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.details.data.MangaDetails
 import io.github.sanketdebnath.engawa.details.data.ReadingTime
-import org.koitharu.kotatsu.parsers.util.findById
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
+import org.koitharu.kotatsu.parsers.util.findById
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
 import kotlin.math.roundToInt
 
-class ReadingTimeUseCase @Inject constructor(
+class ReadingTimeUseCase(
 	private val settings: AppSettings,
 	private val statsRepository: StatsRepository,
 ) {

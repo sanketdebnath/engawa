@@ -51,6 +51,7 @@ import io.github.sanketdebnath.engawa.details.domain.DetailsLoadUseCase
 import io.github.sanketdebnath.engawa.details.ui.pager.ChaptersPagesViewModel
 import io.github.sanketdebnath.engawa.details.ui.pager.EmptyMangaReason
 import io.github.sanketdebnath.engawa.download.ui.worker.DownloadWorker
+import io.github.sanketdebnath.engawa.download.ui.worker.scheduleChapters
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
 import io.github.sanketdebnath.engawa.history.domain.HistoryUpdateUseCase
 import io.github.sanketdebnath.engawa.list.domain.ReadingProgress.Companion.PROGRESS_NONE
@@ -101,7 +102,7 @@ class ReaderViewModel @Inject constructor(
     interactor = interactor,
     bookmarksRepository = bookmarksRepository,
     historyRepository = historyRepository,
-    downloadScheduler = downloadScheduler,
+    startDownload = downloadScheduler::scheduleChapters,
     deleteLocalMangaUseCase = deleteLocalMangaUseCase,
     localStorageChanges = localStorageChanges,
 ) {

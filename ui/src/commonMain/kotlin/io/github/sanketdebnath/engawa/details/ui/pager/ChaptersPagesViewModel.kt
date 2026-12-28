@@ -1,8 +1,5 @@
 package io.github.sanketdebnath.engawa.details.ui.pager
 
-import android.app.Activity
-import androidx.fragment.app.Fragment
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -35,29 +32,24 @@ import io.github.sanketdebnath.engawa.core.util.ext.requireValue
 import io.github.sanketdebnath.engawa.core.util.ext.sortedWithSafe
 import io.github.sanketdebnath.engawa.details.data.MangaDetails
 import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
-import io.github.sanketdebnath.engawa.details.ui.DetailsActivity
-import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
 import io.github.sanketdebnath.engawa.details.ui.mapChapters
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesViewModel
-import io.github.sanketdebnath.engawa.download.ui.worker.DownloadTask
-import io.github.sanketdebnath.engawa.download.ui.worker.DownloadWorker
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
 import io.github.sanketdebnath.engawa.list.domain.ListFilterOption
 import io.github.sanketdebnath.engawa.local.domain.DeleteLocalMangaUseCase
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
+import io.github.sanketdebnath.engawa.reader.ui.ReaderState
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaState
-import io.github.sanketdebnath.engawa.reader.ui.ReaderActivity
-import io.github.sanketdebnath.engawa.reader.ui.ReaderState
-import io.github.sanketdebnath.engawa.reader.ui.ReaderViewModel
 
+/** @param startDownload of some chapters, or of all without any ids */
 abstract class ChaptersPagesViewModel(
 	@JvmField protected val settings: AppSettings,
 	@JvmField protected val interactor: DetailsInteractor,
 	private val bookmarksRepository: BookmarksRepository,
 	private val historyRepository: HistoryRepository,
-	private val downloadScheduler: DownloadWorker.Scheduler,
+	private val startDownload: suspend (Manga, chapterIds: Set<Long>?, allowMeteredNetwork: Boolean) -> Unit,
 	private val deleteLocalMangaUseCase: DeleteLocalMangaUseCase,
 	private val localStorageChanges: SharedFlow<LocalManga?>,
 ) : BaseViewModel() {
@@ -223,17 +215,7 @@ abstract class ChaptersPagesViewModel(
 
 	fun download(chaptersIds: Set<Long>?, allowMeteredNetwork: Boolean) {
 		launchJob(Dispatchers.Default) {
-			val manga = requireManga()
-			val task = DownloadTask(
-				mangaId = manga.id,
-				isPaused = false,
-				isSilent = false,
-				chaptersIds = chaptersIds?.toLongArray(),
-				destination = null,
-				format = null,
-				allowMeteredNetwork = allowMeteredNetwork,
-			)
-			downloadScheduler.schedule(setOf(manga to task))
+			startDownload(requireManga(), chaptersIds, allowMeteredNetwork)
 			onDownloadStarted.call(Unit)
 		}
 	}
@@ -261,36 +243,6 @@ abstract class ChaptersPagesViewModel(
 		downloadedManga ?: return
 		mangaDetails.update {
 			interactor.updateLocal(it, downloadedManga)
-		}
-	}
-
-	class ActivityVMLazy(
-		private val fragment: Fragment,
-	) : Lazy<ChaptersPagesViewModel> {
-		private var cached: ChaptersPagesViewModel? = null
-
-		override val value: ChaptersPagesViewModel
-			get() {
-				val viewModel = cached
-				return if (viewModel == null) {
-					val activity = fragment.requireActivity()
-					val vmClass = getViewModelClass(activity)
-					ViewModelProvider.create(
-						store = activity.viewModelStore,
-						factory = activity.defaultViewModelProviderFactory,
-						extras = activity.defaultViewModelCreationExtras,
-					)[vmClass].also { cached = it }
-				} else {
-					viewModel
-				}
-			}
-
-		override fun isInitialized(): Boolean = cached != null
-
-		private fun getViewModelClass(activity: Activity) = when (activity) {
-			is ReaderActivity -> ReaderViewModel::class.java
-			is DetailsActivity -> DetailsViewModel::class.java
-			else -> error("Wrong activity ${activity.javaClass.simpleName} for ${ChaptersPagesViewModel::class.java.simpleName}")
 		}
 	}
 }

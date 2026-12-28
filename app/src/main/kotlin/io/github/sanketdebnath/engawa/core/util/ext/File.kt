@@ -8,14 +8,9 @@ import android.os.Environment
 import android.os.storage.StorageManager
 import android.provider.OpenableColumns
 import androidx.core.database.getStringOrNull
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runInterruptible
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.util.MimeTypes
 import java.io.File
-import kotlin.io.path.ExperimentalPathApi
-import kotlin.io.path.PathWalkOption
-import kotlin.io.path.walk
 
 fun File.subdir(name: String) = File(this, name).also {
 	if (!it.exists()) it.mkdirs()
@@ -52,25 +47,6 @@ fun ContentResolver.resolveName(uri: Uri): String? {
 		}
 	}
 	return fallback
-}
-
-suspend fun File.computeSize(): Long = runInterruptible(Dispatchers.IO) {
-	walkCompat(includeDirectories = false).sumOf { it.length() }
-}
-
-@OptIn(ExperimentalPathApi::class)
-fun File.walkCompat(includeDirectories: Boolean): Sequence<File> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-	// Use lazy loading on Android 8.0 and later
-	val walk = if (includeDirectories) {
-		toPath().walk(PathWalkOption.INCLUDE_DIRECTORIES)
-	} else {
-		toPath().walk()
-	}
-	walk.map { it.toFile() }
-} else {
-	// Directories are excluded by default in Path.walk(), so do it here as well
-	val walk = walk()
-	if (includeDirectories) walk else walk.filter { it.isFile }
 }
 
 val File.normalizedExtension: String?

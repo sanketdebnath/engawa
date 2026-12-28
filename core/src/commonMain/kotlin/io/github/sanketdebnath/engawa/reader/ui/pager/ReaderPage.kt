@@ -1,14 +1,8 @@
 package io.github.sanketdebnath.engawa.reader.ui.pager
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-import kotlinx.parcelize.TypeParceler
-import io.github.sanketdebnath.engawa.core.model.parcelable.MangaSourceParceler
 import org.koitharu.kotatsu.parsers.model.MangaPage
 import org.koitharu.kotatsu.parsers.model.MangaSource
 
-@Parcelize
-@TypeParceler<MangaSource, MangaSourceParceler>
 data class ReaderPage(
 	val id: Long,
 	val url: String,
@@ -16,7 +10,7 @@ data class ReaderPage(
 	val chapterId: Long,
 	val index: Int,
 	val source: MangaSource,
-) : Parcelable {
+) {
 
 	constructor(page: MangaPage, index: Int, chapterId: Long) : this(
 		id = page.id,

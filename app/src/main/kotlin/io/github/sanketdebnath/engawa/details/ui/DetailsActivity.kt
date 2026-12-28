@@ -40,8 +40,8 @@ import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 import io.github.sanketdebnath.engawa.details.ui.model.MangaBranch
 import io.github.sanketdebnath.engawa.details.ui.pager.ChaptersPagesSheet
 import io.github.sanketdebnath.engawa.details.ui.pager.SheetTab
-import io.github.sanketdebnath.engawa.details.ui.pager.bookmarks.BookmarksViewModel
-import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesViewModel
+import io.github.sanketdebnath.engawa.details.ui.pager.bookmarks.BookmarksHiltViewModel
+import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesHiltViewModel
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.ThumbRow
 import io.github.sanketdebnath.engawa.download.ui.worker.DownloadStartedObserver
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
@@ -63,11 +63,11 @@ class DetailsActivity : ComposeActivity(), DetailsListener, BottomSheetOwner {
 	lateinit var getFreedSpace: GetFreedSpaceUseCase
 
 	private var deleteQuestion: Job? = null
-	private val viewModel: DetailsViewModel by viewModels()
+	private val viewModel: DetailsHiltViewModel by viewModels()
 
 	// The chapters sheet has its own two, because it is also used by the reader
-	private val pagesViewModel: PagesViewModel by viewModels()
-	private val bookmarksViewModel: BookmarksViewModel by viewModels()
+	private val pagesViewModel: PagesHiltViewModel by viewModels()
+	private val bookmarksViewModel: BookmarksHiltViewModel by viewModels()
 	private val editLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
 		if (result.resultCode == RESULT_OK) {
 			viewModel.reload()
