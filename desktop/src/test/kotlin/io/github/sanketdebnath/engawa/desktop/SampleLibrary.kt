@@ -175,9 +175,16 @@ class SampleSources(private val failure: IOException? = null, private val failin
 
 	override fun domain(source: ParserMangaSource) = "example.org"
 
-	override suspend fun list(source: ParserMangaSource, offset: Int, order: SortOrder, query: String): List<Manga> {
+	override suspend fun list(
+		source: ParserMangaSource,
+		offset: Int,
+		order: SortOrder,
+		filter: MangaListFilter,
+	): List<Manga> {
 		failure?.let { throw it }
-		return Samples.mapIndexed { index, sample -> sample.toManga(100L + index) }.drop(offset)
+		return Samples.mapIndexed { index, sample -> sample.toManga(100L + index) }
+			.filter { filter.tags.isEmpty() || it.tags.any { tag -> tag in filter.tags } }
+			.drop(offset)
 	}
 
 	override suspend fun details(manga: Manga, isFresh: Boolean): Manga {

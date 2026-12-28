@@ -17,6 +17,8 @@ import io.github.sanketdebnath.engawa.details.domain.ProgressUpdateUseCase
 import io.github.sanketdebnath.engawa.details.domain.ReadingTimeUseCase
 import io.github.sanketdebnath.engawa.details.domain.RelatedMangaUseCase
 import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
+import io.github.sanketdebnath.engawa.details.ui.dialog.LibraryMatchesViewModel
+import io.github.sanketdebnath.engawa.details.ui.dialog.ShareViewModel
 import io.github.sanketdebnath.engawa.details.ui.pager.bookmarks.BookmarksViewModel
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesViewModel
 import io.github.sanketdebnath.engawa.details.ui.related.RelatedListViewModel
@@ -50,6 +52,7 @@ import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.stats.domain.StatsCollector
 import io.github.sanketdebnath.engawa.stats.ui.StatsViewModel
+import io.github.sanketdebnath.engawa.stats.ui.sheet.MangaStatsViewModel
 import io.github.sanketdebnath.engawa.suggestions.domain.FindSuggestionsUseCase
 import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionRepository
 import io.github.sanketdebnath.engawa.suggestions.domain.SuggestionsListQuickFilter
@@ -233,6 +236,12 @@ class Library(
 
 	/** @param id null for a new category */
 	fun categoryEditViewModel(id: Long?) = FavouritesCategoryEditViewModel(id, favourites, settings)
+
+	fun matchesViewModel(name: String, kind: SearchKind) = LibraryMatchesViewModel(name, kind, favourites, history)
+
+	fun shareViewModel(manga: Manga) = ShareViewModel(manga, localManga)
+
+	fun mangaStatsViewModel(manga: Manga) = MangaStatsViewModel(manga, stats, history, settings)
 
 	fun cardViewModel() =DeckCardViewModel(
 		historyRepository = history,

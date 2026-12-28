@@ -1,0 +1,164 @@
+package io.github.sanketdebnath.engawa.stats.ui.sheet
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.sanketdebnath.engawa.core.ui.compose.dateText
+import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.stats.domain.StatsRecord
+import io.github.sanketdebnath.engawa.stats.ui.WeekBars
+import io.github.sanketdebnath.engawa.stats.ui.readingDuration
+import io.github.sanketdebnath.engawa.stats.ui.text
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.reading_stats
+import io.github.sanketdebnath.engawa.ui.resources.sheet_stats_chart
+import io.github.sanketdebnath.engawa.ui.resources.stats_figure_chapters
+import io.github.sanketdebnath.engawa.ui.resources.stats_figure_first_opened
+import io.github.sanketdebnath.engawa.ui.resources.stats_figure_pages
+import io.github.sanketdebnath.engawa.ui.resources.stats_figure_time_left
+import io.github.sanketdebnath.engawa.ui.resources.stats_time_with
+import io.github.sanketdebnath.engawa.ui.resources.today
+import org.jetbrains.compose.resources.stringResource
+import org.koitharu.kotatsu.parsers.util.format
+import java.time.ZoneId
+import kotlin.math.ceil
+
+private const val MAX_BARS = 30
+private const val MIN_BAR_SHARE = 0.03f
+
+/** The time spent with a manga, as the title of its statistics. */
+@Composable
+fun mangaStatsTitle(stats: MangaStats?): String =
+	if (stats == null) stringResource(Res.string.reading_stats) else StatsRecord(null, stats.duration).time.text()
+
+/** @param stats null while they load */
+@Composable
+fun MangaStatsContent(stats: MangaStats?, mangaTitle: String) {
+	if (stats == null) {
+		LoadingMark(Modifier.fillMaxWidth())
+		return
+	}
+	Text(
+		text = stringResource(Res.string.stats_time_with, mangaTitle),
+		style = MaterialTheme.typography.bodyLarge,
+		color = MaterialTheme.colorScheme.onSurfaceVariant,
+	)
+	if (stats.week.any { it > 0L }) {
+		WeekBars(stats.week)
+	} else if (stats.pagesByDay.any { it > 0 }) {
+		PagesChart(stats.pagesByDay, stats.startDate?.text().orEmpty())
+	}
+	Figures(figuresOf(stats))
+}
+
+/** The figures that are known, each as its value and what it counts. */
+@Composable
+private fun figuresOf(stats: MangaStats): List<Pair<String, String>> = listOfNotNull(
+	stats.pages?.let { it.format() to stringResource(Res.string.stats_figure_pages) },
+	stats.chaptersRead?.let { it.format() to stringResource(Res.string.stats_figure_chapters) },
+	stats.firstOpened?.let {
+		val date = dateText(it.atZone(ZoneId.systemDefault()).toLocalDate())
+		date to stringResource(Res.string.stats_figure_first_opened)
+	},
+	stats.timeLeft?.let {
+		readingDuration(it) to stringResource(Res.string.stats_figure_time_left)
+	},
+)
+
+@Composable
+private fun Figures(figures: List<Pair<String, String>>) {
+	if (figures.isEmpty()) {
+		return
+	}
+	Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+		for (pair in figures.chunked(2)) {
+			Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+				for ((value, label) in pair) {
+					Surface(
+						modifier = Modifier
+							.weight(1f)
+							.fillMaxHeight()
+							.semantics(mergeDescendants = true) {},
+						shape = RoundedCornerShape(26.dp),
+						color = MaterialTheme.colorScheme.surfaceContainerHigh,
+					) {
+						Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+							Text(value, style = MaterialTheme.typography.titleLarge)
+							Text(
+								text = label,
+								style = MaterialTheme.typography.bodyMedium,
+								color = MaterialTheme.colorScheme.onSurfaceVariant,
+							)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun PagesChart(pagesByDay: List<Int>, startLabel: String) {
+	val colors = MaterialTheme.colorScheme
+	val bars = remember(pagesByDay) { pagesByDay.averagedInto(MAX_BARS) }
+	val highest = bars.max().coerceAtLeast(1)
+	val label = stringResource(Res.string.sheet_stats_chart, highest)
+	Column(
+		modifier = Modifier.clearAndSetSemantics { contentDescription = label },
+		verticalArrangement = Arrangement.spacedBy(8.dp),
+	) {
+		Row(
+			modifier = Modifier
+				.fillMaxWidth()
+				.height(150.dp),
+			horizontalArrangement = Arrangement.spacedBy(if (bars.size > 10) 3.dp else 6.dp),
+			verticalAlignment = Alignment.Bottom,
+		) {
+			bars.forEachIndexed { index, pages ->
+				Box(
+					Modifier
+						.weight(1f)
+						.fillMaxHeight((pages / highest.toFloat()).coerceAtLeast(MIN_BAR_SHARE))
+						.background(
+							color = if (index == bars.lastIndex) colors.onSurface else colors.secondaryContainer,
+							shape = RoundedCornerShape(if (bars.size > 10) 4.dp else 12.dp),
+						),
+				)
+			}
+		}
+		Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+			if (bars.size > 1) {
+				Text(startLabel, style = MaterialTheme.typography.labelMedium)
+			}
+			Text(stringResource(Res.string.today), style = MaterialTheme.typography.labelMedium)
+		}
+	}
+}
+
+/** Joins neighbouring days when there are more of them than bars. Each bar is then their average, rounded up. */
+fun List<Int>.averagedInto(maxBars: Int): List<Int> {
+	if (size <= maxBars) {
+		return this
+	}
+	val daysInBar = (size + maxBars - 1) / maxBars
+	return chunked(daysInBar) { days -> ceil(days.average()).toInt() }
+}

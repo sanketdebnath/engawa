@@ -2,6 +2,7 @@ package io.github.sanketdebnath.engawa.desktop
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton
+import io.github.sanketdebnath.engawa.core.model.appUrl
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,6 +10,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.net.URI
+import java.net.URLDecoder
 
 class DetailsPageTest : WindowTest() {
 
@@ -96,6 +99,41 @@ class DetailsPageTest : WindowTest() {
 	fun menuOffersTheRest() {
 		openFerry()
 		draw("details-menu", state) { click(385f, 706f) }
+	}
+
+	@Test
+	fun genreLeadsToMoreOfItOnTheWebsite() {
+		val page = openFerry()
+		draw("details-genre", state) { click(550f, 212f) }
+		val genre = page.manga.tags.single()
+		assertEquals(Panel.Genre(genre), state.panel)
+		draw("details-genre-website", state) { click(1190f, 336f) }
+		assertNull(state.panel)
+		assertEquals(genre.title, state.source?.filterName)
+		assertTrue(state.source?.items.orEmpty().let { list -> list.isNotEmpty() && list.all { genre in it.tags } })
+	}
+
+	@Test
+	fun panelsLieOverTheDetails() {
+		runBlocking { database.fillWithReading() }
+		val page = openFerry()
+		state.panel = Panel.Author(page.manga.authors.first(), page.manga.source)
+		draw("details-author", state)
+		state.panel = Panel.Share(page.manga)
+		draw("details-share", state)
+		draw("details-share-small", state, isDark = false, width = 900, height = 600)
+		state.panel = Panel.MangaStats(page.manga)
+		draw("details-statistics", state)
+		assertTrue(state.page === page)
+	}
+
+	@Test
+	fun linkForTheAppKeepsEverySign() {
+		val manga = openFerry().manga.copy(title = "Ferry & Oki + 1", url = "/title/3?a=b#c")
+		val query = URI(manga.appUrl).rawQuery.split('&').associate { part ->
+			part.substringBefore('=') to URLDecoder.decode(part.substringAfter('='), Charsets.UTF_8)
+		}
+		assertEquals(mapOf("source" to manga.source.name, "name" to manga.title, "url" to manga.url), query)
 	}
 
 	private fun openFerry(): Page.Details {

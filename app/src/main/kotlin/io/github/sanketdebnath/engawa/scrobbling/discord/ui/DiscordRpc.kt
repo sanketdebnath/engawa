@@ -108,7 +108,7 @@ class DiscordRpc @Inject constructor(
 						context.getString(R.string.read_on_s, appName),
 						context.getString(R.string.read_on_s, manga.source.getTitle(context)),
 					),
-					metadata = Metadata(listOf(manga.appUrl.toString(), manga.publicUrl)),
+					metadata = Metadata(listOf(manga.appUrl, manga.publicUrl)),
 				),
 				idle = false,
 			)

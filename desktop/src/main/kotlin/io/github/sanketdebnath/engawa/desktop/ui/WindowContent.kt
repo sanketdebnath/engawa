@@ -146,7 +146,7 @@ private fun Sections(library: Library, sources: Sources, models: ViewModelStore,
 			else -> key(section, state.category) { LibraryScreen(section, library, models, state) }
 		}
 		Rail(state)
-		OpenPanel(library, state)
+		OpenPanel(library, sources, state)
 	}
 }
 

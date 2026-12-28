@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.parcelable.ParcelableMangaTags
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.nav.router
@@ -20,7 +19,7 @@ import io.github.sanketdebnath.engawa.search.domain.SearchKind
 @AndroidEntryPoint
 class TagSheet : ComposeSheet() {
 
-	private val viewModel by viewModels<LibraryMatchesViewModel>()
+	private val viewModel by viewModels<LibraryMatchesHiltViewModel>()
 	private lateinit var genre: MangaTag
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,9 +32,9 @@ class TagSheet : ComposeSheet() {
 		val matches by viewModel.matches.collectAsStateWithLifecycle()
 		SearchChoices(
 			title = genre.title,
+			kind = SearchKind.TAG,
 			source = genre.source,
 			matches = matches,
-			matchesText = R.plurals.sheet_genre_in_library,
 			onSourceClick = {
 				router.openList(genre)
 				dismiss()

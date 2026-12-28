@@ -27,20 +27,45 @@ import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.Panel
 import io.github.sanketdebnath.engawa.desktop.WindowState
+import io.github.sanketdebnath.engawa.desktop.network.Sources
 import io.github.sanketdebnath.engawa.desktop.resources.Res
 import io.github.sanketdebnath.engawa.desktop.resources.close
+import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import org.jetbrains.compose.resources.stringResource
+import org.koitharu.kotatsu.parsers.model.MangaListFilter
 
 /** Space between the edge of a panel and what is in it. */
 val PanelPadding = 24.dp
 
 @Composable
-fun BoxScope.OpenPanel(library: Library, state: WindowState) {
+fun BoxScope.OpenPanel(library: Library, sources: Sources, state: WindowState) {
 	val panel = state.panel ?: return
 	key(panel) {
 		when (panel) {
 			is Panel.KeepIn -> KeepInPanel(panel, library, state)
 			is Panel.Category -> CategoryPanel(panel, library, state)
+			is Panel.Share -> SharePanel(panel.manga, library, state)
+			is Panel.Author -> MorePanel(
+				title = panel.name,
+				kind = SearchKind.AUTHOR,
+				source = panel.source,
+				filter = MangaListFilter(author = panel.name),
+				library = library,
+				sources = sources,
+				state = state,
+			)
+
+			is Panel.Genre -> MorePanel(
+				title = panel.tag.title,
+				kind = SearchKind.TAG,
+				source = panel.tag.source,
+				filter = MangaListFilter(tags = setOf(panel.tag)),
+				library = library,
+				sources = sources,
+				state = state,
+			)
+
+			is Panel.MangaStats -> MangaStatsPanel(panel.manga, library, state)
 		}
 	}
 }

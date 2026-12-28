@@ -65,6 +65,7 @@
 	<string name="like_this_one">Like this one, on %1$s</string>
 	<string name="open_website">Open website</string>
 	<string name="copy_link">Copy link</string>
+	<string name="link_copied">Link copied</string>
 
 	<string name="add_sources">Add sources</string>
 	<string name="sources_in">%1$d working sources in %2$s</string>

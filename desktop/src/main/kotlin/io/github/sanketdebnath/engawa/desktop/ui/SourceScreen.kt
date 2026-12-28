@@ -116,7 +116,7 @@ fun SourceScreen(list: SourceList, library: Library, models: ViewModelStore, sta
 		},
 	) { tools ->
 		DeckHeader(state, stringResource(Res.string.search_source, list.source.title).takeIf { list.canSearch }, tools) {
-			SourceTitle(list, onBack = { state.open(state.section) })
+			SourceTitle(list, isFiltered = state.query.isBlank(), onBack = { state.open(state.section) })
 		}
 	}
 }
@@ -190,7 +190,7 @@ private fun BrokenSource(list: SourceList, error: Throwable, manga: List<Manga>,
 }
 
 @Composable
-private fun RowScope.SourceTitle(list: SourceList, onBack: () -> Unit) {
+private fun RowScope.SourceTitle(list: SourceList, isFiltered: Boolean, onBack: () -> Unit) {
 	var isMenuOpen by remember { mutableStateOf(false) }
 	RoundButton(Icons.ArrowBack, stringResource(Res.string.back), onBack, Modifier.offset(x = (-12).dp))
 	Row(Modifier.weight(1f).offset(x = (-12).dp), verticalAlignment = Alignment.CenterVertically) {
@@ -202,8 +202,9 @@ private fun RowScope.SourceTitle(list: SourceList, onBack: () -> Unit) {
 				overflow = TextOverflow.Ellipsis,
 			)
 			val hasStopped = list.error != null && list.items != null
+			val order = stringResource(if (hasStopped) Res.string.more_failed else list.order.title)
 			Text(
-				stringResource(if (hasStopped) Res.string.more_failed else list.order.title),
+				listOfNotNull(list.filterName.takeIf { isFiltered }, order).joinToString(),
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 				style = MaterialTheme.typography.bodyMedium,
 				maxLines = 1,

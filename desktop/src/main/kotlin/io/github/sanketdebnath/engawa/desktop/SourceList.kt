@@ -6,11 +6,22 @@ import androidx.compose.runtime.setValue
 import io.github.sanketdebnath.engawa.desktop.network.Sources
 import okio.IOException
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 
-/** The manga of one website, loaded part by part. */
-class SourceList(val source: ParserMangaSource, private val sources: Sources) {
+/**
+ * The manga of one website, loaded part by part.
+ *
+ * @param filter leaves out all others, until something is searched
+ * @param filterName what [filter] looks for, such as a genre
+ */
+class SourceList(
+	val source: ParserMangaSource,
+	private val sources: Sources,
+	private val filter: MangaListFilter = MangaListFilter.EMPTY,
+	val filterName: String? = null,
+) {
 
 	val orders: List<SortOrder> = sources.sortOrders(source).sorted()
 	val canSearch: Boolean = sources.canSearch(source)
@@ -25,13 +36,14 @@ class SourceList(val source: ParserMangaSource, private val sources: Sources) {
 	var error by mutableStateOf<IOException?>(null)
 		private set
 
-	private var request: Pair<SortOrder, String>? = null
+	private var request: Pair<SortOrder, MangaListFilter>? = null
 	private var isComplete = false
 	private var isLoading = false
 
 	/** Loads the first part, unless this very list is there already. */
 	suspend fun show(query: String) {
-		val wanted = order to query.trim()
+		// Most websites cannot search within a genre
+		val wanted = order to if (query.isBlank()) filter else MangaListFilter(query = query.trim())
 		if (request == wanted && items != null) {
 			return
 		}

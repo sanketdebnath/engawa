@@ -1,30 +1,22 @@
 package io.github.sanketdebnath.engawa.details.ui.dialog
 
-import androidx.lifecycle.SavedStateHandle
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
-import io.github.sanketdebnath.engawa.core.util.ext.require
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
-import org.koitharu.kotatsu.parsers.model.Manga
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
-import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.koitharu.kotatsu.parsers.model.Manga
 
 private const val LIMIT = 200
 
 /** Finds manga in the library with the same genre or author. */
-@HiltViewModel
-class LibraryMatchesViewModel @Inject constructor(
-	savedStateHandle: SavedStateHandle,
-	private val favouritesRepository: FavouritesRepository,
-	private val historyRepository: HistoryRepository,
+open class LibraryMatchesViewModel(
+	query: String,
+	kind: SearchKind,
+	favouritesRepository: FavouritesRepository,
+	historyRepository: HistoryRepository,
 ) : BaseViewModel() {
-
-	private val query = savedStateHandle.require<String>(AppRouter.KEY_QUERY)
-	private val kind = savedStateHandle.require<SearchKind>(AppRouter.KEY_KIND)
 
 	val matches = MutableStateFlow<List<Manga>>(emptyList())
 

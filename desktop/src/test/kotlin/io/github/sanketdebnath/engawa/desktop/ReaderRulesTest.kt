@@ -12,6 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koitharu.kotatsu.parsers.bitmap.Rect
+import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import java.awt.Color
 import java.awt.image.BufferedImage
@@ -122,7 +123,7 @@ class ReaderRulesTest {
 	private val source = builtInParsers.sources.first { it.name == "MANGADEX" }
 
 	private fun reader(startPage: Int): ReaderState = runBlocking {
-		val manga = sources.details(sources.list(source, 0, SortOrder.POPULARITY, "").first())
+		val manga = sources.details(sources.list(source, 0, SortOrder.POPULARITY, MangaListFilter.EMPTY).first())
 		ReaderState(manga, manga.chapters.orEmpty(), startChapterId = 1L, startPage).also { it.load() }
 	}
 

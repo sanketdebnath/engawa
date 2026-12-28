@@ -1,12 +1,9 @@
 package io.github.sanketdebnath.engawa.core.model
 
 import android.content.res.Resources
-import android.net.Uri
 import androidx.collection.MutableObjectIntMap
-import androidx.core.net.toUri
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
-import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 
 fun Collection<ChapterListItem>.countChaptersByBranch(): Int {
@@ -22,14 +19,6 @@ fun Collection<ChapterListItem>.countChaptersByBranch(): Int {
 	acc.forEachValue { x -> if (x > max) max = x }
 	return max
 }
-
-val Manga.appUrl: Uri
-	get() = "https://kotatsu.app/manga".toUri()
-		.buildUpon()
-		.appendQueryParameter("source", source.name)
-		.appendQueryParameter("name", title)
-		.appendQueryParameter("url", url)
-		.build()
 
 fun MangaChapter.getLocalizedTitle(resources: Resources, index: Int = -1): String {
 	title?.let {

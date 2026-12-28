@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.MangaSource
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.nav.router
@@ -20,7 +19,7 @@ import io.github.sanketdebnath.engawa.search.domain.SearchKind
 @AndroidEntryPoint
 class AuthorSheet : ComposeSheet() {
 
-	private val viewModel by viewModels<LibraryMatchesViewModel>()
+	private val viewModel by viewModels<LibraryMatchesHiltViewModel>()
 	private lateinit var author: String
 	private lateinit var source: MangaSource
 
@@ -35,9 +34,9 @@ class AuthorSheet : ComposeSheet() {
 		val matches by viewModel.matches.collectAsStateWithLifecycle()
 		SearchChoices(
 			title = author,
+			kind = SearchKind.AUTHOR,
 			source = source,
 			matches = matches,
-			matchesText = R.plurals.sheet_author_in_library,
 			onSourceClick = {
 				router.openList(source, MangaListFilter(author = author), null)
 				dismiss()

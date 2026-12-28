@@ -16,6 +16,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import java.net.SocketTimeoutException
 
@@ -350,7 +351,9 @@ class WindowContentTest : WindowTest() {
 	fun mangaOfAWebsiteIsStoredWhenItIsRead() {
 		val sources = SampleSources()
 		val state = WindowState()
-		val manga = runBlocking { sources.details(sources.list(mangaDex, 2, SortOrder.POPULARITY, "").first()) }
+		val manga = runBlocking {
+			sources.details(sources.list(mangaDex, 2, SortOrder.POPULARITY, MangaListFilter.EMPTY).first())
+		}
 		state.read(ReaderState(manga, manga.chapters.orEmpty(), startChapterId = 1L, startPage = 0))
 		draw("reader-first", state)
 		runBlocking {

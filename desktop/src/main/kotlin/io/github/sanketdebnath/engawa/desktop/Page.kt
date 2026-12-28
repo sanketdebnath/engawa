@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelStore
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.model.MangaTag
 
 enum class DetailsTab {
 	CHAPTERS, PAGES, BOOKMARKS, RELATED
@@ -49,4 +51,15 @@ sealed interface Panel {
 	 * @param from comes back when this one closes
 	 */
 	data class Category(val id: Long?, val from: Panel? = null) : Panel
+
+	data class Share(val manga: Manga) : Panel
+
+	/** More manga by [name]. */
+	data class Author(val name: String, val source: MangaSource) : Panel
+
+	/** More manga with [tag]. */
+	data class Genre(val tag: MangaTag) : Panel
+
+	/** How much of [manga] was read, and when. */
+	data class MangaStats(val manga: Manga) : Panel
 }

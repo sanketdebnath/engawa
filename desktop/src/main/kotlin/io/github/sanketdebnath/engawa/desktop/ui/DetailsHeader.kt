@@ -35,6 +35,7 @@ import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.desktop.DetailsTab
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.Page
+import io.github.sanketdebnath.engawa.desktop.Panel
 import io.github.sanketdebnath.engawa.desktop.SourceList
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.network.Sources
@@ -77,6 +78,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koitharu.kotatsu.parsers.model.ContentRating
+import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import kotlin.math.roundToInt
 import io.github.sanketdebnath.engawa.desktop.resources.Res as DesktopRes
@@ -103,7 +105,9 @@ fun DetailsHeader(details: DetailsState, sources: Sources, state: WindowState, i
 		}
 		Origin(details, sources, state)
 		if (details.tags.isNotEmpty()) {
-			Box(Modifier.padding(top = 16.dp)) { TagChips(details.tags) { } }
+			Box(Modifier.padding(top = 16.dp)) {
+				TagChips(details.tags) { chip -> (chip.data as? MangaTag)?.let { state.panel = Panel.Genre(it) } }
+			}
 		}
 		Description(details)
 	}
@@ -124,8 +128,12 @@ private fun Origin(details: DetailsState, sources: Sources, state: WindowState) 
 	val styles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
 	val muted = SpanStyle(MaterialTheme.colorScheme.onSurfaceVariant)
 	val text = buildAnnotatedString {
-		append(manga.authors.filter { it.isNotBlank() }.joinToString())
-		if (length > 0) append(", ")
+		for (author in manga.authors.filter { it.isNotBlank() }) {
+			withLink(LinkAnnotation.Clickable(author, styles) { state.panel = Panel.Author(author, source) }) {
+				append(author)
+			}
+			append(", ")
+		}
 		if (source is ParserMangaSource) {
 			withLink(LinkAnnotation.Clickable("source", styles) { state.openSource(SourceList(source, sources)) }) {
 				append(onSource)

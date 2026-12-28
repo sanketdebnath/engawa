@@ -1,27 +1,22 @@
 package io.github.sanketdebnath.engawa.stats.ui.sheet
 
-import androidx.lifecycle.SavedStateHandle
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import io.github.sanketdebnath.engawa.core.model.parcelable.ParcelableManga
-import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
 import io.github.sanketdebnath.engawa.core.ui.model.DateTimeAgo
 import io.github.sanketdebnath.engawa.core.util.ext.calculateTimeAgo
-import io.github.sanketdebnath.engawa.core.util.ext.require
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
 import io.github.sanketdebnath.engawa.list.domain.ReadingProgress
 import io.github.sanketdebnath.engawa.stats.data.StatsEntity
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.stats.data.sumByDay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.koitharu.kotatsu.parsers.model.Manga
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
 
 private const val CHART_DAYS = 7
 
@@ -41,15 +36,12 @@ data class MangaStats(
 	val timeLeft: Long?,
 )
 
-@HiltViewModel
-class MangaStatsViewModel @Inject constructor(
-	savedStateHandle: SavedStateHandle,
+open class MangaStatsViewModel(
+	val manga: Manga,
 	private val repository: StatsRepository,
 	private val historyRepository: HistoryRepository,
 	private val settings: AppSettings,
 ) : BaseViewModel() {
-
-	val manga = savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga
 
 	/** Null until loaded. */
 	val stats = MutableStateFlow<MangaStats?>(null)

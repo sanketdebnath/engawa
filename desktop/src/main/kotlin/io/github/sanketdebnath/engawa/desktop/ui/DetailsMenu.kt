@@ -12,7 +12,6 @@ import io.github.sanketdebnath.engawa.core.util.fileSizeText
 import io.github.sanketdebnath.engawa.desktop.Page
 import io.github.sanketdebnath.engawa.desktop.Panel
 import io.github.sanketdebnath.engawa.desktop.WindowState
-import io.github.sanketdebnath.engawa.desktop.resources.copy_link
 import io.github.sanketdebnath.engawa.details.ui.DetailsState
 import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
 import io.github.sanketdebnath.engawa.ui.resources.Res
@@ -30,12 +29,14 @@ import io.github.sanketdebnath.engawa.ui.resources.ic_history
 import io.github.sanketdebnath.engawa.ui.resources.ic_incognito
 import io.github.sanketdebnath.engawa.ui.resources.ic_language
 import io.github.sanketdebnath.engawa.ui.resources.ic_suggestion
+import io.github.sanketdebnath.engawa.ui.resources.ic_timelapse
 import io.github.sanketdebnath.engawa.ui.resources.online_variant
+import io.github.sanketdebnath.engawa.ui.resources.share
+import io.github.sanketdebnath.engawa.ui.resources.statistics
 import io.github.sanketdebnath.engawa.ui.resources.text_delete_local_manga
 import io.github.sanketdebnath.engawa.ui.resources.text_file_sizes
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
-import io.github.sanketdebnath.engawa.desktop.resources.Res as DesktopRes
 
 /** Everything that can be done with the open manga and has no button of its own. */
 @Composable
@@ -46,6 +47,7 @@ fun detailsEntries(
 	onDelete: () -> Unit,
 ): List<MenuEntry> {
 	val remote by model.remoteManga.collectAsState()
+	val hasStats by model.isStatsAvailable.collectAsState()
 	val manga = details.details.toManga()
 	val local = details.details.local
 	val website = webAddress(manga.publicUrl)
@@ -59,6 +61,9 @@ fun detailsEntries(
 		MenuEntry(stringResource(Res.string.details_more_like_this), vectorResource(Res.drawable.ic_suggestion)) {
 			state.openPage(Page.Related(manga))
 		},
+		MenuEntry(stringResource(Res.string.statistics), vectorResource(Res.drawable.ic_timelapse)) {
+			state.panel = Panel.MangaStats(manga)
+		}.takeIf { hasStats },
 		remote?.let {
 			MenuEntry(stringResource(Res.string.online_variant), vectorResource(Res.drawable.ic_language)) {
 				state.openPage(Page.Details(it))
@@ -67,9 +72,7 @@ fun detailsEntries(
 		website?.let {
 			MenuEntry(stringResource(Res.string.details_website), Icons.OpenExternal, startsGroup = true) { openWebsite(it) }
 		},
-		website?.let {
-			MenuEntry(stringResource(DesktopRes.string.copy_link), Icons.Share) { copyText(it.toString()) }
-		},
+		MenuEntry(stringResource(Res.string.share), Icons.Share) { state.panel = Panel.Share(manga) },
 		local?.let {
 			MenuEntry(stringResource(Res.string.details_files), vectorResource(Res.drawable.ic_folder_file)) {
 				openFolder(it.file)

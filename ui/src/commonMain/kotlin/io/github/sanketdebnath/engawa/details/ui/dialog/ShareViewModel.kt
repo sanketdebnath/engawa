@@ -1,17 +1,12 @@
 package io.github.sanketdebnath.engawa.details.ui.dialog
 
-import androidx.lifecycle.SavedStateHandle
-import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
+import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runInterruptible
-import io.github.sanketdebnath.engawa.core.model.parcelable.ParcelableManga
-import io.github.sanketdebnath.engawa.core.nav.AppRouter
-import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
-import io.github.sanketdebnath.engawa.core.util.ext.require
-import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
+import org.koitharu.kotatsu.parsers.model.Manga
 import java.io.File
-import javax.inject.Inject
 
 private val ArchiveExtensions = setOf("cbz", "zip")
 
@@ -21,13 +16,7 @@ data class SharedFiles(
 	val size: Long,
 )
 
-@HiltViewModel
-class ShareViewModel @Inject constructor(
-	savedStateHandle: SavedStateHandle,
-	private val localMangaRepository: LocalMangaRepository,
-) : BaseViewModel() {
-
-	private val manga = savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga
+open class ShareViewModel(manga: Manga, localMangaRepository: LocalMangaRepository) : BaseViewModel() {
 
 	/** Null when there is nothing on the device to send. */
 	val files = MutableStateFlow<SharedFiles?>(null)

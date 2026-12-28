@@ -55,7 +55,7 @@ interface Sources {
 
 	fun domain(source: ParserMangaSource): String
 
-	suspend fun list(source: ParserMangaSource, offset: Int, order: SortOrder, query: String): List<Manga>
+	suspend fun list(source: ParserMangaSource, offset: Int, order: SortOrder, filter: MangaListFilter): List<Manga>
 
 	/** @param isFresh asks the website even if it answered lately */
 	suspend fun details(manga: Manga, isFresh: Boolean = false): Manga
@@ -113,8 +113,12 @@ class WebSources(folder: File, settings: AppSettings) : Sources {
 	override fun domain(source: ParserMangaSource): String =
 		IDN.toASCII((repositories.create(source) as ParserMangaRepository).domain)
 
-	override suspend fun list(source: ParserMangaSource, offset: Int, order: SortOrder, query: String): List<Manga> =
-		onSource(source) { getList(offset, order, MangaListFilter(query = query.trim().ifEmpty { null })) }
+	override suspend fun list(
+		source: ParserMangaSource,
+		offset: Int,
+		order: SortOrder,
+		filter: MangaListFilter,
+	): List<Manga> = onSource(source) { getList(offset, order, filter) }
 
 	override suspend fun details(manga: Manga, isFresh: Boolean): Manga = onSource(manga.source) {
 		if (isFresh && this is CachingMangaRepository) getDetails(manga, CachePolicy.WRITE_ONLY) else getDetails(manga)
