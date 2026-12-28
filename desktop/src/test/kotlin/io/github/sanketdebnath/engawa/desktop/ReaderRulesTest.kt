@@ -12,8 +12,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koitharu.kotatsu.parsers.bitmap.Rect
-import org.koitharu.kotatsu.parsers.model.MangaListFilter
-import org.koitharu.kotatsu.parsers.model.SortOrder
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
@@ -86,10 +84,11 @@ class ReaderRulesTest {
 	@Test
 	fun escapeClosesTheReaderAndReturnsToTheSource() {
 		val state = WindowState().apply { open(Section.EXPLORE) }
-		state.openSource(SourceList(source, sources))
+		val page = Page.Source(source)
+		state.openPage(page)
 		state.read(reader(startPage = 0))
 		assertTrue(state.onKey(Key.Escape, isCtrlPressed = false))
-		assertEquals(null to source, state.reader to state.source?.source)
+		assertEquals(null to page, state.reader to state.page)
 	}
 
 	@Test
@@ -123,7 +122,7 @@ class ReaderRulesTest {
 	private val source = builtInParsers.sources.first { it.name == "MANGADEX" }
 
 	private fun reader(startPage: Int): ReaderState = runBlocking {
-		val manga = sources.details(sources.list(source, 0, SortOrder.POPULARITY, MangaListFilter.EMPTY).first())
+		val manga = sources.details(sources.repository(source).getList(0, null, null).first())
 		ReaderState(manga, manga.chapters.orEmpty(), startChapterId = 1L, startPage).also { it.load() }
 	}
 

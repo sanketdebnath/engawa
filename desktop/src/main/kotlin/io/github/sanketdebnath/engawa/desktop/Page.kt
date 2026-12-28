@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelStore
 import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
+import io.github.sanketdebnath.engawa.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
 
@@ -19,7 +21,34 @@ sealed class Page {
 	/** Kept while the reader is open or another page lies over this one. */
 	val models = ViewModelStore()
 
+	/** What the search box holds. */
+	var query by mutableStateOf("")
+
+	/** Whether it shows manga as a Deck or a grid. */
+	open val isList = false
+
 	class Statistics : Page()
+
+	/**
+	 * What one source offers.
+	 *
+	 * @param filter what is looked for at first, such as a genre
+	 */
+	class Source(val source: MangaSource, val filter: MangaListFilter = MangaListFilter.EMPTY) : Page() {
+
+		override val isList = true
+		var chosen by mutableStateOf<Long?>(null)
+
+		init {
+			query = filter.query.orEmpty()
+		}
+	}
+
+	/** Every genre of a source, to choose from for its [filter]. */
+	class Genres(val filter: FilterCoordinator) : Page()
+
+	/** The sources that can be added. */
+	class Catalogue : Page()
 
 	/** Everything about one manga. */
 	class Details(val manga: Manga) : Page() {
@@ -34,6 +63,7 @@ sealed class Page {
 	/** Manga like [manga], from the same source. */
 	class Related(val manga: Manga) : Page() {
 
+		override val isList = true
 		var chosen by mutableStateOf<Long?>(null)
 	}
 
@@ -76,4 +106,7 @@ sealed interface Panel {
 
 	/** How much of [manga] was read, and when. */
 	data class MangaStats(val manga: Manga) : Panel
+
+	/** What a source or the files on this computer are narrowed down to. */
+	data class Filter(val filter: FilterCoordinator) : Panel
 }

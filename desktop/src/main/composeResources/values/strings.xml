@@ -105,23 +105,12 @@
 	<string name="failed_status">The website answered with error %1$d. It may be down.</string>
 	<string name="failed_unexpected">The website answered with something Engawa can’t read. It may have changed.</string>
 
-	<string name="order_updated">Recently updated</string>
-	<string name="order_updated_long_ago">Updated long ago</string>
-	<string name="order_popular">Popular</string>
-	<string name="order_unpopular">Least popular</string>
-	<string name="order_rating">Highest rated</string>
-	<string name="order_rating_low">Lowest rated</string>
-	<string name="order_newest">Newest</string>
-	<string name="order_oldest">Oldest</string>
-	<string name="order_name">Name, A to Z</string>
-	<string name="order_name_reverse">Name, Z to A</string>
-	<string name="order_added">Recently added</string>
-	<string name="order_relevance">Best match</string>
-	<string name="order_popular_hour">Popular this hour</string>
-	<string name="order_popular_today">Popular today</string>
-	<string name="order_popular_week">Popular this week</string>
-	<string name="order_popular_month">Popular this month</string>
-	<string name="order_popular_year">Popular this year</string>
+	<plurals name="filter_count">
+		<item quantity="one">%2$s, %1$d filter</item>
+		<item quantity="other">%2$s, %1$d filters</item>
+	</plurals>
+	<string name="genre_hint">Click to include a genre. Click again to leave it out.</string>
+	<string name="name_taken">Another filter has this name</string>
 
 	<string name="reader_title">%1$s, %2$s</string>
 	<string name="chapter_number">chapter %1$s</string>

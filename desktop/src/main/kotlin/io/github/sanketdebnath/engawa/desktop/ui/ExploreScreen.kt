@@ -34,9 +34,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
 import io.github.sanketdebnath.engawa.desktop.Library
+import io.github.sanketdebnath.engawa.desktop.Page
 import io.github.sanketdebnath.engawa.desktop.Section
-import io.github.sanketdebnath.engawa.desktop.SourceList
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.network.Sources
 import io.github.sanketdebnath.engawa.desktop.resources.Res
@@ -73,12 +74,13 @@ fun ExploreScreen(library: Library, sources: Sources, state: WindowState) {
 	val names by remember(library) { library.addedSources }.collectAsState(initial = null)
 	val manga by remember(library) { library.mangaBySource }.collectAsState(initial = emptyMap())
 	val added = names?.let { known -> remember(known) { library.sources.filter { it.name in known } } } ?: return
-	if (added.isEmpty() || state.isAddingSources) {
+	if (added.isEmpty()) {
 		SourcesScreen(library, state)
 		return
 	}
 	val current = added.find { it.name == state.chosenSource } ?: added.first()
-	val browse = { state.openSource(SourceList(current, sources)) }
+	val browse = { state.openPage(Page.Source(current)) }
+	val addSources = { state.openPage(Page.Catalogue()) }
 	val scope = rememberCoroutineScope()
 	BoxWithConstraints(Modifier.fillMaxSize()) {
 		val hasPane = maxWidth >= RoomForPane
@@ -96,9 +98,7 @@ fun ExploreScreen(library: Library, sources: Sources, state: WindowState) {
 				onOpen = browse,
 				card = { source, modifier -> SourceCard(source, manga[source.name].orEmpty(), modifier, hasTitle = !hasPane) },
 				thumbnail = { source, isCurrent -> SourceThumbnail(source, isCurrent) },
-				stripEnd = {
-					RoundButton(Icons.Add, stringResource(Res.string.add_sources), onClick = { state.addSources() })
-				},
+				stripEnd = { RoundButton(Icons.Add, stringResource(Res.string.add_sources), addSources) },
 			) {
 				if (hasPane) {
 					Text(current.title, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
@@ -119,14 +119,14 @@ fun ExploreScreen(library: Library, sources: Sources, state: WindowState) {
 				Box(Modifier.weight(1f).padding(start = 8.dp)) { PlacesMenu(state) }
 				// The strip has the button too, but a small window has no strip
 				if (!hasPane) {
-					RoundButton(Icons.Add, stringResource(Res.string.add_sources), onClick = { state.addSources() })
+					RoundButton(Icons.Add, stringResource(Res.string.add_sources), addSources)
 				}
 			}
 		}
 		if (hasPane) {
 			SourcePane(
 				current,
-				domain = remember(current) { sources.domain(current) },
+				domain = remember(current) { (sources.repository(current) as? ParserMangaRepository)?.domain.orEmpty() },
 				mangaCount = manga[current.name].orEmpty().size,
 				onRemove = { scope.launch { library.setAdded(current, false) } },
 				modifier = Modifier

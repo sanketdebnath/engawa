@@ -96,6 +96,7 @@ fun DeckScreen(
 	caption: @Composable (MangaListModel) -> String? = { null },
 	actions: MangaActions = MangaActions(),
 	options: ListConfigViewModel? = null,
+	hasOptionsButton: Boolean = true,
 	emptyContent: @Composable () -> Unit,
 	body: (@Composable (current: MangaListModel) -> Unit)? = null,
 	header: @Composable (tools: @Composable () -> Unit) -> Unit,
@@ -188,7 +189,7 @@ fun DeckScreen(
 		Column(Modifier.padding(start = RailWidth, end = paneRoom), Arrangement.spacedBy(16.dp)) {
 			if (selected.isEmpty()) {
 				header {
-					options?.let { ListOptionsButton(it, state) }
+					options?.takeIf { hasOptionsButton }?.let { ListOptionsButton(it, state) }
 					DeckTools(
 						state,
 						hasLayoutButton = body == null,

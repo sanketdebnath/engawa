@@ -11,13 +11,9 @@ import io.github.sanketdebnath.engawa.favourites.ui.list.NO_ID
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 
-/**
- * The sections that work so far. The others join when they are built.
- *
- * @param parent the section it is opened from. Only sections without one are on the rail
- */
+/** @param parent the section it is opened from. Only sections without one are on the rail */
 enum class Section(val parent: Section? = null) {
-	HISTORY, FAVOURITES, EXPLORE, FEED, UPDATED(FEED), SUGGESTIONS(EXPLORE), BOOKMARKS(EXPLORE)
+	HISTORY, FAVOURITES, EXPLORE, FEED, ON_DEVICE, UPDATED(FEED), SUGGESTIONS(EXPLORE), BOOKMARKS(EXPLORE)
 }
 
 /**
@@ -50,13 +46,31 @@ class WindowState(private val settings: AppSettings? = null) {
 	/** Closes the menus and dialogs that are open, the newest last. */
 	val overlays = mutableListOf<() -> Unit>()
 
+	private val pages = mutableStateListOf<Page>()
+
+	/** The one on top of the others. */
+	val page: Page?
+		get() = pages.lastOrNull()
+	val isStatisticsOpen: Boolean
+		get() = page is Page.Statistics
+
+	private var sectionQuery by mutableStateOf("")
+
+	/** What is searched on the open page, or in the section when there is none. */
+	var query: String
+		get() = page?.query ?: sectionQuery
+		set(value) {
+			page?.query = value
+			if (page == null) sectionQuery = value
+		}
+
 	var isPaneOpen by mutableStateOf(false)
-	var query by mutableStateOf("")
 	var isSearchFocused by mutableStateOf(false)
 
 	/** The manga chosen in each section, so that it is still there on the way back. */
 	val chosen = mutableStateMapOf<Section, Long>()
 	var chosenBookmark by mutableStateOf<String?>(null)
+	var chosenSource by mutableStateOf<String?>(null)
 
 	/** The open category of the favourites. */
 	var category by mutableStateOf(NO_ID)
@@ -66,38 +80,21 @@ class WindowState(private val settings: AppSettings? = null) {
 	val steps = MutableSharedFlow<Int>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 	val searchRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-	/** The website that is open in Explore. It stays loaded while the reader is open. */
-	var source by mutableStateOf<SourceList?>(null)
-		private set
-	var isAddingSources by mutableStateOf(false)
-		private set
-	var chosenSource by mutableStateOf<String?>(null)
-	private val isChoosingSource: Boolean
-		get() = section == Section.EXPLORE && source == null
-
-	private val pages = mutableStateListOf<Page>()
-
-	/** The one on top of the others. */
-	val page: Page?
-		get() = pages.lastOrNull()
-	val isStatisticsOpen: Boolean
-		get() = page is Page.Statistics
-
 	/** Whether the open screen can be a Deck or a grid. */
 	private val hasLayouts: Boolean
-		get() = page is Page.Related ||
-			page == null && !isChoosingSource && section != Section.FEED && section != Section.BOOKMARKS
+		get() = page?.isList ?: (section != Section.EXPLORE && section != Section.FEED && section != Section.BOOKMARKS)
 
 	/** Takes the place of everything else while it is there. */
 	var reader by mutableStateOf<ReaderState?>(null)
 
 	fun open(target: Section) {
 		panel = null
-		leaveScreen(isOther = target != section || source != null || isAddingSources || page != null)
+		// The search of the screen before goes away without reporting that it lost the focus
+		if (target != section || page != null) isSearchFocused = false
 		while (pages.isNotEmpty()) closePage()
 		section = target
-		source = null
-		isAddingSources = false
+		sectionQuery = ""
+		leaveScreen()
 	}
 
 	fun showCategory(id: Long) {
@@ -130,16 +127,17 @@ class WindowState(private val settings: AppSettings? = null) {
 
 	fun openPage(target: Page) {
 		panel = null
-		if (target is Page.Details) {
-			// The search or the pane it was opened from is still there on the way back
-			isSearchFocused = false
-		} else {
-			leaveScreen(isOther = true)
-		}
+		isSearchFocused = false
+		// The pane that the details were opened from is still there on the way back
+		if (target !is Page.Details) leaveScreen()
 		pages += target
 	}
 
-	private fun closePage() = pages.removeAt(pages.lastIndex).models.clear()
+	/** Leaves the page on top, whatever is typed or chosen there. */
+	fun closePage() {
+		isSearchFocused = false
+		pages.removeLastOrNull()?.models?.clear()
+	}
 
 	fun showInHistory(mangaId: Long) {
 		open(Section.HISTORY)
@@ -147,26 +145,12 @@ class WindowState(private val settings: AppSettings? = null) {
 		isPaneOpen = true
 	}
 
-	fun openSource(target: SourceList) {
-		open(Section.EXPLORE)
-		isSearchFocused = false
-		source = target
-	}
-
-	fun addSources() {
-		leaveScreen(isOther = true)
-		isAddingSources = true
-	}
-
 	fun read(target: ReaderState) {
 		isSearchFocused = false
 		reader = target
 	}
 
-	private fun leaveScreen(isOther: Boolean) {
-		// The search of the screen before goes away without reporting that it lost the focus
-		if (isOther) isSearchFocused = false
-		query = ""
+	private fun leaveScreen() {
 		isPaneOpen = false
 		stopSelecting()
 	}
@@ -184,9 +168,9 @@ class WindowState(private val settings: AppSettings? = null) {
 			searchRequests.tryEmit(Unit)
 		}
 
-		page != null && page !is Page.Related -> false
+		page?.isList == false -> false
 		// The other keys belong to the text
-		isSearchFocused || isCtrlPressed || isAddingSources -> false
+		isSearchFocused || isCtrlPressed -> false
 		key == Key.G && hasLayouts -> {
 			isGrid = !isGrid
 			true
@@ -232,11 +216,6 @@ class WindowState(private val settings: AppSettings? = null) {
 
 		page != null -> {
 			closePage()
-			true
-		}
-
-		source != null || isAddingSources -> {
-			open(Section.EXPLORE)
 			true
 		}
 

@@ -3,6 +3,7 @@ package io.github.sanketdebnath.engawa.desktop.network
 import io.github.sanketdebnath.engawa.core.exceptions.InteractiveActionRequiredException
 import io.github.sanketdebnath.engawa.core.parser.builtInParsers
 import io.github.sanketdebnath.engawa.core.prefs.FileStore
+import io.github.sanketdebnath.engawa.core.prefs.KeyValueStore
 import io.github.sanketdebnath.engawa.core.prefs.SourceSettings
 import okhttp3.CookieJar
 import okhttp3.MediaType.Companion.toMediaType
@@ -37,7 +38,7 @@ class SourceContext(
 	private val settingsFolder: File,
 ) : MangaLoaderContext() {
 
-	private val settings = ConcurrentHashMap<String, SourceSettings>()
+	private val stores = ConcurrentHashMap<String, KeyValueStore>()
 
 	override val cookieJar: CookieJar
 		get() = httpClient.cookieJar
@@ -56,10 +57,11 @@ class SourceContext(
 
 	override fun getDefaultUserAgent(): String = UserAgents.FIREFOX_DESKTOP
 
-	override fun getConfig(source: MangaSource): MangaSourceConfig =
-		settings.computeIfAbsent(SourceSettings.storeName(source)) { name ->
-			SourceSettings(FileStore(File(settingsFolder, "$name.json")), APP_USER_AGENT)
-		}
+	fun storeOf(source: MangaSource): KeyValueStore = stores.computeIfAbsent(SourceSettings.storeName(source)) { name ->
+		FileStore(File(settingsFolder, "$name.json"))
+	}
+
+	override fun getConfig(source: MangaSource): MangaSourceConfig = SourceSettings(storeOf(source), APP_USER_AGENT)
 
 	override fun redrawImageResponse(response: Response, redraw: (image: Bitmap) -> Bitmap): Response =
 		response.map { body ->

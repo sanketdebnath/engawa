@@ -306,6 +306,6 @@ fun chapterName(chapter: MangaChapter): String {
 	val number = chapter.numberString()
 	return when {
 		number != null -> stringResource(Res.string.chapter_number, number)
-		else -> chapter.title ?: stringResource(Res.string.chapter_unnumbered)
+		else -> chapter.title?.ifBlank { null } ?: stringResource(Res.string.chapter_unnumbered)
 	}
 }

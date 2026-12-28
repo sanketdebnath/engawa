@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.Page
+import io.github.sanketdebnath.engawa.desktop.Panel
 import io.github.sanketdebnath.engawa.desktop.Section
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
@@ -45,14 +46,21 @@ import io.github.sanketdebnath.engawa.list.ui.MangaListViewModel
 import io.github.sanketdebnath.engawa.list.ui.config.ListConfigSection
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.local.ui.LocalListViewModel
+import io.github.sanketdebnath.engawa.settings.sources.catalog.ConfirmDialog
 import io.github.sanketdebnath.engawa.suggestions.ui.SuggestionsViewModel
 import io.github.sanketdebnath.engawa.tracker.ui.updates.UpdatesViewModel
 import io.github.sanketdebnath.engawa.ui.resources.all_favourites
 import io.github.sanketdebnath.engawa.ui.resources.deck_edit_categories
 import io.github.sanketdebnath.engawa.ui.resources.deck_load_failed
+import io.github.sanketdebnath.engawa.ui.resources.deck_refresh
+import io.github.sanketdebnath.engawa.ui.resources.delete
+import io.github.sanketdebnath.engawa.ui.resources.delete_manga
 import io.github.sanketdebnath.engawa.ui.resources.details_forget
 import io.github.sanketdebnath.engawa.ui.resources.empty_suggestions_turn_on
+import io.github.sanketdebnath.engawa.ui.resources.filter
 import io.github.sanketdebnath.engawa.ui.resources.ic_edit
+import io.github.sanketdebnath.engawa.ui.resources.ic_filter_menu
 import io.github.sanketdebnath.engawa.ui.resources.ic_history
 import io.github.sanketdebnath.engawa.ui.resources.ic_refresh
 import io.github.sanketdebnath.engawa.ui.resources.remove
@@ -60,6 +68,8 @@ import io.github.sanketdebnath.engawa.ui.resources.remove_from_history
 import io.github.sanketdebnath.engawa.ui.resources.suggestion_reason_one
 import io.github.sanketdebnath.engawa.ui.resources.suggestion_reason_two
 import io.github.sanketdebnath.engawa.ui.resources.suggestions_updating
+import io.github.sanketdebnath.engawa.ui.resources.text_delete_local_manga
+import io.github.sanketdebnath.engawa.ui.resources.text_delete_local_manga_batch
 import io.github.sanketdebnath.engawa.ui.resources.update
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -90,8 +100,8 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 	val found by produceState<List<MangaListModel>?>(null, section, query, mode, content) {
 		value = when {
 			query.isEmpty() -> null
-			section.parent == null -> library.search(section, query, mode)
-			// These lists are loaded as a whole
+			section == Section.HISTORY || section == Section.FAVOURITES -> library.search(section, query, mode)
+			// The other lists are loaded as a whole
 			else -> covers?.manga.orEmpty().filter { it.title.contains(query, ignoreCase = true) }
 		}
 	}
@@ -99,6 +109,13 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 	val isWaiting = isLoadingChosen(section, items, state, list::requestMoreItems)
 	val filters = loaded.filters.takeIf { query.isEmpty() && (state.isGrid || loaded.hasActiveFilter) }.orEmpty()
 	val filter = list as? QuickFilterListener
+	var deletedIds by remember { mutableStateOf(emptySet<Long>()) }
+	if (list is LocalListViewModel && deletedIds.isNotEmpty()) {
+		DeleteFilesDialog(items.filter { it.id in deletedIds }, onDismiss = { deletedIds = emptySet() }) {
+			list.delete(deletedIds)
+			deletedIds = emptySet()
+		}
+	}
 	DeckScreen(
 		items = if (isWaiting) emptyList() else items,
 		rows = if (query.isEmpty()) covers?.rows.orEmpty() else items,
@@ -111,7 +128,7 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 		filters = filters,
 		onFilter = { chip -> (chip.data as? ListFilterOption)?.let { filter?.toggleFilterOption(it) } },
 		caption = { item -> (list as? SuggestionsViewModel)?.let { reasonFor(item.id, it) } },
-		actions = remember(list) { list.actions() },
+		actions = remember(list) { list.actions(onDeleteFiles = { deletedIds = it }) },
 		options = options,
 		emptyContent = {
 			val shown = loaded.content
@@ -147,7 +164,25 @@ fun LibraryScreen(section: Section, library: Library, models: ViewModelStore, st
 			},
 		) {
 			section.parent?.let { BackButton(it, state) }
-			if (section == Section.FAVOURITES) FavouritesTitle(library, state) else ScreenTitle(stringResource(section.title))
+			when {
+				section == Section.FAVOURITES -> FavouritesTitle(library, state)
+				list is LocalListViewModel -> FilteredTitle(
+					title = stringResource(section.title),
+					filter = list.filterCoordinator,
+					state = state,
+					style = MaterialTheme.typography.headlineLarge,
+					menu = listOf(
+						LibraryMenuItem(stringResource(SharedRes.string.filter), SharedRes.drawable.ic_filter_menu) {
+							state.panel = Panel.Filter(list.filterCoordinator)
+						},
+						LibraryMenuItem(stringResource(SharedRes.string.deck_refresh), SharedRes.drawable.ic_refresh) {
+							list.onRefresh()
+						},
+					),
+				)
+
+				else -> ScreenTitle(stringResource(section.title))
+			}
 		}
 	}
 	Box(Modifier.fillMaxSize().padding(bottom = 24.dp), Alignment.BottomCenter) { Messages(list.onActionDone, list.onError) }
@@ -158,10 +193,23 @@ private fun Section.configSection(category: Long): ListConfigSection = when (thi
 	Section.FAVOURITES -> ListConfigSection.Favorites(category)
 	Section.UPDATED -> ListConfigSection.Updated
 	Section.SUGGESTIONS -> ListConfigSection.Suggestions
-	Section.EXPLORE, Section.FEED, Section.BOOKMARKS -> ListConfigSection.General
+	Section.ON_DEVICE, Section.EXPLORE, Section.FEED, Section.BOOKMARKS -> ListConfigSection.General
 }
 
-private fun MangaListViewModel.actions(): MangaActions = when (this) {
+@Composable
+private fun DeleteFilesDialog(manga: List<MangaListModel>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+	CloseOnEscape(onDismiss)
+	ConfirmDialog(
+		title = stringResource(SharedRes.string.delete_manga),
+		text = manga.singleOrNull()?.let { stringResource(SharedRes.string.text_delete_local_manga, it.title) }
+			?: stringResource(SharedRes.string.text_delete_local_manga_batch),
+		action = stringResource(SharedRes.string.delete),
+		onConfirm = onConfirm,
+		onDismiss = onDismiss,
+	)
+}
+
+private fun MangaListViewModel.actions(onDeleteFiles: (Set<Long>) -> Unit): MangaActions = when (this) {
 	is HistoryListViewModel -> MangaActions(
 		markAsRead = ::markAsRead,
 		removal = Removal(
@@ -179,6 +227,7 @@ private fun MangaListViewModel.actions(): MangaActions = when (this) {
 	)
 
 	is UpdatesViewModel -> MangaActions(removal = Removal(SharedRes.string.remove, remove = ::remove))
+	is LocalListViewModel -> MangaActions(removal = Removal(SharedRes.string.delete_manga, remove = onDeleteFiles))
 	else -> MangaActions()
 }
 
@@ -188,6 +237,7 @@ private fun ViewModelStore.listOf(section: Section, library: Library, category: 
 		Section.UPDATED -> viewModel("updated") { library.updatesViewModel() }
 		Section.FAVOURITES -> viewModel("favourites $category") { library.favouritesViewModel(category) }
 		Section.SUGGESTIONS -> viewModel("suggestions") { library.suggestionsViewModel() }
+		Section.ON_DEVICE -> viewModel("on device") { library.discovery.onDeviceViewModel() }
 		Section.EXPLORE, Section.FEED, Section.BOOKMARKS -> error("$section is no list of manga")
 	}
 

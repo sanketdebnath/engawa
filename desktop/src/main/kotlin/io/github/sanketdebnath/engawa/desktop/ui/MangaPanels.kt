@@ -26,9 +26,8 @@ import io.github.sanketdebnath.engawa.core.model.unwrap
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionTile
 import io.github.sanketdebnath.engawa.core.util.fileSizeText
 import io.github.sanketdebnath.engawa.desktop.Library
-import io.github.sanketdebnath.engawa.desktop.SourceList
+import io.github.sanketdebnath.engawa.desktop.Page
 import io.github.sanketdebnath.engawa.desktop.WindowState
-import io.github.sanketdebnath.engawa.desktop.network.Sources
 import io.github.sanketdebnath.engawa.desktop.resources.link_copied
 import io.github.sanketdebnath.engawa.details.ui.dialog.LibraryMatches
 import io.github.sanketdebnath.engawa.details.ui.dialog.SharedManga
@@ -107,7 +106,6 @@ fun BoxScope.MorePanel(
 	source: MangaSource,
 	filter: MangaListFilter,
 	library: Library,
-	sources: Sources,
 	state: WindowState,
 ) {
 	val model = screenViewModel(kind to title) { library.matchesViewModel(title, kind) }
@@ -118,7 +116,7 @@ fun BoxScope.MorePanel(
 			(source.unwrap() as? ParserMangaSource)?.let { website ->
 				PrimaryButton(
 					stringResource(Res.string.sheet_more_on, website.displayTitle()),
-					onClick = { state.openSource(SourceList(website, sources, filter, filterName = title)) },
+					onClick = { state.openPage(Page.Source(website, filter)) },
 					modifier = Modifier.fillMaxWidth(),
 				)
 			}

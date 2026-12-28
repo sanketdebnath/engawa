@@ -112,8 +112,7 @@ class DetailsPageTest : WindowTest() {
 		assertEquals(Panel.Genre(genre), state.panel)
 		draw("details-genre-website", state) { click(1190f, 336f) }
 		assertNull(state.panel)
-		assertEquals(genre.title, state.source?.filterName)
-		assertTrue(state.source?.items.orEmpty().let { list -> list.isNotEmpty() && list.all { genre in it.tags } })
+		assertEquals(setOf(genre), (state.page as Page.Source).filter.tags)
 	}
 
 	@Test

@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.Panel
 import io.github.sanketdebnath.engawa.desktop.WindowState
-import io.github.sanketdebnath.engawa.desktop.network.Sources
 import io.github.sanketdebnath.engawa.desktop.resources.Res
 import io.github.sanketdebnath.engawa.desktop.resources.close
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
@@ -38,7 +37,7 @@ import org.koitharu.kotatsu.parsers.model.MangaListFilter
 val PanelPadding = 24.dp
 
 @Composable
-fun BoxScope.OpenPanel(library: Library, sources: Sources, state: WindowState) {
+fun BoxScope.OpenPanel(library: Library, state: WindowState) {
 	val panel = state.panel ?: return
 	key(panel) {
 		when (panel) {
@@ -51,7 +50,6 @@ fun BoxScope.OpenPanel(library: Library, sources: Sources, state: WindowState) {
 				source = panel.source,
 				filter = MangaListFilter(author = panel.name),
 				library = library,
-				sources = sources,
 				state = state,
 			)
 
@@ -61,10 +59,10 @@ fun BoxScope.OpenPanel(library: Library, sources: Sources, state: WindowState) {
 				source = panel.tag.source,
 				filter = MangaListFilter(tags = setOf(panel.tag)),
 				library = library,
-				sources = sources,
 				state = state,
 			)
 
+			is Panel.Filter -> FilterPanel(panel.filter, library, state)
 			is Panel.MangaStats -> MangaStatsPanel(panel.manga, library, state)
 		}
 	}

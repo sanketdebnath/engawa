@@ -57,7 +57,7 @@ fun ListOptionsButton(options: ListConfigViewModel, state: WindowState) {
 }
 
 @Composable
-private fun ListOptionsPanel(options: ListConfigViewModel, state: WindowState, onDismiss: () -> Unit) {
+fun ListOptionsPanel(options: ListConfigViewModel, state: WindowState, onDismiss: () -> Unit) {
 	LaunchedEffect(options) {
 		options.state.drop(1).collect { state.isGrid = it.look != ListLook.DECK }
 	}

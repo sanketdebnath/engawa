@@ -14,6 +14,7 @@ import io.github.sanketdebnath.engawa.desktop.ui.EngawaTheme
 import io.github.sanketdebnath.engawa.desktop.ui.TitleBar
 import io.github.sanketdebnath.engawa.desktop.ui.WindowContent
 import io.github.sanketdebnath.engawa.desktop.ui.windowTitle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
@@ -25,10 +26,10 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.Locale
-import kotlin.coroutines.ContinuationInterceptor
 
-const val FRAME_NANOS = 16_666_667L
-const val FRAME_COUNT = 150
+/** Half as many frames as a screen shows, because drawing them takes nearly all the time of these tests. */
+const val FRAME_NANOS = 33_333_333L
+const val FRAME_COUNT = 75
 const val FERRY = 3L
 
 /** Draws the whole window without opening one. The pictures land in `build/screens`, to lay beside the boards. */
@@ -40,7 +41,8 @@ abstract class WindowTest {
 	private val locale = Locale.getDefault()
 	protected val database by lazy { MangaDatabase(File(folder.root, "test.db"), "Read later") }
 	protected val settings by lazy { openSettings(folder.root).apply { isStatsEnabled = true } }
-	protected val library by lazy { Library(database, settings, SampleSources(), folder.root) }
+	protected val web = SampleSources()
+	protected val library by lazy { Library(database, settings, web, folder.root) }
 
 	@Before
 	fun setUp() = Locale.setDefault(Locale.UK)
@@ -64,16 +66,15 @@ abstract class WindowTest {
 	protected fun draw(
 		name: String,
 		state: WindowState,
-		sources: Sources = SampleSources(),
+		sources: Sources = web,
 		isDark: Boolean = true,
 		width: Int = 1440,
 		height: Int = 900,
 		halfway: ImageComposeScene.() -> Unit = {},
-	): ByteArray = runBlocking {
+	): ByteArray = runBlocking(Dispatchers.Main) {
+		// Compose hears of changed state on the main thread, so drawing on another one breaks its layout at times
 		val covers = ImageLoader(PlatformContext.INSTANCE)
-		// Without a real dispatcher, reading a text blocks the thread that would deliver it
-		val dispatcher = checkNotNull(coroutineContext[ContinuationInterceptor])
-		val scene = ImageComposeScene(width, height, coroutineContext = dispatcher) {
+		val scene = ImageComposeScene(width, height, coroutineContext = Dispatchers.Main) {
 			EngawaTheme(covers, isDark) {
 				Box {
 					WindowContent(library, sources, state)
@@ -90,7 +91,7 @@ abstract class WindowTest {
 				image?.close()
 				image = scene.render(frame * FRAME_NANOS)
 				// The database and the covers answer from other threads
-				delay(8)
+				delay(16)
 			}
 			val png = checkNotNull(image?.encodeToData(EncodedImageFormat.PNG)).bytes
 			File("build/screens").apply { mkdirs() }.resolve("$name.png").writeBytes(png)

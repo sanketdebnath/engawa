@@ -36,7 +36,6 @@ import io.github.sanketdebnath.engawa.desktop.DetailsTab
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.Page
 import io.github.sanketdebnath.engawa.desktop.Panel
-import io.github.sanketdebnath.engawa.desktop.SourceList
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.network.Sources
 import io.github.sanketdebnath.engawa.desktop.resources.newest_first
@@ -135,7 +134,7 @@ private fun Origin(details: DetailsState, sources: Sources, state: WindowState) 
 			append(", ")
 		}
 		if (source is ParserMangaSource) {
-			withLink(LinkAnnotation.Clickable("source", styles) { state.openSource(SourceList(source, sources)) }) {
+			withLink(LinkAnnotation.Clickable("source", styles) { state.openPage(Page.Source(source)) }) {
 				append(onSource)
 			}
 		} else {

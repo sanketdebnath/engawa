@@ -49,9 +49,12 @@ import io.github.sanketdebnath.engawa.ui.resources.bookmarks
 import io.github.sanketdebnath.engawa.ui.resources.feed
 import io.github.sanketdebnath.engawa.ui.resources.ic_bookmark
 import io.github.sanketdebnath.engawa.ui.resources.ic_feed
+import io.github.sanketdebnath.engawa.ui.resources.ic_storage
+import io.github.sanketdebnath.engawa.ui.resources.ic_storage_checked
 import io.github.sanketdebnath.engawa.ui.resources.ic_suggestion
 import io.github.sanketdebnath.engawa.ui.resources.ic_timelapse
 import io.github.sanketdebnath.engawa.ui.resources.ic_updated
+import io.github.sanketdebnath.engawa.ui.resources.on_device
 import io.github.sanketdebnath.engawa.ui.resources.statistics
 import io.github.sanketdebnath.engawa.ui.resources.suggestions
 import io.github.sanketdebnath.engawa.ui.resources.updated
@@ -72,6 +75,7 @@ val Section.title: StringResource
 		Section.FAVOURITES -> Res.string.favourites
 		Section.EXPLORE -> Res.string.explore
 		Section.FEED -> SharedRes.string.feed
+		Section.ON_DEVICE -> SharedRes.string.on_device
 		Section.UPDATED -> SharedRes.string.updated
 		Section.SUGGESTIONS -> SharedRes.string.suggestions
 		Section.BOOKMARKS -> SharedRes.string.bookmarks
@@ -83,6 +87,9 @@ private fun Section.icon(isOpen: Boolean): ImageVector = when (this) {
 	Section.FAVOURITES -> if (isOpen) Icons.Heart else Icons.HeartOutline
 	Section.EXPLORE -> if (isOpen) Icons.ExploreFilled else Icons.Explore
 	Section.FEED -> vectorResource(SharedRes.drawable.ic_feed)
+	Section.ON_DEVICE ->
+		vectorResource(if (isOpen) SharedRes.drawable.ic_storage_checked else SharedRes.drawable.ic_storage)
+
 	Section.UPDATED -> vectorResource(SharedRes.drawable.ic_updated)
 	Section.SUGGESTIONS -> vectorResource(SharedRes.drawable.ic_suggestion)
 	Section.BOOKMARKS -> vectorResource(SharedRes.drawable.ic_bookmark)
@@ -104,11 +111,12 @@ fun windowTitle(state: WindowState): String {
 @Composable
 fun WindowContent(
 	library: Library,
-	sources: Sources,
+	web: Sources,
 	state: WindowState,
 	isFullscreen: Boolean = false,
 	onFullscreen: () -> Unit = {},
 ) {
+	val sources = remember(library, web) { library.withSaved(web) }
 	val models = rememberViewModelStore(library)
 	CompositionLocalProvider(LocalWindowState provides state) {
 		val reader = state.reader
@@ -131,6 +139,9 @@ private fun Sections(library: Library, sources: Sources, models: ViewModelStore,
 			page != null -> key(page) {
 				when (page) {
 					is Page.Statistics -> StatisticsScreen(library, state)
+					is Page.Source -> SourceScreen(page, library, state)
+					is Page.Genres -> GenresScreen(page, library, state)
+					is Page.Catalogue -> SourcesScreen(library, state)
 					is Page.Details -> DetailsScreen(page, library, sources, state)
 					is Page.Related -> RelatedScreen(page, library, state)
 					is Page.Categories -> CategoriesScreen(page, library, state)
@@ -140,17 +151,13 @@ private fun Sections(library: Library, sources: Sources, models: ViewModelStore,
 				}
 			}
 
-			section == Section.EXPLORE -> {
-				val source = state.source
-				if (source == null) ExploreScreen(library, sources, state) else SourceScreen(source, library, models, state)
-			}
-
+			section == Section.EXPLORE -> ExploreScreen(library, sources, state)
 			section == Section.FEED -> FeedScreen(library, models, state)
 			section == Section.BOOKMARKS -> BookmarksScreen(library, sources, models, state)
 			else -> key(section, state.category) { LibraryScreen(section, library, models, state) }
 		}
 		if (page !is Page.Cover) Rail(state)
-		OpenPanel(library, sources, state)
+		OpenPanel(library, state)
 	}
 }
 

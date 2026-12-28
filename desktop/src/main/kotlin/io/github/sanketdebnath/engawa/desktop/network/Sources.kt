@@ -8,6 +8,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import io.github.sanketdebnath.engawa.core.cache.MemoryContentCache
 import io.github.sanketdebnath.engawa.core.image.MangaSourceHeaderInterceptor
+import io.github.sanketdebnath.engawa.core.model.LocalMangaSource
 import io.github.sanketdebnath.engawa.core.network.CommonHeadersInterceptor
 import io.github.sanketdebnath.engawa.core.network.baseHttpClient
 import io.github.sanketdebnath.engawa.core.network.cookies.PreferencesCookieJar
@@ -16,9 +17,9 @@ import io.github.sanketdebnath.engawa.core.network.proxy.ProxyProvider
 import io.github.sanketdebnath.engawa.core.parser.CachingMangaRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.parser.MirrorSwitcher
-import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.FileStore
+import io.github.sanketdebnath.engawa.core.prefs.KeyValueStore
 import io.github.sanketdebnath.engawa.core.util.ext.mangaSourceExtra
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,13 +31,10 @@ import okio.IOException
 import okio.Path.Companion.toOkioPath
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
-import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaPage
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
-import org.koitharu.kotatsu.parsers.model.SortOrder
 import java.io.File
-import java.net.IDN
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val HTTP_CACHE_SIZE = 50L * 1024 * 1024
@@ -49,13 +47,8 @@ interface Sources {
 	/** Fails in any way the parser likes, unlike the other functions here. */
 	fun repository(source: MangaSource): MangaRepository
 
-	fun sortOrders(source: ParserMangaSource): Set<SortOrder>
-
-	fun canSearch(source: ParserMangaSource): Boolean
-
-	fun domain(source: ParserMangaSource): String
-
-	suspend fun list(source: ParserMangaSource, offset: Int, order: SortOrder, filter: MangaListFilter): List<Manga>
+	/** Where the settings of a source are kept. */
+	fun storeOf(source: MangaSource): KeyValueStore
 
 	/** @param isFresh asks the website even if it answered lately */
 	suspend fun details(manga: Manga, isFresh: Boolean = false): Manga
@@ -105,20 +98,7 @@ class WebSources(folder: File, settings: AppSettings) : Sources {
 
 	override fun repository(source: MangaSource): MangaRepository = repositories.create(source)
 
-	override fun sortOrders(source: ParserMangaSource): Set<SortOrder> = repositories.create(source).sortOrders
-
-	override fun canSearch(source: ParserMangaSource): Boolean =
-		repositories.create(source).filterCapabilities.isSearchSupported
-
-	override fun domain(source: ParserMangaSource): String =
-		IDN.toASCII((repositories.create(source) as ParserMangaRepository).domain)
-
-	override suspend fun list(
-		source: ParserMangaSource,
-		offset: Int,
-		order: SortOrder,
-		filter: MangaListFilter,
-	): List<Manga> = onSource(source) { getList(offset, order, filter) }
+	override fun storeOf(source: MangaSource): KeyValueStore = context.storeOf(source)
 
 	override suspend fun details(manga: Manga, isFresh: Boolean): Manga = onSource(manga.source) {
 		if (isFresh && this is CachingMangaRepository) getDetails(manga, CachePolicy.WRITE_ONLY) else getDetails(manga)
@@ -145,6 +125,22 @@ class WebSources(folder: File, settings: AppSettings) : Sources {
 			}
 		}
 	}
+}
+
+/** Reads what is [saved] on this computer from its files, and everything else from the [web]. */
+class SavedAndWebSources(private val web: Sources, private val saved: MangaRepository) : Sources by web {
+
+	override fun repository(source: MangaSource): MangaRepository =
+		if (source == LocalMangaSource) saved else web.repository(source)
+
+	override suspend fun details(manga: Manga, isFresh: Boolean): Manga =
+		if (manga.source == LocalMangaSource) saved.getDetails(manga) else web.details(manga, isFresh)
+
+	override suspend fun pages(chapter: MangaChapter): List<MangaPage> =
+		if (chapter.source == LocalMangaSource) saved.getPages(chapter) else web.pages(chapter)
+
+	override suspend fun pageUrl(page: MangaPage): String =
+		if (page.source == LocalMangaSource) saved.getPageUrl(page) else web.pageUrl(page)
 }
 
 fun imageRequest(url: String?, source: MangaSource): ImageRequest = ImageRequest.Builder(PlatformContext.INSTANCE)

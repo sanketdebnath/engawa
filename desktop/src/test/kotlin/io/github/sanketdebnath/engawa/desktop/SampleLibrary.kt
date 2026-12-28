@@ -7,6 +7,8 @@ import io.github.sanketdebnath.engawa.core.db.entity.toEntity
 import io.github.sanketdebnath.engawa.core.model.MangaSource
 import io.github.sanketdebnath.engawa.core.parser.EmptyMangaRepository
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
+import io.github.sanketdebnath.engawa.core.prefs.FileStore
+import io.github.sanketdebnath.engawa.core.prefs.KeyValueStore
 import io.github.sanketdebnath.engawa.desktop.network.Sources
 import io.github.sanketdebnath.engawa.favourites.data.FavouriteEntity
 import io.github.sanketdebnath.engawa.history.data.HistoryEntity
@@ -16,19 +18,22 @@ import io.github.sanketdebnath.engawa.tracker.data.TrackLogEntity
 import kotlinx.coroutines.runBlocking
 import okio.IOException
 import org.koitharu.kotatsu.parsers.model.ContentRating
+import org.koitharu.kotatsu.parsers.model.ContentType
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
+import org.koitharu.kotatsu.parsers.model.MangaListFilterCapabilities
 import org.koitharu.kotatsu.parsers.model.MangaListFilterOptions
 import org.koitharu.kotatsu.parsers.model.MangaPage
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.model.MangaTag
-import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import java.io.File
 import java.net.SocketTimeoutException
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.EnumSet
 
 /** The invented manga of the design boards. */
 private class Sample(
@@ -57,6 +62,11 @@ private val Samples = listOf(
 private val ChapterNames = listOf(
 	"Four hours", "Borrowed umbrella", "Low cloud", "Salt on the glass", "The north stair", "Second harbour",
 	"A light, twice", "Nobody waits", "Rope and tin", "Letters, unsent", "Fog signal", "The keeper",
+)
+
+private val MoreGenres = listOf(
+	"Action", "Comedy", "Romance", "Fantasy", "Slice of life", "Horror", "Sports", "Music", "School life", "Psychological",
+	"Thriller", "Supernatural", "Crime", "Medical",
 )
 
 /** Fills a folder that the window can be opened with, by `--data=folder`. */
@@ -155,37 +165,51 @@ suspend fun MangaDatabase.fillWithReading() {
 }
 
 /** A website that has the same manga. Every page is a cover. */
-class SampleSources(private val failure: IOException? = null, private val failingPage: Int? = null) : Sources {
+class SampleSources(var failure: IOException? = null, private val failingPage: Int? = null) : Sources {
+
+	private val store by lazy {
+		FileStore(File.createTempFile("engawa-source", ".json").apply { delete() }.also(File::deleteOnExit))
+	}
 
 	override fun repository(source: MangaSource): MangaRepository = object : EmptyMangaRepository(source) {
 
-		override suspend fun getFilterOptions() = MangaListFilterOptions()
+		override val sortOrders: Set<SortOrder>
+			get() = EnumSet.of(SortOrder.POPULARITY, SortOrder.UPDATED, SortOrder.NEWEST, SortOrder.RATING, SortOrder.ALPHABETICAL)
 
-		override suspend fun getList(offset: Int, order: SortOrder?, filter: MangaListFilter?) =
-			Samples.mapIndexed { index, sample -> sample.toManga(100L + index) }
+		override var defaultSortOrder = SortOrder.POPULARITY
+
+		override val filterCapabilities = MangaListFilterCapabilities(
+			isMultipleTagsSupported = true,
+			isTagsExclusionSupported = true,
+			isSearchSupported = true,
+			isSearchWithFiltersSupported = true,
+			isYearRangeSupported = true,
+		)
+
+		override suspend fun getFilterOptions() = MangaListFilterOptions(
+			availableTags = (Samples.map { it.genre } + MoreGenres).mapTo(LinkedHashSet()) { MangaTag(it, it, source) },
+			availableStates = EnumSet.of(MangaState.ONGOING, MangaState.FINISHED, MangaState.PAUSED),
+			availableContentRating = EnumSet.of(ContentRating.SAFE, ContentRating.SUGGESTIVE),
+			availableContentTypes = EnumSet.of(ContentType.MANGA, ContentType.MANHWA, ContentType.MANHUA),
+		)
+
+		override suspend fun getList(offset: Int, order: SortOrder?, filter: MangaListFilter?): List<Manga> {
+			failure?.let { throw it }
+			val genres = filter?.tags.orEmpty().map { it.title }
+			return Samples.mapIndexed { index, sample -> sample.toManga(100L + index) }
+				.filter { it.title.contains(filter?.query.orEmpty(), ignoreCase = true) }
+				.filter { genres.isEmpty() || it.tags.any { tag -> tag.title in genres } }
+				.drop(offset)
+		}
 
 		override suspend fun getRelated(seed: Manga) = getList(0, null, null).filter { it.title != seed.title }
+
+		override suspend fun getDetails(manga: Manga) = details(manga)
 
 		override suspend fun getPages(chapter: MangaChapter) = pages(chapter)
 	}
 
-	override fun sortOrders(source: ParserMangaSource) = setOf(SortOrder.POPULARITY, SortOrder.NEWEST)
-
-	override fun canSearch(source: ParserMangaSource) = true
-
-	override fun domain(source: ParserMangaSource) = "example.org"
-
-	override suspend fun list(
-		source: ParserMangaSource,
-		offset: Int,
-		order: SortOrder,
-		filter: MangaListFilter,
-	): List<Manga> {
-		failure?.let { throw it }
-		return Samples.mapIndexed { index, sample -> sample.toManga(100L + index) }
-			.filter { filter.tags.isEmpty() || it.tags.any { tag -> tag in filter.tags } }
-			.drop(offset)
-	}
+	override fun storeOf(source: MangaSource): KeyValueStore = store
 
 	override suspend fun details(manga: Manga, isFresh: Boolean): Manga {
 		val sample = Samples.first { it.title == manga.title }

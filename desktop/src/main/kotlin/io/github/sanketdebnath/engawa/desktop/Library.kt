@@ -10,7 +10,9 @@ import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.FileStore
 import io.github.sanketdebnath.engawa.core.prefs.ListMode
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
+import io.github.sanketdebnath.engawa.desktop.network.SavedAndWebSources
 import io.github.sanketdebnath.engawa.desktop.network.Sources
+import io.github.sanketdebnath.engawa.desktop.network.isOnline
 import io.github.sanketdebnath.engawa.desktop.network.storeCover
 import io.github.sanketdebnath.engawa.desktop.ui.plainText
 import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
@@ -89,13 +91,13 @@ private const val TURNING_PAUSE_MS = 300L
 /**
  * What the window shows from the database and does with it. Stands in for the dependency graph of the Android app.
  *
- * @param websites answers for what is not stored
+ * @param web answers for what is not stored
  * @param folder holds the downloads and what is known about them
  */
 class Library(
 	private val database: MangaDatabase,
 	private val settings: AppSettings,
-	private val websites: Sources,
+	web: Sources,
 	folder: File,
 ) {
 
@@ -107,7 +109,8 @@ class Library(
 		LocalMangaIndex(mangaData, database, FileStore(File(folder, "local_index.json"))) { localManga.getRawListAsFlow() }
 	private val localManga: LocalMangaRepository =
 		LocalMangaRepository(MangaFolder(File(folder, "manga")), localIndex, localChanges, settings, MangaLock())
-	private val history: HistoryRepository = HistoryRepository(
+	private val websites = withSaved(web)
+	private val history:HistoryRepository = HistoryRepository(
 		database, settings, mangaData, HistoryLocalObserver(localIndex, database)::observeAll,
 		onRead = { manga, chapterId -> checkNewChapters(manga, chapterId) },
 	)
@@ -135,7 +138,19 @@ class Library(
 	private val suggestionSearch = BackgroundTask(background) { findSuggestions() }
 	val isFindingSuggestions: StateFlow<Boolean> = suggestionSearch.isRunning
 	private val listMapper = MangaListMapper(settings, tracking, history, favourites, localIndex, mangaData)
-	private val markAsRead = MarkAsReadUseCase(history, { websites.details(it) }, websites::pages)
+	val discovery = Discovery(
+		database = database,
+		settings = settings,
+		websites = websites,
+		sourcesRepository = sourcesRepository,
+		history = history,
+		mangaData = mangaData,
+		listMapper = listMapper,
+		localManga = localManga,
+		localChanges = localChanges,
+		searchHistory = StoredSearches(FileStore(File(folder, "searches.json"))),
+	)
+	private val markAsRead =MarkAsReadUseCase(history, { websites.details(it) }, websites::pages)
 	private val detailsLoader = DetailsLoader(
 		mangaDataRepository = mangaData,
 		localMangaRepository = localManga,
@@ -174,7 +189,13 @@ class Library(
 	val categorySizes: Flow<Map<Long, Int>> = favourites.observeCategorySizes()
 	val favouriteCount: Flow<Int> = favourites.observeMangaCount()
 
-	fun statsViewModel() = StatsViewModel(stats, settings, favourites)
+	/** [web], and the files on this computer. */
+	fun withSaved(web: Sources): Sources = SavedAndWebSources(web, localManga)
+
+	/** How many manga can be read without a connection, or null while there is one. */
+	suspend fun savedWhileOffline(): Int? = if (isOnline()) null else localIndex.count()
+
+	fun statsViewModel() =StatsViewModel(stats, settings, favourites)
 
 	fun historyViewModel() = HistoryListViewModel(
 		repository = history,
@@ -304,7 +325,7 @@ class Library(
 			when (section) {
 				Section.HISTORY -> history.search(query, kind, Int.MAX_VALUE)
 				Section.FAVOURITES -> favourites.search(query, kind, Int.MAX_VALUE)
-				Section.EXPLORE, Section.FEED, Section.UPDATED, Section.SUGGESTIONS, Section.BOOKMARKS -> emptyList()
+				else -> error("$section is searched by its list")
 			}
 		}
 		return listModels(found.distinctBy { it.id }, mode)

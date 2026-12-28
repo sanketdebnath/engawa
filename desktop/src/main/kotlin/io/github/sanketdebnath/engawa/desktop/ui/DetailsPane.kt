@@ -299,7 +299,7 @@ fun ChapterRow(
 			Text(it, Modifier.width(44.dp), nameColor, style = MaterialTheme.typography.titleLarge, maxLines = 1)
 		}
 		Text(
-			chapter.title ?: stringResource(Res.string.chapter_unnumbered),
+			chapter.title?.ifBlank { null } ?: stringResource(Res.string.chapter_unnumbered),
 			modifier = Modifier.weight(1f),
 			color = nameColor,
 			style = MaterialTheme.typography.labelLarge,

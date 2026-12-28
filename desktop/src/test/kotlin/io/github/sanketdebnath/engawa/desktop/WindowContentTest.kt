@@ -2,9 +2,9 @@ package io.github.sanketdebnath.engawa.desktop
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton
+import io.github.sanketdebnath.engawa.core.model.MangaSource
 import io.github.sanketdebnath.engawa.core.prefs.ListMode
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
-import io.github.sanketdebnath.engawa.desktop.network.BrowserRequiredException
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.tracker.data.TrackEntity
 import io.github.sanketdebnath.engawa.tracker.ui.feed.model.FeedItem
@@ -16,8 +16,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.koitharu.kotatsu.parsers.model.MangaListFilter
-import org.koitharu.kotatsu.parsers.model.SortOrder
 import java.net.SocketTimeoutException
 
 class WindowContentTest : WindowTest() {
@@ -190,7 +188,7 @@ class WindowContentTest : WindowTest() {
 		val state = WindowState().apply { open(Section.SUGGESTIONS) }
 		draw("suggestions-off", state)
 		runBlocking {
-			library.setAdded(mangaDex, true)
+			library.setAdded(library.sources.first { it.name == "MANGADEX" }, true)
 			val list = library.suggestionsViewModel()
 			list.updateSuggestions()
 			withTimeout(10_000) { list.content.first { rows -> rows.any { it is MangaListModel } } }
@@ -255,27 +253,8 @@ class WindowContentTest : WindowTest() {
 		}
 		draw("explore", state)
 		draw("explore-small", state, width = 900, height = 600)
-		state.addSources()
+		state.openPage(Page.Catalogue())
 		draw("sources-add", state)
-	}
-
-	@Test
-	fun sourceShowsItsManga() {
-		val state = WindowState().apply { open(Section.EXPLORE) }
-		state.openSource(SourceList(mangaDex, SampleSources()).apply { chosen = 102L })
-		draw("source", state)
-		state.query = "ferry"
-		draw("source-search", state)
-	}
-
-	@Test
-	fun sourceSaysWhyItFails() {
-		runBlocking { database.fillWithSamples() }
-		val state = WindowState().apply { open(Section.EXPLORE) }
-		state.openSource(SourceList(mangaDex, SampleSources(SocketTimeoutException())))
-		draw("source-broken", state)
-		state.openSource(SourceList(mangaDex, SampleSources(BrowserRequiredException())))
-		draw("source-browser", state)
 	}
 
 	@Test
@@ -349,11 +328,8 @@ class WindowContentTest : WindowTest() {
 
 	@Test
 	fun mangaOfAWebsiteIsStoredWhenItIsRead() {
-		val sources = SampleSources()
 		val state = WindowState()
-		val manga = runBlocking {
-			sources.details(sources.list(mangaDex, 2, SortOrder.POPULARITY, MangaListFilter.EMPTY).first())
-		}
+		val manga = runBlocking { web.details(web.repository(MangaSource("MANGADEX")).getList(2, null, null).first()) }
 		state.read(ReaderState(manga, manga.chapters.orEmpty(), startChapterId = 1L, startPage = 0))
 		draw("reader-first", state)
 		runBlocking {
@@ -365,9 +341,6 @@ class WindowContentTest : WindowTest() {
 			assertTrue(library.search(Section.FAVOURITES, "ferry").isEmpty())
 		}
 	}
-
-	private val mangaDex
-		get() = library.sources.first { it.name == "MANGADEX" }
 
 	private fun readFerry(state: WindowState, page: Int): ReaderState = runBlocking {
 		val manga = SampleSources().details(library.search(Section.HISTORY, "ferry").single().manga)

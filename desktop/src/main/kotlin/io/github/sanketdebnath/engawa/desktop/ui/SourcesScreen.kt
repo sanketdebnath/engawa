@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,14 +37,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.core.model.isNsfw
 import io.github.sanketdebnath.engawa.desktop.Library
-import io.github.sanketdebnath.engawa.desktop.Section
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
 import io.github.sanketdebnath.engawa.desktop.resources.a_to_z
 import io.github.sanketdebnath.engawa.desktop.resources.add
 import io.github.sanketdebnath.engawa.desktop.resources.add_sources
 import io.github.sanketdebnath.engawa.desktop.resources.added
-import io.github.sanketdebnath.engawa.desktop.resources.back
 import io.github.sanketdebnath.engawa.desktop.resources.find_source
 import io.github.sanketdebnath.engawa.desktop.resources.for_adults
 import io.github.sanketdebnath.engawa.desktop.resources.many_languages
@@ -143,12 +140,7 @@ internal fun List<ParserMangaSource>.matching(query: String, language: String): 
 private fun Heading(count: String, state: WindowState) {
 	Column(Modifier.padding(top = 16.dp)) {
 		Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-			if (state.isAddingSources) {
-				RoundButton(
-					Icons.ArrowBack, stringResource(Res.string.back), { state.open(Section.EXPLORE) },
-					Modifier.offset(x = (-12).dp),
-				)
-			}
+			if (state.page != null) BackButton(state)
 			Text(stringResource(Res.string.add_sources), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
 			SearchField(
 				query = state.query,
