@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -59,8 +60,17 @@ class Removal(
 	val remove: (Set<Long>) -> Unit,
 )
 
-/** @param key does the same without the menu */
-class MenuEntry(val title: String, val icon: ImageVector, val key: String? = null, val onClick: () -> Unit)
+/**
+ * @param key does the same without the menu
+ * @param startsGroup draws a line above it
+ */
+class MenuEntry(
+	val title: String,
+	val icon: ImageVector,
+	val key: String? = null,
+	val startsGroup: Boolean = false,
+	val onClick: () -> Unit,
+)
 
 /** What a right-click on a manga offers: [entries], and its page on the website. */
 @Composable
@@ -68,7 +78,11 @@ fun MangaMenu(
 	manga: Manga,
 	entries: @Composable () -> List<MenuEntry> = { emptyList() },
 	content: @Composable () -> Unit,
-) {
+) = ContextMenu({ entries() + websiteEntries(manga) }, content)
+
+/** Opens where the right button of the mouse is pressed. */
+@Composable
+fun ContextMenu(entries: @Composable () -> List<MenuEntry>, content: @Composable () -> Unit) {
 	var place by remember { mutableStateOf<IntOffset?>(null) }
 	Box(
 		Modifier.onPointerEvent(PointerEventType.Press) { event ->
@@ -78,7 +92,7 @@ fun MangaMenu(
 	) {
 		content()
 		place?.let { opened ->
-			val all = entries() + websiteEntries(manga)
+			val all = entries()
 			if (all.isEmpty()) return@let
 			Box(Modifier.matchParentSize()) {
 				Box(Modifier.offset { opened }) {
@@ -90,7 +104,7 @@ fun MangaMenu(
 }
 
 @Composable
-private fun EntryMenu(entries: List<MenuEntry>, onDismiss: () -> Unit) {
+fun EntryMenu(entries: List<MenuEntry>, onDismiss: () -> Unit) {
 	CloseOnEscape(onDismiss)
 	DropdownMenu(
 		expanded = true,
@@ -100,6 +114,12 @@ private fun EntryMenu(entries: List<MenuEntry>, onDismiss: () -> Unit) {
 		border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
 	) {
 		for (entry in entries) {
+			if (entry.startsGroup) {
+				HorizontalDivider(
+					Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+					color = MaterialTheme.colorScheme.outlineVariant,
+				)
+			}
 			DropdownMenuItem(
 				text = { Text(entry.title, style = MaterialTheme.typography.labelLarge) },
 				onClick = {

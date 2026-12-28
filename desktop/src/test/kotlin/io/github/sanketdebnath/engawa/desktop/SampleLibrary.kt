@@ -163,6 +163,10 @@ class SampleSources(private val failure: IOException? = null, private val failin
 
 		override suspend fun getList(offset: Int, order: SortOrder?, filter: MangaListFilter?) =
 			Samples.mapIndexed { index, sample -> sample.toManga(100L + index) }
+
+		override suspend fun getRelated(seed: Manga) = getList(0, null, null).filter { it.title != seed.title }
+
+		override suspend fun getPages(chapter: MangaChapter) = pages(chapter)
 	}
 
 	override fun sortOrders(source: ParserMangaSource) = setOf(SortOrder.POPULARITY, SortOrder.NEWEST)

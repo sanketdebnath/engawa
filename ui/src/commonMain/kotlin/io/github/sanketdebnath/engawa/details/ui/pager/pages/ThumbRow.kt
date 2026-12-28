@@ -52,3 +52,17 @@ fun List<ListModel>.toThumbRows(): List<ThumbRow> {
 	}
 	return result
 }
+
+/** A header always has a line of its own. */
+fun List<ThumbRow>.toThumbLines(columns: Int): List<List<ThumbRow>> {
+	val lines = ArrayList<MutableList<ThumbRow>>()
+	for (row in this) {
+		val last = lines.lastOrNull()
+		if (row is ThumbRow.Header || last == null || last.first() is ThumbRow.Header || last.size == columns) {
+			lines += mutableListOf(row)
+		} else {
+			last += row
+		}
+	}
+	return lines
+}

@@ -5,6 +5,7 @@ import org.junit.Test
 import io.github.sanketdebnath.engawa.core.model.UnknownMangaSource
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.PageThumbnail
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.ThumbRow
+import io.github.sanketdebnath.engawa.details.ui.pager.pages.toThumbLines
 import io.github.sanketdebnath.engawa.list.ui.model.ListHeader
 import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderPage
 

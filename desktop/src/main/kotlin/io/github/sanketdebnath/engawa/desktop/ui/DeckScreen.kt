@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.core.ui.widgets.ChipsView
 import io.github.sanketdebnath.engawa.desktop.Library
+import io.github.sanketdebnath.engawa.desktop.Page
 import io.github.sanketdebnath.engawa.desktop.ReaderState
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.resources.Res
@@ -46,7 +47,9 @@ import io.github.sanketdebnath.engawa.library.ui.DeckCardViewModel
 import io.github.sanketdebnath.engawa.list.ui.config.ListConfigViewModel
 import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.ui.resources.deck_open_full
 import io.github.sanketdebnath.engawa.ui.resources.deck_select
+import io.github.sanketdebnath.engawa.ui.resources.ic_open_in_full
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -169,7 +172,10 @@ fun DeckScreen(
 						steps = state.steps,
 						isCompact = !hasPane,
 						onChoose = choose,
-						onShowDetails = { state.isPaneOpen = true },
+						// Beside a pane that shows the details already, only the page has more to show
+						onShowDetails = {
+							if (hasPane) state.openPage(Page.Details(current.manga)) else state.isPaneOpen = true
+						},
 						onNearEnd = onNearEnd,
 						onRead = { read(null) },
 						onRetry = cards::retry,
@@ -215,6 +221,7 @@ fun DeckScreen(
 					val manga = (back as? DeckBack.Ready)?.details?.toManga() ?: current.manga
 					scope.launch { library.setFavourite(manga, isFavourite) }
 				},
+				onOpen = { state.openPage(Page.Details(current.manga)) },
 				onClose = { state.isPaneOpen = false }.takeUnless { hasPane },
 				modifier = paneModifier,
 			)
@@ -235,8 +242,11 @@ private fun menuEntries(
 		stringResource(Res.string.continue_reading),
 		Icons.Play,
 		stringResource(Res.string.key_enter).takeIf { hasGrid },
-		onRead,
+		onClick = onRead,
 	),
+	MenuEntry(stringResource(SharedRes.string.deck_open_full), vectorResource(SharedRes.drawable.ic_open_in_full)) {
+		state.openPage(Page.Details(item.manga))
+	},
 	MenuEntry(stringResource(Res.string.categories), Icons.Categories) { state.keeping = listOf(item.manga) },
 	if (hasGrid) {
 		MenuEntry(stringResource(SharedRes.string.deck_select), Icons.Select, stringResource(Res.string.key_space)) {

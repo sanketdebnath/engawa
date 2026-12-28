@@ -70,8 +70,11 @@ import io.github.sanketdebnath.engawa.desktop.resources.source
 import io.github.sanketdebnath.engawa.details.ui.ChapterMarks
 import io.github.sanketdebnath.engawa.library.ui.DeckBack
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.ui.resources.deck_open_full
+import io.github.sanketdebnath.engawa.ui.resources.ic_open_in_full
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 import org.jsoup.Jsoup
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
@@ -79,8 +82,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import io.github.sanketdebnath.engawa.ui.resources.Res as SharedRes
 
-/** @param onClose given where the pane lies over the Deck */
+/**
+ * @param onOpen shows everything about the manga on a page of its own
+ * @param onClose given where the pane lies over the Deck
+ */
 @Composable
 fun DetailsPane(
 	item: MangaListModel,
@@ -89,6 +96,7 @@ fun DetailsPane(
 	onRead: (MangaChapter) -> Unit,
 	onRetry: () -> Unit,
 	onFavourite: (Boolean) -> Unit,
+	onOpen: () -> Unit,
 	onClose: (() -> Unit)?,
 	modifier: Modifier = Modifier,
 ) {
@@ -102,7 +110,7 @@ fun DetailsPane(
 			Modifier.padding(start = 24.dp, top = 28.dp, end = 24.dp),
 			verticalArrangement = Arrangement.spacedBy(18.dp),
 		) {
-			PaneTitle(manga, description, isFavourite, onFavourite, onClose)
+			PaneTitle(manga, description, isFavourite, onFavourite, onOpen, onClose)
 			Segments(
 				labels = listOf(stringResource(Res.string.chapters), stringResource(Res.string.about)),
 				selected = tab,
@@ -161,9 +169,10 @@ private fun PaneTitle(
 	description: String,
 	isFavourite: Boolean,
 	onFavourite: (Boolean) -> Unit,
+	onOpen: () -> Unit,
 	onClose: (() -> Unit)?,
 ) {
-	Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+	Row(verticalAlignment = Alignment.Top) {
 		Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 			Text(
 				manga.title,
@@ -198,7 +207,10 @@ private fun PaneTitle(
 			icon = if (isFavourite) Icons.Heart else Icons.HeartOutline,
 			label = stringResource(if (isFavourite) Res.string.remove_favourite else Res.string.add_favourite),
 			onClick = { onFavourite(!isFavourite) },
-			modifier = raised,
+			modifier = raised.padding(start = 8.dp),
+		)
+		RoundButton(
+			vectorResource(SharedRes.drawable.ic_open_in_full), stringResource(SharedRes.string.deck_open_full), onOpen, raised,
 		)
 		onClose?.let { RoundButton(Icons.Close, stringResource(Res.string.close), it, raised) }
 	}
@@ -252,17 +264,22 @@ fun ChapterList(
 	}
 }
 
-/** @param page where the reader stopped, for the current chapter only */
+/**
+ * @param page where the reader stopped, for the current chapter only
+ * @param isRead takes the strength out of the name of a chapter that is behind the reader
+ */
 @Composable
-private fun ChapterRow(
+fun ChapterRow(
 	chapter: MangaChapter,
 	page: Int?,
 	index: Int,
 	count: Int,
 	marks: @Composable (MangaChapter) -> Unit,
+	isRead: Boolean = false,
 	onRead: () -> Unit,
 ) {
 	val colors = MaterialTheme.colorScheme
+	val nameColor = if (isRead) colors.onSurfaceVariant else colors.onSurface
 	val interactions = remember { MutableInteractionSource() }
 	val isUnderMouse by interactions.collectIsHoveredAsState()
 	val shape = joinedShape(index, count)
@@ -279,11 +296,12 @@ private fun ChapterRow(
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		chapter.numberString()?.let {
-			Text(it, Modifier.width(44.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+			Text(it, Modifier.width(44.dp), nameColor, style = MaterialTheme.typography.titleLarge, maxLines = 1)
 		}
 		Text(
 			chapter.title ?: stringResource(Res.string.chapter_unnumbered),
 			modifier = Modifier.weight(1f),
+			color = nameColor,
 			style = MaterialTheme.typography.labelLarge,
 			maxLines = 1,
 			overflow = TextOverflow.Ellipsis,

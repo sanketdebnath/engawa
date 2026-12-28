@@ -2,16 +2,14 @@ package io.github.sanketdebnath.engawa.details.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sanketdebnath.engawa.core.ui.widgets.ChipsView
 import io.github.sanketdebnath.engawa.details.data.MangaDetails
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 import io.github.sanketdebnath.engawa.details.ui.model.HistoryInfo
 import io.github.sanketdebnath.engawa.details.ui.model.MangaBranch
 import io.github.sanketdebnath.engawa.details.ui.pager.EmptyMangaReason
-import io.github.sanketdebnath.engawa.details.ui.pager.SheetTab
-import io.github.sanketdebnath.engawa.details.ui.pager.pages.ThumbRow
 import io.github.sanketdebnath.engawa.list.domain.ReadingProgress
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.MangaChapter
@@ -52,7 +50,7 @@ data class DetailsState(
 			details.chapters[selectedBranch]?.getOrNull(index)
 		}
 
-	private val selectedBranch: String?
+	val selectedBranch: String?
 		get() = if (branches.isEmpty()) details.chapters.keys.firstOrNull() else branches.find { it.isSelected }?.name
 }
 
@@ -62,20 +60,20 @@ val HistoryInfo.isFinished: Boolean
 /** Null until the first details are known. */
 @Composable
 fun collectDetailsState(viewModel: DetailsViewModel): DetailsState? {
-	val details by viewModel.mangaDetails.collectAsStateWithLifecycle()
-	val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
-	val history by viewModel.historyInfo.collectAsStateWithLifecycle()
-	val chapters by viewModel.chapters.collectAsStateWithLifecycle()
-	val branches by viewModel.branches.collectAsStateWithLifecycle()
-	val emptyReason by viewModel.emptyReason.collectAsStateWithLifecycle()
-	val isReversed by viewModel.isChaptersReversed.collectAsStateWithLifecycle()
-	val isGrid by viewModel.isChaptersInGridView.collectAsStateWithLifecycle()
-	val isDownloadedOnly by viewModel.isDownloadedOnly.collectAsStateWithLifecycle()
-	val categories by viewModel.favouriteCategories.collectAsStateWithLifecycle()
-	val tracking by viewModel.scrobblingInfo.collectAsStateWithLifecycle()
-	val tags by viewModel.tags.collectAsStateWithLifecycle()
-	val localSize by viewModel.localSize.collectAsStateWithLifecycle()
-	val related by viewModel.relatedManga.collectAsStateWithLifecycle()
+	val details by viewModel.mangaDetails.collectAsState()
+	val isLoading by viewModel.isLoading.collectAsState()
+	val history by viewModel.historyInfo.collectAsState()
+	val chapters by viewModel.chapters.collectAsState()
+	val branches by viewModel.branches.collectAsState()
+	val emptyReason by viewModel.emptyReason.collectAsState()
+	val isReversed by viewModel.isChaptersReversed.collectAsState()
+	val isGrid by viewModel.isChaptersInGridView.collectAsState()
+	val isDownloadedOnly by viewModel.isDownloadedOnly.collectAsState()
+	val categories by viewModel.favouriteCategories.collectAsState()
+	val tracking by viewModel.scrobblingInfo.collectAsState()
+	val tags by viewModel.tags.collectAsState()
+	val localSize by viewModel.localSize.collectAsState()
+	val related by viewModel.relatedManga.collectAsState()
 	return DetailsState(
 		details = details ?: return null,
 		isLoading = isLoading,
@@ -95,63 +93,23 @@ fun collectDetailsState(viewModel: DetailsViewModel): DetailsState? {
 	)
 }
 
-interface DetailsListener {
+/** The chapters of a manga in reading order, split into what is left and what is behind the reader. */
+data class ChapterGroups(
+	val unread: List<ChapterListItem>,
+	val read: List<ChapterListItem>,
+) {
 
-	fun onBack()
+	/** Read chapters fold away while there is something left to read. */
+	fun shown(isReadShown: Boolean, isReversed: Boolean): List<ChapterListItem> = when {
+		unread.isEmpty() -> read
+		!isReadShown -> unread
+		// The chapter behind the reader comes first, whichever way the list runs
+		else -> unread + if (isReversed) read else read.asReversed()
+	}
+}
 
-	fun onMenuClick()
-
-	fun onRefresh()
-
-	fun onCoverClick()
-
-	fun onTitleClick()
-
-	fun onAuthorClick(author: String)
-
-	fun onSourceClick()
-
-	fun onTagClick(tag: ChipsView.ChipModel)
-
-	fun onLinkClick(url: String)
-
-	fun onFavouriteClick()
-
-	fun onTrackingClick(index: Int?)
-
-	fun onLocalFilesClick()
-
-	fun onReadClick()
-
-	fun onReadIncognitoClick()
-
-	fun onForgetClick()
-
-	fun onDownloadClick()
-
-	fun onChapterClick(chapter: ChapterListItem)
-
-	fun onChapterLongClick(chapter: ChapterListItem)
-
-	fun onChapterSearch(query: String)
-
-	fun onPagesClick()
-
-	fun onSelectChaptersClick()
-
-	fun onThumbClick(row: ThumbRow)
-
-	fun onSelectThumbs(tab: SheetTab)
-
-	fun onBranchClick(branch: MangaBranch)
-
-	fun onReversedChange(isReversed: Boolean)
-
-	fun onGridChange(isGrid: Boolean)
-
-	fun onDownloadedOnlyChange(isDownloadedOnly: Boolean)
-
-	fun onRelatedClick(item: MangaListModel)
-
-	fun onAllRelatedClick()
+/** A finished manga has nothing left to read, although its last chapter still counts as the current one. */
+fun List<ChapterListItem>.toChapterGroups(isFinished: Boolean): ChapterGroups {
+	val (unread, read) = partition { it.isUnread && !isFinished }
+	return ChapterGroups(unread, read)
 }

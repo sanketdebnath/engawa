@@ -61,6 +61,8 @@
 	<string name="genres">Genres</string>
 	<string name="source">Source</string>
 	<string name="last_read">Last read</string>
+	<string name="on_source">on %1$s</string>
+	<string name="like_this_one">Like this one, on %1$s</string>
 	<string name="open_website">Open website</string>
 	<string name="copy_link">Copy link</string>
 

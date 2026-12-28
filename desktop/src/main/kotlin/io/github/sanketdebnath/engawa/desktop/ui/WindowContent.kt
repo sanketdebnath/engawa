@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import io.github.sanketdebnath.engawa.desktop.Library
+import io.github.sanketdebnath.engawa.desktop.Page
 import io.github.sanketdebnath.engawa.desktop.Section
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.network.Sources
@@ -89,8 +90,13 @@ private fun Section.icon(isOpen: Boolean): ImageVector = when (this) {
 
 @Composable
 fun windowTitle(state: WindowState): String {
-	val reader = state.reader ?: return stringResource(Res.string.app_name)
-	return stringResource(Res.string.reader_title, reader.manga.title, chapterName(reader.chapter))
+	val reader = state.reader
+	val page = state.page
+	return when {
+		reader != null -> stringResource(Res.string.reader_title, reader.manga.title, chapterName(reader.chapter))
+		page is Page.Details -> page.manga.title
+		else -> stringResource(Res.string.app_name)
+	}
 }
 
 /** Everything in the window except its title bar, which lies over the top [TitleBarHeight]. */
@@ -119,8 +125,16 @@ fun WindowContent(
 private fun Sections(library: Library, sources: Sources, models: ViewModelStore, state: WindowState) {
 	Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
 		val section = state.section
+		val page = state.page
 		when {
-			state.isStatisticsOpen -> StatisticsScreen(library, state)
+			page != null -> key(page) {
+				when (page) {
+					is Page.Statistics -> StatisticsScreen(library, state)
+					is Page.Details -> DetailsScreen(page, library, sources, state)
+					is Page.Related -> RelatedScreen(page, library, state)
+				}
+			}
+
 			section == Section.EXPLORE -> {
 				val source = state.source
 				if (source == null) ExploreScreen(library, sources, state) else SourceScreen(source, library, models, state)

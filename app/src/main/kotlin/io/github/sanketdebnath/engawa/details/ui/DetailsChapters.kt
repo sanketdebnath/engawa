@@ -282,9 +282,10 @@ private fun ChapterSearch(query: String, onQueryChange: (String) -> Unit, onClos
 
 @Composable
 private fun EmptyChapters(state: DetailsState, isSearching: Boolean, onRetry: () -> Unit) {
+	val reason = state.emptyReason
 	val message = when {
 		isSearching -> stringResource(R.string.details_find_nothing)
-		state.emptyReason != null -> stringResource(state.emptyReason.msgResId)
+		reason != null -> stringResource(reason.msgResId)
 		state.isLoading -> null
 		else -> stringResource(R.string.deck_no_chapters)
 	}
@@ -303,7 +304,7 @@ private fun EmptyChapters(state: DetailsState, isSearching: Boolean, onRetry: ()
 				horizontalAlignment = Alignment.CenterHorizontally,
 			) {
 				Text(message, style = MaterialTheme.typography.bodyLarge)
-				if (!isSearching && state.emptyReason == EmptyMangaReason.LOADING_ERROR) {
+				if (!isSearching && reason ==EmptyMangaReason.LOADING_ERROR) {
 					TonalButton(stringResource(R.string.try_again), onRetry)
 				}
 			}

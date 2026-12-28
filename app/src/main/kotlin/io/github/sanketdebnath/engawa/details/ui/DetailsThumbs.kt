@@ -30,6 +30,7 @@ import io.github.sanketdebnath.engawa.details.ui.pager.msgResId
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesViewModel
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.Thumb
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.ThumbRow
+import io.github.sanketdebnath.engawa.details.ui.pager.pages.toThumbLines
 import io.github.sanketdebnath.engawa.details.ui.pager.pages.toThumbRows
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
@@ -164,18 +165,4 @@ internal fun LazyListScope.thumbItems(
 			)
 		}
 	}
-}
-
-/** A header always has a line of its own. */
-internal fun List<ThumbRow>.toThumbLines(columns: Int): List<List<ThumbRow>> {
-	val lines = ArrayList<MutableList<ThumbRow>>()
-	for (row in this) {
-		val last = lines.lastOrNull()
-		if (row is ThumbRow.Header || last == null || last.first() is ThumbRow.Header || last.size == columns) {
-			lines += mutableListOf(row)
-		} else {
-			last += row
-		}
-	}
-	return lines
 }

@@ -14,6 +14,12 @@ import io.github.sanketdebnath.engawa.desktop.ui.plainText
 import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
 import io.github.sanketdebnath.engawa.details.domain.DetailsLoader
 import io.github.sanketdebnath.engawa.details.domain.ProgressUpdateUseCase
+import io.github.sanketdebnath.engawa.details.domain.ReadingTimeUseCase
+import io.github.sanketdebnath.engawa.details.domain.RelatedMangaUseCase
+import io.github.sanketdebnath.engawa.details.ui.DetailsViewModel
+import io.github.sanketdebnath.engawa.details.ui.pager.bookmarks.BookmarksViewModel
+import io.github.sanketdebnath.engawa.details.ui.pager.pages.PagesViewModel
+import io.github.sanketdebnath.engawa.details.ui.related.RelatedListViewModel
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.FavoritesListQuickFilter
 import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
@@ -34,8 +40,10 @@ import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
 import io.github.sanketdebnath.engawa.local.data.LocalStorage
 import io.github.sanketdebnath.engawa.local.data.index.LocalMangaIndex
+import io.github.sanketdebnath.engawa.local.domain.DeleteLocalMangaUseCase
 import io.github.sanketdebnath.engawa.local.domain.MangaLock
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
+import io.github.sanketdebnath.engawa.reader.domain.ChaptersLoader
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import io.github.sanketdebnath.engawa.stats.domain.StatsCollector
@@ -129,6 +137,15 @@ class Library(
 		parseHtml = { html, _ -> plainText(html).ifEmpty { null } },
 	)
 
+	private val interactor = DetailsInteractor(
+		historyRepository = history,
+		favouritesRepository = favourites,
+		localMangaRepository = localManga,
+		trackingRepository = tracking,
+		settings = settings,
+		observeTracking = { flowOf(emptyList()) },
+	)
+
 	/** Not tied to the reader, whose last page is still being counted when it closes. */
 	val statsCollector = StatsCollector(database, background, isEnabled = settings::isStatsEnabled)
 
@@ -215,15 +232,43 @@ class Library(
 		mangaDataRepository = mangaData,
 		localMangaRepository = localManga,
 		fetchDetails = { detailsLoader(it, force = false) },
-		interactor = DetailsInteractor(
-			historyRepository = history,
-			favouritesRepository = favourites,
-			localMangaRepository = localManga,
-			trackingRepository = tracking,
-			settings = settings,
-			observeTracking = { flowOf(emptyList()) },
-		),
+		interactor = interactor,
 	)
+
+	fun detailsViewModel(manga: Manga) = DetailsViewModel(
+		seed = manga,
+		mangaId = manga.id,
+		loadDetails = { isForced -> detailsLoader(manga, isForced) },
+		historyRepository = history,
+		bookmarksRepository = bookmarks,
+		settings = settings,
+		localStorageChanges = localChanges,
+		// Nothing asks for it until the window can download
+		startDownload = { _, _, _ -> },
+		interactor = interactor,
+		deleteLocalMangaUseCase = DeleteLocalMangaUseCase(localManga, history),
+		relatedMangaUseCase = RelatedMangaUseCase(websites::repository),
+		mangaListMapper = listMapper,
+		progressUpdateUseCase = updateProgress,
+		readingTimeUseCase = ReadingTimeUseCase(settings, stats),
+		statsRepository = stats,
+	)
+
+	fun pagesViewModel() = PagesViewModel(ChaptersLoader(websites::repository), settings)
+
+	fun bookmarksOfMangaViewModel() = BookmarksViewModel(bookmarks, settings)
+
+	fun relatedViewModel(manga: Manga) = RelatedListViewModel(
+		seed = manga,
+		repository = websites.repository(manga.source),
+		settings = settings,
+		mangaListMapper = listMapper,
+		mangaDataRepository = mangaData,
+		localStorageChanges = localChanges,
+	)
+
+	/** How large the pages of a chapter are shown, in percent. */
+	var pageSize: Int by settings::gridSizePages
 
 	/** Adds what the reader has done with manga that come from a website. */
 	suspend fun listModels(manga: List<Manga>, mode: ListMode = ListMode.GRID): List<MangaListModel> =

@@ -39,13 +39,13 @@ fun Cover(manga: Manga, modifier: Modifier = Modifier, hasTitle: Boolean = true)
 
 /** The current cover, blurred behind the Deck. It fades out before it reaches the rail and the pane. */
 @Composable
-fun Backdrop(manga: Manga, modifier: Modifier = Modifier) {
+fun Backdrop(manga: Manga, modifier: Modifier = Modifier, fade: Modifier = Modifier.fadeSides(start = 0.14f, end = 0.82f)) {
 	val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 	Box(
 		modifier
 			.fillMaxSize()
 			.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-			.fadeSides(start = 0.14f, end = 0.82f),
+			.then(fade),
 	) {
 		AsyncImage(
 			model = remember(manga.coverUrl) { imageRequest(manga.coverUrl, manga.source) },
@@ -57,6 +57,15 @@ fun Backdrop(manga: Manga, modifier: Modifier = Modifier) {
 			contentScale = ContentScale.Crop,
 		)
 	}
+}
+
+/** See [fadeSides]. */
+fun Modifier.fadeBottom(start: Float): Modifier = drawWithContent {
+	drawContent()
+	drawRect(
+		brush = Brush.verticalGradient(start to Color.Black, 1f to Color.Transparent),
+		blendMode = BlendMode.DstIn,
+	)
 }
 
 /** Needs a layer of its own, or it would erase what lies behind as well. */

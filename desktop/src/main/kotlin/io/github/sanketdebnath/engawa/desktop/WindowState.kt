@@ -1,6 +1,7 @@
 package io.github.sanketdebnath.engawa.desktop
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -71,25 +72,32 @@ class WindowState(private val settings: AppSettings? = null) {
 		private set
 	var isAddingSources by mutableStateOf(false)
 		private set
-	var isStatisticsOpen by mutableStateOf(false)
-		private set
 	var chosenSource by mutableStateOf<String?>(null)
 	private val isChoosingSource: Boolean
 		get() = section == Section.EXPLORE && source == null
 
+	private val pages = mutableStateListOf<Page>()
+
+	/** The one on top of the others. */
+	val page: Page?
+		get() = pages.lastOrNull()
+	val isStatisticsOpen: Boolean
+		get() = page is Page.Statistics
+
 	/** Whether the open screen can be a Deck or a grid. */
 	private val hasLayouts: Boolean
-		get() = !isChoosingSource && section != Section.FEED && section != Section.BOOKMARKS
+		get() = page is Page.Related ||
+			page == null && !isChoosingSource && section != Section.FEED && section != Section.BOOKMARKS
 
 	/** Takes the place of everything else while it is there. */
 	var reader by mutableStateOf<ReaderState?>(null)
 
 	fun open(target: Section) {
-		leaveScreen(isOther = target != section || source != null || isAddingSources || isStatisticsOpen)
+		leaveScreen(isOther = target != section || source != null || isAddingSources || page != null)
+		while (pages.isNotEmpty()) closePage()
 		section = target
 		source = null
 		isAddingSources = false
-		isStatisticsOpen = false
 	}
 
 	fun showCategory(id: Long) {
@@ -110,11 +118,21 @@ class WindowState(private val settings: AppSettings? = null) {
 		selectedIds = emptySet()
 	}
 
-	/** Lies over the open section, which is still there on the way back. */
 	fun openStatistics() {
-		leaveScreen(isOther = true)
-		isStatisticsOpen = true
+		if (!isStatisticsOpen) openPage(Page.Statistics())
 	}
+
+	fun openPage(target: Page) {
+		if (target is Page.Details) {
+			// The search or the pane it was opened from is still there on the way back
+			isSearchFocused = false
+		} else {
+			leaveScreen(isOther = true)
+		}
+		pages += target
+	}
+
+	private fun closePage() = pages.removeAt(pages.lastIndex).models.clear()
 
 	fun showInHistory(mangaId: Long) {
 		open(Section.HISTORY)
@@ -123,7 +141,8 @@ class WindowState(private val settings: AppSettings? = null) {
 	}
 
 	fun openSource(target: SourceList) {
-		leaveScreen(isOther = true)
+		open(Section.EXPLORE)
+		isSearchFocused = false
 		source = target
 	}
 
@@ -150,7 +169,15 @@ class WindowState(private val settings: AppSettings? = null) {
 		key == Key.Escape -> goBack()
 		reader != null -> reader?.onKey(key, isCtrlPressed) == true
 		isStatisticsOpen || overlays.isNotEmpty() -> false
-		key == Key.F && isCtrlPressed -> searchRequests.tryEmit(Unit)
+		key == Key.F && isCtrlPressed -> {
+			(page as? Page.Details)?.run {
+				tab = DetailsTab.CHAPTERS
+				chapterQuery = chapterQuery.orEmpty()
+			}
+			searchRequests.tryEmit(Unit)
+		}
+
+		page is Page.Details -> false
 		// The other keys belong to the text
 		isSearchFocused || isCtrlPressed || isAddingSources -> false
 		key == Key.G && hasLayouts -> {
@@ -175,8 +202,9 @@ class WindowState(private val settings: AppSettings? = null) {
 			true
 		}
 
-		isStatisticsOpen -> {
-			isStatisticsOpen = false
+		page is Page.Details || isStatisticsOpen -> {
+			val details = page as? Page.Details
+			if (details?.chapterQuery != null) details.chapterQuery = null else closePage()
 			true
 		}
 
@@ -192,6 +220,11 @@ class WindowState(private val settings: AppSettings? = null) {
 
 		isPaneOpen -> {
 			isPaneOpen = false
+			true
+		}
+
+		page != null -> {
+			closePage()
 			true
 		}
 

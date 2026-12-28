@@ -25,27 +25,6 @@ import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.details.ui.model.ChapterListItem
 
-/** The chapters of a manga in reading order, split into what is left and what is behind the reader. */
-data class ChapterGroups(
-	val unread: List<ChapterListItem>,
-	val read: List<ChapterListItem>,
-) {
-
-	/** Read chapters fold away while there is something left to read. */
-	fun shown(isReadShown: Boolean, isReversed: Boolean): List<ChapterListItem> = when {
-		unread.isEmpty() -> read
-		!isReadShown -> unread
-		// The chapter behind the reader comes first, whichever way the list runs
-		else -> unread + if (isReversed) read else read.asReversed()
-	}
-}
-
-/** A finished manga has nothing left to read, although its last chapter still counts as the current one. */
-fun List<ChapterListItem>.toChapterGroups(isFinished: Boolean): ChapterGroups {
-	val (unread, read) = partition { it.isUnread && !isFinished }
-	return ChapterGroups(unread, read)
-}
-
 /**
  * @param currentPage where the reader stopped, counted from 0. Only the chapter in progress shows it.
  * @param isWide puts the date beside the name instead of below it

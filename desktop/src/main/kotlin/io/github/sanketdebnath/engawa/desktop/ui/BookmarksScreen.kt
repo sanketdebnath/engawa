@@ -31,22 +31,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
 import io.github.sanketdebnath.engawa.bookmarks.domain.Bookmark
 import io.github.sanketdebnath.engawa.bookmarks.ui.BookmarkGroup
 import io.github.sanketdebnath.engawa.bookmarks.ui.BookmarkLine
@@ -54,18 +49,15 @@ import io.github.sanketdebnath.engawa.bookmarks.ui.BookmarkPlace
 import io.github.sanketdebnath.engawa.bookmarks.ui.BookmarksContent
 import io.github.sanketdebnath.engawa.bookmarks.ui.key
 import io.github.sanketdebnath.engawa.bookmarks.ui.toLines
-import io.github.sanketdebnath.engawa.core.ui.compose.LocalCoverLoader
 import io.github.sanketdebnath.engawa.core.util.ext.calculateTimeAgo
 import io.github.sanketdebnath.engawa.desktop.Library
 import io.github.sanketdebnath.engawa.desktop.ReaderState
 import io.github.sanketdebnath.engawa.desktop.Section
 import io.github.sanketdebnath.engawa.desktop.WindowState
 import io.github.sanketdebnath.engawa.desktop.network.Sources
-import io.github.sanketdebnath.engawa.desktop.network.imageRequest
 import io.github.sanketdebnath.engawa.desktop.resources.close
 import io.github.sanketdebnath.engawa.desktop.resources.find_bookmark
 import io.github.sanketdebnath.engawa.desktop.resources.nothing_found
-import io.github.sanketdebnath.engawa.desktop.resources.page_label
 import io.github.sanketdebnath.engawa.library.ui.DeckBack
 import io.github.sanketdebnath.engawa.list.ui.model.EmptyState
 import io.github.sanketdebnath.engawa.ui.resources.Res
@@ -80,7 +72,6 @@ import io.github.sanketdebnath.engawa.ui.resources.ic_bookmark
 import io.github.sanketdebnath.engawa.ui.resources.ic_bookmark_checked
 import io.github.sanketdebnath.engawa.ui.resources.no_bookmarks_summary
 import io.github.sanketdebnath.engawa.ui.resources.no_bookmarks_yet
-import okio.IOException
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -88,7 +79,6 @@ import io.github.sanketdebnath.engawa.desktop.resources.Res as DesktopRes
 
 private val TileGap = 8.dp
 private val MinimumTileWidth = 170.dp
-private val TileCorner = 22.dp
 private val PanelCorner = 36.dp
 private const val PAGE_RATIO = 398f / 582f
 
@@ -247,7 +237,7 @@ private fun PageRow(
 	) {
 		for (bookmark in line.bookmarks) {
 			Box(Modifier.weight(1f)) {
-				PageTile(bookmark, isCurrent = bookmark.key == current.key, sources) { onChoose(bookmark) }
+				BookmarkTile(bookmark, isCurrent = bookmark.key == current.key, sources) { onChoose(bookmark) }
 			}
 		}
 		repeat(columns - line.bookmarks.size) { Spacer(Modifier.weight(1f)) }
@@ -255,56 +245,18 @@ private fun PageRow(
 }
 
 @Composable
-private fun PageTile(bookmark: Bookmark, isCurrent: Boolean, sources: Sources, onClick: () -> Unit) {
-	val colors = MaterialTheme.colorScheme
+private fun BookmarkTile(bookmark: Bookmark, isCurrent: Boolean, sources: Sources, onClick: () -> Unit) =
 	MangaMenu(bookmark.manga) {
-		Box(
-			Modifier
-				.fillMaxWidth()
-				.height(150.dp)
-				.then(if (isCurrent) Modifier.chosenRing(colors.onSurface, TileCorner) else Modifier)
-				.clip(RoundedCornerShape(TileCorner))
-				.clickable(role = Role.Button, onClick = onClick)
-				.semantics(mergeDescendants = true) { selected = isCurrent },
-		) {
-			PageImage(bookmark, sources, Modifier.fillMaxSize())
-			Text(
-				(bookmark.page + 1).toString(),
-				Modifier
-					.align(Alignment.BottomStart)
-					.padding(8.dp)
-					.background(colors.onSurface, CircleShape)
-					.padding(horizontal = 9.dp, vertical = 3.dp),
-				color = colors.surface,
-				style = MaterialTheme.typography.labelSmall,
-			)
-		}
+		PageTile(
+			bookmark.toMangaPage(),
+			bookmark.page + 1,
+			isCurrent,
+			sources,
+			onClick,
+			Modifier.fillMaxWidth().height(150.dp),
+			Alignment.BottomStart,
+		)
 	}
-}
-
-/** Its ground stays empty when the page cannot be loaded, as its number still says which one it is. */
-@Composable
-private fun PageImage(bookmark: Bookmark, sources: Sources, modifier: Modifier) {
-	val request by produceState<ImageRequest?>(null, bookmark, sources) {
-		value = try {
-			imageRequest(sources.pageUrl(bookmark.toMangaPage()), bookmark.manga.source)
-		} catch (_: IOException) {
-			null
-		}
-	}
-	Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-		request?.let {
-			AsyncImage(
-				model = it,
-				contentDescription = stringResource(DesktopRes.string.page_label, bookmark.page + 1),
-				imageLoader = LocalCoverLoader.current,
-				modifier = Modifier.fillMaxSize(),
-				alignment = Alignment.TopCenter,
-				contentScale = ContentScale.Crop,
-			)
-		}
-	}
-}
 
 @Composable
 private fun PagePane(
@@ -322,7 +274,8 @@ private fun PagePane(
 		verticalArrangement = Arrangement.spacedBy(18.dp),
 	) {
 		PageImage(
-			bookmark,
+			bookmark.toMangaPage(),
+			bookmark.page + 1,
 			sources,
 			Modifier
 				.align(Alignment.CenterHorizontally)

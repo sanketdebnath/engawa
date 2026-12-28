@@ -14,6 +14,7 @@ import io.github.sanketdebnath.engawa.ui.resources.ic_check_circle
 import io.github.sanketdebnath.engawa.ui.resources.ic_chevron_right
 import io.github.sanketdebnath.engawa.ui.resources.ic_close
 import io.github.sanketdebnath.engawa.ui.resources.ic_delete
+import io.github.sanketdebnath.engawa.ui.resources.ic_expand_less
 import io.github.sanketdebnath.engawa.ui.resources.ic_expand_more
 import io.github.sanketdebnath.engawa.ui.resources.ic_explore_checked
 import io.github.sanketdebnath.engawa.ui.resources.ic_explore_normal
@@ -75,6 +76,8 @@ object Icons {
 		@Composable get() = vectorResource(Res.drawable.ic_arrow_back)
 	val ExpandMore: ImageVector
 		@Composable get() = vectorResource(Res.drawable.ic_expand_more)
+	val ExpandLess: ImageVector
+		@Composable get() = vectorResource(Res.drawable.ic_expand_less)
 	val Add: ImageVector
 		@Composable get() = vectorResource(Res.drawable.ic_add)
 	val PreviousChapter: ImageVector

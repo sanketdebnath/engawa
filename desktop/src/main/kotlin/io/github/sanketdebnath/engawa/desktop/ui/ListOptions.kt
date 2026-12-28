@@ -4,6 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -25,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -56,12 +58,25 @@ fun ListOptionsButton(options: ListConfigViewModel, state: WindowState) {
 
 @Composable
 private fun ListOptionsPanel(options: ListConfigViewModel, state: WindowState, onDismiss: () -> Unit) {
-	val density = LocalDensity.current
-	val windowHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
-	CloseOnEscape(onDismiss)
 	LaunchedEffect(options) {
 		options.state.drop(1).collect { state.isGrid = it.look != ListLook.DECK }
 	}
+	SmallPanel(onDismiss, width = 420.dp) {
+		Text(
+			stringResource(Res.string.browse_show_as),
+			Modifier.semantics { heading() },
+			style = MaterialTheme.typography.headlineSmall,
+		)
+		ListConfigContent(options)
+	}
+}
+
+/** Opens below the button it stands beside. */
+@Composable
+fun SmallPanel(onDismiss: () -> Unit, width: Dp, content: @Composable ColumnScope.() -> Unit) {
+	val density = LocalDensity.current
+	val windowHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+	CloseOnEscape(onDismiss)
 	Popup(
 		alignment = Alignment.TopEnd,
 		offset = with(density) { IntOffset(0, 56.dp.roundToPx()) },
@@ -69,7 +84,7 @@ private fun ListOptionsPanel(options: ListConfigViewModel, state: WindowState, o
 		properties = PopupProperties(focusable = true),
 	) {
 		Surface(
-			Modifier.width(420.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, PanelShape),
+			Modifier.width(width).border(1.dp, MaterialTheme.colorScheme.outlineVariant, PanelShape),
 			shape = PanelShape,
 			color = MaterialTheme.colorScheme.surfaceContainerLow,
 			shadowElevation = 12.dp,
@@ -80,14 +95,8 @@ private fun ListOptionsPanel(options: ListConfigViewModel, state: WindowState, o
 					.verticalScroll(rememberScrollState())
 					.padding(horizontal = 22.dp, vertical = 20.dp),
 				verticalArrangement = Arrangement.spacedBy(20.dp),
-			) {
-				Text(
-					stringResource(Res.string.browse_show_as),
-					Modifier.semantics { heading() },
-					style = MaterialTheme.typography.headlineSmall,
-				)
-				ListConfigContent(options)
-			}
+				content = content,
+			)
 		}
 	}
 }
