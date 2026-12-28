@@ -30,6 +30,7 @@ import kotlinx.coroutines.withContext
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.DialogErrorObserver
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.SnackbarErrorObserver
+import io.github.sanketdebnath.engawa.core.model.getLocalizedTitle
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.nav.router
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
@@ -87,7 +88,7 @@ class ReaderActivity :
 
     private val idlingDetector = IdlingDetector(TimeUnit.SECONDS.toMillis(10), this)
 
-    private val viewModel: ReaderViewModel by viewModels()
+    private val viewModel: ReaderHiltViewModel by viewModels()
 
     override val readerMode: ReaderMode?
         get() = readerManager.currentMode
@@ -159,7 +160,9 @@ class ReaderActivity :
         viewModel.isKeepScreenOnEnabled.observe(this, this::setKeepScreenOn)
         viewModel.isInfoBarEnabled.observe(this) { overlayController.updateViews() }
         viewModel.onAskNsfwIncognito.observeEvent(this) { askForIncognitoMode(viewModel::setIncognitoMode) }
-        viewModel.onShowToast.observeEvent(this, this::showMessage)
+        viewModel.onBookmarkChanged.observeEvent(this) { isAdded ->
+            showMessage(if (isAdded) R.string.bookmark_added else R.string.bookmark_removed)
+        }
 
         // Auto-enable double-page on foldables if configured
         observeUnfolded().observe(this) { isUnfolded ->
@@ -456,10 +459,10 @@ class ReaderActivity :
         if (uiState == null) {
             return
         }
-        val chapterTitle = uiState.getChapterTitle(resources)
+        val chapterTitle = uiState.chapter.getLocalizedTitle(resources, uiState.chapterIndex)
         if (
             settings.isReaderChapterToastEnabled &&
-            chapterTitle != previous?.getChapterTitle(resources) &&
+            chapterTitle != previous?.run { chapter.getLocalizedTitle(resources, chapterIndex) } &&
             chapterTitle.isNotEmpty()
         ) {
             hud.showToast(chapterTitle, TOAST_DURATION)

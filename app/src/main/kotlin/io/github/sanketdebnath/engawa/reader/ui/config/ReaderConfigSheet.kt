@@ -38,7 +38,7 @@ import io.github.sanketdebnath.engawa.core.ui.compose.SwitchRow
 import io.github.sanketdebnath.engawa.core.util.ext.findParentCallback
 import io.github.sanketdebnath.engawa.core.util.ext.viewLifecycleScope
 import io.github.sanketdebnath.engawa.reader.domain.PageLoader
-import io.github.sanketdebnath.engawa.reader.ui.ReaderViewModel
+import io.github.sanketdebnath.engawa.reader.ui.ReaderHiltViewModel
 import io.github.sanketdebnath.engawa.reader.ui.ScreenOrientationHelper
 import io.github.sanketdebnath.engawa.reader.ui.SliderRow
 import javax.inject.Inject
@@ -49,7 +49,7 @@ private const val TILES_IN_ROW = 3
 @AndroidEntryPoint
 class ReaderConfigSheet : ComposeSheet() {
 
-	private val viewModel by activityViewModels<ReaderViewModel>()
+	private val viewModel by activityViewModels<ReaderHiltViewModel>()
 
 	@Inject
 	lateinit var orientationHelper: ScreenOrientationHelper

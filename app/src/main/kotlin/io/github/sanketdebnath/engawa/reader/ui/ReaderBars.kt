@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.map
 import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.core.model.getLocalizedTitle
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.ReaderControl
 import io.github.sanketdebnath.engawa.core.prefs.ReaderMode
@@ -79,7 +80,8 @@ private fun ChapterPill(uiState: ReaderUiState?, modifier: Modifier, onClick: ()
 			}
 			Column {
 				Text(
-					text = uiState?.getChapterTitle(LocalResources.current) ?: stringResource(R.string.loading_),
+					text = uiState?.run { chapter.getLocalizedTitle(LocalResources.current, chapterIndex) }
+						?: stringResource(R.string.loading_),
 					style = MaterialTheme.typography.labelLarge,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,

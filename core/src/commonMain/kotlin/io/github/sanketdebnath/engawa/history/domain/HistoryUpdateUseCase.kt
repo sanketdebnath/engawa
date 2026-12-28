@@ -1,20 +1,21 @@
 package io.github.sanketdebnath.engawa.history.domain
 
+import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
+import io.github.sanketdebnath.engawa.history.data.HistoryRepository
+import io.github.sanketdebnath.engawa.reader.ui.ReaderState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
-import io.github.sanketdebnath.engawa.core.util.ext.processLifecycleScope
-import io.github.sanketdebnath.engawa.history.data.HistoryRepository
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
-import io.github.sanketdebnath.engawa.reader.ui.ReaderState
-import javax.inject.Inject
 
-class HistoryUpdateUseCase @Inject constructor(
+/** @param scope outlives the reader, so that closing it does not lose the last page */
+class HistoryUpdateUseCase(
 	private val historyRepository: HistoryRepository,
+	private val scope: CoroutineScope,
 ) {
 
 	suspend operator fun invoke(manga: Manga, readerState: ReaderState, percent: Float) {
@@ -31,8 +32,8 @@ class HistoryUpdateUseCase @Inject constructor(
 	fun invokeAsync(
 		manga: Manga,
 		readerState: ReaderState,
-		percent: Float
-	) = processLifecycleScope.launch(Dispatchers.Default, CoroutineStart.ATOMIC) {
+		percent: Float,
+	) = scope.launch(Dispatchers.Default, CoroutineStart.ATOMIC) {
 		runCatchingCancellable {
 			withContext(NonCancellable) {
 				invoke(manga, readerState, percent)

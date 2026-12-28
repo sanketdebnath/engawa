@@ -28,6 +28,8 @@ import io.github.sanketdebnath.engawa.databinding.LayoutPageInfoBinding
 import org.koitharu.kotatsu.parsers.util.ifZero
 import io.github.sanketdebnath.engawa.reader.domain.PageLoader
 import io.github.sanketdebnath.engawa.reader.ui.config.ReaderSettings
+import io.github.sanketdebnath.engawa.reader.ui.config.applyBackground
+import io.github.sanketdebnath.engawa.reader.ui.config.applyBitmapConfig
 import io.github.sanketdebnath.engawa.reader.ui.pager.vm.PageState
 import io.github.sanketdebnath.engawa.reader.ui.pager.vm.PageViewModel
 import io.github.sanketdebnath.engawa.reader.ui.pager.webtoon.WebtoonHolder

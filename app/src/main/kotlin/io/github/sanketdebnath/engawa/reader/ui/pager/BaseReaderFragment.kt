@@ -10,12 +10,12 @@ import io.github.sanketdebnath.engawa.core.ui.BaseFragment
 import io.github.sanketdebnath.engawa.core.util.ext.isAnimationsEnabled
 import io.github.sanketdebnath.engawa.core.util.ext.observe
 import io.github.sanketdebnath.engawa.reader.ui.PageReader
+import io.github.sanketdebnath.engawa.reader.ui.ReaderHiltViewModel
 import io.github.sanketdebnath.engawa.reader.ui.ReaderState
-import io.github.sanketdebnath.engawa.reader.ui.ReaderViewModel
 
 abstract class BaseReaderFragment<B : ViewBinding> : BaseFragment<B>(), PageReader {
 
-	protected val viewModel by activityViewModels<ReaderViewModel>()
+	protected val viewModel by activityViewModels<ReaderHiltViewModel>()
 
 	protected var readerAdapter: BaseReaderAdapter<*>? = null
 		private set

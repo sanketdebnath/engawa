@@ -22,6 +22,7 @@ import io.github.sanketdebnath.engawa.core.parser.external.observeExternalSource
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
 import io.github.sanketdebnath.engawa.core.prefs.PreferencesStore
 import io.github.sanketdebnath.engawa.core.prefs.SavedFiltersRepository
+import io.github.sanketdebnath.engawa.core.util.ext.processLifecycleScope
 import io.github.sanketdebnath.engawa.details.domain.DetailsInteractor
 import io.github.sanketdebnath.engawa.details.domain.ProgressUpdateUseCase
 import io.github.sanketdebnath.engawa.details.domain.ReadingTimeUseCase
@@ -32,6 +33,7 @@ import io.github.sanketdebnath.engawa.favourites.domain.FavouritesRepository
 import io.github.sanketdebnath.engawa.favourites.domain.LocalFavoritesObserver
 import io.github.sanketdebnath.engawa.history.data.HistoryLocalObserver
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
+import io.github.sanketdebnath.engawa.history.domain.HistoryUpdateUseCase
 import io.github.sanketdebnath.engawa.history.domain.MarkAsReadUseCase
 import io.github.sanketdebnath.engawa.list.domain.MangaListMapper
 import io.github.sanketdebnath.engawa.local.data.LocalMangaRepository
@@ -188,6 +190,10 @@ object RepositoriesModule {
 			fetchDetails = { factory.create(it.source).getDetails(it) },
 			fetchPages = { factory.create(it.source).getPages(it) },
 		)
+
+	@Provides
+	fun provideHistoryUpdateUseCase(historyRepository: HistoryRepository) =
+		HistoryUpdateUseCase(historyRepository, processLifecycleScope)
 
 	@Provides
 	@Reusable

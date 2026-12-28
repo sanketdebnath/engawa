@@ -47,9 +47,10 @@ import io.github.sanketdebnath.engawa.reader.ui.FloatingBars
 import io.github.sanketdebnath.engawa.reader.ui.PageReader
 import io.github.sanketdebnath.engawa.reader.ui.ReaderActivity
 import io.github.sanketdebnath.engawa.reader.ui.ReaderContent
+import io.github.sanketdebnath.engawa.reader.ui.ReaderHiltViewModel
 import io.github.sanketdebnath.engawa.reader.ui.ReaderState
-import io.github.sanketdebnath.engawa.reader.ui.ReaderViewModel
 import io.github.sanketdebnath.engawa.reader.ui.config.ReaderSettings
+import io.github.sanketdebnath.engawa.reader.ui.config.applyBackground
 import io.github.sanketdebnath.engawa.stats.data.StatsRepository
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -77,7 +78,7 @@ class EngineReaderFragment : BaseFragment<ComposeBinding>(), PageReader, EngineH
 	@Inject
 	lateinit var statsRepository: StatsRepository
 
-	private val viewModel by activityViewModels<ReaderViewModel>()
+	private val viewModel by activityViewModels<ReaderHiltViewModel>()
 	private val controls = FloatingBars()
 	private var controller: EngineController? = null
 

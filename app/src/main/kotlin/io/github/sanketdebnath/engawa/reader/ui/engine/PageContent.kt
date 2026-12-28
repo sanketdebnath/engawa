@@ -43,6 +43,7 @@ import org.koitharu.kotatsu.parsers.util.ifZero
 import io.github.sanketdebnath.engawa.reader.domain.PageLoader
 import io.github.sanketdebnath.engawa.reader.ui.FloatingBars
 import io.github.sanketdebnath.engawa.reader.ui.config.ReaderSettings
+import io.github.sanketdebnath.engawa.reader.ui.config.applyBitmapConfig
 import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderPage
 import io.github.sanketdebnath.engawa.reader.domain.toColorFilter
 import io.github.sanketdebnath.engawa.reader.ui.pager.vm.PageState
@@ -112,7 +113,7 @@ internal fun PageImage(
 		update = { handle.view = it },
 	)
 	val view = handle.view ?: return
-	LaunchedEffect(view, handle, settings.bitmapConfig) {
+	LaunchedEffect(view, handle, settings.is32BitColorsEnabled) {
 		val isReloadNeeded = settings.applyBitmapConfig(view)
 		view.events = object : DefaultOnImageEventListener {
 			override fun onReady() = currentOnReady(view)

@@ -2,8 +2,8 @@ name: CI
 
 on:
   push:
-    # The second one is where the shared interface is built, until it is merged
-    branches: [main, shared-ui]
+    # The other two are where the shared interface and the shared reader are built, until they are merged
+    branches: [main, shared-ui, shared-reader]
   pull_request:
     branches: [main]
 

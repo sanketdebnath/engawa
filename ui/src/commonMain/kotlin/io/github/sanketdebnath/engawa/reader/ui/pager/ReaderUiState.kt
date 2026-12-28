@@ -1,7 +1,5 @@
 package io.github.sanketdebnath.engawa.reader.ui.pager
 
-import android.content.res.Resources
-import io.github.sanketdebnath.engawa.core.model.getLocalizedTitle
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 
 data class ReaderUiState(
@@ -25,6 +23,4 @@ data class ReaderUiState(
 	fun hasPreviousChapter(): Boolean = chapterIndex > 0
 
 	fun isSliderAvailable(): Boolean = totalPages > 1 && currentPage < totalPages
-
-	fun getChapterTitle(resources: Resources) = chapter.getLocalizedTitle(resources, chapterIndex)
 }

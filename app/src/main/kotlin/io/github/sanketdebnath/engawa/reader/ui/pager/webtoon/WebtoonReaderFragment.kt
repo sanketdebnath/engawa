@@ -25,6 +25,7 @@ import io.github.sanketdebnath.engawa.core.util.ext.removeItemDecoration
 import io.github.sanketdebnath.engawa.databinding.FragmentReaderWebtoonBinding
 import io.github.sanketdebnath.engawa.reader.domain.PageLoader
 import io.github.sanketdebnath.engawa.reader.ui.ReaderState
+import io.github.sanketdebnath.engawa.reader.ui.config.applyBackground
 import io.github.sanketdebnath.engawa.reader.ui.pager.BaseReaderAdapter
 import io.github.sanketdebnath.engawa.reader.ui.pager.BaseReaderFragment
 import io.github.sanketdebnath.engawa.reader.ui.pager.ReaderPage
