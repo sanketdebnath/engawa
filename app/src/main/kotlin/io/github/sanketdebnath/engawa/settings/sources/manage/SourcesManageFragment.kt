@@ -5,7 +5,10 @@ import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -36,6 +40,7 @@ import io.github.sanketdebnath.engawa.explore.data.SourcesSortOrder
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import io.github.sanketdebnath.engawa.settings.SettingsActivity
 import io.github.sanketdebnath.engawa.settings.compose.SettingsPageFragment
@@ -114,7 +119,17 @@ class SourcesManageFragment : SettingsPageFragment(R.string.source_arrange), Sou
 		val state by viewModel.content.collectAsStateWithLifecycle()
 		val covers by viewModel.covers.collectAsStateWithLifecycle()
 		val canCreateShortcut = remember { ShortcutManagerCompat.isRequestPinShortcutSupported(requireContext()) }
-		SourcesManageScreen(state, covers, canCreateShortcut, this@SourcesManageFragment)
+		val isTablet = LocalConfiguration.current.let { hasRoomForPane(it.screenWidthDp, it.screenHeightDp) }
+		SourcesManageScreen(
+			state = state,
+			covers = covers,
+			tileWidth = if (isTablet) 240.dp else 150.dp,
+			sidePadding = 16.dp,
+			bottomPadding = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding() + 24.dp,
+			canCreateShortcut = canCreateShortcut,
+			canOpenSettings = true,
+			listener = this@SourcesManageFragment,
+		)
 	}
 
 	@Composable

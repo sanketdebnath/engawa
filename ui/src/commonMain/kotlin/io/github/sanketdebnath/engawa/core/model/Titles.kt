@@ -2,7 +2,9 @@ package io.github.sanketdebnath.engawa.core.model
 
 import androidx.compose.runtime.Composable
 import io.github.sanketdebnath.engawa.core.parser.external.ExternalMangaSource
+import io.github.sanketdebnath.engawa.core.ui.compose.languageName
 import io.github.sanketdebnath.engawa.core.ui.compose.pluginName
+import io.github.sanketdebnath.engawa.core.util.ext.toLocale
 import io.github.sanketdebnath.engawa.explore.data.SourcesSortOrder
 import io.github.sanketdebnath.engawa.list.domain.ListSortOrder
 import io.github.sanketdebnath.engawa.ui.resources.*
@@ -91,6 +93,19 @@ fun MangaSource.displayTitle(): String = when (val source = unwrap()) {
 	TestMangaSource -> stringResource(Res.string.test_parser)
 	is ExternalMangaSource -> pluginName(source)
 	else -> stringResource(Res.string.unknown)
+}
+
+/** What kind of source it is and in which language. */
+@Composable
+fun MangaSource.summary(): String? = when (val source = unwrap()) {
+	is ParserMangaSource -> stringResource(
+		Res.string.source_summary_pattern,
+		stringResource(source.contentType.titleRes),
+		source.locale.toLocale().languageName(),
+	)
+
+	is ExternalMangaSource -> stringResource(Res.string.external_source)
+	else -> null
 }
 
 @Composable

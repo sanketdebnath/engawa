@@ -19,17 +19,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.model.summary
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
@@ -41,14 +37,28 @@ import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.settings.sources.model.SourceConfigItem
 import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.arrange_move_earlier
+import io.github.sanketdebnath.engawa.ui.resources.arrange_move_later
+import io.github.sanketdebnath.engawa.ui.resources.arrange_options
+import io.github.sanketdebnath.engawa.ui.resources.create_shortcut
 import io.github.sanketdebnath.engawa.ui.resources.ic_disable
 import io.github.sanketdebnath.engawa.ui.resources.ic_expand_less
 import io.github.sanketdebnath.engawa.ui.resources.ic_expand_more
+import io.github.sanketdebnath.engawa.ui.resources.ic_more_vert
 import io.github.sanketdebnath.engawa.ui.resources.ic_pin
+import io.github.sanketdebnath.engawa.ui.resources.ic_reorder_handle
 import io.github.sanketdebnath.engawa.ui.resources.ic_settings
 import io.github.sanketdebnath.engawa.ui.resources.ic_shortcut
 import io.github.sanketdebnath.engawa.ui.resources.ic_sort_asc
 import io.github.sanketdebnath.engawa.ui.resources.ic_unpin
+import io.github.sanketdebnath.engawa.ui.resources.settings
+import io.github.sanketdebnath.engawa.ui.resources.source_kept_front
+import io.github.sanketdebnath.engawa.ui.resources.source_pin
+import io.github.sanketdebnath.engawa.ui.resources.source_remove
+import io.github.sanketdebnath.engawa.ui.resources.source_unpin
+import io.github.sanketdebnath.engawa.ui.resources.to_top
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 val ArrangeCardShape = RoundedCornerShape(32.dp)
 
@@ -62,23 +72,24 @@ fun ArrangeCard(
 	canReorder: Boolean,
 	canRemove: Boolean,
 	canCreateShortcut: Boolean,
+	canOpenSettings: Boolean,
 	listener: SourcesManageListener,
 	modifier: Modifier = Modifier,
 ) {
 	val source = item.source
-	val title = source.getTitle(LocalContext.current)
+	val title = source.displayTitle()
 	var isMenuOpen by remember { mutableStateOf(false) }
-	val optionsLabel = stringResource(R.string.arrange_options, title)
+	val optionsLabel = stringResource(Res.string.arrange_options, title)
 	val moves = listOfNotNull(
 		if (canMoveEarlier) {
-			LibraryMenuItem(stringResource(R.string.arrange_move_earlier), Res.drawable.ic_expand_less) {
+			LibraryMenuItem(stringResource(Res.string.arrange_move_earlier), Res.drawable.ic_expand_less) {
 				listener.onMove(source, -1)
 			}
 		} else {
 			null
 		},
 		if (canMoveLater) {
-			LibraryMenuItem(stringResource(R.string.arrange_move_later), Res.drawable.ic_expand_more) {
+			LibraryMenuItem(stringResource(Res.string.arrange_move_later), Res.drawable.ic_expand_more) {
 				listener.onMove(source, 1)
 			}
 		} else {
@@ -128,16 +139,16 @@ fun ArrangeCard(
 				Icon(
 					painter = painterResource(
 						when {
-							item.isPinned -> R.drawable.ic_pin
-							canReorder -> R.drawable.ic_reorder_handle
-							else -> R.drawable.ic_more_vert
+							item.isPinned -> Res.drawable.ic_pin
+							canReorder -> Res.drawable.ic_reorder_handle
+							else -> Res.drawable.ic_more_vert
 						},
 					),
-					contentDescription = if (item.isPinned) stringResource(R.string.source_kept_front) else null,
+					contentDescription = if (item.isPinned) stringResource(Res.string.source_kept_front) else null,
 				)
 			}
 			LibraryMenu(
-				items = moves + otherOptions(item, canReorder, canRemove, canCreateShortcut, listener),
+				items = moves + otherOptions(item, canReorder, canRemove, canCreateShortcut, canOpenSettings, listener),
 				isOpen = isMenuOpen,
 				onDismiss = { isMenuOpen = false },
 			)
@@ -167,38 +178,41 @@ private fun otherOptions(
 	canReorder: Boolean,
 	canRemove: Boolean,
 	canCreateShortcut: Boolean,
+	canOpenSettings: Boolean,
 	listener: SourcesManageListener,
 ): List<LibraryMenuItem> {
 	val source = item.source
 	return buildList {
 		if (canReorder) {
 			add(
-				LibraryMenuItem(stringResource(R.string.to_top), Res.drawable.ic_sort_asc) {
+				LibraryMenuItem(stringResource(Res.string.to_top), Res.drawable.ic_sort_asc) {
 					listener.onMoveToTop(source)
 				},
 			)
 		}
 		add(
 			LibraryMenuItem(
-				title = stringResource(if (item.isPinned) R.string.source_unpin else R.string.source_pin),
+				title = stringResource(if (item.isPinned) Res.string.source_unpin else Res.string.source_pin),
 				icon = if (item.isPinned) Res.drawable.ic_unpin else Res.drawable.ic_pin,
 			) { listener.onPinClick(item) },
 		)
-		add(
-			LibraryMenuItem(stringResource(R.string.settings), Res.drawable.ic_settings) {
-				listener.onSettingsClick(source)
-			},
-		)
+		if (canOpenSettings) {
+			add(
+				LibraryMenuItem(stringResource(Res.string.settings), Res.drawable.ic_settings) {
+					listener.onSettingsClick(source)
+				},
+			)
+		}
 		if (canCreateShortcut) {
 			add(
-				LibraryMenuItem(stringResource(R.string.create_shortcut), Res.drawable.ic_shortcut) {
+				LibraryMenuItem(stringResource(Res.string.create_shortcut), Res.drawable.ic_shortcut) {
 					listener.onShortcutClick(source)
 				},
 			)
 		}
 		if (canRemove) {
 			add(
-				LibraryMenuItem(stringResource(R.string.source_remove), Res.drawable.ic_disable) {
+				LibraryMenuItem(stringResource(Res.string.source_remove), Res.drawable.ic_disable) {
 					listener.onRemoveClick(source)
 				},
 			)

@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.em
 import coil3.ImageLoader
 import io.github.sanketdebnath.engawa.core.ui.compose.InkColors
+import io.github.sanketdebnath.engawa.core.ui.compose.LocalErrorText
 import io.github.sanketdebnath.engawa.core.ui.compose.PaperColors
 import io.github.sanketdebnath.engawa.core.ui.compose.TITLE_WIDTH
 import io.github.sanketdebnath.engawa.core.ui.compose.textStyle
@@ -34,6 +35,7 @@ fun EngawaTheme(
 			unhoverColor = colors.onSurface.copy(alpha = 0.25f),
 			hoverColor = colors.onSurface.copy(alpha = 0.5f),
 		),
+		LocalErrorText provides { failureText(it) },
 	) {
 		SharedTheme(coverLoader, colors, WindowTypography, glassState = null, content)
 	}

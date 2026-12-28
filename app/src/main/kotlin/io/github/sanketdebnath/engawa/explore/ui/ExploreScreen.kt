@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -25,10 +23,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,11 +42,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.coerceAtLeast
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -229,14 +223,14 @@ fun ExploreScreen(
 						latestItems = { latestSources },
 						key = { it.key },
 						pagerState = pagerState,
-						caption = { SourceCaption(it) },
+						caption = { DeckCaption(it.title(), it.caption()) },
 						actions = {
 							SourceActions(it, isTurned, { isTurned = !isTurned }.takeUnless { hasPane }, listener)
 						},
 						thumbnail = { item, isCurrent, onClick -> SourceThumbnail(item, isCurrent, onClick) },
 					) { item ->
 						when (item) {
-							is SourceDeckItem.Add -> SourceFront(
+							is SourceDeckItem.Add -> ClickableFront(
 								item = item,
 								label = item.title(),
 								onClick = { if (isCurrent) listener.onOpenCatalogue() else show() },
@@ -249,7 +243,7 @@ fun ExploreScreen(
 								FlipCard(
 									isTurned = isBackShown,
 									front = {
-										SourceFront(
+										ClickableFront(
 											item = item,
 											label = when {
 												!isCurrent -> stringResource(R.string.deck_show_title, item.title())
@@ -324,131 +318,25 @@ private fun SourceBackdrop(color: Color) {
 }
 
 @Composable
-private fun SourceFront(
+private fun ClickableFront(
 	item: SourceDeckItem,
 	label: String,
 	onClick: () -> Unit,
 	onLongClick: (() -> Unit)? = null,
-) {
-	Box(
-		Modifier
-			.fillMaxSize()
-			.clip(DeckCardShape)
-			.background(item.color())
-			.combinedClickable(
-				onClickLabel = label,
-				role = Role.Button,
-				onLongClickLabel = if (onLongClick != null) stringResource(R.string.deck_select) else null,
-				onLongClick = onLongClick,
-				onClick = onClick,
-			),
-	) {
-		val isBroken = item is SourceDeckItem.Source && item.card.isBroken
-		when (item) {
-			is SourceDeckItem.Add -> {
-				Icon(
-					painter = painterResource(R.drawable.ic_add),
-					contentDescription = null,
-					modifier = Modifier
-						.align(Alignment.Center)
-						.size(96.dp),
-					tint = Color.White,
-				)
-				if (item.hasNewSources) {
-					NewSourcesDot(
-						Modifier
-							.align(Alignment.TopEnd)
-							.padding(28.dp),
-					)
-				}
-			}
-
-			is SourceDeckItem.Source -> if (item.card.covers.isEmpty()) {
-				SourceMark(
-					source = item.card.source,
-					size = 128.dp,
-					modifier = Modifier.align(Alignment.Center),
-					background = Color.White.copy(alpha = 0.14f),
-				)
-			} else {
-				FannedCovers(
-					source = item.card.source,
-					covers = item.card.covers,
-					coverWidth = 142.dp,
-					modifier = Modifier
-						.grayedIf(isBroken)
-						.fillMaxWidth()
-						.padding(top = 44.dp, bottom = 36.dp),
-				)
-			}
-		}
-		Row(
-			modifier = Modifier
-				.align(Alignment.BottomStart)
-				.fillMaxWidth()
-				// Large text reaches up to the covers
-				.background(Brush.verticalGradient(0f to Color.Transparent, 0.25f to item.color()))
-				.padding(20.dp),
-			horizontalArrangement = Arrangement.spacedBy(12.dp),
-			verticalAlignment = Alignment.CenterVertically,
-		) {
-			if (item is SourceDeckItem.Source && item.card.covers.isNotEmpty()) {
-				SourceMark(
-					source = item.card.source,
-					size = 52.dp,
-					background = Color.White.copy(alpha = 0.94f),
-					textColor = item.color(),
-				)
-			}
-			Text(
-				text = when (item) {
-					is SourceDeckItem.Add -> stringResource(R.string.source_available, item.availableCount)
-					is SourceDeckItem.Source -> when {
-						item.card.isBroken -> stringResource(R.string.source_not_working)
-						item.card.needsCheck -> stringResource(R.string.source_needs_check)
-						item.card.source.isPinned -> stringResource(R.string.source_kept_front)
-						item.card.libraryCount == 0 && item.card.lastUsedAt == 0L ->
-							stringResource(R.string.source_not_opened)
-
-						else -> libraryText(item.card)
-					}
-				},
-				style = MaterialTheme.typography.labelLarge,
-				color = Color.White,
-				maxLines = 2,
-				overflow = TextOverflow.Ellipsis,
-			)
-		}
-	}
-}
-
-@Composable
-private fun SourceCaption(item: SourceDeckItem) {
-	DeckCaption(
-		title = item.title(),
-		support = when (item) {
-			is SourceDeckItem.Add -> stringResource(R.string.source_add_hint)
-			is SourceDeckItem.Source -> when {
-				item.card.isBroken -> stringResource(R.string.source_move_hint)
-				item.card.needsCheck -> stringResource(R.string.source_check_hint)
-				item.card.lastUsedAt > 0L -> stringResource(
-					R.string.source_caption_used,
-					item.card.source.languageName(),
-					lastUsedText(item.card).replaceFirstChar { it.lowercase() },
-				)
-
-				else -> item.card.source.languageName()
-			}
-		},
-	)
-}
-
-@Composable
-private fun SourceDeckItem.Source.mainActionLabel(): String = when {
-	card.isBroken -> stringResource(R.string.source_move_manga)
-	card.needsCheck -> stringResource(R.string.source_do_check)
-	else -> stringResource(R.string.source_browse, title())
-}
+) = SourceFront(
+	item = item,
+	coverWidth = 142.dp,
+	modifier = Modifier
+		.fillMaxSize()
+		.clip(DeckCardShape)
+		.combinedClickable(
+			onClickLabel = label,
+			role = Role.Button,
+			onLongClickLabel = if (onLongClick != null) stringResource(R.string.deck_select) else null,
+			onLongClick = onLongClick,
+			onClick = onClick,
+		),
+)
 
 private fun ExploreListener.onMainAction(card: SourceCard) = when {
 	card.isBroken -> onMoveClick(card)

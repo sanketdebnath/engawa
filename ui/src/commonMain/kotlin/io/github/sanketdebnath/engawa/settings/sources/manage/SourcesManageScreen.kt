@@ -4,12 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -30,15 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
@@ -46,11 +40,28 @@ import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
 import io.github.sanketdebnath.engawa.explore.data.SourcesSortOrder
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
-import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
-import org.koitharu.kotatsu.parsers.model.MangaSource
 import io.github.sanketdebnath.engawa.settings.sources.model.SourceConfigItem
 import io.github.sanketdebnath.engawa.settings.sources.model.SourcesManageState
 import io.github.sanketdebnath.engawa.settings.sources.model.moved
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.arrange_empty_hint
+import io.github.sanketdebnath.engawa.ui.resources.arrange_hint
+import io.github.sanketdebnath.engawa.ui.resources.arrange_last_used
+import io.github.sanketdebnath.engawa.ui.resources.arrange_order
+import io.github.sanketdebnath.engawa.ui.resources.arrange_own_order
+import io.github.sanketdebnath.engawa.ui.resources.arrange_popular
+import io.github.sanketdebnath.engawa.ui.resources.by_name
+import io.github.sanketdebnath.engawa.ui.resources.close
+import io.github.sanketdebnath.engawa.ui.resources.ic_add
+import io.github.sanketdebnath.engawa.ui.resources.ic_check_circle
+import io.github.sanketdebnath.engawa.ui.resources.ic_close
+import io.github.sanketdebnath.engawa.ui.resources.no_manga_sources
+import io.github.sanketdebnath.engawa.ui.resources.nothing_found
+import io.github.sanketdebnath.engawa.ui.resources.source_add_many
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koitharu.kotatsu.parsers.model.MangaSource
 
 private const val DRAGGED_TILT = -3f
 private const val DRAGGED_SCALE = 1.04f
@@ -78,19 +89,26 @@ interface SourcesManageListener {
 	fun onRemoveClick(source: MangaSource)
 }
 
-/** @param state null while loading */
+/**
+ * @param state null while loading
+ * @param tileWidth the least that a card gets
+ */
 @Composable
 fun SourcesManageScreen(
 	state: SourcesManageState?,
 	covers: Map<String, List<String>>,
+	tileWidth: Dp,
+	sidePadding: Dp,
+	bottomPadding: Dp,
 	canCreateShortcut: Boolean,
+	canOpenSettings: Boolean,
 	listener: SourcesManageListener,
 ) {
 	Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
 		if (state == null) {
 			LoadingMark(Modifier.fillMaxSize())
 		} else {
-			SourcesGrid(state, covers, canCreateShortcut, listener)
+			SourcesGrid(state, covers, tileWidth, sidePadding, bottomPadding, canCreateShortcut, canOpenSettings, listener)
 		}
 	}
 }
@@ -99,7 +117,11 @@ fun SourcesManageScreen(
 private fun SourcesGrid(
 	state: SourcesManageState,
 	covers: Map<String, List<String>>,
+	tileWidth: Dp,
+	sidePadding: Dp,
+	bottomPadding: Dp,
 	canCreateShortcut: Boolean,
+	canOpenSettings: Boolean,
 	listener: SourcesManageListener,
 ) {
 	val gridState = rememberLazyGridState()
@@ -119,20 +141,18 @@ private fun SourcesGrid(
 			draft = null
 		}
 	}
-	val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-	val isTablet = LocalConfiguration.current.let { hasRoomForPane(it.screenWidthDp, it.screenHeightDp) }
 	LazyVerticalGrid(
-		columns = GridCells.Adaptive(if (isTablet) 240.dp else 150.dp),
+		columns = GridCells.Adaptive(tileWidth),
 		modifier = Modifier
 			.fillMaxSize()
-			.padding(horizontal = 16.dp)
+			.padding(horizontal = sidePadding)
 			.reorderable(
 				state = reorderState,
 				canDrag = { key -> state.canReorder && items.indexOfKey(key) >= 0 },
 				onDrop = { draft?.let(listener::onReordered) },
 			),
 		state = gridState,
-		contentPadding = PaddingValues(top = 12.dp, bottom = bottomInset + 24.dp),
+		contentPadding = PaddingValues(top = 12.dp, bottom = bottomPadding),
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
 		verticalArrangement = Arrangement.spacedBy(10.dp),
 		userScrollEnabled = reorderState.draggedKey == null,
@@ -153,6 +173,7 @@ private fun SourcesGrid(
 				canReorder = state.canReorder,
 				canRemove = state.canRemove,
 				canCreateShortcut = canCreateShortcut,
+				canOpenSettings = canOpenSettings,
 				listener = listener,
 				modifier = if (isDragged) {
 					Modifier
@@ -192,12 +213,12 @@ private fun ReorderTip(onClose: () -> Unit) {
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		Text(
-			text = stringResource(R.string.arrange_hint),
+			text = stringResource(Res.string.arrange_hint),
 			modifier = Modifier.weight(1f),
 			style = MaterialTheme.typography.bodyLarge,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 		)
-		HeaderButton(R.drawable.ic_close, stringResource(R.string.close), onClick = onClose)
+		HeaderButton(Res.drawable.ic_close, stringResource(Res.string.close), onClick = onClose)
 	}
 }
 
@@ -211,21 +232,21 @@ private fun NoSources(state: SourcesManageState, onOpenCatalogue: () -> Unit) {
 		verticalArrangement = Arrangement.spacedBy(12.dp),
 	) {
 		Text(
-			text = stringResource(if (state.isSearch) R.string.nothing_found else R.string.no_manga_sources),
+			text = stringResource(if (state.isSearch) Res.string.nothing_found else Res.string.no_manga_sources),
 			style = MaterialTheme.typography.headlineSmall,
 			textAlign = TextAlign.Center,
 		)
 		if (!state.isSearch && state.canRemove) {
 			Text(
-				text = stringResource(R.string.arrange_empty_hint),
+				text = stringResource(Res.string.arrange_empty_hint),
 				style = MaterialTheme.typography.bodyLarge,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 				textAlign = TextAlign.Center,
 			)
 			TonalButton(
-				title = stringResource(R.string.source_add_many),
+				title = stringResource(Res.string.source_add_many),
 				onClick = onOpenCatalogue,
-				icon = R.drawable.ic_add,
+				icon = painterResource(Res.drawable.ic_add),
 			)
 		}
 	}
@@ -234,7 +255,7 @@ private fun NoSources(state: SourcesManageState, onOpenCatalogue: () -> Unit) {
 @Composable
 private fun OrderSection(current: SourcesSortOrder, onClick: (SourcesSortOrder) -> Unit) {
 	Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-		SectionTitle(stringResource(R.string.arrange_order), Modifier.padding(bottom = 7.dp))
+		SectionTitle(stringResource(Res.string.arrange_order), Modifier.padding(bottom = 7.dp))
 		OrderChoices.forEachIndexed { index, order ->
 			val isSelected = order == current
 			ActionRow(
@@ -245,7 +266,7 @@ private fun OrderSection(current: SourcesSortOrder, onClick: (SourcesSortOrder) 
 				color = MaterialTheme.colorScheme.surfaceContainerLow,
 				trailing = {
 					if (isSelected) {
-						Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null)
+						Icon(painterResource(Res.drawable.ic_check_circle), contentDescription = null)
 					}
 				},
 			)
@@ -260,9 +281,9 @@ private val OrderChoices = listOf(
 	SourcesSortOrder.POPULARITY,
 )
 
-private fun SourcesSortOrder.plainTitle(): Int = when (this) {
-	SourcesSortOrder.MANUAL -> R.string.arrange_own_order
-	SourcesSortOrder.LAST_USED -> R.string.arrange_last_used
-	SourcesSortOrder.ALPHABETIC -> R.string.by_name
-	SourcesSortOrder.POPULARITY -> R.string.arrange_popular
+private fun SourcesSortOrder.plainTitle(): StringResource = when (this) {
+	SourcesSortOrder.MANUAL -> Res.string.arrange_own_order
+	SourcesSortOrder.LAST_USED -> Res.string.arrange_last_used
+	SourcesSortOrder.ALPHABETIC -> Res.string.by_name
+	SourcesSortOrder.POPULARITY -> Res.string.arrange_popular
 }

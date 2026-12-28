@@ -6,32 +6,13 @@ import android.text.SpannableStringBuilder
 import android.text.style.ImageSpan
 import android.widget.TextView
 import androidx.annotation.DrawableRes
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.text.inSpans
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.parser.external.ExternalMangaSource
 import io.github.sanketdebnath.engawa.core.parser.external.resolveName
-import io.github.sanketdebnath.engawa.core.util.ext.getDisplayName
-import io.github.sanketdebnath.engawa.core.util.ext.toLocale
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
-import org.jetbrains.compose.resources.stringResource as sharedString
-
-@Composable
-fun MangaSource.summary(): String? = when (val source = unwrap()) {
-	is ParserMangaSource -> {
-		val type = sharedString(source.contentType.titleRes)
-		val locale = source.locale.toLocale().getDisplayName(LocalContext.current)
-		stringResource(R.string.source_summary_pattern, type, locale)
-	}
-
-	is ExternalMangaSource -> stringResource(R.string.external_source)
-
-	else -> null
-}
 
 fun MangaSource.getTitle(context: Context): String = when (val source = unwrap()) {
 	is ParserMangaSource -> source.title
