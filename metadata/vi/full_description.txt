@@ -1,17 +1,17 @@
 Engawa là một ứng dụng đọc truyện mã nguồn mở miễn phí dành cho các thiết bị Android, dựa trên Kotatsu
 
 
-Các tính năng chính:
+**Các tính năng chính:**
 
 
-- Có nhiều nguồn đọc Online đa dạng
-- Tìm kiếm manga với nhiều bộ lọc khác nhau (tên, thể loại,...)
-- Lưu lại manga vào lịch sử khi đọc / đánh dấu trang
-- Mục yêu thích được sắp xếp theo thứ tự do người dùng quản lí
-- Tải và đọc manga ngoại tuyến (không cần mạng). Các tệp lưu trữ manga định dạng CBZ cũng được hỗ trợ!
-- Hỗ trợ nhiều chế độ đọc khác nhau: Webtoon; Trái qua phải; Phải qua trái;...
-- Nhận các thông báo khi manga xuất hiện chương mới tại mục Feed của ứng dụng, nhận gợi ý manga (với bộ lọc tùy chọn)
-- Tích hợp các trang giúp theo dõi manga: Shikimori, AniList, MyAnimeList, Kitsu
-- Bảo vệ ứng dụng bằng mật khẩu cá nhân / Sử dụng sinh trắc học (vân tay)
-- Hỗ trợ các thiết bị từ Android 7.0 trở lên
+- Nhiều nguồn truyện trực tuyến
+- Tìm kiếm manga theo tên, thể loại và các bộ lọc khác
+- Mục yêu thích với các danh mục do bạn tự tạo
+- Lịch sử đọc, đánh dấu trang và chế độ ẩn danh
+- Tải manga về để đọc ngoại tuyến. Cũng có thể mở các tệp CBZ từ nơi khác
+- Đọc từ trái sang phải, từ phải sang trái, từ trên xuống dưới, dạng dải Webtoon hoặc hai trang cạnh nhau, với các vùng chạm có thể tùy chỉnh
+- Bảng tin chương mới kèm thông báo, và gợi ý manga có thể loại trừ những thể loại bạn chọn
+- Theo dõi qua Shikimori, AniList, MyAnimeList và Kitsu
+- Khóa ứng dụng bằng mật khẩu hoặc vân tay
+- Dùng được trên điện thoại và máy tính bảng chạy Android 7.0 trở lên
 

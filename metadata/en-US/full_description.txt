@@ -1,17 +1,17 @@
 Engawa is a free and open source manga reader for Android, based on Kotatsu.
 
 
-**Main Features:**
+**Main features:**
 
 
-- Online manga catalogs
-- Search manga by name, genres, and more filters
-- Favorites organized by user-defined categories
-- Reading history, bookmarks, and incognito mode support
-- Download manga and read it offline. Third-party CBZ archives are also supported
-- Standard and Webtoon-optimized customizable reader, gesture support on reading interface
-- Notifications about new chapters with updates feed, manga recommendations (with filters)
-- Integration with manga tracking services: Shikimori, AniList, MyAnimeList, Kitsu
-- Password / fingerprint-protected access to the app
-- Support for devices running Android 7.0+
+- Online manga catalogues
+- Search for manga by name, genre and other filters
+- Favourites in your own categories
+- Reading history, bookmarks and incognito mode
+- Download manga to read offline. CBZ archives from elsewhere can be opened too
+- Read left to right, right to left, top to bottom, as a webtoon strip, or two pages side by side, with tap zones you can change
+- A feed of new chapters with notifications, and manga suggestions that leave out genres you choose
+- Tracking through Shikimori, AniList, MyAnimeList and Kitsu
+- App lock with a password or fingerprint
+- Works on phones and tablets with Android 7.0 or newer
 
