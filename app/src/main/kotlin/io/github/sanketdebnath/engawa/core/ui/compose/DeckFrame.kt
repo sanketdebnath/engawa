@@ -69,6 +69,7 @@ private val MaxCardHeight = 700.dp
 
 /** Wider buttons would leave the reach of the thumb and look like banners on a tablet. */
 val MaxActionsWidth = 480.dp
+private val MinWidthForActionIcon = 160.dp
 private val EndFade = 64.dp
 private val ShortScreen = 440.dp
 private val TitleHeight = 42.sp
@@ -330,21 +331,25 @@ fun DeckActionRow(
 				.weight(1f)
 				.height(64.dp),
 		) {
-			Row(
-				modifier = Modifier.padding(horizontal = 16.dp),
-				horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-				verticalAlignment = Alignment.CenterVertically,
-			) {
-				if (icon != 0) {
-					Icon(painterResource(icon), contentDescription = null)
+			BoxWithConstraints(contentAlignment = Alignment.Center) {
+				// With a pane beside the Deck, a phone on its side has no room for both, and the words say more
+				val hasIcon = icon != 0 && maxWidth >= MinWidthForActionIcon
+				Row(
+					modifier = Modifier.padding(horizontal = 16.dp),
+					horizontalArrangement = Arrangement.spacedBy(10.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					if (hasIcon) {
+						Icon(painterResource(icon), contentDescription = null)
+					}
+					Text(
+						text = label,
+						autoSize = shrinkToFit(MaterialTheme.typography.titleMedium),
+						style = MaterialTheme.typography.titleMedium,
+						maxLines = 1,
+						overflow = TextOverflow.Ellipsis,
+					)
 				}
-				Text(
-					text = label,
-					autoSize = shrinkToFit(MaterialTheme.typography.titleMedium),
-					style = MaterialTheme.typography.titleMedium,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-				)
 			}
 		}
 		if (onTurn != null) {
