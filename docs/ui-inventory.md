@@ -136,7 +136,11 @@ Every screen has a board on canvas page 10 (104 boards). The owner approved them
 | Reader with one or two pages or a strip, its controls, chapter list, chapter end and errors | Built and compared |
 | Statistics | Built from the same code as on Android and compared, drawn without a window. In the real window only its place in the navigation was seen |
 | Title bar of the window | Built and used on Windows at 125% scaling: minimise, maximise beside the taskbar, full screen with `F11` |
-| Settings, On device, search in all sources, category editor, full details page | Not built |
+| Full page of a manga with chapters, pages, bookmarks and related manga, its menu, deleting its files | Built and compared, drawn without a window |
+| Categories and their editor | Built and compared, drawn without a window |
+| Share, author, genre and the reading time of one manga, as panels at the right | Built and compared, drawn without a window |
+| "Make it yours", choosing a page as the cover, the cover in the whole window | Built and compared, drawn without a window. The dialogs of Windows for opening and saving a file, and copying a picture, were not tried |
+| Settings, On device, search in all sources | Not built |
 
 Used in the real window with a sample library: arrow keys, wheel, `G`, sections, right-click. Not checked: moving and resizing the window with the mouse, a second monitor, Linux.
 
@@ -148,8 +152,11 @@ What differs from the boards on purpose, until later steps of the [plan](multipl
 - Suggestions are turned on by a button on their empty page, because there are no settings for them yet. They are looked for only when asked.
 - The Feed has no quick filters. New chapters are looked for only when asked.
 - While covers are selected, the filters stay below the bar, so that the covers do not move. "Copy links" stands for Share, and Download is missing. The bar is 52 dp high instead of 60 for the same reason.
-- The menu of a manga also has its website and the link. "Open the full page" and "Download" are missing.
-- "Keep it in" cannot make a new category, and the categories cannot be edited.
+- The menu of a manga also has its website and the link. "Download" is missing.
+- The full page has no download and no tracking yet. The headings between its pages name the chapter without its number.
+- The panels of an author and a genre have no "Search all sources" yet. Categories cannot be selected several at a time.
+- "Make it yours" keeps the choice to follow the source for the rating, as on Android. "Original cover" only appears when the cover was changed.
+- The share button beside the large cover copies the picture.
 - The list options also have more orders behind a button, as on Android.
 - "New" stands behind new chapters, as on Android. A bookmark in a chapter is not marked there.
 - Statistics stands at the bottom of the navigation until Settings exists, which is where the board opens it from. A click on a manga there shows it in History. Reading time is counted once statistics are turned on there, as on Android. A window in the background does not count.
@@ -158,10 +165,10 @@ What differs from the boards on purpose, until later steps of the [plan](multipl
 - The page of a broken source keeps the search box and the grid button, so that the search can be changed.
 - The heart adds to the first category or removes from all of them. Others are chosen through the menu.
 - The number of pages is missing, because the database does not store it.
-- Which translation opens follows the language of the system. It cannot be changed yet.
+- Which translation opens first follows the language of the system. The full page can change it.
 - The reader cannot add bookmarks and has no automatic scroll, no preview at the slider and no "Surprise me". Its controls are solid and not glass.
 - The chapter list of the reader is headed with the name of the manga.
-- Buttons for a backup, downloads, searching chapters and the full details page are missing.
+- Buttons for a backup and downloads are missing.
 - In a small window the search stays a box, and the button for the details sits at the top and not beside Continue.
 - Adding sources has no choice of language or kind and no back arrow, its search is in the title row, and sites with several language versions are not grouped.
 - The wave shows how many chapters are read, not how far the open chapter is.

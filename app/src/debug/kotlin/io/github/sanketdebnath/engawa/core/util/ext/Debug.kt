@@ -1,7 +1,6 @@
 package io.github.sanketdebnath.engawa.core.util.ext
 
-import android.os.Looper
+import android.os.StrictMode
 
-fun assertNotInMainThread() = check(Looper.myLooper() != Looper.getMainLooper()) {
-	"Calling this from the main thread is prohibited"
-}
+/** Only reports it, because Android may restore a screen that needs the slow object before anything else does. */
+fun assertNotInMainThread() = StrictMode.noteSlowCall("Calling this from the main thread is slow")
