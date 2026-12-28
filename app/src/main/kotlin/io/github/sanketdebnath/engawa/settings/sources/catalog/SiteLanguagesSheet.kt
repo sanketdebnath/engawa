@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -32,27 +31,13 @@ import io.github.sanketdebnath.engawa.core.ui.compose.ComposeSheet
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.SheetScaffold
-import io.github.sanketdebnath.engawa.core.util.ext.getDisplayName
-import io.github.sanketdebnath.engawa.core.util.ext.toLocale
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
-import org.koitharu.kotatsu.parsers.model.ParserMangaSource
-
-/** Two versions can share a language, such as Spanish and Latin American Spanish. Their titles differ. */
-@Composable
-internal fun versionName(source: ParserMangaSource, siteId: SiteId, versions: List<CatalogSource>): String {
-	val language = source.locale.toLocale().getDisplayName(LocalContext.current)
-	return if (versions.count { it.source.locale == source.locale } == 1) {
-		language
-	} else {
-		source.title.removePrefix(siteId.title).trim().removeSurrounding("(", ")").ifEmpty { language }
-	}
-}
 
 /** The language versions of one site. Each can be looked into before it is added. */
 @AndroidEntryPoint
 class SiteLanguagesSheet : ComposeSheet() {
 
-	private val viewModel by activityViewModels<SourcesCatalogViewModel>()
+	private val viewModel by activityViewModels<SourcesCatalogHiltViewModel>()
 
 	@Composable
 	override fun Content() {

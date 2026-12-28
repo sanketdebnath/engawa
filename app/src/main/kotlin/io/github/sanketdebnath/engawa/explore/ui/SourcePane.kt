@@ -69,7 +69,7 @@ internal fun SourcePane(
 				SourceFacts(item.card, account, listener)
 				Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 					SectionTitle(stringResource(R.string.options))
-					SourceOptions(item.card, account, listener)
+					AllSourceOptions(item.card, account, listener)
 				}
 			}
 		}

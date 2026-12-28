@@ -25,28 +25,36 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckThumbnailHeight
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckThumbnailWidth
 import io.github.sanketdebnath.engawa.core.ui.compose.shrinkToFit
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.deck_select
+import io.github.sanketdebnath.engawa.ui.resources.ic_add
+import io.github.sanketdebnath.engawa.ui.resources.ic_pin
+import io.github.sanketdebnath.engawa.ui.resources.new_sources_text
+import io.github.sanketdebnath.engawa.ui.resources.source_add
+import io.github.sanketdebnath.engawa.ui.resources.source_available_short
+import io.github.sanketdebnath.engawa.ui.resources.source_kept_front
+import io.github.sanketdebnath.engawa.ui.resources.source_needs_check
+import io.github.sanketdebnath.engawa.ui.resources.source_not_working_short
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun SourceDeckItem.title(): String = when (this) {
-	is SourceDeckItem.Source -> card.source.getTitle(LocalContext.current)
-	is SourceDeckItem.Add -> stringResource(R.string.source_add)
+fun SourceDeckItem.title(): String = when (this) {
+	is SourceDeckItem.Source -> card.source.displayTitle()
+	is SourceDeckItem.Add -> stringResource(Res.string.source_add)
 }
 
-internal fun SourceDeckItem.color(): Color = when (this) {
+fun SourceDeckItem.color(): Color = when (this) {
 	// A source that is not working loses its colour
 	is SourceDeckItem.Source -> if (card.isBroken) BrokenSourceColor else card.source.cardColor()
 	is SourceDeckItem.Add -> AddSourceColor
@@ -56,13 +64,13 @@ private val BrokenSourceColor = Color(0xFF33303A)
 private val GrayFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /** The filter cuts off what is drawn outside the element, so the padding for turned covers comes after this. */
-internal fun Modifier.grayedIf(isGray: Boolean): Modifier =
+fun Modifier.grayedIf(isGray: Boolean): Modifier =
 	if (isGray) graphicsLayer { colorFilter = GrayFilter } else this
 
 /** Marks the way to the catalogue after an update brought new sources. */
 @Composable
-internal fun NewSourcesDot(modifier: Modifier = Modifier) {
-	val label = stringResource(R.string.new_sources_text)
+fun NewSourcesDot(modifier: Modifier = Modifier) {
+	val label = stringResource(Res.string.new_sources_text)
 	Box(
 		modifier
 			.size(12.dp)
@@ -72,7 +80,7 @@ internal fun NewSourcesDot(modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun SourceThumbnail(item: SourceDeckItem, isCurrent: Boolean, onClick: () -> Unit) {
+fun SourceThumbnail(item: SourceDeckItem, isCurrent: Boolean, onClick: () -> Unit) {
 	val title = item.title()
 	val size = if (isCurrent) 40.dp else 32.dp
 	Box(
@@ -90,7 +98,7 @@ internal fun SourceThumbnail(item: SourceDeckItem, isCurrent: Boolean, onClick: 
 			is SourceDeckItem.Source -> SourceMark(item.card.source, size, background = item.color())
 			is SourceDeckItem.Add -> Box {
 				Icon(
-					painter = painterResource(R.drawable.ic_add),
+					painter = painterResource(Res.drawable.ic_add),
 					contentDescription = null,
 					modifier = Modifier
 						.size(size)
@@ -117,7 +125,7 @@ internal fun SourceThumbnail(item: SourceDeckItem, isCurrent: Boolean, onClick: 
  * @param onLongClick null for the tile that cannot be selected
  */
 @Composable
-internal fun SourceTile(
+fun SourceTile(
 	item: SourceDeckItem,
 	isSelected: Boolean,
 	onClick: () -> Unit,
@@ -131,7 +139,7 @@ internal fun SourceTile(
 			.clip(shape)
 			.combinedClickable(
 				role = Role.Button,
-				onLongClickLabel = if (onLongClick != null) stringResource(R.string.deck_select) else null,
+				onLongClickLabel = if (onLongClick != null) stringResource(Res.string.deck_select) else null,
 				onLongClick = onLongClick,
 				onClick = onClick,
 			)
@@ -166,7 +174,7 @@ internal fun SourceTile(
 
 				is SourceDeckItem.Add -> {
 					Icon(
-						painter = painterResource(R.drawable.ic_add),
+						painter = painterResource(Res.drawable.ic_add),
 						contentDescription = null,
 						modifier = Modifier
 							.align(Alignment.TopCenter)
@@ -184,8 +192,8 @@ internal fun SourceTile(
 			}
 			if (item is SourceDeckItem.Source && item.card.source.isPinned) {
 				Icon(
-					painter = painterResource(R.drawable.ic_pin),
-					contentDescription = stringResource(R.string.source_kept_front),
+					painter = painterResource(Res.drawable.ic_pin),
+					contentDescription = stringResource(Res.string.source_kept_front),
 					modifier = Modifier
 						.align(Alignment.TopEnd)
 						.padding(14.dp)
@@ -206,10 +214,10 @@ internal fun SourceTile(
 				)
 				Text(
 					text = when (item) {
-						is SourceDeckItem.Add -> stringResource(R.string.source_available_short, item.availableCount)
+						is SourceDeckItem.Add -> stringResource(Res.string.source_available_short, item.availableCount)
 						is SourceDeckItem.Source -> when {
-							item.card.isBroken -> stringResource(R.string.source_not_working_short)
-							item.card.needsCheck -> stringResource(R.string.source_needs_check)
+							item.card.isBroken -> stringResource(Res.string.source_not_working_short)
+							item.card.needsCheck -> stringResource(Res.string.source_needs_check)
 							else -> item.card.source.languageName()
 						}
 					},

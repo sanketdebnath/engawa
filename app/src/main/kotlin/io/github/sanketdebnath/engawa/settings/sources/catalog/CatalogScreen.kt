@@ -188,7 +188,8 @@ private fun LazyGridScope.siteSection(
 			source = site.versionFor(locale).source,
 			isBroken = kind == CatalogSectionKind.BROKEN,
 			canChange = canChange,
-			listener = listener,
+			onOpen = { listener.onSiteClick(site) },
+			onAdd = { listener.onAddClick(site) },
 		)
 	}
 }
