@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -62,6 +63,7 @@ import io.github.sanketdebnath.engawa.library.ui.LibraryScreen
 import io.github.sanketdebnath.engawa.library.ui.LibraryState
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import io.github.sanketdebnath.engawa.library.ui.PlaceHeader
+import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.search.ui.FoundMangaActions
 import io.github.sanketdebnath.engawa.search.ui.FoundMangaListener
@@ -77,12 +79,13 @@ fun SearchOverlay(
 	BackHandler(onBack = onClose)
 	val context = LocalContext.current
 	val density = LocalDensity.current
+	val window = LocalConfiguration.current
 	val focusManager = LocalFocusManager.current
 	val content by viewModel.content.collectAsStateWithLifecycle()
 	val isIncognito by viewModel.isIncognitoModeEnabled.collectAsStateWithLifecycle()
 	val isGrid by viewModel.isGrid.collectAsStateWithLifecycle()
 	val currentOnClose by rememberUpdatedState(onClose)
-	val navigator = remember(viewModel, router) { SearchNavigator(router, viewModel) { currentOnClose() } }
+	val navigator = remember(viewModel, router) { RoutedSearch(router, viewModel) { currentOnClose() } }
 
 	var text by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
 	var isElsewhere by rememberSaveable { mutableStateOf(false) }
@@ -166,6 +169,7 @@ fun SearchOverlay(
 
 							query.isEmpty() -> SearchStart(
 								content = shown,
+								hasTwoColumns = hasRoomForPane(window.screenWidthDp, window.screenHeightDp),
 								bottomPadding = bottomPadding,
 								onQueryFill = setText,
 								onQueryRemove = viewModel::deleteQuery,

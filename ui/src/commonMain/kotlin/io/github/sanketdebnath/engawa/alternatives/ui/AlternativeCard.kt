@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.alternatives.ui
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,23 +23,49 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.explore.ui.SourceMark
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.list.domain.ReadingProgress
+import io.github.sanketdebnath.engawa.settings.sources.catalog.ConfirmDialog
+import io.github.sanketdebnath.engawa.ui.resources.chapters
+import io.github.sanketdebnath.engawa.ui.resources.favourites
+import io.github.sanketdebnath.engawa.ui.resources.history
+import io.github.sanketdebnath.engawa.ui.resources.ic_heart_outline
+import io.github.sanketdebnath.engawa.ui.resources.ic_history
+import io.github.sanketdebnath.engawa.ui.resources.ic_search
+import io.github.sanketdebnath.engawa.ui.resources.ic_storage
+import io.github.sanketdebnath.engawa.ui.resources.migrate_confirmation
+import io.github.sanketdebnath.engawa.ui.resources.move_action
+import io.github.sanketdebnath.engawa.ui.resources.move_all_chapters
+import io.github.sanketdebnath.engawa.ui.resources.move_current
+import io.github.sanketdebnath.engawa.ui.resources.move_downloads_stay
+import io.github.sanketdebnath.engawa.ui.resources.move_fewer
+import io.github.sanketdebnath.engawa.ui.resources.move_missing_count
+import io.github.sanketdebnath.engawa.ui.resources.move_missing_one
+import io.github.sanketdebnath.engawa.ui.resources.move_missing_range
+import io.github.sanketdebnath.engawa.ui.resources.move_more
+import io.github.sanketdebnath.engawa.ui.resources.move_nothing_missing
+import io.github.sanketdebnath.engawa.ui.resources.move_place_kept
+import io.github.sanketdebnath.engawa.ui.resources.move_question
+import io.github.sanketdebnath.engawa.ui.resources.move_same_count
+import io.github.sanketdebnath.engawa.ui.resources.move_search_in
+import io.github.sanketdebnath.engawa.ui.resources.move_you_are_at
+import io.github.sanketdebnath.engawa.ui.resources.no_chapters
+import io.github.sanketdebnath.engawa.ui.resources.on_device
+import io.github.sanketdebnath.engawa.ui.resources.percent_string_pattern
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
-import io.github.sanketdebnath.engawa.settings.sources.catalog.ConfirmDialog
 import kotlin.math.roundToInt
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 private const val MAX_BARS = 60
 
@@ -105,7 +130,7 @@ fun AlternativeCard(
 			ChapterStrip(item.chaptersCount, longest, readChapters)
 			Row(verticalAlignment = Alignment.CenterVertically) {
 				ChapterFigures(item, place, Modifier.weight(1f))
-				val source = item.manga.source.getTitle(LocalContext.current)
+				val source = item.manga.source.displayTitle()
 				HeaderButton(R.drawable.ic_search, stringResource(R.string.move_search_in, source)) {
 					listener.onSearchInSource(item.manga)
 				}
@@ -116,7 +141,7 @@ fun AlternativeCard(
 
 @Composable
 private fun SourceName(source: MangaSource) {
-	Text(source.getTitle(LocalContext.current), style = MaterialTheme.typography.titleMedium)
+	Text(source.displayTitle(), style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable
@@ -228,7 +253,7 @@ private fun LibraryMarks(item: MangaAlternativeModel) {
 }
 
 @Composable
-private fun Mark(@DrawableRes icon: Int, label: String) {
+private fun Mark(icon: DrawableResource, label: String) {
 	Icon(painterResource(icon), contentDescription = label, Modifier.size(18.dp))
 }
 
@@ -283,8 +308,7 @@ fun MoveDialog(
 	onConfirm: () -> Unit,
 	onDismiss: () -> Unit,
 ) {
-	val context = LocalContext.current
-	val targetSource = target.manga.source.getTitle(context)
+	val targetSource = target.manga.source.displayTitle()
 	val number = place?.chapter?.numberString()
 	val whatMoves = if (place != null && number != null && target.hasPlace) {
 		stringResource(R.string.move_place_kept, number, place.page)
@@ -292,7 +316,7 @@ fun MoveDialog(
 		stringResource(
 			R.string.migrate_confirmation,
 			manga.title,
-			manga.source.getTitle(context),
+			manga.source.displayTitle(),
 			target.manga.title,
 			targetSource,
 		)

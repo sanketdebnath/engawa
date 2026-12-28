@@ -146,6 +146,7 @@ private fun Sections(library: Library, sources: Sources, models: ViewModelStore,
 					is Page.Arrange -> ArrangeScreen(page, library, state)
 					is Page.Details -> DetailsScreen(page, library, sources, state)
 					is Page.Related -> RelatedScreen(page, library, state)
+					is Page.Move -> MoveScreen(page, library, state)
 					is Page.Categories -> CategoriesScreen(page, library, state)
 					is Page.Edit -> EditScreen(page, library, state)
 					is Page.PickPage -> PickPageScreen(page, library, sources, state)

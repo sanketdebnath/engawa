@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.search.ui.multi
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,58 +29,51 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.tracker.ui.debug.problemText
-import io.github.sanketdebnath.engawa.core.exceptions.resolve.ExceptionResolver
 import io.github.sanketdebnath.engawa.core.model.UnknownMangaSource
 import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
-import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
 import io.github.sanketdebnath.engawa.explore.ui.SourceMark
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.search.ui.FoundCover
-import io.github.sanketdebnath.engawa.ui.resources.Res
 import io.github.sanketdebnath.engawa.ui.resources.favourites
+import io.github.sanketdebnath.engawa.ui.resources.ic_chevron_right
+import io.github.sanketdebnath.engawa.ui.resources.ic_heart
+import io.github.sanketdebnath.engawa.ui.resources.ic_history
+import io.github.sanketdebnath.engawa.ui.resources.search_no_answer
+import io.github.sanketdebnath.engawa.ui.resources.search_open_source
+import io.github.sanketdebnath.engawa.ui.resources.search_shown_above
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 private val GrayFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /** Only the history and favourites have no source of their own, and so no list to open. */
-internal val SourceResult.hasList: Boolean
+val SourceResult.hasList: Boolean
 	get() = source != UnknownMangaSource
 
-/** What has to be done before trying again, or 0 when trying again is all there is. */
-@get:StringRes
-internal val Throwable.requiredActionResId: Int
-	get() = when (val action = ExceptionResolver.getResolveStringId(this)) {
-		R.string.captcha_solve,
-		R.string.sign_in,
-		R.string._continue -> action
-
-		// The other actions leave the search without fixing it
-		else -> 0
-	}
-
-/** What one source found. Its name opens the full list on that source. */
+/**
+ * What one source found. Its name opens the full list on that source.
+ *
+ * @param onVersionClick opens one version of a manga that is on several sources, while none is selected
+ */
 @Composable
-internal fun GroupPanel(
+fun GroupPanel(
 	group: ResultGroup,
 	selectedIds: Set<Long>,
 	onOpenList: () -> Unit,
 	onMangaClick: (MergedManga) -> Unit,
 	onVersionClick: (MangaListModel) -> Unit,
-	onLongClick: (MergedManga) -> Unit,
+	onLongClick: ((MergedManga) -> Unit)?,
 ) {
 	if (group.manga.isEmpty()) {
 		if (group.result.hasList) {
@@ -115,7 +107,7 @@ internal fun GroupPanel(
 						isSelecting = selectedIds.isNotEmpty(),
 						onClick = { onMangaClick(manga) },
 						onVersionClick = onVersionClick,
-						onLongClick = { onLongClick(manga) },
+						onLongClick = onLongClick?.let { { it(manga) } },
 					)
 				}
 			}
@@ -131,7 +123,7 @@ private fun GroupCover(
 	isSelecting: Boolean,
 	onClick: () -> Unit,
 	onVersionClick: (MangaListModel) -> Unit,
-	onLongClick: () -> Unit,
+	onLongClick: (() -> Unit)?,
 ) {
 	var isMenuOpen by remember { mutableStateOf(false) }
 	val hasSeveral = manga.versions.size > 1
@@ -205,26 +197,19 @@ private fun PlaceMark(result: SourceResult, size: Dp) {
 	) {
 		Icon(
 			painter = painterResource(
-				if (result.titleRes == Res.string.favourites) R.drawable.ic_heart else R.drawable.ic_history,
+				if (result.titleRes == R.string.favourites) R.drawable.ic_heart else R.drawable.ic_history,
 			),
 			contentDescription = null,
 		)
 	}
 }
 
-/** Plain words. The message of an exception is often the text of a stack trace. */
+/**
+ * @param reason in plain words, because the message of an exception is often the text of a stack trace
+ * @param action what the button does about it
+ */
 @Composable
-private fun failureText(error: Throwable?): String {
-	// What can be done about it is on the button, so the message has to name the same thing
-	if (error != null && error.requiredActionResId != 0) {
-		return error.getDisplayMessage(LocalResources.current)
-	}
-	val problem = problemText(error?.toString())?.takeIf { it != R.string.problem_no_answer }
-	return stringResource(problem ?: R.string.search_rest_shown)
-}
-
-@Composable
-internal fun FailedRow(result: SourceResult, corners: Corners, onRetry: () -> Unit) {
+fun FailedRow(result: SourceResult, corners: Corners, reason: String, action: String, onAction: () -> Unit) {
 	val colors = MaterialTheme.colorScheme
 	val title = result.displayTitle()
 	Surface(
@@ -246,25 +231,21 @@ internal fun FailedRow(result: SourceResult, corners: Corners, onRetry: () -> Un
 			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
 				Text(stringResource(R.string.search_no_answer, title), style = MaterialTheme.typography.titleSmall)
 				Text(
-					text = failureText(result.error),
+					text = reason,
 					style = MaterialTheme.typography.bodyMedium,
 					color = colors.onSurfaceVariant,
 					maxLines = 4,
 					overflow = TextOverflow.Ellipsis,
 				)
 			}
-			PressableSurface(onClick = onRetry, corners = Corners(24.dp), color = colors.secondaryContainer) {
+			PressableSurface(onClick = onAction, corners = Corners(24.dp), color = colors.secondaryContainer) {
 				Box(
 					modifier = Modifier
 						.heightIn(min = 48.dp)
 						.padding(horizontal = 16.dp),
 					contentAlignment = Alignment.Center,
 				) {
-					val requiredAction = result.error?.requiredActionResId ?: 0
-					Text(
-						text = stringResource(if (requiredAction != 0) requiredAction else R.string.retry),
-						style = MaterialTheme.typography.labelLarge,
-					)
+					Text(action, style = MaterialTheme.typography.labelLarge)
 				}
 			}
 		}

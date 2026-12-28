@@ -89,6 +89,9 @@ sealed class Page {
 		var chosen by mutableStateOf<Long?>(null)
 	}
 
+	/** The other sources that have [manga], to go on reading it there. */
+	class Move(val manga: Manga) : Page()
+
 	/** The categories of the favourites, to change them. */
 	class Categories : Page()
 

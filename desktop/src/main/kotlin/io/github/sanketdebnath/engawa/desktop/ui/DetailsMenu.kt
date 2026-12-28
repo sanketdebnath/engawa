@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import io.github.sanketdebnath.engawa.core.model.isLocal
 import io.github.sanketdebnath.engawa.core.ui.compose.DialogButton
 import io.github.sanketdebnath.engawa.core.ui.compose.EngawaDialog
 import io.github.sanketdebnath.engawa.core.ui.compose.cancelText
@@ -22,6 +23,7 @@ import io.github.sanketdebnath.engawa.ui.resources.details_delete_files
 import io.github.sanketdebnath.engawa.ui.resources.details_files
 import io.github.sanketdebnath.engawa.ui.resources.details_forget
 import io.github.sanketdebnath.engawa.ui.resources.details_more_like_this
+import io.github.sanketdebnath.engawa.ui.resources.details_move_source
 import io.github.sanketdebnath.engawa.ui.resources.details_read_incognito
 import io.github.sanketdebnath.engawa.ui.resources.details_website
 import io.github.sanketdebnath.engawa.ui.resources.edit
@@ -30,6 +32,7 @@ import io.github.sanketdebnath.engawa.ui.resources.ic_folder_file
 import io.github.sanketdebnath.engawa.ui.resources.ic_history
 import io.github.sanketdebnath.engawa.ui.resources.ic_incognito
 import io.github.sanketdebnath.engawa.ui.resources.ic_language
+import io.github.sanketdebnath.engawa.ui.resources.ic_replace
 import io.github.sanketdebnath.engawa.ui.resources.ic_suggestion
 import io.github.sanketdebnath.engawa.ui.resources.ic_timelapse
 import io.github.sanketdebnath.engawa.ui.resources.online_variant
@@ -63,6 +66,9 @@ fun detailsEntries(
 		MenuEntry(stringResource(Res.string.details_more_like_this), vectorResource(Res.drawable.ic_suggestion)) {
 			state.openPage(Page.Related(manga))
 		},
+		MenuEntry(stringResource(Res.string.details_move_source), vectorResource(Res.drawable.ic_replace)) {
+			state.openPage(Page.Move(manga))
+		}.takeUnless { manga.isLocal },
 		MenuEntry(stringResource(Res.string.statistics), vectorResource(Res.drawable.ic_timelapse)) {
 			state.panel = Panel.MangaStats(manga)
 		}.takeIf { hasStats },

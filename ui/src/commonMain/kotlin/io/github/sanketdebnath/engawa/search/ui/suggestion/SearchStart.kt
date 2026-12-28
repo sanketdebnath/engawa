@@ -27,51 +27,50 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.reachIntoMargins
 import io.github.sanketdebnath.engawa.core.ui.compose.shrinkToFit
 import io.github.sanketdebnath.engawa.filter.ui.TILE_INK_ALPHA
+import io.github.sanketdebnath.engawa.filter.ui.tileColor
 import io.github.sanketdebnath.engawa.library.ui.Cover
 import io.github.sanketdebnath.engawa.library.ui.JacketLetter
-import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
 import io.github.sanketdebnath.engawa.library.ui.jacketLetter
 import io.github.sanketdebnath.engawa.search.ui.FoundCover
 import io.github.sanketdebnath.engawa.search.ui.suggestion.model.GenreTile
 import io.github.sanketdebnath.engawa.search.ui.suggestion.model.SearchContent
+import io.github.sanketdebnath.engawa.ui.resources.genres
+import io.github.sanketdebnath.engawa.ui.resources.suggestions
+import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 private const val COVER_TILT = 9f
 private const val MIN_COLUMNS = 2
 private const val LONG_WORD_LETTERS = 9
-private val TileWidth = 170.dp
 private val RecentWidth = 392.dp
 
-/** Fixed colours from the design. White text is readable on each of them. */
-private val GenreColors = listOf(
-	Color(0xFF8A3C1F),
-	Color(0xFF1D6B4D),
-	Color(0xFFA34A1C),
-	Color(0xFF4D6B2A),
-	Color(0xFF3A3480),
-	Color(0xFF356A8A),
-)
+/** How large the tile of a genre is at least, and the cover on it. */
+class GenreTileSize(val width: Dp = 170.dp, val height: Dp = 96.dp, val cover: Dp = 72.dp)
 
-/** What there is to choose from before anything is typed. */
+/**
+ * What there is to choose from before anything is typed.
+ *
+ * @param hasTwoColumns whether what was searched before stands beside the genres
+ */
 @Composable
 fun SearchStart(
 	content: SearchContent,
+	hasTwoColumns: Boolean,
 	bottomPadding: Dp,
 	onQueryFill: (String) -> Unit,
 	onQueryRemove: (String) -> Unit,
 	onClearRecent: () -> Unit,
 	navigator: SearchNavigator,
 	modifier: Modifier = Modifier,
+	tileSize: GenreTileSize = GenreTileSize(),
 ) {
 	val recent: LazyListScope.() -> Unit = {
 		recentQueryRows(
@@ -83,11 +82,8 @@ fun SearchStart(
 		)
 	}
 	BoxWithConstraints(modifier.fillMaxSize()) {
-		val window = LocalConfiguration.current
-		val hasRecent = content.recentQueries.isNotEmpty() || content.recentSources.isNotEmpty()
-		// What was searched before stands beside the genres, where a tablet has the room
-		val isBeside = hasRecent && hasRoomForPane(window.screenWidthDp, window.screenHeightDp)
-		val columns = ((if (isBeside) maxWidth - RecentWidth else maxWidth) / TileWidth).toInt()
+		val isBeside = hasTwoColumns && (content.recentQueries.isNotEmpty() || content.recentSources.isNotEmpty())
+		val columns = ((if (isBeside) maxWidth - RecentWidth else maxWidth) / tileSize.width).toInt()
 			.coerceAtLeast(MIN_COLUMNS)
 		val padding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding + 16.dp)
 		if (isBeside) {
@@ -118,7 +114,7 @@ fun SearchStart(
 						horizontalArrangement = Arrangement.spacedBy(8.dp),
 					) {
 						for (tile in row) {
-							GenreTileCard(tile, Modifier.weight(1f)) { navigator.openGenre(tile.tag) }
+							GenreTileCard(tile, tileSize, Modifier.weight(1f)) { navigator.openGenre(tile.tag) }
 						}
 						repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
 					}
@@ -147,17 +143,18 @@ fun SearchStart(
 }
 
 @Composable
-private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onClick: () -> Unit) {
+private fun GenreTileCard(tile: GenreTile, size: GenreTileSize, modifier: Modifier, onClick: () -> Unit) {
 	// Beside the cover such a word would be split, so it gets the full width and the cover sits below it
 	val hasLongWord = tile.tag.title.split(' ').any { it.length > LONG_WORD_LETTERS }
+	val isLow = size.height < size.cover * 1.7f
 	PressableSurface(
 		onClick = onClick,
 		corners = Corners(28.dp),
-		color = GenreColors[tile.tag.title.hashCode().mod(GenreColors.size)],
+		color = tile.tag.tileColor(),
 		contentColor = Color.White,
-		modifier = modifier.heightIn(min = 96.dp),
+		modifier = modifier.heightIn(min = size.height),
 	) {
-		Box(Modifier.heightIn(min = 96.dp)) {
+		Box(Modifier.heightIn(min = size.height)) {
 			// Taller than the card, but must not stretch it, or neighbours differ in height
 			Box(Modifier.matchParentSize().wrapContentSize(Alignment.BottomEnd, unbounded = true)) {
 				val cover = tile.cover
@@ -166,9 +163,9 @@ private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onClick: () -> Un
 						manga = cover,
 						coverUrl = cover.coverUrl,
 						modifier = Modifier
-							.offset(x = (-2).dp, y = if (hasLongWord) 54.dp else 30.dp)
+							.offset(x = (-2).dp, y = if (hasLongWord && isLow) 54.dp else 30.dp)
 							.rotate(COVER_TILT)
-							.size(72.dp, 103.dp)
+							.size(size.cover, size.cover * 1.43f)
 							.clip(RoundedCornerShape(14.dp)),
 					)
 				} else {
@@ -186,7 +183,7 @@ private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onClick: () -> Un
 					start = 16.dp,
 					top = 14.dp,
 					bottom = 14.dp,
-					end = if (tile.cover != null && !hasLongWord) 80.dp else 16.dp,
+					end = if (tile.cover != null && !hasLongWord && isLow) 80.dp else 16.dp,
 				),
 				autoSize = shrinkToFit(MaterialTheme.typography.titleSmall),
 				style = MaterialTheme.typography.titleSmall,

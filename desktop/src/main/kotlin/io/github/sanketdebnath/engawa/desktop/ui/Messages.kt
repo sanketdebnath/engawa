@@ -24,12 +24,16 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import org.jetbrains.compose.resources.getString
 
-/** Says what has just been done or what went wrong, and takes it back if the reader wants that. */
+/**
+ * Says what has just been done or what went wrong, and takes it back if the reader wants that.
+ *
+ * @param actions null where only failures are reported
+ */
 @Composable
-fun Messages(actions: EventFlow<ReversibleAction>, errors: EventFlow<Throwable>, modifier: Modifier = Modifier) {
+fun Messages(actions: EventFlow<ReversibleAction>?, errors: EventFlow<Throwable>, modifier: Modifier = Modifier) {
 	val host = remember { SnackbarHostState() }
 	LaunchedEffect(actions) {
-		actions.filterNotNull().collectLatest { event ->
+		actions?.filterNotNull()?.collectLatest { event ->
 			event.consume { action ->
 				val answer = host.showSnackbar(
 					message = getString(action.text),

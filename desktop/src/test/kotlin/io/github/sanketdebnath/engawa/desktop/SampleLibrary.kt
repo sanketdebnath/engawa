@@ -167,6 +167,9 @@ suspend fun MangaDatabase.fillWithReading() {
 /** A website that has the same manga. Every page is a cover. */
 class SampleSources(var failure: IOException? = null, private val failingPage: Int? = null) : Sources {
 
+	/** The name of the one source that never answers. */
+	var silentSource: String? = null
+
 	private val store by lazy {
 		FileStore(File.createTempFile("engawa-source", ".json").apply { delete() }.also(File::deleteOnExit))
 	}
@@ -195,8 +198,10 @@ class SampleSources(var failure: IOException? = null, private val failingPage: I
 
 		override suspend fun getList(offset: Int, order: SortOrder?, filter: MangaListFilter?): List<Manga> {
 			failure?.let { throw it }
+			if (source.name == silentSource) throw SocketTimeoutException()
 			val genres = filter?.tags.orEmpty().map { it.title }
-			return Samples.mapIndexed { index, sample -> sample.toManga(100L + index) }
+			val firstId = if (source == SampleSource) 100L else 1000L * source.name.hashCode()
+			return Samples.mapIndexed { index, sample -> sample.toManga(firstId + index, source) }
 				.filter { it.title.contains(filter?.query.orEmpty(), ignoreCase = true) }
 				.filter { genres.isEmpty() || it.tags.any { tag -> tag.title in genres } }
 				.drop(offset)
@@ -243,23 +248,22 @@ class SampleSources(var failure: IOException? = null, private val failingPage: I
 private val Sample.coverPath: String
 	get() = File(javaClass.getResource("/covers/$cover.svg")!!.toURI()).absolutePath
 
-private fun Sample.toManga(id: Long): Manga {
-	val source = MangaSource("MANGADEX")
-	return Manga(
-		id = id,
-		title = title,
-		altTitles = emptySet(),
-		url = "/$cover",
-		publicUrl = "https://example.org/$cover",
-		rating = -1f,
-		contentRating = ContentRating.SAFE,
-		coverUrl = coverPath,
-		tags = setOf(MangaTag(genre, genre, source)),
-		state = null,
-		authors = setOf(author),
-		source = source,
-	)
-}
+private val SampleSource = MangaSource("MANGADEX")
+
+private fun Sample.toManga(id: Long, source: MangaSource = SampleSource) = Manga(
+	id = id,
+	title = title,
+	altTitles = emptySet(),
+	url = "/$cover",
+	publicUrl = "https://example.org/$cover",
+	rating = -1f,
+	contentRating = ContentRating.SAFE,
+	coverUrl = coverPath,
+	tags = setOf(MangaTag(genre, genre, source)),
+	state = null,
+	authors = setOf(author),
+	source = source,
+)
 
 private fun Sample.chapters() = (1..chapterCount).map { number ->
 	val day = LocalDate.of(2026, 12, 19).minusWeeks((chapterCount - number).toLong())
@@ -272,6 +276,6 @@ private fun Sample.chapters() = (1..chapterCount).map { number ->
 		scanlator = null,
 		uploadDate = day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
 		branch = null,
-		source = MangaSource("MANGADEX"),
+		source = SampleSource,
 	)
 }

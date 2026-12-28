@@ -1,6 +1,5 @@
 package io.github.sanketdebnath.engawa.search.ui.suggestion
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -16,33 +15,42 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.model.summary
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.InkSwitch
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
-import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
+import io.github.sanketdebnath.engawa.core.ui.compose.errorText
 import io.github.sanketdebnath.engawa.explore.ui.SourceMark
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
-import org.koitharu.kotatsu.parsers.model.MangaSource
 import io.github.sanketdebnath.engawa.search.ui.suggestion.model.SearchSuggestionItem
+import io.github.sanketdebnath.engawa.ui.resources.ic_close
+import io.github.sanketdebnath.engawa.ui.resources.ic_history
+import io.github.sanketdebnath.engawa.ui.resources.ic_north_west
+import io.github.sanketdebnath.engawa.ui.resources.recent_queries
+import io.github.sanketdebnath.engawa.ui.resources.recent_sources
+import io.github.sanketdebnath.engawa.ui.resources.remote_sources
+import io.github.sanketdebnath.engawa.ui.resources.search_clear_recent
+import io.github.sanketdebnath.engawa.ui.resources.search_edit_query
+import io.github.sanketdebnath.engawa.ui.resources.search_forget_query
+import io.github.sanketdebnath.engawa.ui.resources.search_use_source
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koitharu.kotatsu.parsers.model.MangaSource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 private val GroupCorner = 26.dp
 
 /** A section title with room above it, for lists whose rows are 3 apart. */
 @Composable
-internal fun ListSectionTitle(text: String, modifier: Modifier = Modifier) {
+fun ListSectionTitle(text: String, modifier: Modifier = Modifier) {
 	SectionTitle(text, modifier.padding(top = 19.dp, bottom = 7.dp))
 }
 
@@ -89,7 +97,7 @@ internal fun LazyListScope.recentQueryRows(
 internal fun LazyListScope.queryRows(
 	group: String,
 	title: @Composable () -> String,
-	@DrawableRes icon: Int,
+	icon: DrawableResource,
 	queries: List<String>,
 	onClick: (String) -> Unit,
 ) {
@@ -105,7 +113,7 @@ internal fun LazyListScope.queryRows(
 @Composable
 private fun QueryRow(
 	query: String,
-	@DrawableRes icon: Int,
+	icon: DrawableResource,
 	corners: Corners,
 	onClick: (String) -> Unit,
 	trailing: (@Composable () -> Unit)?,
@@ -147,7 +155,7 @@ internal fun LazyListScope.sourceRows(
 	item(key = "sourceTitle") { ListSectionTitle(stringResource(R.string.remote_sources)) }
 	itemsIndexed(sources, key = { _, item -> "source/${item.source.name}" }) { index, item ->
 		SourceRow(item.source, Corners.column(index, sources.size, GroupCorner), onClick) {
-			val label = stringResource(R.string.search_use_source, item.source.getTitle(LocalContext.current))
+			val label = stringResource(R.string.search_use_source, item.source.displayTitle())
 			Box(
 				modifier = Modifier
 					.heightIn(min = 48.dp)
@@ -169,9 +177,8 @@ private fun SourceRow(
 	onClick: (MangaSource) -> Unit,
 	trailing: (@Composable () -> Unit)? = null,
 ) {
-	val context = LocalContext.current
 	ActionRow(
-		title = source.getTitle(context),
+		title = source.displayTitle(),
 		corners = corners,
 		onClick = { onClick(source) },
 		support = source.summary(),
@@ -191,7 +198,7 @@ internal fun LazyListScope.errorRow(error: Throwable?) {
 	}
 	item(key = "error") {
 		Text(
-			text = error.getDisplayMessage(LocalResources.current),
+			text = errorText(error),
 			modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
 			style = MaterialTheme.typography.bodyMedium,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,

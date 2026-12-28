@@ -18,30 +18,37 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
-import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.DeckCardShape
 import io.github.sanketdebnath.engawa.explore.ui.SourceMark
 import io.github.sanketdebnath.engawa.explore.ui.cardColor
 import io.github.sanketdebnath.engawa.library.ui.Cover
+import io.github.sanketdebnath.engawa.ui.resources.chapters
+import io.github.sanketdebnath.engawa.ui.resources.deck_select
+import io.github.sanketdebnath.engawa.ui.resources.search_fewer_chapters
+import io.github.sanketdebnath.engawa.ui.resources.search_found_at
+import io.github.sanketdebnath.engawa.ui.resources.search_more_chapters
+import io.github.sanketdebnath.engawa.ui.resources.search_read_here
+import io.github.sanketdebnath.engawa.ui.resources.search_same_chapters
+import io.github.sanketdebnath.engawa.ui.resources.search_source_count
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 @Composable
-internal fun BestMatchCard(
+fun BestMatchCard(
 	manga: MergedManga,
 	isSelected: Boolean,
 	onClick: () -> Unit,
-	onLongClick: () -> Unit,
+	onLongClick: (() -> Unit)?,
 ) {
 	val lead = manga.lead
 	Surface(
@@ -50,7 +57,7 @@ internal fun BestMatchCard(
 			.clip(DeckCardShape)
 			.combinedClickable(
 				role = Role.Button,
-				onLongClickLabel = stringResource(R.string.deck_select),
+				onLongClickLabel = if (onLongClick != null) stringResource(R.string.deck_select) else null,
 				onLongClick = onLongClick,
 				onClick = onClick,
 			)
@@ -102,7 +109,7 @@ internal fun BestMatchCard(
 						if (manga.versions.size > 1) {
 							sourceCount(manga)
 						} else {
-							lead.source.getTitle(LocalContext.current)
+							lead.source.displayTitle()
 						},
 					),
 					style = MaterialTheme.typography.bodyMedium,
@@ -113,16 +120,16 @@ internal fun BestMatchCard(
 }
 
 @Composable
-internal fun sourceCount(manga: MergedManga): String =
+fun sourceCount(manga: MergedManga): String =
 	pluralStringResource(R.plurals.search_source_count, manga.versions.size, manga.versions.size)
 
 /** @param read the version the reader already follows, which the others are compared with */
 @Composable
-internal fun VersionRow(version: MangaVersion, read: MangaVersion?, corners: Corners, onClick: () -> Unit) {
+fun VersionRow(version: MangaVersion, read: MangaVersion?, corners: Corners, onClick: () -> Unit) {
 	val colors = MaterialTheme.colorScheme
 	val source = version.item.source
 	ActionRow(
-		title = source.getTitle(LocalContext.current),
+		title = source.displayTitle(),
 		corners = corners,
 		onClick = onClick,
 		support = version.chapters?.let { pluralStringResource(R.plurals.chapters, it, it) },

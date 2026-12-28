@@ -25,7 +25,7 @@ class AlternativesActivity : ComposeActivity(), AlternativesListener {
 		super.onCreate(savedInstanceState)
 		setScreen {
 			val state by viewModel.state.collectAsStateWithLifecycle()
-			AlternativesScreen(viewModel.manga, state, this)
+			AlternativesScreen(viewModel.manga, state, onBackPressedDispatcher::onBackPressed, this)
 		}
 		viewModel.onError.observeEvent(this, SnackbarErrorObserver(snackbarHost, null))
 		viewModel.onMigrated.observeEvent(this) {
@@ -36,8 +36,6 @@ class AlternativesActivity : ComposeActivity(), AlternativesListener {
 	}
 
 	override fun isNsfwContent(): Flow<Boolean> = flowOf(viewModel.manga.isNsfw())
-
-	override fun onBack() = onBackPressedDispatcher.onBackPressed()
 
 	override fun onOpenDetails(manga: Manga) = router.openDetails(manga)
 

@@ -147,6 +147,8 @@ class Library(
 		suggestions = suggestions,
 		localManga = localManga,
 		localChanges = localChanges,
+		favourites = favourites,
+		updateProgress = updateProgress,
 		searchHistory = StoredSearches(FileStore(File(folder, "searches.json"))),
 	)
 	private val markAsRead =MarkAsReadUseCase(history, { websites.details(it) }, websites::pages)

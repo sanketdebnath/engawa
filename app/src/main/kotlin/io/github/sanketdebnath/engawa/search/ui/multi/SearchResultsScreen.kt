@@ -272,7 +272,13 @@ private fun LazyListScope.groups(
 private fun LazyListScope.failures(state: SearchResultsState, listener: SearchResultsListener) {
 	itemsIndexed(state.failed, key = { _, result -> "failed/${result.key}" }) { index, result ->
 		Box(Modifier.padding(top = if (index == 0) 12.dp else 0.dp)) {
-			FailedRow(result, Corners.column(index, state.failed.size, 32.dp)) { listener.onRetry(result) }
+			FailedRow(
+				result = result,
+				corners = Corners.column(index, state.failed.size, 32.dp),
+				reason = failureText(result.error),
+				action = failureAction(result.error),
+				onAction = { listener.onRetry(result) },
+			)
 		}
 	}
 }

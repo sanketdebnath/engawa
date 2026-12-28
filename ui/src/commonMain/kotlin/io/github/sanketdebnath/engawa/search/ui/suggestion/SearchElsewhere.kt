@@ -18,17 +18,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.PrimaryButton
-import org.koitharu.kotatsu.parsers.model.MangaSource
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.search.ui.suggestion.model.SearchContent
+import io.github.sanketdebnath.engawa.ui.resources.authors
+import io.github.sanketdebnath.engawa.ui.resources.genres
+import io.github.sanketdebnath.engawa.ui.resources.ic_search
+import io.github.sanketdebnath.engawa.ui.resources.ic_user
+import io.github.sanketdebnath.engawa.ui.resources.search_all_sources
+import io.github.sanketdebnath.engawa.ui.resources.search_none_here
+import io.github.sanketdebnath.engawa.ui.resources.search_none_here_hint
+import io.github.sanketdebnath.engawa.ui.resources.suggested_queries
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koitharu.kotatsu.parsers.model.MangaSource
+import io.github.sanketdebnath.engawa.ui.resources.Res as R
 
 /**
  * Everything a query leads to beyond the manga in the library.

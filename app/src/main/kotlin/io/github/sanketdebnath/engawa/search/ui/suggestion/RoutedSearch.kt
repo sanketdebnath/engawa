@@ -5,20 +5,19 @@ import androidx.core.net.toUri
 import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.parser.MangaLinkResolver
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
-import io.github.sanketdebnath.engawa.search.domain.SearchKind
 
-/** Where the choices in the search overlay lead. */
+/** Opens an activity for each choice in the search overlay. */
 @Stable
-class SearchNavigator(
+class RoutedSearch(
 	private val router: AppRouter,
 	private val viewModel: SearchSuggestionViewModel,
 	private val onClose: () -> Unit,
-) {
+) : SearchNavigator {
 
-	/** Opens a pasted link, or searches every source. */
-	fun submit(query: String, kind: SearchKind = SearchKind.SIMPLE) {
+	override fun submit(query: String, kind: SearchKind) {
 		if (query.isBlank()) {
 			return
 		}
@@ -33,9 +32,9 @@ class SearchNavigator(
 
 	// These keep the overlay open, so that going back returns to the results
 
-	fun openManga(manga: MangaListModel) = router.openDetails(manga.toMangaWithOverride())
+	override fun openManga(manga: MangaListModel) = router.openDetails(manga.toMangaWithOverride())
 
-	fun openGenre(tag: MangaTag) = router.openSearch(tag.title, SearchKind.TAG)
+	override fun openGenre(tag: MangaTag) = router.openSearch(tag.title, SearchKind.TAG)
 
-	fun openSource(source: MangaSource) = router.openList(source, null, null)
+	override fun openSource(source: MangaSource) = router.openList(source, null, null)
 }
