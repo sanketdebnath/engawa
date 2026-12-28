@@ -1,13 +1,8 @@
 package io.github.sanketdebnath.engawa.core.db
 
 import android.content.Context
-import androidx.room.InvalidationTracker
 import androidx.room.Room
 import androidx.room.migration.Migration
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.db.migrations.Migration10To11
 import io.github.sanketdebnath.engawa.core.db.migrations.Migration11To12
@@ -36,7 +31,6 @@ import io.github.sanketdebnath.engawa.core.db.migrations.Migration6To7
 import io.github.sanketdebnath.engawa.core.db.migrations.Migration7To8
 import io.github.sanketdebnath.engawa.core.db.migrations.Migration8To9
 import io.github.sanketdebnath.engawa.core.db.migrations.Migration9To10
-import io.github.sanketdebnath.engawa.core.util.ext.processLifecycleScope
 import java.io.File
 import java.io.IOException
 
@@ -91,15 +85,6 @@ internal fun moveOldDatabase(old: File, new: File) {
 		val part = File(old.path + suffix)
 		if (part.exists() && !part.renameTo(File(new.path + suffix))) {
 			throw IOException("Cannot move ${part.name}")
-		}
-	}
-}
-
-fun InvalidationTracker.removeObserverAsync(observer: InvalidationTracker.Observer) {
-	val scope = processLifecycleScope
-	if (scope.isActive) {
-		processLifecycleScope.launch(Dispatchers.Default, CoroutineStart.ATOMIC) {
-			removeObserver(observer)
 		}
 	}
 }

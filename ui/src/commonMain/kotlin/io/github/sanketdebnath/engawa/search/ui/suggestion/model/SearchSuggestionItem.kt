@@ -1,13 +1,11 @@
 package io.github.sanketdebnath.engawa.search.ui.suggestion.model
 
-import androidx.annotation.StringRes
 import io.github.sanketdebnath.engawa.core.model.isNsfw
-import io.github.sanketdebnath.engawa.core.ui.widgets.ChipsView
-import io.github.sanketdebnath.engawa.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.model.MangaTag
 
-sealed interface SearchSuggestionItem : ListModel {
+sealed interface SearchSuggestionItem {
 
 	data class MangaList(
 		val items: List<Manga>,
@@ -36,18 +34,13 @@ sealed interface SearchSuggestionItem : ListModel {
 
 	data class SourceTip(
 		val source: MangaSource,
-	) : SearchSuggestionItem {
-
-		val isNsfw: Boolean
-			get() = source.isNsfw()
-	}
-
-	data class Tags(
-		val tags: List<ChipsView.ChipModel>,
 	) : SearchSuggestionItem
 
-	data class Text(
-		@StringRes val textResId: Int,
-		val error: Throwable?,
+	data class Tags(
+		val tags: List<MangaTag>,
+	) : SearchSuggestionItem
+
+	data class Failure(
+		val error: Throwable,
 	) : SearchSuggestionItem
 }

@@ -1,26 +1,15 @@
 package io.github.sanketdebnath.engawa.settings.sources.manage
 
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.plus
-import io.github.sanketdebnath.engawa.core.db.MangaDatabase
-import io.github.sanketdebnath.engawa.core.db.removeObserverAsync
+import io.github.sanketdebnath.engawa.core.model.unwrap
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
+import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
 import io.github.sanketdebnath.engawa.core.ui.util.ReversibleAction
 import io.github.sanketdebnath.engawa.core.util.ext.MutableEventFlow
 import io.github.sanketdebnath.engawa.core.util.ext.call
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.explore.data.SourcesSortOrder
-import org.koitharu.kotatsu.parsers.model.MangaSource
-import org.koitharu.kotatsu.parsers.util.move
 import io.github.sanketdebnath.engawa.settings.sources.model.SourceConfigItem
 import io.github.sanketdebnath.engawa.settings.sources.model.SourcesManageState
 import io.github.sanketdebnath.engawa.settings.sources.model.moved
@@ -29,17 +18,49 @@ import io.github.sanketdebnath.engawa.ui.resources.moved_to_top
 import io.github.sanketdebnath.engawa.ui.resources.source_disabled
 import io.github.sanketdebnath.engawa.ui.resources.source_pinned
 import io.github.sanketdebnath.engawa.ui.resources.source_unpinned
-import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.plus
+import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
+import org.koitharu.kotatsu.parsers.util.move
 
-@HiltViewModel
-class SourcesManageViewModel @Inject constructor(
-	private val database: MangaDatabase,
+private const val TIP_REORDER = "src_reorder"
+
+open class SourcesManageViewModel(
 	private val settings: AppSettings,
 	private val repository: MangaSourcesRepository,
-	private val listProducer: SourcesListProducer,
 ) : BaseViewModel() {
 
-	val content: StateFlow<SourcesManageState?> = listProducer.state
+	private val query = MutableStateFlow("")
+
+	/** Null while loading. */
+	val content: StateFlow<SourcesManageState?> = combine(
+		repository.observeEnabledSources(),
+		query,
+		settings.observeAsFlow(AppSettings.KEY_SOURCES_ORDER) { sourcesSortOrder },
+		settings.observeAsFlow(AppSettings.KEY_SOURCES_ENABLED_ALL) { isAllSourcesEnabled },
+		settings.observeAsFlow(AppSettings.KEY_TIPS_CLOSED) { isTipEnabled(TIP_REORDER) },
+	) { sources, query, order, isAllEnabled, isTipOpen ->
+		val items = sources
+			.filter { (it.unwrap() as? ParserMangaSource)?.title?.contains(query, ignoreCase = true) == true }
+			.map { SourceConfigItem(source = it, isPinned = it.isPinned) }
+		SourcesManageState(
+			items = items,
+			order = order,
+			isSearch = query.isNotEmpty(),
+			isTipShown = order == SourcesSortOrder.MANUAL && query.isEmpty() && items.isNotEmpty() && isTipOpen,
+			canRemove = !isAllEnabled,
+		)
+	}.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
 
 	/** By source name, from the last visit to each one. */
 	val covers: StateFlow<Map<String, List<String>>> = repository.observeCards()
@@ -49,17 +70,6 @@ class SourcesManageViewModel @Inject constructor(
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 	private var commitJob: Job? = null
-
-	init {
-		launchJob(Dispatchers.Default) {
-			database.invalidationTracker.addObserver(listProducer)
-		}
-	}
-
-	override fun onCleared() {
-		super.onCleared()
-		database.invalidationTracker.removeObserverAsync(listProducer)
-	}
 
 	fun saveSourcesOrder(items: List<SourceConfigItem>) {
 		val prevJob = commitJob
@@ -116,12 +126,12 @@ class SourcesManageViewModel @Inject constructor(
 	}
 
 	fun performSearch(query: String?) {
-		listProducer.setQuery(query?.trim().orEmpty())
+		this.query.value = query?.trim().orEmpty()
 	}
 
 	fun closeTip() {
 		launchJob(Dispatchers.Default) {
-			settings.closeTip(SourcesListProducer.TIP_REORDER)
+			settings.closeTip(TIP_REORDER)
 		}
 	}
 }

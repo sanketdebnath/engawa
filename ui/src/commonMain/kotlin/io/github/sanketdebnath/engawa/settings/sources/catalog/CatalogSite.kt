@@ -1,8 +1,12 @@
 package io.github.sanketdebnath.engawa.settings.sources.catalog
 
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
-import io.github.sanketdebnath.engawa.R
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.catalogue_section_broken
+import io.github.sanketdebnath.engawa.ui.resources.catalogue_section_many
+import io.github.sanketdebnath.engawa.ui.resources.catalogue_section_single
+import io.github.sanketdebnath.engawa.ui.resources.catalogue_section_versions
+import org.jetbrains.compose.resources.StringResource
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import java.util.Locale
 
@@ -33,11 +37,11 @@ data class CatalogSite(
 			?: versions.first()
 }
 
-enum class CatalogSectionKind(@StringRes val title: Int) {
-	MANY_LANGUAGES(R.string.catalogue_section_many),
-	SEVERAL_VERSIONS(R.string.catalogue_section_versions),
-	SINGLE(R.string.catalogue_section_single),
-	BROKEN(R.string.catalogue_section_broken),
+enum class CatalogSectionKind(val title: StringResource) {
+	MANY_LANGUAGES(Res.string.catalogue_section_many),
+	SEVERAL_VERSIONS(Res.string.catalogue_section_versions),
+	SINGLE(Res.string.catalogue_section_single),
+	BROKEN(Res.string.catalogue_section_broken),
 }
 
 @Immutable

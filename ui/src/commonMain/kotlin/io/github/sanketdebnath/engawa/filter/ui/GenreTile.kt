@@ -21,17 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
 import io.github.sanketdebnath.engawa.core.util.ext.mangaSourceExtra
@@ -39,6 +36,13 @@ import io.github.sanketdebnath.engawa.favourites.domain.model.Cover
 import io.github.sanketdebnath.engawa.library.ui.CoverImage
 import io.github.sanketdebnath.engawa.library.ui.JacketLetter
 import io.github.sanketdebnath.engawa.library.ui.jacketLetter
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.browse_genre_excluded
+import io.github.sanketdebnath.engawa.ui.resources.browse_genre_included
+import io.github.sanketdebnath.engawa.ui.resources.ic_block
+import io.github.sanketdebnath.engawa.ui.resources.ic_check_circle
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.MangaTag
 
 /** Fixed colours from the design. White text is readable on each of them. */
@@ -57,14 +61,14 @@ private val GenreColors = listOf(
 private const val COVER_TILT = 11f
 
 /** Stronger than on a cover, because the letter is all the tile has. */
-internal const val TILE_INK_ALPHA = 0.22f
+const val TILE_INK_ALPHA = 0.22f
 
 /** The same genre has the same colour in every source. */
-private fun MangaTag.tileColor(): Color = GenreColors[title.lowercase().hashCode().mod(GenreColors.size)]
+fun MangaTag.tileColor(): Color = GenreColors[title.lowercase().hashCode().mod(GenreColors.size)]
 
 @Composable
 private fun GenreTileCover(cover: Cover, modifier: Modifier) {
-	val context = LocalContext.current
+	val context = LocalPlatformContext.current
 	val request = remember(cover) {
 		ImageRequest.Builder(context)
 			.data(cover.url)
@@ -97,8 +101,8 @@ fun GenreTile(
 	val corner = if (isIncluded) 44.dp else 28.dp
 	val choiceName = when (choice) {
 		GenreChoice.ANY -> null
-		GenreChoice.INCLUDED -> stringResource(R.string.browse_genre_included)
-		GenreChoice.EXCLUDED -> stringResource(R.string.browse_genre_excluded)
+		GenreChoice.INCLUDED -> stringResource(Res.string.browse_genre_included)
+		GenreChoice.EXCLUDED -> stringResource(Res.string.browse_genre_excluded)
 	}
 	PressableSurface(
 		onClick = onClick,
@@ -150,8 +154,8 @@ fun GenreTile(
 			) {
 				when (choice) {
 					GenreChoice.ANY -> Unit
-					GenreChoice.INCLUDED -> Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null)
-					GenreChoice.EXCLUDED -> Icon(painterResource(R.drawable.ic_block), contentDescription = null)
+					GenreChoice.INCLUDED -> Icon(painterResource(Res.drawable.ic_check_circle), contentDescription = null)
+					GenreChoice.EXCLUDED -> Icon(painterResource(Res.drawable.ic_block), contentDescription = null)
 				}
 				Text(
 					text = genre.title,

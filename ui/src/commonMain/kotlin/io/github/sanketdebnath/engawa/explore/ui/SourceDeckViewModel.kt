@@ -1,7 +1,6 @@
 package io.github.sanketdebnath.engawa.explore.ui
 
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,8 +11,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import okhttp3.Headers
 import io.github.sanketdebnath.engawa.core.exceptions.CloudFlareProtectedException
-import io.github.sanketdebnath.engawa.core.exceptions.resolve.CaptchaHandler
-import io.github.sanketdebnath.engawa.core.os.AppShortcutManager
 import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.core.parser.ParserMangaRepository
 import io.github.sanketdebnath.engawa.core.prefs.AppSettings
@@ -36,7 +33,6 @@ import io.github.sanketdebnath.engawa.ui.resources.source_unpinned
 import io.github.sanketdebnath.engawa.ui.resources.sources_disabled
 import io.github.sanketdebnath.engawa.ui.resources.sources_pinned
 import io.github.sanketdebnath.engawa.ui.resources.sources_unpinned
-import javax.inject.Inject
 
 sealed interface SourceDeckItem {
 
@@ -54,15 +50,14 @@ sealed interface SourceDeckItem {
 	}
 }
 
-@HiltViewModel
-class SourceDeckViewModel @Inject constructor(
+/** @param findCheck the website check that a source last asked for */
+open class SourceDeckViewModel(
 	private val sourcesRepository: MangaSourcesRepository,
 	private val exploreRepository: ExploreRepository,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
-	private val shortcutManager: AppShortcutManager,
+	private val openSource: (MangaSource) -> MangaRepository,
 	private val settings: AppSettings,
 	private val suggestionRepository: SuggestionRepository,
-	private val captchaHandler: CaptchaHandler,
+	private val findCheck: suspend (MangaSource) -> CloudFlareProtectedException?,
 ) : BaseViewModel() {
 
 	val onOpenManga = MutableEventFlow<Manga>()
@@ -126,12 +121,6 @@ class SourceDeckViewModel @Inject constructor(
 		}
 	}
 
-	fun requestShortcut(source: MangaSource) {
-		launchLoadingJob(Dispatchers.Default) {
-			shortcutManager.requestPinShortcut(source)
-		}
-	}
-
 	/** @param source null looks in all sources */
 	fun openRandom(source: MangaSource?) {
 		if (randomJob?.isActive == true) {
@@ -148,10 +137,10 @@ class SourceDeckViewModel @Inject constructor(
 	}
 
 	fun websiteOf(source: MangaSource): String? =
-		(mangaRepositoryFactory.create(source) as? ParserMangaRepository)?.let { "https://${it.domain}" }
+		(openSource(source) as? ParserMangaRepository)?.let { "https://${it.domain}" }
 
 	/** The address to check is forgotten when the app closes, and then the front page has to do. */
-	suspend fun checkOf(source: MangaSource): CloudFlareProtectedException? = captchaHandler.findPending(source)
+	suspend fun checkOf(source: MangaSource): CloudFlareProtectedException? = findCheck(source)
 		?: websiteOf(source)?.let { CloudFlareProtectedException(it, source, Headers.headersOf()) }
 
 	suspend fun libraryMangaOf(source: MangaSource): List<Long> = sourcesRepository.getLibraryMangaIds(source)

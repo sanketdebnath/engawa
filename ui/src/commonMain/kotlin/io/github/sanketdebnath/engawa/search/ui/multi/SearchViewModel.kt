@@ -1,8 +1,6 @@
 package io.github.sanketdebnath.engawa.search.ui.multi
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -23,11 +21,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.LocalMangaSource
 import io.github.sanketdebnath.engawa.core.model.UnknownMangaSource
 import io.github.sanketdebnath.engawa.core.model.chaptersCount
-import io.github.sanketdebnath.engawa.core.nav.AppRouter
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
 import io.github.sanketdebnath.engawa.core.prefs.ListMode
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
@@ -45,14 +41,17 @@ import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.search.domain.SearchV2Helper
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.favourites
+import io.github.sanketdebnath.engawa.ui.resources.history
+import org.jetbrains.compose.resources.StringResource
 import java.util.Locale
-import javax.inject.Inject
 
 private const val MAX_PARALLELISM = 4
 
-@HiltViewModel
-class SearchViewModel @Inject constructor(
-	savedStateHandle: SavedStateHandle,
+open class SearchViewModel(
+	val query: String,
+	val kind: SearchKind,
 	private val mangaListMapper: MangaListMapper,
 	private val searchHelper: SearchV2Helper,
 	private val sourcesRepository: MangaSourcesRepository,
@@ -60,9 +59,6 @@ class SearchViewModel @Inject constructor(
 	private val favouritesRepository: FavouritesRepository,
 	private val mangaDataRepository: MangaDataRepository,
 ) : BaseViewModel() {
-
-	val query = savedStateHandle.get<String>(AppRouter.KEY_QUERY).orEmpty()
-	val kind = savedStateHandle.get<SearchKind>(AppRouter.KEY_KIND) ?: SearchKind.SIMPLE
 
 	private val includeDisabledSources = MutableStateFlow(false)
 	private val pinnedOnly = MutableStateFlow(false)
@@ -113,8 +109,8 @@ class SearchViewModel @Inject constructor(
 		retryJobs += launchLoadingJob(Dispatchers.Default) {
 			appendResult(
 				when {
-					failed.titleResId == R.string.history -> searchHistory()
-					failed.titleResId == R.string.favourites -> searchFavorites()
+					failed.titleRes == Res.string.history -> searchHistory()
+					failed.titleRes == Res.string.favourites -> searchFavorites()
 					failed.source == LocalMangaSource -> searchLocal()
 					else -> searchSource(failed.source)
 				},
@@ -200,7 +196,7 @@ class SearchViewModel @Inject constructor(
 				null
 			} else {
 				SourceResult(
-					titleResId = 0,
+					titleRes = null,
 					source = source,
 					listFilter = result.listFilter,
 					sortOrder = result.sortOrder,
@@ -214,22 +210,22 @@ class SearchViewModel @Inject constructor(
 			if (source is ParserMangaSource && source.isBroken) {
 				null
 			} else {
-				failedResult(0, source, error)
+				failedResult(null,source, error)
 			}
 		},
 	)
 
-	private suspend fun searchHistory(): SourceResult? = searchLibrary(R.string.history, MangaListMapper.DEFAULTS) {
+	private suspend fun searchHistory(): SourceResult? = searchLibrary(Res.string.history, MangaListMapper.DEFAULTS) {
 		historyRepository.search(query, kind, Int.MAX_VALUE)
 	}
 
 	private suspend fun searchFavorites(): SourceResult? =
-		searchLibrary(R.string.favourites, MangaListMapper.NO_FAVORITE) {
+		searchLibrary(Res.string.favourites, MangaListMapper.NO_FAVORITE) {
 			favouritesRepository.search(query, kind, Int.MAX_VALUE)
 		}
 
 	private suspend fun searchLibrary(
-		titleResId: Int,
+		titleRes: StringResource,
 		flags: Int,
 		search: suspend () -> List<Manga>,
 	): SourceResult? = runCatchingCancellable {
@@ -238,7 +234,7 @@ class SearchViewModel @Inject constructor(
 		onSuccess = { result ->
 			if (result.isNotEmpty()) {
 				SourceResult(
-					titleResId = titleResId,
+					titleRes = titleRes,
 					source = UnknownMangaSource,
 					listFilter = null,
 					sortOrder = null,
@@ -249,7 +245,7 @@ class SearchViewModel @Inject constructor(
 				null
 			}
 		},
-		onFailure = { error -> failedResult(titleResId, UnknownMangaSource, error) },
+		onFailure = { error -> failedResult(titleRes,UnknownMangaSource, error) },
 	)
 
 	private suspend fun searchLocal(): SourceResult? = runCatchingCancellable {
@@ -258,7 +254,7 @@ class SearchViewModel @Inject constructor(
 		onSuccess = { result ->
 			if (result != null && result.manga.isNotEmpty()) {
 				SourceResult(
-					titleResId = 0,
+					titleRes = null,
 					source = LocalMangaSource,
 					listFilter = result.listFilter,
 					sortOrder = result.sortOrder,
@@ -273,11 +269,11 @@ class SearchViewModel @Inject constructor(
 				null
 			}
 		},
-		onFailure = { error -> failedResult(0, LocalMangaSource, error) },
+		onFailure = { error -> failedResult(null,LocalMangaSource, error) },
 	)
 
-	private fun failedResult(titleResId: Int, source: MangaSource, error: Throwable) = SourceResult(
-		titleResId = titleResId,
+	private fun failedResult(titleRes: StringResource?,source: MangaSource, error: Throwable) = SourceResult(
+		titleRes = titleRes,
 		source = source,
 		listFilter = null,
 		sortOrder = null,

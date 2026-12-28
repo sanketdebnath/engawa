@@ -8,6 +8,10 @@ fun Collection<CharSequence?>.contains(element: CharSequence?, ignoreCase: Boole
 
 fun <E : Enum<E>> Collection<E>.sortedByOrdinal() = sortedBy { it.ordinal }
 
+/** Every value of [mapper] once, the most common first. */
+fun <T, R> Collection<T>.mapSortedByCount(mapper: (T) -> R): List<R> =
+	groupBy(mapper).entries.sortedByDescending { it.value.size }.map { it.key }
+
 /** Sorting fails if [comparator] contradicts itself, and then the old order is better than no list. */
 fun <T> Iterable<T>.sortedWithSafe(comparator: Comparator<in T>): List<T> = try {
 	sortedWith(comparator)

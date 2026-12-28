@@ -16,14 +16,13 @@ import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.search.domain.SearchV2Helper
 import java.util.Locale
-import javax.inject.Inject
 
 private const val MAX_PARALLELISM = 4
 
-class AlternativesUseCase @Inject constructor(
+class AlternativesUseCase(
 	private val sourcesRepository: MangaSourcesRepository,
 	private val searchHelper: SearchV2Helper,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val openSource: (MangaSource) -> MangaRepository,
 ) {
 
 	/** @param onSourceSearched gets the number of all sources each time one of them has answered or failed */
@@ -50,7 +49,7 @@ class AlternativesUseCase @Inject constructor(
 						if (m.id != manga.id) {
 							launch {
 								val details = runCatchingCancellable {
-									mangaRepositoryFactory.create(m.source).getDetails(m)
+									openSource(m.source).getDetails(m)
 								}.getOrDefault(m)
 								send(details)
 							}

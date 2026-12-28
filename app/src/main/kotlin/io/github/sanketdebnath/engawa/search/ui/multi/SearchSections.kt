@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,7 +42,7 @@ import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.tracker.ui.debug.problemText
 import io.github.sanketdebnath.engawa.core.exceptions.resolve.ExceptionResolver
 import io.github.sanketdebnath.engawa.core.model.UnknownMangaSource
-import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
 import io.github.sanketdebnath.engawa.core.ui.compose.PressableSurface
@@ -53,6 +52,8 @@ import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import io.github.sanketdebnath.engawa.search.ui.FoundCover
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.favourites
 
 private val GrayFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
@@ -85,7 +86,7 @@ internal fun GroupPanel(
 	if (group.manga.isEmpty()) {
 		if (group.result.hasList) {
 			ActionRow(
-				title = group.result.getTitle(LocalContext.current),
+				title = group.result.displayTitle(),
 				corners = Corners(26.dp),
 				onClick = onOpenList,
 				support = stringResource(R.string.search_shown_above),
@@ -144,7 +145,7 @@ private fun GroupCover(
 		)
 		LibraryMenu(
 			items = manga.versions.map { version ->
-				LibraryMenuItem(version.source.getTitle(LocalContext.current)) { onVersionClick(version) }
+				LibraryMenuItem(version.source.displayTitle()) { onVersionClick(version) }
 			},
 			isOpen = isMenuOpen,
 			onDismiss = { isMenuOpen = false },
@@ -154,7 +155,7 @@ private fun GroupCover(
 
 @Composable
 private fun PlaceColumn(result: SourceResult, onOpenList: () -> Unit) {
-	val title = result.getTitle(LocalContext.current)
+	val title = result.displayTitle()
 	Column(
 		modifier = Modifier
 			.padding(start = 6.dp)
@@ -204,7 +205,7 @@ private fun PlaceMark(result: SourceResult, size: Dp) {
 	) {
 		Icon(
 			painter = painterResource(
-				if (result.titleResId == R.string.favourites) R.drawable.ic_heart else R.drawable.ic_history,
+				if (result.titleRes == Res.string.favourites) R.drawable.ic_heart else R.drawable.ic_history,
 			),
 			contentDescription = null,
 		)
@@ -225,7 +226,7 @@ private fun failureText(error: Throwable?): String {
 @Composable
 internal fun FailedRow(result: SourceResult, corners: Corners, onRetry: () -> Unit) {
 	val colors = MaterialTheme.colorScheme
-	val title = result.getTitle(LocalContext.current)
+	val title = result.displayTitle()
 	Surface(
 		shape = corners.toShape(),
 		color = colors.surfaceContainerLow,

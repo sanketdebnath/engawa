@@ -1,10 +1,9 @@
 package io.github.sanketdebnath.engawa.alternatives.domain
 
-import androidx.room.withTransaction
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
+import io.github.sanketdebnath.engawa.core.db.inTransaction
 import io.github.sanketdebnath.engawa.core.model.getPreferredBranch
 import io.github.sanketdebnath.engawa.core.parser.MangaDataRepository
-import io.github.sanketdebnath.engawa.core.parser.MangaRepository
 import io.github.sanketdebnath.engawa.details.domain.ProgressUpdateUseCase
 import io.github.sanketdebnath.engawa.history.data.HistoryEntity
 import io.github.sanketdebnath.engawa.history.data.toMangaHistory
@@ -12,19 +11,15 @@ import io.github.sanketdebnath.engawa.list.domain.ReadingProgress.Companion.PROG
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
-import io.github.sanketdebnath.engawa.scrobbling.common.domain.Scrobbler
-import io.github.sanketdebnath.engawa.scrobbling.common.domain.model.ScrobblingStatus
 import io.github.sanketdebnath.engawa.tracker.data.TrackEntity
-import javax.inject.Inject
 
-class MigrateUseCase
-@Inject
-constructor(
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+/** @param moveTracking takes the entries of tracking services along, and is given the new place in the history */
+class MigrateUseCase(
+	private val fetchDetails: suspend (Manga) -> Manga,
 	private val mangaDataRepository: MangaDataRepository,
 	private val database: MangaDatabase,
 	private val progressUpdateUseCase: ProgressUpdateUseCase,
-	private val scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
+	private val moveTracking: suspend (old: Manga, new: Manga, history: HistoryEntity?) -> Unit,
 ) {
 	suspend operator fun invoke(
 		oldManga: Manga,
@@ -32,18 +27,18 @@ constructor(
 	) {
 		val oldDetails = if (oldManga.chapters.isNullOrEmpty()) {
 			runCatchingCancellable {
-				mangaRepositoryFactory.create(oldManga.source).getDetails(oldManga)
+				fetchDetails(oldManga)
 			}.getOrDefault(oldManga)
 		} else {
 			oldManga
 		}
 		val newDetails = if (newManga.chapters.isNullOrEmpty()) {
-			mangaRepositoryFactory.create(newManga.source).getDetails(newManga)
+			fetchDetails(newManga)
 		} else {
 			newManga
 		}
 		mangaDataRepository.storeManga(newDetails, replaceExisting = true)
-		database.withTransaction {
+		database.inTransaction {
 			// replace favorites
 			val favoritesDao = database.getFavouritesDao()
 			val oldFavourites = favoritesDao.findAllRaw(oldDetails.id)
@@ -87,32 +82,7 @@ constructor(
 				tracksDao.delete(oldDetails.id)
 				tracksDao.upsert(newTrack)
 			}
-			// scrobbling
-			for (scrobbler in scrobblers) {
-				if (!scrobbler.isEnabled) {
-					continue
-				}
-				val prevInfo = scrobbler.getScrobblingInfoOrNull(oldDetails.id) ?: continue
-				scrobbler.unregisterScrobbling(oldDetails.id)
-				scrobbler.linkManga(newDetails.id, prevInfo.targetId)
-				scrobbler.updateScrobblingInfo(
-					mangaId = newDetails.id,
-					rating = prevInfo.rating,
-					status =
-						prevInfo.status ?: when {
-							newHistory == null -> ScrobblingStatus.PLANNED
-							newHistory.percent == 1f -> ScrobblingStatus.COMPLETED
-							else -> ScrobblingStatus.READING
-						},
-					comment = prevInfo.comment,
-				)
-				if (newHistory != null) {
-					scrobbler.scrobble(
-						manga = newDetails,
-						chapterId = newHistory.chapterId,
-					)
-				}
-			}
+			moveTracking(oldDetails, newDetails, newHistory)
 		}
 		progressUpdateUseCase(newManga)
 	}

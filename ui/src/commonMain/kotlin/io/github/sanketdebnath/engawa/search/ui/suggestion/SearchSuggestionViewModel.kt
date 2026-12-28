@@ -1,7 +1,6 @@
 package io.github.sanketdebnath.engawa.search.ui.suggestion
 
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -22,7 +21,6 @@ import io.github.sanketdebnath.engawa.core.prefs.SearchSuggestionType
 import io.github.sanketdebnath.engawa.core.prefs.observeAsFlow
 import io.github.sanketdebnath.engawa.core.prefs.observeAsStateFlow
 import io.github.sanketdebnath.engawa.core.ui.BaseViewModel
-import io.github.sanketdebnath.engawa.core.ui.widgets.ChipsView
 import io.github.sanketdebnath.engawa.core.util.ext.printStackTraceDebug
 import io.github.sanketdebnath.engawa.explore.data.MangaSourcesRepository
 import io.github.sanketdebnath.engawa.history.data.HistoryRepository
@@ -36,7 +34,6 @@ import io.github.sanketdebnath.engawa.search.domain.SearchKind
 import io.github.sanketdebnath.engawa.search.ui.suggestion.model.GenreTile
 import io.github.sanketdebnath.engawa.search.ui.suggestion.model.SearchContent
 import io.github.sanketdebnath.engawa.search.ui.suggestion.model.SearchSuggestionItem
-import javax.inject.Inject
 
 private const val DEBOUNCE_TIMEOUT = 300L
 private const val MAX_MANGA_ITEMS = 60
@@ -48,8 +45,7 @@ private const val MAX_TAGS_ITEMS = 8
 private const val MAX_SOURCES_ITEMS = 6
 private const val MAX_SOURCES_TIPS_ITEMS = 2
 
-@HiltViewModel
-class SearchSuggestionViewModel @Inject constructor(
+open class SearchSuggestionViewModel(
 	private val repository: MangaSearchRepository,
 	private val settings: AppSettings,
 	private val sourcesRepository: MangaSourcesRepository,
@@ -137,7 +133,6 @@ class SearchSuggestionViewModel @Inject constructor(
 		val manga = items.filterIsInstance<SearchSuggestionItem.MangaList>().flatMap { it.items }.distinctById()
 		val tags = items.filterIsInstance<SearchSuggestionItem.Tags>()
 			.flatMap { it.tags }
-			.mapNotNull { it.data as? MangaTag }
 			.distinctBy { it.title }
 		val recentQueries = items.filterIsInstance<SearchSuggestionItem.RecentQuery>()
 			.map { it.query }
@@ -160,7 +155,7 @@ class SearchSuggestionViewModel @Inject constructor(
 			recentSources = items.filterIsInstance<SearchSuggestionItem.SourceTip>()
 				.map { it.source }
 				.distinctBy { it.name },
-			error = items.firstNotNullOfOrNull { (it as? SearchSuggestionItem.Text)?.error },
+			error = items.firstNotNullOfOrNull { (it as? SearchSuggestionItem.Failure)?.error },
 		)
 	}
 
@@ -230,7 +225,7 @@ class SearchSuggestionViewModel @Inject constructor(
 			.map { SearchSuggestionItem.Author(it) }
 	}.getOrElse { e ->
 		e.printStackTraceDebug()
-		listOf(SearchSuggestionItem.Text(0, e))
+		listOf(SearchSuggestionItem.Failure(e))
 	}
 
 	private suspend fun getQueryHints(searchQuery: String): List<SearchSuggestionItem> = runCatchingCancellable {
@@ -238,7 +233,7 @@ class SearchSuggestionViewModel @Inject constructor(
 			.map { SearchSuggestionItem.Hint(it) }
 	}.getOrElse { e ->
 		e.printStackTraceDebug()
-		listOf(SearchSuggestionItem.Text(0, e))
+		listOf(SearchSuggestionItem.Failure(e))
 	}
 
 	private suspend fun getRecentQueries(searchQuery: String): List<SearchSuggestionItem> = runCatchingCancellable {
@@ -246,7 +241,7 @@ class SearchSuggestionViewModel @Inject constructor(
 			.map { SearchSuggestionItem.RecentQuery(it) }
 	}.getOrElse { e ->
 		e.printStackTraceDebug()
-		listOf(SearchSuggestionItem.Text(0, e))
+		listOf(SearchSuggestionItem.Failure(e))
 	}
 
 	private suspend fun getTags(searchQuery: String): List<SearchSuggestionItem> = runCatchingCancellable {
@@ -254,11 +249,11 @@ class SearchSuggestionViewModel @Inject constructor(
 		if (tags.isEmpty()) {
 			emptyList()
 		} else {
-			listOf(SearchSuggestionItem.Tags(mapTags(tags)))
+			listOf(SearchSuggestionItem.Tags(tags))
 		}
 	}.getOrElse { e ->
 		e.printStackTraceDebug()
-		listOf(SearchSuggestionItem.Text(0, e))
+		listOf(SearchSuggestionItem.Failure(e))
 	}
 
 	private suspend fun getManga(searchQuery: String): List<SearchSuggestionItem> = runCatchingCancellable {
@@ -270,7 +265,7 @@ class SearchSuggestionViewModel @Inject constructor(
 		}
 	}.getOrElse { e ->
 		e.printStackTraceDebug()
-		listOf(SearchSuggestionItem.Text(0, e))
+		listOf(SearchSuggestionItem.Failure(e))
 	}
 
 	private fun getSources(searchQuery: String, enabledSources: Set<String>): List<SearchSuggestionItem> =
@@ -279,7 +274,7 @@ class SearchSuggestionViewModel @Inject constructor(
 				.map { SearchSuggestionItem.Source(it, it.name in enabledSources) }
 		}.getOrElse { e ->
 			e.printStackTraceDebug()
-			listOf(SearchSuggestionItem.Text(0, e))
+			listOf(SearchSuggestionItem.Failure(e))
 		}
 
 	private suspend fun getRecentSources(searchQuery: String): List<SearchSuggestionItem> = if (searchQuery.isEmpty()) {
@@ -288,16 +283,9 @@ class SearchSuggestionViewModel @Inject constructor(
 				.map { SearchSuggestionItem.SourceTip(it) }
 		}.getOrElse { e ->
 			e.printStackTraceDebug()
-			listOf(SearchSuggestionItem.Text(0, e))
+			listOf(SearchSuggestionItem.Failure(e))
 		}
 	} else {
 		emptyList()
-	}
-
-	private fun mapTags(tags: List<MangaTag>): List<ChipsView.ChipModel> = tags.map { tag ->
-		ChipsView.ChipModel(
-			title = tag.title,
-			data = tag,
-		)
 	}
 }

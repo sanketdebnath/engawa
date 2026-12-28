@@ -40,7 +40,7 @@ import io.github.sanketdebnath.engawa.ui.resources.ic_retry
 @AndroidEntryPoint
 class SearchActivity : ComposeActivity() {
 
-	private val viewModel by viewModels<SearchViewModel>()
+	private val viewModel by viewModels<SearchHiltViewModel>()
 	private val cardViewModel by viewModels<DeckCardHiltViewModel>()
 
 	override fun onCreate(savedInstanceState: Bundle?) {

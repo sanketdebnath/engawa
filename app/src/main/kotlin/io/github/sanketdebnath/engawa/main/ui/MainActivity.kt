@@ -50,7 +50,7 @@ import io.github.sanketdebnath.engawa.local.ui.LocalStorageCleanupWorker
 import io.github.sanketdebnath.engawa.main.ui.owners.BottomNavOwner
 import io.github.sanketdebnath.engawa.main.ui.owners.LibraryHost
 import io.github.sanketdebnath.engawa.search.ui.suggestion.SearchOverlay
-import io.github.sanketdebnath.engawa.search.ui.suggestion.SearchSuggestionViewModel
+import io.github.sanketdebnath.engawa.search.ui.suggestion.SearchSuggestionHiltViewModel
 import javax.inject.Inject
 
 private const val STATE_SEARCH_OPEN = "search_open"
@@ -65,7 +65,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), BottomNavOwner, Librar
 	lateinit var imageLoader: ImageLoader
 
 	private val viewModel by viewModels<MainViewModel>()
-	private val searchViewModel by viewModels<SearchSuggestionViewModel>()
+	private val searchViewModel by viewModels<SearchSuggestionHiltViewModel>()
 	private val searchCardViewModel by viewModels<DeckCardHiltViewModel>()
 	private lateinit var navigationDelegate: MainNavigationDelegate
 	private var isSearchOpen by mutableStateOf(false)

@@ -55,7 +55,7 @@ class SourcesManageFragment : SettingsPageFragment(R.string.source_arrange), Sou
 
 	override val isScrollable = false
 
-	private val viewModel by viewModels<SourcesManageViewModel>()
+	private val viewModel by viewModels<SourcesManageHiltViewModel>()
 
 	private var isSearchOpen by mutableStateOf(false)
 

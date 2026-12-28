@@ -16,7 +16,7 @@ import io.github.sanketdebnath.engawa.core.util.ext.observeEvent
 @AndroidEntryPoint
 class SourcesCatalogActivity : ComposeActivity(), CatalogListener, SourcePreviewListener {
 
-	private val viewModel by viewModels<SourcesCatalogViewModel>()
+	private val viewModel by viewModels<SourcesCatalogHiltViewModel>()
 	private val previewViewModel by viewModels<SourcePreviewViewModel>()
 
 	override fun onCreate(savedInstanceState: Bundle?) {

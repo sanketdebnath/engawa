@@ -56,7 +56,7 @@ import io.github.sanketdebnath.engawa.settings.sources.SourceSettingsViewModel
 @AndroidEntryPoint
 class ExploreDeckFragment : SectionFragment(), ExploreListener {
 
-	private val viewModel by viewModels<SourceDeckViewModel>()
+	private val viewModel by viewModels<SourceDeckHiltViewModel>()
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)

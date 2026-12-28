@@ -32,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.sanketdebnath.engawa.R
@@ -119,7 +118,7 @@ fun SearchResultsScreen(
 					NothingFound(state.canSearchDisabled, listener, Modifier.padding(bottom = bottomInset + 16.dp))
 				}
 			} else {
-				val context = LocalContext.current
+				val placeNames = state.groups.associate { it.itemKey as Any? to it.result.displayTitle() }
 				val listState = rememberLazyListState()
 				val listPadding = PaddingValues(
 					start = 16.dp,
@@ -159,7 +158,7 @@ fun SearchResultsScreen(
 								ending(state, listener)
 							}
 							FastScroller(listState, listPadding) { _, key ->
-								state.groups.find { it.itemKey == key }?.result?.getTitle(context)
+								placeNames[key]
 							}
 						}
 					}

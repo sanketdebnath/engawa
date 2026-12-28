@@ -8,22 +8,18 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.ui.compose.ActionRow
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.Corners
-import io.github.sanketdebnath.engawa.core.util.ext.getDisplayName
+import io.github.sanketdebnath.engawa.core.ui.compose.languageName
 import io.github.sanketdebnath.engawa.filter.data.PersistableFilter
 import io.github.sanketdebnath.engawa.filter.ui.FilterCoordinator
 import io.github.sanketdebnath.engawa.filter.ui.model.FilterProperty
@@ -33,8 +29,23 @@ import io.github.sanketdebnath.engawa.library.ui.InkSlider
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenu
 import io.github.sanketdebnath.engawa.library.ui.LibraryMenuItem
 import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.any
+import io.github.sanketdebnath.engawa.ui.resources.author
+import io.github.sanketdebnath.engawa.ui.resources.browse_first_published
+import io.github.sanketdebnath.engawa.ui.resources.browse_saved_filter_options
+import io.github.sanketdebnath.engawa.ui.resources.delete
 import io.github.sanketdebnath.engawa.ui.resources.ic_delete
 import io.github.sanketdebnath.engawa.ui.resources.ic_edit
+import io.github.sanketdebnath.engawa.ui.resources.ic_expand_more
+import io.github.sanketdebnath.engawa.ui.resources.ic_more_vert
+import io.github.sanketdebnath.engawa.ui.resources.language
+import io.github.sanketdebnath.engawa.ui.resources.memory_usage_pattern
+import io.github.sanketdebnath.engawa.ui.resources.original_language
+import io.github.sanketdebnath.engawa.ui.resources.rename
+import io.github.sanketdebnath.engawa.ui.resources.saved_filters
+import io.github.sanketdebnath.engawa.ui.resources.year
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.YEAR_UNKNOWN
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -44,8 +55,8 @@ internal fun yearOrUnknown(year: Int, openEnd: Int): Int = if (year == openEnd) 
 
 @Composable
 internal fun YearSections(filter: FilterCoordinator) {
-	val year by filter.year.collectAsStateWithLifecycle()
-	val yearRange by filter.yearRange.collectAsStateWithLifecycle()
+	val year by filter.year.collectAsState()
+	val yearRange by filter.yearRange.collectAsState()
 	if (!year.isEmpty()) {
 		YearSection(year, filter::setYear)
 	}
@@ -62,13 +73,13 @@ private fun YearSection(property: FilterProperty<Int>, onChange: (Int) -> Unit) 
 	val selected = property.selectedItems.firstOrNull()?.coerceIn(first, last) ?: first
 	var value by remember(selected) { mutableFloatStateOf(selected.toFloat()) }
 	val current = value.roundToInt()
-	val title = stringResource(R.string.year)
+	val title = stringResource(Res.string.year)
 	FilterSection(title) {
 		InkSlider(
 			value = value,
 			range = first.toFloat()..last.toFloat(),
 			label = title,
-			valueText = if (current == first) stringResource(R.string.any) else current.toString(),
+			valueText = if (current == first) stringResource(Res.string.any) else current.toString(),
 			onChange = { value = it },
 			onChangeFinished = { onChange(yearOrUnknown(value.roundToInt(), first)) },
 		)
@@ -84,16 +95,16 @@ private fun YearRangeSection(property: FilterProperty<Int>, onChange: (Int, Int)
 	var value by remember(from, to) { mutableStateOf(from.toFloat()..to.toFloat()) }
 	val currentFrom = value.start.roundToInt()
 	val currentTo = value.endInclusive.roundToInt()
-	val title = stringResource(R.string.browse_first_published)
+	val title = stringResource(Res.string.browse_first_published)
 	FilterSection(title) {
 		InkRangeSlider(
 			value = value,
 			range = first.toFloat()..last.toFloat(),
 			label = title,
 			valueText = if (currentFrom == first && currentTo == last) {
-				stringResource(R.string.any)
+				stringResource(Res.string.any)
 			} else {
-				stringResource(R.string.memory_usage_pattern, currentFrom.toString(), currentTo.toString())
+				stringResource(Res.string.memory_usage_pattern, currentFrom.toString(), currentTo.toString())
 			},
 			onChange = { value = it },
 			onChangeFinished = {
@@ -110,12 +121,12 @@ private class Picker(val title: String, val value: String, val options: List<Lib
 
 @Composable
 internal fun PickerRows(filter: FilterCoordinator) {
-	val locale by filter.locale.collectAsStateWithLifecycle()
-	val originalLocale by filter.originalLocale.collectAsStateWithLifecycle()
-	val authors by filter.authors.collectAsStateWithLifecycle()
+	val locale by filter.locale.collectAsState()
+	val originalLocale by filter.originalLocale.collectAsState()
+	val authors by filter.authors.collectAsState()
 	val pickers = listOfNotNull(
-		localePicker(stringResource(R.string.language), locale, filter::setLocale),
-		localePicker(stringResource(R.string.original_language), originalLocale, filter::setOriginalLocale),
+		localePicker(stringResource(Res.string.language), locale, filter::setLocale),
+		localePicker(stringResource(Res.string.original_language), originalLocale, filter::setOriginalLocale),
 		authorPicker(authors, filter::setAuthor),
 	)
 	if (pickers.isEmpty()) {
@@ -131,13 +142,12 @@ private fun localePicker(title: String, property: FilterProperty<Locale?>, onPic
 	if (property.isEmpty()) {
 		return null
 	}
-	val context = LocalContext.current
 	val selected = property.selectedItems.firstOrNull()
 	return Picker(
 		title = title,
-		value = selected.getDisplayName(context),
+		value = selected.languageName(),
 		options = property.availableItems.map { locale ->
-			LibraryMenuItem(locale.getDisplayName(context), isSelected = locale == selected) { onPick(locale) }
+			LibraryMenuItem(locale.languageName(),isSelected = locale == selected) { onPick(locale) }
 		},
 	)
 }
@@ -145,13 +155,13 @@ private fun localePicker(title: String, property: FilterProperty<Locale?>, onPic
 @Composable
 private fun authorPicker(property: FilterProperty<String>, onPick: (String?) -> Unit): Picker? {
 	val selected = property.selectedItems.firstOrNull()
-	val any = stringResource(R.string.any)
+	val any = stringResource(Res.string.any)
 	val names = (listOfNotNull(selected) + property.availableItems).distinct()
 	if (names.isEmpty()) {
 		return null
 	}
 	return Picker(
-		title = stringResource(R.string.author),
+		title = stringResource(Res.string.author),
 		value = selected ?: any,
 		options = listOf(LibraryMenuItem(any, isSelected = selected == null) { onPick(null) }) + names.map { name ->
 			LibraryMenuItem(name, isSelected = name == selected) { onPick(name) }
@@ -168,7 +178,7 @@ private fun PickerRow(picker: Picker, corners: Corners) {
 			corners = corners,
 			onClick = { isOpen = true },
 			support = picker.value,
-			trailing = { Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null) },
+			trailing = { Icon(painterResource(Res.drawable.ic_expand_more), contentDescription = null) },
 		)
 		LibraryMenu(picker.options, isOpen) { isOpen = false }
 	}
@@ -177,11 +187,11 @@ private fun PickerRow(picker: Picker, corners: Corners) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SavedFilterSection(filter: FilterCoordinator, onRenameClick: (PersistableFilter) -> Unit) {
-	val saved by filter.savedFilters.collectAsStateWithLifecycle()
+	val saved by filter.savedFilters.collectAsState()
 	if (saved.isEmpty()) {
 		return
 	}
-	FilterSection(stringResource(R.string.saved_filters)) {
+	FilterSection(stringResource(Res.string.saved_filters)) {
 		FlowRow(
 			horizontalArrangement = Arrangement.spacedBy(6.dp),
 			verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -209,14 +219,14 @@ private fun SavedFilterMenu(name: String, onRename: () -> Unit, onDelete: () -> 
 	Box {
 		var isOpen by remember { mutableStateOf(false) }
 		HeaderButton(
-			icon = R.drawable.ic_more_vert,
-			label = stringResource(R.string.browse_saved_filter_options, name),
+			icon = painterResource(Res.drawable.ic_more_vert),
+			label = stringResource(Res.string.browse_saved_filter_options, name),
 			onClick = { isOpen = true },
 		)
 		LibraryMenu(
 			items = listOf(
-				LibraryMenuItem(stringResource(R.string.rename), Res.drawable.ic_edit, onClick = onRename),
-				LibraryMenuItem(stringResource(R.string.delete), Res.drawable.ic_delete, onClick = onDelete),
+				LibraryMenuItem(stringResource(Res.string.rename), Res.drawable.ic_edit, onClick = onRename),
+				LibraryMenuItem(stringResource(Res.string.delete), Res.drawable.ic_delete, onClick = onDelete),
 			),
 			isOpen = isOpen,
 			onDismiss = { isOpen = false },

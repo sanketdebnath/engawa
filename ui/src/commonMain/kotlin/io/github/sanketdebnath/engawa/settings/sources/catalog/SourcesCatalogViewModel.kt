@@ -1,7 +1,6 @@
 package io.github.sanketdebnath.engawa.settings.sources.catalog
 
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,10 +30,8 @@ import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.mapToSet
 import java.util.Locale
-import javax.inject.Inject
 
-@HiltViewModel
-class SourcesCatalogViewModel @Inject constructor(
+open class SourcesCatalogViewModel(
 	private val repository: MangaSourcesRepository,
 	private val settings: AppSettings,
 ) : BaseViewModel() {

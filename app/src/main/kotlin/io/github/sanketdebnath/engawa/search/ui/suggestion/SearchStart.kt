@@ -160,10 +160,11 @@ private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onClick: () -> Un
 		Box(Modifier.heightIn(min = 96.dp)) {
 			// Taller than the card, but must not stretch it, or neighbours differ in height
 			Box(Modifier.matchParentSize().wrapContentSize(Alignment.BottomEnd, unbounded = true)) {
-				if (tile.cover != null) {
+				val cover = tile.cover
+				if (cover != null) {
 					Cover(
-						manga = tile.cover,
-						coverUrl = tile.cover.coverUrl,
+						manga = cover,
+						coverUrl = cover.coverUrl,
 						modifier = Modifier
 							.offset(x = (-2).dp, y = if (hasLongWord) 54.dp else 30.dp)
 							.rotate(COVER_TILT)

@@ -9,6 +9,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.sanketdebnath.engawa.BuildConfig
+import io.github.sanketdebnath.engawa.alternatives.domain.AlternativesUseCase
+import io.github.sanketdebnath.engawa.alternatives.domain.MigrateUseCase
 import io.github.sanketdebnath.engawa.bookmarks.domain.BookmarksRepository
 import io.github.sanketdebnath.engawa.core.db.MangaDatabase
 import io.github.sanketdebnath.engawa.core.os.AppShortcutManager
@@ -41,6 +43,7 @@ import io.github.sanketdebnath.engawa.local.domain.MangaLock
 import io.github.sanketdebnath.engawa.local.domain.model.LocalManga
 import io.github.sanketdebnath.engawa.reader.domain.ChaptersLoader
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.Scrobbler
+import io.github.sanketdebnath.engawa.scrobbling.common.domain.moveTracking
 import io.github.sanketdebnath.engawa.scrobbling.common.domain.tryScrobble
 import io.github.sanketdebnath.engawa.search.data.RecentSearches
 import io.github.sanketdebnath.engawa.search.domain.MangaSearchRepository
@@ -264,6 +267,28 @@ object RepositoriesModule {
 		historyRepository: HistoryRepository,
 		factory: MangaRepository.Factory,
 	) = ExploreRepository(settings, sourcesRepository, historyRepository, factory::create)
+
+	@Provides
+	fun provideAlternativesUseCase(
+		sourcesRepository: MangaSourcesRepository,
+		searchHelper: SearchV2Helper,
+		factory: MangaRepository.Factory,
+	) = AlternativesUseCase(sourcesRepository, searchHelper, factory::create)
+
+	@Provides
+	fun provideMigrateUseCase(
+		factory: MangaRepository.Factory,
+		mangaDataRepository: MangaDataRepository,
+		db: MangaDatabase,
+		progressUpdateUseCase: ProgressUpdateUseCase,
+		scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
+	) = MigrateUseCase(
+		fetchDetails = { factory.create(it.source).getDetails(it) },
+		mangaDataRepository = mangaDataRepository,
+		database = db,
+		progressUpdateUseCase = progressUpdateUseCase,
+		moveTracking = scrobblers::moveTracking,
+	)
 
 	/** For the backup agent too, which runs without the dependency graph. */
 	fun createMangaSourcesRepository(context: Context, db: MangaDatabase, settings: AppSettings) =

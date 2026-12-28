@@ -19,7 +19,7 @@ import org.koitharu.kotatsu.parsers.model.Manga
 @AndroidEntryPoint
 class AlternativesActivity : ComposeActivity(), AlternativesListener {
 
-	private val viewModel by viewModels<AlternativesViewModel>()
+	private val viewModel by viewModels<AlternativesHiltViewModel>()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)

@@ -9,6 +9,9 @@ import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.history
+import org.jetbrains.compose.resources.StringResource
 
 class MergedMangaTest {
 
@@ -70,10 +73,10 @@ class MergedMangaTest {
 
 	@Test
 	fun `every manga is arranged once`() {
-		val history = result(1, "", listOf(manga(1, "Ferry", "a")))
-		val first = result(0, "a", listOf(manga(1, "Ferry", "a"), manga(2, "Ferry Girl", "a")))
-		val second = result(0, "b", listOf(manga(3, "Ferry", "b")))
-		val silent = result(0, "c", emptyList(), IllegalStateException())
+		val history = result("", listOf(manga(1, "Ferry", "a")), titleRes = Res.string.history)
+		val first = result("a",listOf(manga(1, "Ferry", "a"), manga(2, "Ferry Girl", "a")))
+		val second = result("b",listOf(manga(3, "Ferry", "b")))
+		val silent = result("c",emptyList(), IllegalStateException())
 		val state = arrangeResults(listOf(history, first, second, silent), "ferry", SearchKind.SIMPLE)
 		assertEquals(listOf(1L, 3L), state.best?.versions?.map { it.id })
 		val groupedIds = state.groups.map { group -> group.manga.map { it.id } }
@@ -84,8 +87,12 @@ class MergedMangaTest {
 
 	private fun List<MergedManga>.ids() = map { merged -> merged.versions.map { it.id } }
 
-	private fun result(titleResId: Int, source: String, list: List<MangaListModel>, error: Throwable? = null) =
-		SourceResult(titleResId, TestSource(source), null, null, list, error)
+	private fun result(
+		source: String,
+		list: List<MangaListModel>,
+		error: Throwable? = null,
+		titleRes: StringResource? = null,
+	) = SourceResult(titleRes, TestSource(source), null, null, list, error)
 
 	private fun manga(id: Long, title: String, source: String, vararg authors: String) = MangaCompactListModel(
 		manga = Manga(

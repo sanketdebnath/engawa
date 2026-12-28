@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,19 +22,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.sanketdebnath.engawa.R
 import io.github.sanketdebnath.engawa.core.model.titleRes
 import io.github.sanketdebnath.engawa.core.ui.compose.ChoiceChip
 import io.github.sanketdebnath.engawa.core.ui.compose.SectionTitle
 import io.github.sanketdebnath.engawa.core.ui.compose.SegmentedRow
 import io.github.sanketdebnath.engawa.core.ui.compose.TonalButton
+import io.github.sanketdebnath.engawa.core.ui.compose.errorText
 import io.github.sanketdebnath.engawa.core.ui.compose.reachIntoMargins
 import io.github.sanketdebnath.engawa.core.ui.model.titleRes
-import io.github.sanketdebnath.engawa.core.util.ext.getDisplayMessage
 import io.github.sanketdebnath.engawa.favourites.domain.model.Cover
 import io.github.sanketdebnath.engawa.filter.data.PersistableFilter
 import io.github.sanketdebnath.engawa.filter.ui.FilterCoordinator
@@ -42,6 +39,21 @@ import io.github.sanketdebnath.engawa.filter.ui.choiceOf
 import io.github.sanketdebnath.engawa.filter.ui.chooseNext
 import io.github.sanketdebnath.engawa.filter.ui.model.FilterProperty
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
+import io.github.sanketdebnath.engawa.ui.resources.Res
+import io.github.sanketdebnath.engawa.ui.resources.browse_all_genres
+import io.github.sanketdebnath.engawa.ui.resources.browse_filters_failed
+import io.github.sanketdebnath.engawa.ui.resources.browse_genre_hint
+import io.github.sanketdebnath.engawa.ui.resources.browse_kind
+import io.github.sanketdebnath.engawa.ui.resources.browse_made_for
+import io.github.sanketdebnath.engawa.ui.resources.browse_order
+import io.github.sanketdebnath.engawa.ui.resources.deck_status
+import io.github.sanketdebnath.engawa.ui.resources.genre
+import io.github.sanketdebnath.engawa.ui.resources.genres
+import io.github.sanketdebnath.engawa.ui.resources.ic_clear_all
+import io.github.sanketdebnath.engawa.ui.resources.list_more_orders
+import io.github.sanketdebnath.engawa.ui.resources.rating
+import io.github.sanketdebnath.engawa.ui.resources.reset_filter
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.SortOrder
@@ -50,7 +62,7 @@ private const val MAX_SEGMENTS = 4
 private const val MAX_SEGMENT_FONT_SCALE = 1.3f
 
 /** The orders that are offered first. The others are one step away, because some sources know more than ten. */
-internal val UsualOrders =listOf(SortOrder.POPULARITY, SortOrder.UPDATED, SortOrder.NEWEST, SortOrder.RATING)
+val UsualOrders = listOf(SortOrder.POPULARITY, SortOrder.UPDATED, SortOrder.NEWEST, SortOrder.RATING)
 
 /** Every part of the filter that the source supports. The others are left out. */
 @Composable
@@ -61,35 +73,35 @@ fun FilterSections(
 	onAllGenresClick: () -> Unit,
 	onRenameClick: (PersistableFilter) -> Unit,
 ) {
-	val sortOrder by filter.sortOrder.collectAsStateWithLifecycle()
-	val states by filter.states.collectAsStateWithLifecycle()
-	val types by filter.contentTypes.collectAsStateWithLifecycle()
-	val ratings by filter.contentRating.collectAsStateWithLifecycle()
-	val demographics by filter.demographics.collectAsStateWithLifecycle()
+	val sortOrder by filter.sortOrder.collectAsState()
+	val states by filter.states.collectAsState()
+	val types by filter.contentTypes.collectAsState()
+	val ratings by filter.contentRating.collectAsState()
+	val demographics by filter.demographics.collectAsState()
 
 	GenreSection(filter, selection, genreCovers, onAllGenresClick)
 	OrderSection(sortOrder, onClick = filter::setSortOrder)
 	ChoiceSection(
-		title = stringResource(R.string.deck_status),
+		title = stringResource(Res.string.deck_status),
 		property = states,
 		nameOf = { stringResource(it.titleRes) },
 		onClick = filter::toggleState,
 	)
 	ChoiceSection(
-		title = stringResource(R.string.browse_kind),
+		title = stringResource(Res.string.browse_kind),
 		property = types,
 		nameOf = { stringResource(it.titleRes) },
 		onClick = filter::toggleContentType,
 	)
 	ChoiceSection(
-		title = stringResource(R.string.rating),
+		title = stringResource(Res.string.rating),
 		property = ratings,
 		nameOf = { stringResource(it.titleRes) },
 		onClick = filter::toggleContentRating,
 	)
 	YearSections(filter)
 	ChoiceSection(
-		title = stringResource(R.string.browse_made_for),
+		title = stringResource(Res.string.browse_made_for),
 		property = demographics,
 		nameOf = { stringResource(it.titleRes) },
 		onClick = filter::toggleDemographic,
@@ -97,7 +109,7 @@ fun FilterSections(
 	// All of these come from the source in one answer
 	states.error?.let { error ->
 		Text(
-			text = stringResource(R.string.browse_filters_failed) + "\n" + error.getDisplayMessage(LocalResources.current),
+			text = stringResource(Res.string.browse_filters_failed) + "\n" + errorText(error),
 			style = MaterialTheme.typography.bodyMedium,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 		)
@@ -106,10 +118,10 @@ fun FilterSections(
 	SavedFilterSection(filter, onRenameClick)
 	if (selection.isNotEmpty()) {
 		TonalButton(
-			title = stringResource(R.string.reset_filter),
+			title = stringResource(Res.string.reset_filter),
 			onClick = filter::reset,
 			modifier = Modifier.fillMaxWidth(),
-			icon = R.drawable.ic_clear_all,
+			icon = painterResource(Res.drawable.ic_clear_all),
 		)
 	}
 }
@@ -122,7 +134,7 @@ private fun OrderSection(property: FilterProperty<SortOrder>, onClick: (SortOrde
 	val rest = property.availableItems - usual.toSet()
 	if (usual.size < 2 || rest.isEmpty()) {
 		ChoiceSection(
-			title = stringResource(R.string.browse_order),
+			title = stringResource(Res.string.browse_order),
 			property = property,
 			nameOf = { stringResource(it.titleRes) },
 			onClick = { order, _ -> onClick(order) },
@@ -130,7 +142,7 @@ private fun OrderSection(property: FilterProperty<SortOrder>, onClick: (SortOrde
 		return
 	}
 	var isExpanded by rememberSaveable { mutableStateOf(false) }
-	FilterSection(stringResource(R.string.browse_order)) {
+	FilterSection(stringResource(Res.string.browse_order)) {
 		SegmentedRow(
 			items = usual,
 			isSelected = { it in property.selectedItems },
@@ -148,7 +160,7 @@ private fun OrderSection(property: FilterProperty<SortOrder>, onClick: (SortOrde
 				}
 			}
 		} else {
-			TonalButton(stringResource(R.string.list_more_orders), { isExpanded = true })
+			TonalButton(stringResource(Res.string.list_more_orders), { isExpanded = true })
 		}
 	}
 }
@@ -160,7 +172,7 @@ private fun GenreSection(
 	covers: Map<String, List<Cover>>,
 	onAllGenresClick: () -> Unit,
 ) {
-	val tags by filter.tags.collectAsStateWithLifecycle()
+	val tags by filter.tags.collectAsState()
 	if (tags.isEmptyAndSuccess() && !tags.isLoading) {
 		return
 	}
@@ -168,7 +180,7 @@ private fun GenreSection(
 		(selection.tagsExclude.filterNot { it in tags.availableItems } + tags.availableItems).distinct()
 	}
 	FilterSection(
-		stringResource(if (filter.capabilities.isMultipleTagsSupported) R.string.genres else R.string.genre),
+		stringResource(if (filter.capabilities.isMultipleTagsSupported) Res.string.genres else Res.string.genre),
 	) {
 		val error = tags.error
 		when {
@@ -179,7 +191,7 @@ private fun GenreSection(
 			)
 
 			error != null -> Text(
-				text = error.getDisplayMessage(LocalResources.current),
+				text = errorText(error),
 				style = MaterialTheme.typography.bodyMedium,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)
@@ -203,12 +215,12 @@ private fun GenreSection(
 		}
 		if (filter.capabilities.isTagsExclusionSupported) {
 			Text(
-				text = stringResource(R.string.browse_genre_hint),
+				text = stringResource(Res.string.browse_genre_hint),
 				style = MaterialTheme.typography.bodyMedium,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)
 		}
-		TonalButton(stringResource(R.string.browse_all_genres), onAllGenresClick, Modifier.fillMaxWidth())
+		TonalButton(stringResource(Res.string.browse_all_genres), onAllGenresClick, Modifier.fillMaxWidth())
 	}
 }
 

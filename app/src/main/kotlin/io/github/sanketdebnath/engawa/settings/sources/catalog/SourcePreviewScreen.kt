@@ -159,10 +159,11 @@ private fun Hero(
 			.heightIn(min = 370.dp),
 		contentAlignment = Alignment.Center,
 	) {
-		if (preview.covers.isNullOrEmpty()) {
+		val covers = preview.covers
+		if (covers.isNullOrEmpty()) {
 			SourceMark(version.source, 120.dp, background = Color.White.copy(alpha = 0.16f))
 		} else {
-			CoverFan(preview.covers, coverWidth = 156.dp, COVER_RATIO, sideDrop = 14.dp, cornerRadius = 25.dp)
+			CoverFan(covers,coverWidth = 156.dp, COVER_RATIO, sideDrop = 14.dp, cornerRadius = 25.dp)
 		}
 	}
 }
@@ -175,11 +176,13 @@ private fun Name(site: CatalogSite, version: CatalogSource, preview: SourcePrevi
 	SourceMark(version.source, 60.dp)
 	Column(Modifier.weight(1f)) {
 		Text(site.id.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+		val covers = preview.covers
+		val error = preview.error
 		Text(
 			text = when {
-				preview.covers == null -> stringResource(R.string.loading_)
-				preview.error != null -> preview.error.getDisplayMessage(LocalResources.current)
-				preview.covers.isEmpty() -> stringResource(R.string.nothing_found)
+				covers == null -> stringResource(R.string.loading_)
+				error != null -> error.getDisplayMessage(LocalResources.current)
+				covers.isEmpty() ->stringResource(R.string.nothing_found)
 				else -> stringResource(R.string.catalogue_shows_now)
 			},
 			modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

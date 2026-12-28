@@ -1,19 +1,20 @@
 package io.github.sanketdebnath.engawa.search.ui.multi
 
-import android.content.Context
-import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import io.github.sanketdebnath.engawa.core.model.getTitle
+import io.github.sanketdebnath.engawa.core.model.displayTitle
 import io.github.sanketdebnath.engawa.list.ui.model.MangaListModel
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import io.github.sanketdebnath.engawa.search.domain.SearchKind
 
-/** What one place answered. The history and favourites have a [titleResId] instead of a source. */
+/** What one place answered. The history and favourites have a [titleRes] instead of a source. */
 @Immutable
 data class SourceResult(
-	@StringRes val titleResId: Int,
+	val titleRes: StringResource?,
 	val source: MangaSource,
 	val listFilter: MangaListFilter?,
 	val sortOrder: SortOrder?,
@@ -22,13 +23,10 @@ data class SourceResult(
 ) {
 
 	val key: String
-		get() = "$titleResId/${source.name}"
+		get() = "${titleRes?.key}/${source.name}"
 
-	fun getTitle(context: Context): String = if (titleResId != 0) {
-		context.getString(titleResId)
-	} else {
-		source.getTitle(context)
-	}
+	@Composable
+	fun displayTitle(): String = if (titleRes != null) stringResource(titleRes) else source.displayTitle()
 }
 
 /** @param manga what [result] found first. Empty when all of it is shown elsewhere. */

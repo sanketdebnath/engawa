@@ -52,6 +52,7 @@ import io.github.sanketdebnath.engawa.core.util.ext.toLocale
 import io.github.sanketdebnath.engawa.library.ui.HeaderButton
 import io.github.sanketdebnath.engawa.library.ui.LoadingMark
 import io.github.sanketdebnath.engawa.library.ui.hasRoomForPane
+import org.jetbrains.compose.resources.stringResource as sharedString
 
 interface CatalogListener {
 
@@ -165,7 +166,7 @@ private fun LazyGridScope.siteSection(
 	val kind = section.kind
 	wideItem("title_${kind.name}") {
 		Column(Modifier.padding(top = 14.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-			SectionTitle(stringResource(kind.title))
+			SectionTitle(sharedString(kind.title))
 			if (kind == CatalogSectionKind.SEVERAL_VERSIONS && canChange) {
 				Text(
 					text = stringResource(R.string.catalogue_section_versions_hint),
